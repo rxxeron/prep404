@@ -42,6 +42,7 @@ class AppRoutes {
   static const String auth = '/auth';
   static const String onboarding = '/onboarding';
   static const String dashboard = '/dashboard';
+  static const String focusMode = '/focus';
 
   // Profile and Settings
   static const String profile = '/profile';
@@ -103,6 +104,20 @@ final appRouterProvider =
   return GoRouter(
     initialLocation: AppRoutes.root,
     refreshListenable: notifier,
+    redirect: (context, state) {
+      final auth = ref.read(authStateProvider);
+      final location = state.matchedLocation;
+      final isEntry = location == AppRoutes.root || location == AppRoutes.auth;
+      if (!auth.isInitialized) return null;
+      if (!auth.isAuthenticated) {
+        return isEntry ? null : AppRoutes.auth;
+      }
+      if (isEntry) {
+        final profile = ref.read(userProfileProvider);
+        return profile == null ? AppRoutes.onboarding : AppRoutes.dashboard;
+      }
+      return null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.root,
@@ -212,9 +227,13 @@ final appRouterProvider =
                         color: Colors.transparent,
                         child: Builder(builder: (context) {
                           final cached = ExamRepository.cachedStreak;
-                          final effectiveStreak = (cached != null && cached['streak'] is Map)
-                              ? ((cached['streak']['currentStreak'] as num?)?.toInt() ?? profile?.studyStreakDays ?? 0)
-                              : (profile?.studyStreakDays ?? 0);
+                          final effectiveStreak =
+                              (cached != null && cached['streak'] is Map)
+                                  ? ((cached['streak']['currentStreak'] as num?)
+                                          ?.toInt() ??
+                                      profile?.studyStreakDays ??
+                                      0)
+                                  : (profile?.studyStreakDays ?? 0);
                           return StudyStreakModalContent(
                             streakDays: effectiveStreak,
                             userId: profile?.id,
@@ -558,6 +577,25 @@ final appRouterProvider =
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.focusMode,
+        name: 'focusMode',
+        builder: (context, state) {
+          final profile = ref.watch(userProfileProvider);
+          if (profile == null)
+            return RootFlowController(initializeApp: initializeApp);
+          final extra = state.extra as Map<String, dynamic>? ?? const {};
+          return LiveModelTestScreen(
+            slug: extra['slug'] as String? ?? 'focus-practice',
+            title: extra['title'] as String? ?? 'Focus Mode',
+            durationMinutes: extra['durationMinutes'] as int? ?? 30,
+            candidateName: profile.name,
+            candidateCollege: profile.institutionName,
+            startInFocusMode: true,
+            onExit: () => context.go(AppRoutes.dashboard),
+          );
+        },
       ),
     ],
   );

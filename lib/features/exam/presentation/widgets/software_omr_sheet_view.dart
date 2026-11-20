@@ -225,7 +225,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Tap circle to fill with 2B pencil lead. Tap question number [01] to preview math & question.',
+                  'Tap a circle once to lock your answer. Tap the question number to preview it.',
                   style: TextStyle(color: colors.textSecondary, fontSize: 11),
                 ),
               ),
@@ -236,16 +236,16 @@ class SoftwareOmrSheetView extends StatelessWidget {
 
         // Main OMR Grid
         Expanded(
-          child: ListView.separated(
+          child: ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             itemCount: questions.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final q = questions[index];
               final qNum = index + 1;
               final selectedOpt = userAnswers[q.id];
 
               return Container(
+                margin: const EdgeInsets.only(bottom: 8),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
@@ -316,17 +316,19 @@ class SoftwareOmrSheetView extends StatelessWidget {
                         children: ['A', 'B', 'C', 'D'].map((letter) {
                           final isSelected = selectedOpt == letter;
                           return PrepBounceTap(
-                            scaleFactor: 0.88,
+                            scaleFactor: 0.96,
                             enableHaptic: false,
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              onOptionSelected(q.id, letter);
-                            },
+                            onTap: selectedOpt == null
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    onOptionSelected(q.id, letter);
+                                  }
+                                : null,
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 140),
                               curve: Curves.easeOutCubic,
-                              width: 38,
-                              height: 38,
+                              width: 44,
+                              height: 44,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: isSelected

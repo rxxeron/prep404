@@ -1,40 +1,44 @@
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:google_fonts/google_fonts.dart';
 import '../services/cache_service.dart';
+import 'prep404_palette.dart';
+
+export 'prep404_palette.dart';
 
 /// Central Theme Management & Reactive Dark/White Mode Controller
 /// Signature Prep404 Brand Identity: Clean White (#FFFFFF / #F9FAFB) + Emerald Green (#059669) + Tangerine (#F97316) + Crimson (#EF4444)
 class AppTheme {
-  static final TextStyle _notoSansBengali = GoogleFonts.notoSansBengali();
+  static final String _bengaliFamily = GoogleFonts.anekBangla().fontFamily!;
 
   static TextTheme _textThemeFor(Brightness brightness) {
     final base = brightness == Brightness.dark
         ? Typography.material2021().white
         : Typography.material2021().black;
-    final inter = GoogleFonts.interTextTheme(base);
-    final bengaliFamily = _notoSansBengali.fontFamily!;
+    final body = GoogleFonts.dmSansTextTheme(base);
+    final display = GoogleFonts.plusJakartaSansTextTheme(base);
 
     TextStyle? withBengaliFallback(TextStyle? style) => style?.copyWith(
-          fontFamilyFallback: [bengaliFamily],
+          fontFamilyFallback: [_bengaliFamily],
         );
 
-    return inter.copyWith(
-      displayLarge: withBengaliFallback(inter.displayLarge),
-      displayMedium: withBengaliFallback(inter.displayMedium),
-      displaySmall: withBengaliFallback(inter.displaySmall),
-      headlineLarge: withBengaliFallback(inter.headlineLarge),
-      headlineMedium: withBengaliFallback(inter.headlineMedium),
-      headlineSmall: withBengaliFallback(inter.headlineSmall),
-      titleLarge: withBengaliFallback(inter.titleLarge),
-      titleMedium: withBengaliFallback(inter.titleMedium),
-      titleSmall: withBengaliFallback(inter.titleSmall),
-      bodyLarge: withBengaliFallback(inter.bodyLarge),
-      bodyMedium: withBengaliFallback(inter.bodyMedium),
-      bodySmall: withBengaliFallback(inter.bodySmall),
-      labelLarge: withBengaliFallback(inter.labelLarge),
-      labelMedium: withBengaliFallback(inter.labelMedium),
-      labelSmall: withBengaliFallback(inter.labelSmall),
+    return body.copyWith(
+      displayLarge: withBengaliFallback(display.displayLarge),
+      displayMedium: withBengaliFallback(display.displayMedium),
+      displaySmall: withBengaliFallback(display.displaySmall),
+      headlineLarge: withBengaliFallback(display.headlineLarge),
+      headlineMedium: withBengaliFallback(display.headlineMedium),
+      headlineSmall: withBengaliFallback(display.headlineSmall),
+      titleLarge: withBengaliFallback(display.titleLarge),
+      titleMedium: withBengaliFallback(display.titleMedium),
+      titleSmall: withBengaliFallback(display.titleSmall),
+      bodyLarge: withBengaliFallback(body.bodyLarge),
+      bodyMedium: withBengaliFallback(body.bodyMedium),
+      bodySmall: withBengaliFallback(body.bodySmall),
+      labelLarge: withBengaliFallback(body.labelLarge),
+      labelMedium: withBengaliFallback(body.labelMedium),
+      labelSmall: withBengaliFallback(body.labelSmall),
     );
   }
 
@@ -78,8 +82,9 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Inter',
+      fontFamily: GoogleFonts.dmSans().fontFamily,
       textTheme: _textThemeFor(Brightness.light),
+      extensions: const <ThemeExtension<dynamic>>[Prep404Palette.light],
       scaffoldBackgroundColor:
           const Color(0xFFF9FAFB), // Clean Off-White Canvas
       cardColor: Colors.white,
@@ -276,8 +281,9 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'Inter',
+      fontFamily: GoogleFonts.dmSans().fontFamily,
       textTheme: _textThemeFor(Brightness.dark),
+      extensions: const <ThemeExtension<dynamic>>[Prep404Palette.dark],
       scaffoldBackgroundColor: const Color(0xFF111827), // Deep Charcoal Slate
       cardColor: const Color(0xFF1F2937),
       dividerColor: const Color(0xFF374151),

@@ -21,7 +21,7 @@ class PrepBottomNavBar extends StatelessWidget {
     final colors = context.colors;
     final strings = AppStrings.of(context);
     final textScale = MediaQuery.textScalerOf(context).scale(10) / 10;
-    final navHeight = 72 + math.max(0.0, textScale - 1) * 40;
+    final navHeight = 64 + math.max(0.0, textScale - 1) * 40;
 
     final items = [
       NavItemData(

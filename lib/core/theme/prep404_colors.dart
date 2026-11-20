@@ -6,18 +6,18 @@ class Prep404Colors {
   Prep404Colors._();
 
   // Core Brand Tokens
-  static const Color warmTangerine = Color(0xFFF28C28); // Primary Brand / 404 / CTA
-  static const Color deepPlum = Color(0xFF45204F);      // Secondary / Mascot / Prep Wordmark / Headers
-  static const Color softCream = Color(0xFFFFF2DF);     // Canvas / Light Surface / Paper Feel
-  static const Color goldenOrange = Color(0xFFE8A04B);  // Accent / Trophies / Gold Rating
-  static const Color softPeach = Color(0xFFF7D9B5);     // Secondary Surface / Badge Fill / Chip Borders
+  static const Color warmTangerine = Color(0xFFFF7A36); // Primary Brand / CTA
+  static const Color deepPlum = Color(0xFF542747); // Secondary brand / headings
+  static const Color softCream = Color(0xFFFFF3E6); // Primary tint container
+  static const Color goldenOrange = Color(0xFFFFD166); // Sunshine accent
+  static const Color softPeach = Color(0xFFFFF3E6); // Subtle badge and chip fill
 
   // Dark Mode Tokens
-  static const Color darkPlumBg = Color(0xFF160D1A);
-  static const Color darkSurface = Color(0xFF24142B);
-  static const Color darkElevated = Color(0xFF361C40);
-  static const Color darkBorder = Color(0xFF45204F);
-  static const Color darkTextPrimary = Color(0xFFFFF2DF);
+  static const Color darkPlumBg = Color(0xFF111827);
+  static const Color darkSurface = Color(0xFF1F2937);
+  static const Color darkElevated = Color(0xFF374151);
+  static const Color darkBorder = Color(0xFF374151);
+  static const Color darkTextPrimary = Color(0xFFF9FAFB);
 
   // Semantic Status Tokens
   static const Color success = Color(0xFF10B981);
@@ -30,9 +30,9 @@ class Prep404Colors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFFF59E0B),
+      Color(0xFFFFD166),
+      Color(0xFFFF7A36),
       Color(0xFFF28C28),
-      Color(0xFFEA580C),
     ],
   );
 
@@ -40,8 +40,8 @@ class Prep404Colors {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0xFFFFF9F0),
-      Color(0xFFFFF2DF),
+      Color(0xFFFFFFFF),
+      Color(0xFFF9FAFB),
     ],
   );
 
@@ -49,9 +49,9 @@ class Prep404Colors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF2D1435),
-      Color(0xFF45204F),
-      Color(0xFF160D1A),
+      Color(0xFF1F2937),
+      Color(0xFF542747),
+      Color(0xFF111827),
     ],
   );
 }

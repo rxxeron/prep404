@@ -182,6 +182,9 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
               name: _candidateName,
               phone: _candidatePhone,
             );
+        container
+            .read(supabaseSyncProvider.notifier)
+            .syncUser(SupabaseService().currentUser);
       }
       if (_userProfile != null) {
         container.read(userProfileProvider.notifier).setProfile(_userProfile);
@@ -192,7 +195,8 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
   }
 
   Future<void> _handleSignOut() async {
-    TelemetryService().logInfo('user_sign_out', message: 'Candidate signed out');
+    TelemetryService()
+        .logInfo('user_sign_out', message: 'Candidate signed out');
     await SupabaseService().signOut();
     CacheService().clearAccountData();
     if (!mounted) return;
@@ -248,8 +252,7 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
 
     final isAuthenticated =
         auth.isInitialized ? auth.isAuthenticated : _isAuthenticated;
-    final userProfile =
-        isAuthenticated ? (profile ?? _userProfile) : null;
+    final userProfile = isAuthenticated ? (profile ?? _userProfile) : null;
 
     // Stage 1: Authentication Screen (Social & Mobile OTP)
     if (!isAuthenticated) {
@@ -321,5 +324,3 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
     );
   }
 }
-
-

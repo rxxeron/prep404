@@ -5,6 +5,7 @@ import '../../../../core/models/question.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/services/admission_plan_service.dart';
 import '../../../../core/services/cache_service.dart';
+import '../../../../core/services/exam_countdown_timer.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
@@ -27,6 +28,7 @@ class LiveModelTestScreen extends StatefulWidget {
   final String candidateName;
   final String candidateCollege;
   final bool isPracticeMode;
+  final bool startInFocusMode;
   final VoidCallback onExit;
 
   const LiveModelTestScreen({
@@ -40,6 +42,7 @@ class LiveModelTestScreen extends StatefulWidget {
     this.candidateName = 'Private Uni Candidate',
     this.candidateCollege = 'Notre Dame College',
     this.isPracticeMode = false,
+    this.startInFocusMode = false,
     required this.onExit,
   });
 
@@ -67,8 +70,8 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
   late bool _isPractice;
 
   final Map<String, String> _userAnswers = {}; // questionId -> optionId
-  final ValueNotifier<int> _remainingSeconds = ValueNotifier<int>(0);
-  Timer? _timer;
+  late final ExamCountdownTimer _remainingSeconds =
+      ExamCountdownTimer(onComplete: _submitExam);
   bool _isSubmitted = false;
   int _timeTakenSeconds = 0;
 
@@ -84,6 +87,7 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
   void initState() {
     super.initState();
     _isPractice = widget.isPracticeMode;
+    if (widget.startInFocusMode) _runnerMode = ExamRunnerMode.inApp;
     _examTitle = widget.title ?? 'Daily Model Test';
     _durationMinutes = widget.durationMinutes ?? 30;
     _negativeMark = widget.negativeMark ?? 0.25;
@@ -92,11 +96,11 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
       _loadDynamicExam();
     } else if (widget.initialQuestions != null &&
         widget.initialQuestions!.isNotEmpty) {
-      _questions = widget.initialQuestions!
-          .map((q) => q.withShuffledOptions())
-          .toList();
-      _remainingSeconds.value = _durationMinutes * 60;
+      _questions =
+          widget.initialQuestions!.map((q) => q.withShuffledOptions()).toList();
+      _remainingSeconds.reset(Duration(minutes: _durationMinutes));
       _isLoading = false;
+      if (widget.startInFocusMode) _startTimer();
     } else {
       _loadDynamicExam();
     }
@@ -126,9 +130,10 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
           _examTitle = exam.title;
           _durationMinutes = exam.durationMinutes;
           _negativeMark = exam.negativeMark;
-          _remainingSeconds.value = _durationMinutes * 60;
+          _remainingSeconds.reset(Duration(minutes: _durationMinutes));
           _isLoading = false;
         });
+        if (widget.startInFocusMode) _startTimer();
       } else if (mounted) {
         setState(() {
           _errorMessage = 'Failed to load examination questions.';
@@ -153,7 +158,7 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
       // In OMR simulation mode, grant extra 15 minutes buffer
       if (mode == ExamRunnerMode.omrBubble) {
         _durationMinutes += 15;
-        _remainingSeconds.value = _durationMinutes * 60;
+        _remainingSeconds.reset(Duration(minutes: _durationMinutes));
         _showOmrSheet = true;
       }
     });
@@ -161,20 +166,11 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
   }
 
   void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_remainingSeconds.value > 0) {
-        _remainingSeconds.value--;
-      } else {
-        _timer?.cancel();
-        _submitExam();
-      }
-    });
+    _remainingSeconds.start(Duration(minutes: _durationMinutes));
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _remainingSeconds.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -182,6 +178,12 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
 
   void _selectOption(String questionId, String optionId) {
     if (_isSubmitted) return;
+    // OMR answers behave like physical pencil marks: once selected, the answer
+    // stays locked for this attempt. Digital mode remains editable.
+    if (_runnerMode == ExamRunnerMode.omrBubble &&
+        _userAnswers.containsKey(questionId)) {
+      return;
+    }
     setState(() {
       if (_userAnswers[questionId] == optionId) {
         _userAnswers.remove(questionId); // Unselect if tapped again
@@ -337,7 +339,7 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
 
   Future<void> _submitExam() async {
     if (_isSubmitting || _isSubmitted) return;
-    _timer?.cancel();
+    _remainingSeconds.stop();
     final timeTaken = (_durationMinutes * 60) - _remainingSeconds.value;
 
     setState(() {
@@ -378,7 +380,8 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
         }).toList();
 
         CacheService().saveExamScript({
-          'id': result.submissionId ?? 'sub_${DateTime.now().millisecondsSinceEpoch}',
+          'id': result.submissionId ??
+              'sub_${DateTime.now().millisecondsSinceEpoch}',
           'examId': widget.slug,
           'examSlug': widget.slug,
           'examTitle': _examTitle,

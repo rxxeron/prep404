@@ -60,7 +60,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
     _currentProfile = widget.profile;
     final cached = ExamRepository.cachedStreak;
     if (cached != null && cached['streak'] is Map) {
-      _activeStreakDays = (cached['streak']['currentStreak'] as num?)?.toInt() ?? widget.profile.studyStreakDays;
+      _activeStreakDays =
+          (cached['streak']['currentStreak'] as num?)?.toInt() ??
+              widget.profile.studyStreakDays;
     } else {
       _activeStreakDays = widget.profile.studyStreakDays;
     }
@@ -102,13 +104,16 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
     try {
       final effectiveUid = _currentProfile.id.isNotEmpty
           ? _currentProfile.id
-          : (SupabaseService().currentUser?.id ?? CacheService().loadProfile()?.id);
+          : (SupabaseService().currentUser?.id ??
+              CacheService().loadProfile()?.id);
       final res = await ExamRepository().fetchUserStreakDetails(
         userId: effectiveUid,
       );
       if (res != null && res['success'] == true && res['streak'] is Map) {
         final cur = (res['streak']['currentStreak'] as num?)?.toInt() ?? 0;
-        if (mounted && (cur != _activeStreakDays || _currentProfile.studyStreakDays != cur)) {
+        if (mounted &&
+            (cur != _activeStreakDays ||
+                _currentProfile.studyStreakDays != cur)) {
           setState(() {
             _activeStreakDays = cur;
             _currentProfile = _currentProfile.copyWith(studyStreakDays: cur);
@@ -116,7 +121,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
           CacheService().saveProfile(_currentProfile);
           try {
             final container = ProviderScope.containerOf(context, listen: false);
-            container.read(userProfileProvider.notifier).setProfile(_currentProfile);
+            container
+                .read(userProfileProvider.notifier)
+                .setProfile(_currentProfile);
           } catch (_) {}
         }
       }
@@ -177,7 +184,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
   }
 
   void _showStreakModal(BuildContext context) {
-    final effectiveStreak = _activeStreakDays > 0 ? _activeStreakDays : _currentProfile.studyStreakDays;
+    final effectiveStreak = _activeStreakDays > 0
+        ? _activeStreakDays
+        : _currentProfile.studyStreakDays;
     if (GoRouter.maybeOf(context) != null) {
       context.push(AppRoutes.streakModal).then((_) => _syncLiveStreak());
     } else {
@@ -206,7 +215,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final displayStreak = _activeStreakDays > 0 ? _activeStreakDays : _currentProfile.studyStreakDays;
+    final displayStreak = _activeStreakDays > 0
+        ? _activeStreakDays
+        : _currentProfile.studyStreakDays;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -220,7 +231,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
           padding: const EdgeInsets.only(left: 14),
           child: Center(
             child: Tooltip(
-              message: 'Streak: $displayStreak Day${displayStreak == 1 ? '' : 's'}',
+              message:
+                  'Streak: $displayStreak Day${displayStreak == 1 ? '' : 's'}',
               child: PrepBounceTap(
                 scaleFactor: 0.94,
                 onTap: () => _showStreakModal(context),
@@ -373,109 +385,120 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
           ),
         ],
       ),
-      body: AnimatedBuilder(
-        animation: _tabTransitionController,
-        builder: (context, child) {
-          final progress =
-              Curves.easeOutCubic.transform(_tabTransitionController.value);
-          return Opacity(
-            opacity: 0.86 + (progress * 0.14),
-            child: Transform.translate(
-              offset: Offset(0, (1 - progress) * 5),
-              child: child,
-            ),
-          );
-        },
-        child: IndexedStack(
-          index: _currentTabIndex,
-          children: [
-            // Tab 0: Home (Target-University Centric Dashboard)
-            TickerMode(
-              enabled: _currentTabIndex == 0,
-              child: PrivateUniDashboardScreen(
-                profile: _currentProfile,
-                onEditProfile: (step) => _openEditFlow(step: step),
-                onStartPractice: ({String? topicId, String? subjectId}) {
-                  _switchTab(2);
-                },
-                onStartBattle: () {
-                  if (GoRouter.maybeOf(context) != null) {
-                    context.push(AppRoutes.battle);
-                  } else {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => Scaffold(
-                          appBar: AppBar(
-                            title: const Text(
-                              'Live PvP Battle Arena',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: AnimatedBuilder(
+            animation: _tabTransitionController,
+            builder: (context, child) {
+              final progress =
+                  Curves.easeOutCubic.transform(_tabTransitionController.value);
+              return Opacity(
+                opacity: 0.86 + (progress * 0.14),
+                child: Transform.translate(
+                  offset: Offset(0, (1 - progress) * 5),
+                  child: child,
+                ),
+              );
+            },
+            child: IndexedStack(
+              index: _currentTabIndex,
+              children: [
+                // Tab 0: Home (Target-University Centric Dashboard)
+                TickerMode(
+                  enabled: _currentTabIndex == 0,
+                  child: PrivateUniDashboardScreen(
+                    profile: _currentProfile,
+                    onEditProfile: (step) => _openEditFlow(step: step),
+                    onStartPractice: ({String? topicId, String? subjectId}) {
+                      _switchTab(2);
+                    },
+                    onStartBattle: () {
+                      if (GoRouter.maybeOf(context) != null) {
+                        context.push(AppRoutes.battle);
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => Scaffold(
+                              appBar: AppBar(
+                                title: const Text(
+                                  'Live PvP Battle Arena',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
                               ),
+                              body: BattleArenaView(
+                                  controller: _battleController),
                             ),
                           ),
-                          body: BattleArenaView(controller: _battleController),
-                        ),
-                      ),
-                    );
-                  }
-                },
-                onSwitchTab: _switchTab,
-              ),
-            ),
+                        );
+                      }
+                    },
+                    onSwitchTab: _switchTab,
+                  ),
+                ),
 
-            // Tab 1: Plan (Visual Admission Hiking Roadmap)
-            TickerMode(
-              enabled: _currentTabIndex == 1,
-              child: AdmissionHikingRoadmapScreen(
-                targetUniversityKeys:
-                    _currentProfile.targetSelections.keys.toList(),
-                onStartTest: () => _switchTab(3),
-              ),
-            ),
+                // Tab 1: Plan (Visual Admission Hiking Roadmap)
+                TickerMode(
+                  enabled: _currentTabIndex == 1,
+                  child: AdmissionHikingRoadmapScreen(
+                    targetUniversityKeys:
+                        _currentProfile.targetSelections.keys.toList(),
+                    onStartTest: () => _switchTab(3),
+                  ),
+                ),
 
-            // Tab 2: Question Bank (University-wise, Topic-wise & Model Tests)
-            TickerMode(
-              enabled: _currentTabIndex == 2,
-              child: QuestionBankScreen(
-                profile: _currentProfile,
-                onSelectTrack: (track) {
-                  _switchTab(3);
-                },
-              ),
-            ),
+                // Tab 2: Question Bank (University-wise, Topic-wise & Model Tests)
+                TickerMode(
+                  enabled: _currentTabIndex == 2,
+                  child: QuestionBankScreen(
+                    profile: _currentProfile,
+                    onSelectTrack: (track) {
+                      _switchTab(3);
+                    },
+                  ),
+                ),
 
-            // Tab 3: Daily Test (10 AM - 10 PM Live Window & Isolated Leaderboards)
-            TickerMode(
-              enabled: _currentTabIndex == 3,
-              child: DailyExamArenaScreen(
-                candidateName: _currentProfile.name,
-                candidateCollege: _currentProfile.institutionName,
-                targetUniversityKeys:
-                    _currentProfile.targetSelections.keys.toList(),
-              ),
-            ),
+                // Tab 3: Daily Test (10 AM - 10 PM Live Window & Isolated Leaderboards)
+                TickerMode(
+                  enabled: _currentTabIndex == 3,
+                  child: DailyExamArenaScreen(
+                    candidateName: _currentProfile.name,
+                    candidateCollege: _currentProfile.institutionName,
+                    targetUniversityKeys:
+                        _currentProfile.targetSelections.keys.toList(),
+                  ),
+                ),
 
-            // Tab 4: History (Exam History & Mistake Vault)
-            TickerMode(
-              enabled: _currentTabIndex == 4,
-              child: ExamHistoryScreen(
-                userId: _currentProfile.id,
-                onPracticeMistakes: () => _switchTab(2),
-              ),
+                // Tab 4: History (Exam History & Mistake Vault)
+                TickerMode(
+                  enabled: _currentTabIndex == 4,
+                  child: ExamHistoryScreen(
+                    userId: _currentProfile.id,
+                    onPracticeMistakes: () => _switchTab(2),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
         bottom: true,
         minimum: const EdgeInsets.only(bottom: 8),
-        child: PrepBottomNavBar(
-          selectedIndex: _currentTabIndex,
-          onItemSelected: (idx) {
-            HapticFeedback.selectionClick();
-            _switchTab(idx);
-          },
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: PrepBottomNavBar(
+              selectedIndex: _currentTabIndex,
+              onItemSelected: (idx) {
+                HapticFeedback.selectionClick();
+                _switchTab(idx);
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -496,7 +519,8 @@ class StudyStreakModalContent extends StatefulWidget {
   });
 
   @override
-  State<StudyStreakModalContent> createState() => _StudyStreakModalContentState();
+  State<StudyStreakModalContent> createState() =>
+      _StudyStreakModalContentState();
 }
 
 class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
@@ -525,7 +549,8 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
       final effectiveUid = widget.userId ??
           SupabaseService().currentUser?.id ??
           CacheService().loadProfile()?.id;
-      final res = await ExamRepository().fetchUserStreakDetails(userId: effectiveUid);
+      final res =
+          await ExamRepository().fetchUserStreakDetails(userId: effectiveUid);
       if (res != null && res['success'] == true && res['streak'] is Map) {
         final s = res['streak'] as Map<String, dynamic>;
         final cur = (s['currentStreak'] as num?)?.toInt() ?? _streakDays;
@@ -609,7 +634,15 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
           Builder(builder: (context) {
             final now = DateTime.now();
             final currentDayIndex = now.weekday - 1; // 0 for Mon, 6 for Sun
-            final dayLetters = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            final dayLetters = [
+              'Mon',
+              'Tue',
+              'Wed',
+              'Thu',
+              'Fri',
+              'Sat',
+              'Sun'
+            ];
 
             return Container(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -624,10 +657,12 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                   final day = dayLetters[index];
                   final isToday = index == currentDayIndex;
                   final daysAgo = currentDayIndex - index;
-                  final hasDbActivity =
-                      _weeklyDaysActive.length > index && _weeklyDaysActive[index];
+                  final hasDbActivity = _weeklyDaysActive.length > index &&
+                      _weeklyDaysActive[index];
                   final isCompleted = hasDbActivity ||
-                      (_streakDays > 0 && daysAgo > 0 && daysAgo <= _streakDays);
+                      (_streakDays > 0 &&
+                          daysAgo > 0 &&
+                          daysAgo <= _streakDays);
 
                   Color circleColor;
                   Widget iconWidget;
@@ -642,8 +677,8 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                     );
                   } else if (isToday) {
                     circleColor = const Color(0xFFFEF3C7);
-                    circleBorder = Border.all(
-                        color: const Color(0xFFF59E0B), width: 1.5);
+                    circleBorder =
+                        Border.all(color: const Color(0xFFF59E0B), width: 1.5);
                     iconWidget = const Icon(
                       Icons.local_fire_department_rounded,
                       size: 18,
@@ -730,7 +765,8 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
               style: OutlinedButton.styleFrom(
                 foregroundColor: colors.tangerine,
                 side: BorderSide(
-                    color: colors.tangerine.withValues(alpha: 0.35), width: 1.2),
+                    color: colors.tangerine.withValues(alpha: 0.35),
+                    width: 1.2),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -767,7 +803,8 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              onPressed: widget.onKeepPracticing ?? () => Navigator.pop(context),
+              onPressed:
+                  widget.onKeepPracticing ?? () => Navigator.pop(context),
               child: const Text(
                 'Keep Practicing',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),

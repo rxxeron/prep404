@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import '../models/user_profile.dart';
 import '../services/api_client.dart';
@@ -301,4 +303,76 @@ final userProfileProvider =
     }
   });
   return notifier;
+});
+
+/// Keeps the authenticated profile fresh while showing its user-scoped cached
+/// copy immediately when the device is offline or the network is slow.
+class SupabaseSyncNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
+  final Ref _ref;
+  final CacheService _cache;
+  final SupabaseService _supabase;
+  StreamSubscription<dynamic>? _authSubscription;
+  int _syncSeq = 0;
+
+  SupabaseSyncNotifier(this._ref, this._cache, this._supabase)
+      : super(const AsyncValue.loading()) {
+    _authSubscription = _supabase.authStateChanges.listen((event) {
+      final user = event.session?.user ?? _supabase.currentUser;
+      unawaited(syncUser(user));
+    });
+    unawaited(syncUser(_supabase.currentUser));
+  }
+
+  Future<void> syncUser(User? user) async {
+    final requestSeq = ++_syncSeq;
+    if (user == null) {
+      state = const AsyncValue.data(null);
+      return;
+    }
+
+    final userId = user.id;
+    final cached = _cache.loadProfileForUser(userId);
+    if (requestSeq != _syncSeq) return;
+    if (cached != null) {
+      state = AsyncValue.data(cached);
+      _ref.read(userProfileProvider.notifier).setProfile(cached);
+    } else {
+      state = const AsyncValue.loading();
+    }
+
+    try {
+      final remote = await _supabase.fetchUserProfile(userId);
+      if (requestSeq != _syncSeq) return;
+      if (remote != null && remote.id == userId) {
+        _cache.saveProfileForUser(userId, remote);
+        _cache.saveProfile(remote);
+        state = AsyncValue.data(remote);
+        _ref.read(userProfileProvider.notifier).setProfile(remote);
+      } else if (cached == null) {
+        state = const AsyncValue.data(null);
+      }
+    } catch (error, stackTrace) {
+      if (requestSeq != _syncSeq) return;
+      if (cached == null) {
+        state = AsyncValue.error(error, stackTrace);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _syncSeq++;
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+}
+
+final supabaseSyncProvider =
+    StateNotifierProvider<SupabaseSyncNotifier, AsyncValue<UserProfile?>>(
+        (ref) {
+  return SupabaseSyncNotifier(
+    ref,
+    ref.watch(cacheServiceProvider),
+    ref.watch(supabaseServiceProvider),
+  );
 });

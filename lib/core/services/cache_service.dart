@@ -29,6 +29,7 @@ class CacheService {
     final jsonStr = jsonEncode(profile.toJson());
     _memoryStore['user_profile'] = jsonStr;
     _prefs?.setString('user_profile', jsonStr);
+    if (profile.id.isNotEmpty) saveProfileForUser(profile.id, profile);
   }
 
   /// Load profile from memory store or disk
@@ -44,6 +45,48 @@ class CacheService {
       } catch (_) {}
     }
     return null;
+  }
+
+  static const int supabaseProfileCacheVersion = 1;
+
+  String _profileCacheKey(String userId) =>
+      'prep404_supabase_profile_cache_v$supabaseProfileCacheVersion:$userId';
+
+  /// Store the last known Supabase profile under its owning auth identity.
+  void saveProfileForUser(String userId, UserProfile profile) {
+    if (userId.isEmpty || profile.id != userId) return;
+    final encoded = jsonEncode(profile.toJson());
+    _memoryStore[_profileCacheKey(userId)] = encoded;
+    _prefs?.setString(_profileCacheKey(userId), encoded);
+  }
+
+  /// Read a user-scoped profile, migrating the legacy cache only when its
+  /// embedded identity matches the currently authenticated user.
+  UserProfile? loadProfileForUser(String userId) {
+    if (userId.isEmpty) return null;
+    final key = _profileCacheKey(userId);
+    final raw = (_memoryStore[key] as String?) ?? _prefs?.getString(key);
+    if (raw != null) {
+      try {
+        final profile = UserProfile.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
+        if (profile.id == userId) return profile;
+      } catch (_) {}
+    }
+    final legacy = loadProfile();
+    if (legacy?.id == userId) {
+      saveProfileForUser(userId, legacy!);
+      return legacy;
+    }
+    return null;
+  }
+
+  void removeProfileForUser(String userId) {
+    if (userId.isEmpty) return;
+    final key = _profileCacheKey(userId);
+    _memoryStore.remove(key);
+    _prefs?.remove(key);
   }
 
   /// Generic key-value write
