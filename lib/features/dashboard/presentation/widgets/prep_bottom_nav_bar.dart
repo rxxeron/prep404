@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Prep404 5-Tab Navigation Bar
+/// Prep404 6-Tab Navigation Bar
 class PrepBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
@@ -40,9 +40,9 @@ class PrepBottomNavBar extends StatelessWidget {
         inactiveIcon: Icons.inventory_2_outlined,
       ),
       NavItemData(
-        label: strings.navDailyTest,
-        activeIcon: Icons.edit_note_rounded,
-        inactiveIcon: Icons.edit_note_outlined,
+        label: strings.navLive,
+        activeIcon: Icons.bolt_rounded,
+        inactiveIcon: Icons.bolt_outlined,
       ),
       NavItemData(
         label: strings.navHistory,
@@ -93,20 +93,37 @@ class PrepBottomNavBar extends StatelessWidget {
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           curve: Curves.easeOutCubic,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 3),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: idx == 3 ? 12 : 10,
+                            vertical: idx == 3 ? 7 : 3,
+                          ),
                           decoration: BoxDecoration(
-                            color: isSelected
-                                ? colors.primaryLight
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
+                            color: idx == 3
+                                ? colors.tangerine
+                                : isSelected
+                                    ? colors.primaryLight
+                                    : Colors.transparent,
+                            borderRadius:
+                                BorderRadius.circular(idx == 3 ? 18 : 16),
+                            boxShadow: idx == 3
+                                ? [
+                                    BoxShadow(
+                                      color: colors.tangerine
+                                          .withValues(alpha: 0.28),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
                           ),
                           child: Icon(
                             isSelected ? item.activeIcon : item.inactiveIcon,
-                            color: isSelected
-                                ? colors.tangerine
-                                : const Color(0xFF6B7280),
-                            size: 20,
+                            color: idx == 3
+                                ? Colors.white
+                                : isSelected
+                                    ? colors.tangerine
+                                    : const Color(0xFF6B7280),
+                            size: idx == 3 ? 23 : 20,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -119,9 +136,11 @@ class PrepBottomNavBar extends StatelessWidget {
                             fontSize: 10,
                             fontWeight:
                                 isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected
+                            color: idx == 3
                                 ? colors.tangerine
-                                : const Color(0xFF6B7280),
+                                : isSelected
+                                    ? colors.tangerine
+                                    : const Color(0xFF6B7280),
                           ),
                         ),
                       ],

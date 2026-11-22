@@ -518,6 +518,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
         bottom: true,
         minimum: const EdgeInsets.only(bottom: 8),
         child: Center(
+          heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
             child: PrepBottomNavBar(

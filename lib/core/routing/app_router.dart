@@ -12,12 +12,14 @@ import '../../features/analytics/presentation/screens/mistake_vault_screen.dart'
 import '../../features/analytics/presentation/screens/study_streak_detail_screen.dart';
 import '../../features/dashboard/presentation/widgets/profile_dialogs.dart';
 import '../../core/theme/app_theme.dart';
+import '../localization/app_strings.dart';
 import '../../features/ai_tutor/services/ai_socratic_tutor.dart';
 import '../../features/practice/presentation/widgets/dynamic_practice_view.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/battle/presentation/controllers/battle_controller.dart';
 import '../../features/battle/presentation/widgets/battle_arena_view.dart';
 import '../../features/dashboard/presentation/screens/about_us_screen.dart';
+import '../../features/dashboard/presentation/screens/app_shell.dart';
 import '../../features/dashboard/presentation/screens/account_info_screen.dart';
 import '../../features/dashboard/presentation/screens/community_links_screen.dart';
 import '../../features/dashboard/presentation/screens/learner_support_screen.dart';
@@ -27,7 +29,9 @@ import '../../features/dashboard/presentation/screens/profile_settings_screen.da
 import '../../features/dashboard/presentation/screens/reported_questions_screen.dart';
 import '../../features/dashboard/presentation/screens/subscription_screen.dart';
 import '../../features/dashboard/presentation/screens/upgrade_screen.dart';
+import '../../features/dashboard/presentation/screens/private_uni_dashboard_screen.dart';
 import '../../features/exam/presentation/screens/daily_exam_arena_screen.dart';
+import '../../features/exam/presentation/screens/leaderboard_screen.dart';
 import '../../features/exam/presentation/screens/live_model_test_screen.dart';
 import '../../features/exam/presentation/screens/model_test_catalog_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_flow_screen.dart';
@@ -42,6 +46,12 @@ class AppRoutes {
   static const String auth = '/auth';
   static const String onboarding = '/onboarding';
   static const String dashboard = '/dashboard';
+  static const String dashboardHome = '/dashboard/home';
+  static const String dashboardPlan = '/dashboard/plan';
+  static const String dashboardBank = '/dashboard/bank';
+  static const String dashboardLive = '/dashboard/live';
+  static const String dashboardHistory = '/dashboard/history';
+  static const String dashboardRanks = '/dashboard/ranks';
   static const String focusMode = '/focus';
 
   // Profile and Settings
@@ -84,16 +94,40 @@ class AppRoutes {
 /// Listenable that notifies GoRouter to re-evaluate route redirection
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
+  late AuthState authState;
+  late UserProfile? userProfile;
+  late AppLanguage appLanguage;
+  late final AuthNotifier authNotifier;
+  late final UserProfileNotifier profileNotifier;
+  late final AppLanguageNotifier languageNotifier;
 
   RouterNotifier(this._ref) {
-    _ref.listen<AuthState>(authStateProvider, (_, __) => notifyListeners());
-    _ref.listen<UserProfile?>(
-        userProfileProvider, (_, __) => notifyListeners());
+    authState = _ref.read(authStateProvider);
+    userProfile = _ref.read(userProfileProvider);
+    appLanguage = _ref.read(appLanguageProvider);
+    authNotifier = _ref.read(authStateProvider.notifier);
+    profileNotifier = _ref.read(userProfileProvider.notifier);
+    languageNotifier = _ref.read(appLanguageProvider.notifier);
+
+    _ref.listen<AuthState>(authStateProvider, (_, next) {
+      authState = next;
+      notifyListeners();
+    });
+    _ref.listen<UserProfile?>(userProfileProvider, (_, next) {
+      userProfile = next;
+      notifyListeners();
+    });
+    _ref.listen<AppLanguage>(appLanguageProvider, (_, next) {
+      appLanguage = next;
+      notifyListeners();
+    });
   }
 }
 
 final routerNotifierProvider = Provider<RouterNotifier>((ref) {
-  return RouterNotifier(ref);
+  final notifier = RouterNotifier(ref);
+  ref.onDispose(notifier.dispose);
+  return notifier;
 });
 
 /// Riverpod Provider delivering the configured GoRouter instance
@@ -105,20 +139,143 @@ final appRouterProvider =
     initialLocation: AppRoutes.root,
     refreshListenable: notifier,
     redirect: (context, state) {
-      final auth = ref.read(authStateProvider);
+      final auth = notifier.authState;
       final location = state.matchedLocation;
       final isEntry = location == AppRoutes.root || location == AppRoutes.auth;
       if (!auth.isInitialized) return null;
       if (!auth.isAuthenticated) {
         return isEntry ? null : AppRoutes.auth;
       }
+      if (location == AppRoutes.dashboard) return AppRoutes.dashboardHome;
       if (isEntry) {
-        final profile = ref.read(userProfileProvider);
+        final profile = notifier.userProfile;
         return profile == null ? AppRoutes.onboarding : AppRoutes.dashboard;
+      }
+      if (location.startsWith(AppRoutes.dashboard) &&
+          notifier.userProfile == null) {
+        return AppRoutes.onboarding;
       }
       return null;
     },
     routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          final profile = notifier.userProfile;
+          if (profile == null) {
+            return RootFlowController(initializeApp: initializeApp);
+          }
+          return AppShell(
+            navigationShell: navigationShell,
+            profile: profile,
+            onOpenStreak: () => context.push(AppRoutes.streakModal),
+            onOpenNotifications: () => context.push(AppRoutes.notifications),
+            onOpenProfile: () => context.push(AppRoutes.profile),
+          );
+        },
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.dashboardHome,
+              name: 'dashboardHome',
+              builder: (context, state) {
+                final profile = notifier.userProfile!;
+                return PrivateUniDashboardScreen(
+                  profile: profile,
+                  onStartPractice: ({topicId, subjectId}) => context.push(
+                    AppRoutes.practice,
+                    extra: {
+                      'title': topicId ?? 'Practice Drill',
+                      'subjectId': subjectId
+                    },
+                  ),
+                  onStartBattle: () => context.push(AppRoutes.battle),
+                  onSwitchTab: (index) => context.go([
+                    AppRoutes.dashboardHome,
+                    AppRoutes.dashboardPlan,
+                    AppRoutes.dashboardBank,
+                    AppRoutes.dashboardLive,
+                    AppRoutes.dashboardHistory,
+                    AppRoutes.dashboardRanks,
+                  ][index]),
+                  onEditProfile: (_) => context.push(
+                    AppRoutes.onboarding,
+                    extra: profile,
+                  ),
+                  isEnglish: !AppStrings.of(context).isBangla,
+                );
+              },
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.dashboardPlan,
+              name: 'dashboardPlan',
+              builder: (context, state) => AdmissionHikingRoadmapScreen(
+                targetUniversityKeys: ref
+                        .watch(userProfileProvider)
+                        ?.targetSelections
+                        .keys
+                        .toList() ??
+                    [],
+                onStartTest: () => context.go(AppRoutes.dailyExam),
+                isEnglish: !AppStrings.of(context).isBangla,
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.dashboardBank,
+              name: 'dashboardBank',
+              builder: (context, state) => QuestionBankScreen(
+                profile: notifier.userProfile,
+                isEnglish: !AppStrings.of(context).isBangla,
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.dashboardLive,
+              name: 'dashboardLive',
+              builder: (context, state) {
+                final profile = notifier.userProfile;
+                return DailyExamArenaScreen(
+                  userId: profile?.id,
+                  candidateName: profile?.name ?? 'Candidate',
+                  candidateCollege: profile?.institutionName ?? 'College',
+                  targetUniversityKeys:
+                      profile?.targetSelections.keys.toList() ?? [],
+                  isEnglish: !AppStrings.of(context).isBangla,
+                );
+              },
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.dashboardHistory,
+              name: 'dashboardHistory',
+              builder: (context, state) => ExamHistoryScreen(
+                userId: notifier.userProfile?.id,
+                onPracticeMistakes: () => context.go(AppRoutes.dashboardPlan),
+                isEnglish: !AppStrings.of(context).isBangla,
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.dashboardRanks,
+              name: 'dashboardRanks',
+              builder: (context, state) {
+                final profile = notifier.userProfile;
+                return LeaderboardScreen(
+                  userId: profile?.id,
+                  targetUniversityKeys:
+                      profile?.targetSelections.keys.toList() ?? const [],
+                );
+              },
+            ),
+          ]),
+        ],
+      ),
       GoRoute(
         path: AppRoutes.root,
         name: 'root',
@@ -129,15 +286,14 @@ final appRouterProvider =
             path: 'auth',
             name: 'auth',
             builder: (context, state) => AuthScreen(
-              language: ref.watch(appLanguageProvider),
-              onLanguageChanged:
-                  ref.read(appLanguageProvider.notifier).setLanguage,
+              language: notifier.appLanguage,
+              onLanguageChanged: notifier.languageNotifier.setLanguage,
               onAuthSuccess: (token, userJson) {
-                ref.read(authStateProvider.notifier).setSession(
-                      token: token,
-                      name: userJson['name'] as String? ?? '',
-                      phone: userJson['phone'] as String? ?? '',
-                    );
+                notifier.authNotifier.setSession(
+                  token: token,
+                  name: userJson['name'] as String? ?? '',
+                  phone: userJson['phone'] as String? ?? '',
+                );
               },
             ),
           ),
@@ -145,21 +301,20 @@ final appRouterProvider =
             path: 'onboarding',
             name: 'onboarding',
             builder: (context, state) {
-              final auth = ref.watch(authStateProvider);
+              final auth = notifier.authState;
               final editProfile = state.extra is UserProfile
                   ? state.extra as UserProfile
                   : null;
               return OnboardingFlowScreen(
-                language: ref.watch(appLanguageProvider),
-                onLanguageChanged:
-                    ref.read(appLanguageProvider.notifier).setLanguage,
+                language: notifier.appLanguage,
+                onLanguageChanged: notifier.languageNotifier.setLanguage,
                 initialName: auth.candidateName,
                 initialPhone: auth.candidatePhone,
                 initialProfile: editProfile,
                 isEditing: editProfile != null,
-                onSignOut: () => ref.read(authStateProvider.notifier).signOut(),
+                onSignOut: () => notifier.authNotifier.signOut(),
                 onCompleted: (profile) {
-                  ref.read(userProfileProvider.notifier).setProfile(profile);
+                  notifier.profileNotifier.setProfile(profile);
                   if (context.canPop()) {
                     context.pop(profile);
                   } else {
@@ -173,24 +328,24 @@ final appRouterProvider =
             path: 'dashboard',
             name: 'dashboard',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               if (profile == null) {
                 return RootFlowController(initializeApp: initializeApp);
               }
               return MainDashboardScreen(
                 profile: profile,
                 onProfileUpdated: (p) =>
-                    ref.read(userProfileProvider.notifier).updateProfile(p),
+                    notifier.profileNotifier.updateProfile(p),
                 onResetProfile: () {
-                  ref.read(authStateProvider.notifier).signOut();
-                  ref.read(userProfileProvider.notifier).clear();
+                  notifier.authNotifier.signOut();
+                  notifier.profileNotifier.clear();
                   context.go(AppRoutes.root);
                 },
                 onDeleteAccount: (reason) async {
                   await ref
                       .read(authStateProvider.notifier)
                       .deleteAccount(reason);
-                  ref.read(userProfileProvider.notifier).clear();
+                  notifier.profileNotifier.clear();
                   if (context.mounted) {
                     context.go(AppRoutes.root);
                   }
@@ -202,7 +357,7 @@ final appRouterProvider =
                 path: 'streak',
                 name: 'streakModal',
                 pageBuilder: (context, state) {
-                  final profile = ref.watch(userProfileProvider);
+                  final profile = notifier.userProfile;
                   return CustomTransitionPage<void>(
                     key: state.pageKey,
                     opaque: false,
@@ -249,7 +404,7 @@ final appRouterProvider =
                 path: 'streak-detail',
                 name: 'streakDetail',
                 builder: (context, state) {
-                  final profile = ref.watch(userProfileProvider);
+                  final profile = notifier.userProfile;
                   return StudyStreakDetailScreen(userId: profile?.id);
                 },
               ),
@@ -257,7 +412,7 @@ final appRouterProvider =
                 path: 'notifications',
                 name: 'notificationCenter',
                 builder: (context, state) {
-                  final profile = ref.watch(userProfileProvider);
+                  final profile = notifier.userProfile;
                   return NotificationCenterScreen(userId: profile?.id);
                 },
               ),
@@ -267,26 +422,25 @@ final appRouterProvider =
             path: 'profile',
             name: 'profile',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               if (profile == null) {
                 return RootFlowController(initializeApp: initializeApp);
               }
               return ProfileSettingsScreen(
                 profile: profile,
-                onLanguageChanged:
-                    ref.read(appLanguageProvider.notifier).setLanguage,
+                onLanguageChanged: notifier.languageNotifier.setLanguage,
                 onProfileUpdated: (p) =>
-                    ref.read(userProfileProvider.notifier).updateProfile(p),
+                    notifier.profileNotifier.updateProfile(p),
                 onLogOut: () {
-                  ref.read(authStateProvider.notifier).signOut();
-                  ref.read(userProfileProvider.notifier).clear();
+                  notifier.authNotifier.signOut();
+                  notifier.profileNotifier.clear();
                   context.go(AppRoutes.root);
                 },
                 onDeleteAccount: (reason) async {
                   await ref
                       .read(authStateProvider.notifier)
                       .deleteAccount(reason);
-                  ref.read(userProfileProvider.notifier).clear();
+                  notifier.profileNotifier.clear();
                   if (context.mounted) {
                     context.go(AppRoutes.root);
                   }
@@ -298,24 +452,24 @@ final appRouterProvider =
                 path: 'account-info',
                 name: 'accountInfo',
                 builder: (context, state) {
-                  final profile = ref.watch(userProfileProvider);
+                  final profile = notifier.userProfile;
                   if (profile == null) {
                     return RootFlowController(initializeApp: initializeApp);
                   }
                   return AccountInfoScreen(
                     profile: profile,
                     onProfileUpdated: (p) =>
-                        ref.read(userProfileProvider.notifier).updateProfile(p),
+                        notifier.profileNotifier.updateProfile(p),
                     onLogOut: () {
-                      ref.read(authStateProvider.notifier).signOut();
-                      ref.read(userProfileProvider.notifier).clear();
+                      notifier.authNotifier.signOut();
+                      notifier.profileNotifier.clear();
                       context.go(AppRoutes.root);
                     },
                     onDeleteAccount: (reason) async {
                       await ref
                           .read(authStateProvider.notifier)
                           .deleteAccount(reason);
-                      ref.read(userProfileProvider.notifier).clear();
+                      notifier.profileNotifier.clear();
                       if (context.mounted) {
                         context.go(AppRoutes.root);
                       }
@@ -372,8 +526,8 @@ final appRouterProvider =
                   child: LogoutConfirmDialog(
                     colors: context.colors,
                     onConfirm: () async {
-                      await ref.read(authStateProvider.notifier).signOut();
-                      ref.read(userProfileProvider.notifier).clear();
+                      await notifier.authNotifier.signOut();
+                      notifier.profileNotifier.clear();
                       if (context.mounted) {
                         context.go(AppRoutes.root);
                       }
@@ -398,7 +552,7 @@ final appRouterProvider =
                       await ref
                           .read(authStateProvider.notifier)
                           .deleteAccount(reason);
-                      ref.read(userProfileProvider.notifier).clear();
+                      notifier.profileNotifier.clear();
                       if (context.mounted) {
                         context.go(AppRoutes.root);
                       }
@@ -412,7 +566,7 @@ final appRouterProvider =
             path: 'exams/daily',
             name: 'dailyExam',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               return DailyExamArenaScreen(
                 candidateName: profile?.name ?? 'Candidate',
                 candidateCollege: profile?.institutionName ?? 'College',
@@ -425,7 +579,7 @@ final appRouterProvider =
             path: 'exams/catalog',
             name: 'modelTestCatalog',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               return ModelTestCatalogScreen(
                 candidateName: profile?.name ?? 'Candidate',
                 candidateCollege: profile?.institutionName ?? 'College',
@@ -436,13 +590,14 @@ final appRouterProvider =
             path: 'exams/live',
             name: 'liveModelTest',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               final extra = state.extra as Map<String, dynamic>? ?? {};
               return LiveModelTestScreen(
                 slug: extra['slug'] as String? ?? 'live-model-test',
                 title: extra['title'] as String?,
                 durationMinutes: extra['durationMinutes'] as int? ?? 30,
-                negativeMark: (extra['negativeMark'] as num?)?.toDouble() ?? 0.0,
+                negativeMark:
+                    (extra['negativeMark'] as num?)?.toDouble() ?? 0.0,
                 isPracticeMode: extra['isPracticeMode'] as bool? ?? false,
                 candidateName: profile?.name ?? 'Candidate',
                 candidateCollege: profile?.institutionName ?? 'College',
@@ -454,7 +609,7 @@ final appRouterProvider =
             path: 'exams/history',
             name: 'examHistory',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               return ExamHistoryScreen(
                 userId: profile?.id,
                 onPracticeMistakes: () => context.go(AppRoutes.hikingRoadmap),
@@ -479,7 +634,7 @@ final appRouterProvider =
             path: 'exams/vault',
             name: 'mistakeVault',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               return MistakeVaultScreen(userId: profile?.id);
             },
           ),
@@ -487,7 +642,7 @@ final appRouterProvider =
             path: 'roadmap',
             name: 'hikingRoadmap',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               return AdmissionHikingRoadmapScreen(
                 targetUniversityKeys:
                     profile?.targetSelections.keys.toList() ?? [],
@@ -499,7 +654,7 @@ final appRouterProvider =
             path: 'question-bank',
             name: 'questionBank',
             builder: (context, state) {
-              final profile = ref.watch(userProfileProvider);
+              final profile = notifier.userProfile;
               if (profile == null) {
                 return RootFlowController(initializeApp: initializeApp);
               }
@@ -524,7 +679,7 @@ final appRouterProvider =
                 path: 'university',
                 name: 'universityDetail',
                 builder: (context, state) {
-                  final profile = ref.watch(userProfileProvider);
+                  final profile = notifier.userProfile;
                   final extra = state.extra as Map<String, dynamic>? ?? {};
                   return UniversityDetailQuestionBankScreen(
                     universityKey: extra['universityKey'] as String? ?? 'nsu',
@@ -584,7 +739,7 @@ final appRouterProvider =
         path: AppRoutes.focusMode,
         name: 'focusMode',
         builder: (context, state) {
-          final profile = ref.watch(userProfileProvider);
+          final profile = notifier.userProfile;
           if (profile == null)
             return RootFlowController(initializeApp: initializeApp);
           final extra = state.extra as Map<String, dynamic>? ?? const {};

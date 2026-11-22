@@ -119,13 +119,14 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent + 120,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-        );
-      }
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = _scrollController.position.maxScrollExtent;
+      if (target <= 0) return;
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
     });
   }
 
@@ -165,10 +166,11 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       });
       _scrollToBottom();
 
-      String accumulated = '';
+      // Buffer incoming tokens silently while showing a natural "Bhaiya is typing"
+      // indicator, then deliver the complete message in one smooth reveal (like a
+      // real boro bhai texting — zero shaking, zero broken half-rendered Markdown).
+      final buffer = StringBuffer();
       String? realAsstId;
-      String? modelUsed;
-      String? nodeName;
       int? latencyMs;
 
       await for (final event in _repo.streamMessage(
@@ -178,26 +180,15 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
         if (!mounted) return;
         final type = event['type']?.toString();
         if (type == 'meta') {
-          modelUsed = event['model']?.toString();
-          nodeName = event['node']?.toString();
           final newTitle = event['sessionTitle']?.toString();
-          if (newTitle != null && newTitle.isNotEmpty) {
-            _sessionTitle = newTitle;
+          if (newTitle != null && newTitle.isNotEmpty && newTitle != _sessionTitle) {
+            setState(() => _sessionTitle = newTitle);
           }
         } else if (type == 'token') {
           final tok = event['token']?.toString() ?? '';
-          accumulated += tok;
-          setState(() {
-            final idx = _messages.indexWhere((m) => m.id == tempAsstId);
-            if (idx != -1) {
-              _messages[idx] = _messages[idx].copyWith(
-                content: accumulated,
-                modelUsed: modelUsed,
-                nodeName: nodeName,
-              );
-            }
-          });
-          _scrollToBottom();
+          if (tok.isNotEmpty) {
+            buffer.write(tok);
+          }
         } else if (type == 'done') {
           realAsstId = event['assistantMessageId']?.toString();
           latencyMs = (event['latencyMs'] as num?)?.toInt();
@@ -205,22 +196,22 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       }
 
       if (!mounted) return;
+      final finalContent = buffer.toString().trim();
       setState(() {
         final idx = _messages.indexWhere((m) => m.id == tempAsstId);
         if (idx != -1) {
           _messages[idx] = _messages[idx].copyWith(
             id: realAsstId ?? tempAsstId,
-            content: accumulated.isEmpty
+            content: finalContent.isEmpty
                 ? 'Sorry bhai, connection ta ektu drop hoye geche. Abar bolo!'
-                : accumulated,
-            modelUsed: modelUsed,
-            nodeName: nodeName,
+                : finalContent,
             latencyMs: latencyMs,
             isStreaming: false,
           );
         }
         _isStreaming = false;
       });
+      _scrollToBottom();
       _repo.fetchSessions().then((list) {
         if (mounted) setState(() => _sessions = list);
       });
@@ -407,7 +398,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                       Text(
                         _onlineNodesCount > 0
                             ? 'Senior Mentor • English / বাংলা / Banglish'
-                            : 'Connecting to Lab AI...',
+                            : 'Connecting to Prep404 Bhaiya...',
                         style: TextStyle(
                           fontSize: 10.5,
                           color: colors.textSecondary,
@@ -571,28 +562,10 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!isUser && msg.isStreaming && msg.content.isEmpty)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Bhaiya is typing...',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontStyle: FontStyle.italic,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
+            if (!isUser && msg.isStreaming)
+              _BhaiyaTypingIndicator(
+                dotColor: colors.primary,
+                textColor: colors.textSecondary,
               )
             else
               PrepMarkdownMathView(
@@ -712,6 +685,89 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Calm Messenger-style animated 3-dot typing indicator while Bhaiya composes a reply.
+class _BhaiyaTypingIndicator extends StatefulWidget {
+  final Color dotColor;
+  final Color textColor;
+
+  const _BhaiyaTypingIndicator({
+    required this.dotColor,
+    required this.textColor,
+  });
+
+  @override
+  State<_BhaiyaTypingIndicator> createState() => _BhaiyaTypingIndicatorState();
+}
+
+class _BhaiyaTypingIndicatorState extends State<_BhaiyaTypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Bhaiya is typing',
+          style: TextStyle(
+            fontSize: 13,
+            fontStyle: FontStyle.italic,
+            color: widget.textColor,
+          ),
+        ),
+        const SizedBox(width: 6),
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (_, __) {
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(3, (index) {
+                final phase = (_controller.value - index * 0.2) % 1.0;
+                final wave = phase < 0.5 ? (phase * 2) : ((1.0 - phase) * 2);
+                final opacity = 0.3 + (0.7 * wave);
+                final offsetY = -2.5 * wave;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                  child: Transform.translate(
+                    offset: Offset(0, offsetY),
+                    child: Opacity(
+                      opacity: opacity,
+                      child: Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: widget.dotColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            );
+          },
+        ),
+      ],
     );
   }
 }

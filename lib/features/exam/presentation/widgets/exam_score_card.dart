@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/prep404_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:confetti/confetti.dart';
 import '../../../../core/animations/prep_lottie.dart';
@@ -210,7 +211,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                         children: [
                           Text(
                             widget.score.toStringAsFixed(2),
-                            style: const TextStyle(
+                            style: Prep404Typography.metric(
                               fontSize: 48,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,

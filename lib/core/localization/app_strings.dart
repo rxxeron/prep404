@@ -286,6 +286,7 @@ class AppStrings {
   String get navPlan => _text('Plan', 'পরিকল্পনা');
   String get navQuestionBank => _text('Question Bank', 'প্রশ্নব্যাংক');
   String get navDailyTest => _text('Daily Test', 'দৈনিক পরীক্ষা');
+  String get navLive => _text('Live', 'লাইভ');
   String get navHistory => _text('History', 'ইতিহাস');
   String get navPracticeMap => _text('Practice Map', 'অনুশীলন মানচিত্র');
   String get navBattle => _text('Live Battle', 'লাইভ প্রতিযোগিতা');

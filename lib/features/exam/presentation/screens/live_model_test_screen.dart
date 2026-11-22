@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/repositories/exam_repository.dart';
@@ -9,16 +10,21 @@ import '../../../../core/services/exam_countdown_timer.dart';
 import '../../../../core/services/offline_storage_service.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/animations/prep_lottie.dart';
+import '../../../../core/services/telemetry_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../../../../core/widgets/prep404_primitives.dart';
+import '../../providers/exam_answers_provider.dart';
 import '../widgets/katex_question_view.dart';
 import '../widgets/exam_timer_pill.dart';
 import '../widgets/exam_score_card.dart';
 import '../widgets/exam_dialogs.dart';
 import '../widgets/exam_bottom_action_bar.dart';
+import '../widgets/exam_mode_selection_view.dart';
+import '../widgets/software_omr_sheet_view.dart';
 
-/// Continuous Scroll Digital Exam Runner
-class LiveModelTestScreen extends StatefulWidget {
+/// Premier Dual-Mode (In-App vs OMR) Continuous Scroll Exam Runner
+class LiveModelTestScreen extends ConsumerStatefulWidget {
   final String slug;
   final String? title;
   final int? durationMinutes;
@@ -47,10 +53,11 @@ class LiveModelTestScreen extends StatefulWidget {
   });
 
   @override
-  State<LiveModelTestScreen> createState() => _LiveModelTestScreenState();
+  ConsumerState<LiveModelTestScreen> createState() =>
+      _LiveModelTestScreenState();
 }
 
-class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
+class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   final ExamRepository _repository = ExamRepository();
   final String _submissionIdempotencyKey = const Uuid().v4();
   final ScrollController _scrollController = ScrollController();
@@ -68,6 +75,12 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
   late bool _isPractice;
 
   final Map<String, String> _userAnswers = {}; // questionId -> optionId
+  final Map<String, Stopwatch> _fingerReadTimers = {};
+  final Map<String, Stopwatch> _fingerThinkTimers = {};
+  final Map<String, int> _readToTouchMicros = {};
+  ExamRunnerMode _runnerMode = ExamRunnerMode.inApp;
+  bool _showOmrSheet = false;
+  bool _hasSelectedRunnerMode = false;
   late final ExamCountdownTimer _remainingSeconds =
       ExamCountdownTimer(onComplete: _submitExam);
   bool _isSubmitted = false;
@@ -85,7 +98,10 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
   void initState() {
     super.initState();
     _isPractice = widget.isPracticeMode;
-    if (widget.startInFocusMode) _runnerMode = ExamRunnerMode.inApp;
+    if (widget.startInFocusMode) {
+      _runnerMode = ExamRunnerMode.inApp;
+      _hasSelectedRunnerMode = true;
+    }
     _examTitle = widget.title ?? 'Daily Model Test';
     _durationMinutes = widget.durationMinutes ?? 30;
     _negativeMark = widget.negativeMark ?? 0.0;
@@ -153,6 +169,7 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
   void _selectRunnerMode(ExamRunnerMode mode) {
     setState(() {
       _runnerMode = mode;
+      _hasSelectedRunnerMode = true;
       // In OMR simulation mode, grant extra 15 minutes buffer
       if (mode == ExamRunnerMode.omrBubble) {
         _durationMinutes += 15;
@@ -171,6 +188,7 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
   void dispose() {
     _remainingSeconds.dispose();
     _scrollController.dispose();
+    ref.invalidate(examAnswersProvider(_submissionIdempotencyKey));
     super.dispose();
   }
 
@@ -182,6 +200,14 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
         _userAnswers.containsKey(questionId)) {
       return;
     }
+    if (_runnerMode == ExamRunnerMode.omrBubble) {
+      _recordFingerLock(questionId);
+      _userAnswers[questionId] = optionId;
+      final answerState =
+          ref.read(examAnswersProvider(_submissionIdempotencyKey).notifier);
+      answerState.state = {...answerState.state, questionId: optionId};
+      return;
+    }
     setState(() {
       if (_userAnswers[questionId] == optionId) {
         _userAnswers.remove(questionId); // Unselect if tapped again
@@ -189,6 +215,37 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
         _userAnswers[questionId] = optionId;
       }
     });
+  }
+
+  void _recordFingerRead(String questionId) {
+    _fingerReadTimers.putIfAbsent(questionId, () => Stopwatch()..start());
+  }
+
+  void _recordFingerThinkStart(String questionId) {
+    _recordFingerRead(questionId);
+    _readToTouchMicros.putIfAbsent(
+      questionId,
+      () => _fingerReadTimers[questionId]!.elapsedMicroseconds,
+    );
+    _fingerThinkTimers.putIfAbsent(questionId, () => Stopwatch()..start());
+  }
+
+  void _recordFingerLock(String questionId) {
+    _recordFingerThinkStart(questionId);
+    final readToTouchMicros = _readToTouchMicros[questionId] ?? 0;
+    final touchToLockMicros =
+        _fingerThinkTimers[questionId]?.elapsedMicroseconds ?? 0;
+    TelemetryService().logInfo(
+      'exam_finger_phase',
+      metadata: {
+        'read_to_touch_ms': readToTouchMicros ~/ 1000,
+        'touch_to_lock_ms': touchToLockMicros ~/ 1000,
+        'phase_order': 'read_think_lock',
+      },
+    );
+    _fingerReadTimers.remove(questionId)?.stop();
+    _fingerThinkTimers.remove(questionId)?.stop();
+    _readToTouchMicros.remove(questionId);
   }
 
   void _confirmSubmit() {
@@ -204,9 +261,9 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
 
   void _openQuestionPalette() {
     final colors = context.colors;
-    showModalBottomSheet(
+    showPrep404BottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (ctx) {
         return Container(
           padding: const EdgeInsets.all(20),
@@ -468,6 +525,7 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
 
       int correct = 0;
       int wrong = 0;
+      final wrongQuestionIds = <String>[];
       for (final q in readyQuestions) {
         final chosen = _userAnswers[q.id];
         if (chosen != null) {
@@ -475,8 +533,12 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
             correct++;
           } else {
             wrong++;
+            wrongQuestionIds.add(q.id);
           }
         }
+      }
+      if (wrongQuestionIds.isNotEmpty) {
+        _repository.recordVaultMistakes(questionIds: wrongQuestionIds);
       }
       final rawScore = correct - (wrong * _negativeMark);
       final calcScore = rawScore < 0 ? 0.0 : rawScore;
@@ -577,6 +639,18 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
             ),
           ),
         ),
+      );
+    }
+
+    if (!_hasSelectedRunnerMode) {
+      return ExamModeSelectionView(
+        examTitle: _examTitle,
+        questionCount: _questions.length,
+        negativeMark: _negativeMark,
+        durationMinutes: _durationMinutes,
+        isPracticeMode: _isPractice,
+        onExit: widget.onExit,
+        onSelectMode: _selectRunnerMode,
       );
     }
 
@@ -712,56 +786,85 @@ class _LiveModelTestScreenState extends State<LiveModelTestScreen> {
                 ),
               ),
       ),
-      body: Column(
-        children: [
-          // Filter Chips Row (All, Answered, Unanswered)
-          ExamFilterBar(
-            totalCount: _questions.length,
-            answeredCount: _userAnswers.length,
-            currentFilter: _filterType,
-            onFilterChanged: (filter) => setState(() => _filterType = filter),
-          ),
+      body: _showOmrSheet
+          ? SoftwareOmrSheetView(
+              title: _examTitle,
+              candidateName: widget.candidateName,
+              candidateCollege: widget.candidateCollege,
+              questions: _questions,
+              userAnswers: _userAnswers,
+              answerStateKey: _submissionIdempotencyKey,
+              onQuestionRead: _recordFingerRead,
+              onFingerThinkStart: _recordFingerThinkStart,
+              onOptionSelected: _selectOption,
+              onSubmit: _confirmSubmit,
+              onQuestionTap: (index) {
+                setState(() {
+                  _showOmrSheet = false;
+                  _filterType = ExamFilterType.all;
+                });
+                if (_scrollController.hasClients) {
+                  _scrollController.animateTo(
+                    index * 320.0,
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeInOut,
+                  );
+                }
+              },
+            )
+          : Column(
+              children: [
+                // Filter Chips Row (All, Answered, Unanswered)
+                ExamFilterBar(
+                  totalCount: _questions.length,
+                  answeredCount: _userAnswers.length,
+                  currentFilter: _filterType,
+                  onFilterChanged: (filter) =>
+                      setState(() => _filterType = filter),
+                ),
+                // Continuous Scroll Question List
+                Expanded(
+                  child: displayQuestions.isEmpty
+                      ? Center(
+                          child: Text(
+                            _filterType == ExamFilterType.unanswered
+                                ? 'All questions have been answered! 🎉'
+                                : 'No questions found.',
+                            style: TextStyle(
+                                color: colors.textSecondary, fontSize: 15),
+                          ),
+                        )
+                      : ListView.separated(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: displayQuestions.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 16),
+                          itemBuilder: (context, index) {
+                            final q = displayQuestions[index];
+                            final realQuestionNumber =
+                                _questions.indexOf(q) + 1;
 
-          // Continuous Scroll Question List
-          Expanded(
-            child: displayQuestions.isEmpty
-                ? Center(
-                    child: Text(
-                      _filterType == ExamFilterType.unanswered
-                          ? 'All questions have been answered! 🎉'
-                          : 'No questions found.',
-                      style:
-                          TextStyle(color: colors.textSecondary, fontSize: 15),
-                    ),
-                  )
-                : ListView.separated(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: displayQuestions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
-                    itemBuilder: (context, index) {
-                      final q = displayQuestions[index];
-                      final realQuestionNumber = _questions.indexOf(q) + 1;
+                            return KaTeXQuestionView(
+                              question: q,
+                              questionNumber: realQuestionNumber,
+                              isOmrMode: false,
+                              selectedOptionId: _userAnswers[q.id],
+                              onOptionSelected: (optId) =>
+                                  _selectOption(q.id, optId),
+                            );
+                          },
+                        ),
+                ),
 
-                      return KaTeXQuestionView(
-                        question: q,
-                        questionNumber: realQuestionNumber,
-                        isOmrMode: false,
-                        selectedOptionId: _userAnswers[q.id],
-                        onOptionSelected: (optId) => _selectOption(q.id, optId),
-                      );
-                    },
-                  ),
-          ),
-
-          // Floating Sticky Submit Bar
-          ExamBottomActionBar(
-            totalCount: _questions.length,
-            answeredCount: _userAnswers.length,
-            onSubmit: _confirmSubmit,
-          ),
-        ],
-      ),
+                // Floating Sticky Submit Bar
+                ExamBottomActionBar(
+                  totalCount: _questions.length,
+                  answeredCount: _userAnswers.length,
+                  onSubmit: _confirmSubmit,
+                ),
+              ],
+            ),
     );
   }
 }

@@ -98,6 +98,8 @@ bookscanner/
 **/bookscans/
 **/book_scanner/
 **/bookscanner/
+# This Dart UI implements the printable OMR QR scanner and must be tracked.
+!lib/features/printable_omr/presentation/screens/qr_omr_scanner_screen.dart
 
 # Secrets and service accounts
 *adminsdk*.json

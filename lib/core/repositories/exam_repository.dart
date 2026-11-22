@@ -770,6 +770,37 @@ class ExamRepository {
     return [];
   }
 
+  /// Record wrong answers from custom/adaptive/local-fallback practice exams into Mistake Vault
+  Future<void> recordVaultMistakes({
+    required List<String> questionIds,
+    String? universityCode,
+  }) async {
+    final validIds = questionIds.where((id) => id.contains('-') && id.length >= 32).toSet().toList();
+    if (validIds.isEmpty) return;
+
+    for (final host in AppConfig.candidateApiHosts) {
+      try {
+        final res = await http
+            .post(
+              Uri.parse('$host/api/v1/user/vault/mistakes'),
+              headers: {
+                ..._appAuthHeaders,
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode({
+                'questionIds': validIds,
+                if (universityCode != null && universityCode.isNotEmpty)
+                  'universityCode': universityCode,
+              }),
+            )
+            .timeout(const Duration(seconds: 6));
+        if (res.statusCode == 200 || res.statusCode == 201) return;
+      } catch (e) {
+        AppLogger.warn('Failed to record vault mistakes on $host', e);
+      }
+    }
+  }
+
   /// Fetch user-specific mistake & skipped questions vault with topic weakness rankings
   Future<Map<String, dynamic>?> fetchUserVaultSummary({String? userId}) async {
     final effectiveUserId = userId ?? SupabaseService().currentUser?.id;
