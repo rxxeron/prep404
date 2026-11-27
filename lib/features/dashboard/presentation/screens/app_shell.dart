@@ -178,7 +178,7 @@ class _AppShellState extends State<AppShell> {
         ),
         title: const Prep404Logo(height: 32),
         actions: [
-          ThemeToggleIconButton(),
+          const ThemeToggleIconButton(),
           IconButton(
             tooltip: 'Notifications',
             onPressed: () {

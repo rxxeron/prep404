@@ -75,29 +75,43 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
           if (id.isEmpty) continue;
           seenIds.add(id);
 
-          final examId = row['exam_id']?.toString();
+          final examId = (row['examId'] ?? row['exam_id'])?.toString();
           final examData = row['exams'] is Map ? (row['exams'] as Map) : null;
-          final examTitle =
-              examData?['title']?.toString() ?? 'Admission Model Test';
+          final examTitle = row['title']?.toString() ??
+              examData?['title']?.toString() ??
+              'Admission Model Test';
           final totalMarks =
-              (examData?['total_marks'] as num?)?.toDouble() ?? 50.0;
+              ((row['totalMarks'] ?? examData?['total_marks']) as num?)
+                      ?.toDouble() ??
+                  50.0;
           final negativeMarkPerQ =
               (examData?['negative_mark_per_question'] as num?)?.toDouble() ??
-                  0.25;
+                  0.0;
 
-          final userAnswersRaw = row['answers'] as Map? ?? {};
+          final userAnswersRaw =
+              (row['userAnswers'] ?? row['answers']) as Map? ?? {};
           final userAnswersMap = userAnswersRaw
               .map((k, v) => MapEntry(k.toString(), v.toString()));
 
           final score = (row['score'] as num?)?.toDouble() ?? 0.0;
-          final correct = (row['correct_count'] as num?)?.toInt() ?? 0;
-          final wrong = (row['wrong_count'] as num?)?.toInt() ?? 0;
-          final unanswered = (row['unanswered_count'] as num?)?.toInt() ?? 0;
-          final totalQ = correct + wrong + unanswered;
+          final correct =
+              ((row['correctCount'] ?? row['correct_count']) as num?)
+                      ?.toInt() ??
+                  0;
+          final wrong =
+              ((row['wrongCount'] ?? row['wrong_count']) as num?)?.toInt() ?? 0;
+          final unanswered = ((row['skippedCount'] ??
+                      row['unansweredCount'] ??
+                      row['unanswered_count']) as num?)
+                  ?.toInt() ??
+              0;
+          final totalQ =
+              (row['totalQuestions'] as num?)?.toInt() ?? (correct + wrong + unanswered);
 
-          // 1. Prioritize remote questions_snapshot for this exact attempt
+          // 1. Prioritize remote questions / questions_snapshot for this exact attempt
           List<Question> questionsList = [];
-          final snapshotRaw = row['questions_snapshot'] as List? ?? [];
+          final snapshotRaw =
+              (row['questions'] ?? row['questions_snapshot']) as List? ?? [];
           if (snapshotRaw.isNotEmpty) {
             questionsList = snapshotRaw.map((q) {
               if (q is Map<String, dynamic>) return Question.fromJson(q);
@@ -123,9 +137,16 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
             }
           }
 
-          final submittedIso = row['submitted_at']?.toString();
-          final uCode = _detectUniversityCode(row['university_code']?.toString(), examTitle, examId);
-          final isPracticeMode = row['is_practice'] == true;
+          final submittedIso =
+              (row['submittedAt'] ?? row['submitted_at'])?.toString();
+          final uCode = _detectUniversityCode(
+              (row['universityCode'] ?? row['university_code'])?.toString(),
+              examTitle,
+              examId);
+          final isPracticeMode =
+              row['isPractice'] == true || row['is_practice'] == true;
+          final negVal = (row['negativeMark'] as num?)?.toDouble() ??
+              (wrong * negativeMarkPerQ);
 
           items.add(
             ExamHistoryItem(
@@ -138,18 +159,23 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
               totalQuestions: totalQ > 0 ? totalQ : 50,
               correctCount: correct,
               wrongCount: wrong,
-              negativeMark: wrong * negativeMarkPerQ,
+              negativeMark: negVal,
               skippedCount: unanswered,
-              timeTakenSeconds:
-                  (row['time_taken_seconds'] as num?)?.toInt() ?? 0,
+              timeTakenSeconds: ((row['timeTakenSeconds'] ??
+                          row['time_taken_seconds']) as num?)
+                      ?.toInt() ??
+                  0,
               rank: (row['rank'] as num?)?.toInt() ?? 1,
-              totalCandidates: 1,
-              isPassed: score >= (totalMarks * 0.40),
+              totalCandidates:
+                  (row['totalCandidates'] as num?)?.toInt() ?? 1,
+              isPassed:
+                  (row['isPassed'] as bool?) ?? (score >= (totalMarks * 0.40)),
               questions: questionsList,
               userAnswers: userAnswersMap,
               universityCode: uCode,
               isPractice: isPracticeMode,
-              submittedAt: submittedIso != null ? DateTime.tryParse(submittedIso) : null,
+              submittedAt:
+                  submittedIso != null ? DateTime.tryParse(submittedIso) : null,
             ),
           );
         }

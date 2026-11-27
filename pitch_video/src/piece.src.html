@@ -1,0 +1,603 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Prep404 Pitch</title>
+<style>
+  html,body{margin:0;background:#2a1430;display:grid;place-items:center;height:100vh}
+  canvas{width:min(100vw,177.7vh);height:auto}
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Prep404 investor pitch — every frame drawn in code (except the brand wordmark, which is the user's own logo).
+// draw(frame) is a pure function of the frame number.
+const W = 1920, H = 1080, FPS = 30;
+const cv = document.getElementById('c');
+let ctx = cv.getContext('2d');
+
+// ---------- brand palette (from the deck) ----------
+const BG = '#FFF6EA', CARD = '#FFFFFF', SAND = '#F1E2CF', SAND2 = '#E6D4C0',
+      PLUM = '#3B1A47', PLUM2 = '#5A2D6A', MUTED = '#7A6584', ORANGE = '#EE8A24', ORANGE2 = '#F7B867',
+      RED = '#D4473A', GREEN = '#2F9C6B';
+const FAM = '"Segoe UI", "Nirmala UI", system-ui, sans-serif';
+const F = (w, s) => `${w} ${s}px ${FAM}`;
+
+// ---------- math ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeIn = t => Math.pow(clamp(t), 3);
+const back = t => { t = clamp(t); const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+function hash2(a, b) { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; }
+function rng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const fmtInt = n => Math.round(n).toLocaleString('en-US');
+
+// ---------- voiceover timing (generated from the TTS engine's word events) ----------
+const VO = /*VO*/null;
+const BPM = 120, BEAT = 60 / BPM, BAR = BEAT * 4;
+const ORDER = ['title', 'problem', 'solution', 'features', 'loop', 'market', 'competitors', 'moats', 'roadmap', 'business', 'team', 'close'];
+const CHAPTER = { problem: ['01', 'THE PROBLEM'], solution: ['02', 'THE SOLUTION'], features: ['03', 'CORE FEATURES'], loop: ['04', 'HOW IT WORKS'],
+  market: ['05', 'TARGET MARKET'], competitors: ['06', 'THE GAP'], moats: ['07', 'UNFAIR ADVANTAGES'], roadmap: ['08', 'ROADMAP 2027–28'],
+  business: ['09', 'BUSINESS MODEL'], team: ['10', 'THE TEAM'] };
+let acc = 0;
+const SC = ORDER.map((id, i) => {
+  const lead = id === 'title' ? 1.5 : .7, extra = id === 'close' ? 5 : 0;
+  const len = Math.ceil((lead + VO[id].dur + .6 + extra) / BEAT) * BEAT;
+  const s = { id, i, start: acc, len, lead }; acc += len; return s;
+});
+const DUR = acc, FRAMES = Math.round(DUR * FPS);
+const SCN = Object.fromEntries(SC.map(s => [s.id, s]));
+// local time (s, from scene start) at which `word` is spoken (nth occurrence)
+function cue(id, word, nth = 0) {
+  const s = SCN[id], ws = VO[id].words; let k = -1;
+  for (let i = 0; i < ws.length; i++) if (ws[i].w.replace(/[^\w.\-']/g, '').toLowerCase().startsWith(word.toLowerCase())) { if (++k === nth) return s.lead + ws[i].t; }
+  throw new Error(`cue not found: ${id} / ${word}`);
+}
+
+// ---------- drawing helpers ----------
+let LAYOUT = [];
+function claim(id, kind, x, y, w, h) {
+  const m = ctx.getTransform(), P = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([a, c]) => [m.a * a + m.c * c + m.e, m.b * a + m.d * c + m.f]);
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  LAYOUT.push({ id, kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+}
+function txt(s, x, y, o = {}) {
+  const { size = 36, w = 600, col = PLUM, align = 'left', alpha = 1, track = 0, id } = o;
+  if (alpha <= 0) return 0;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.font = F(w, size); ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.letterSpacing = track + 'px';
+  ctx.fillText(s, x, y); const m = ctx.measureText(s).width;
+  if (id && ctx.globalAlpha > .3) { const x0 = align === 'center' ? x - m / 2 : align === 'right' ? x - m : x; claim(id, 'text', x0, y - size * .76, m, size * .98); }
+  ctx.restore(); return m;
+}
+function wrapLines(s, maxW, size, w = 400) { ctx.save(); ctx.font = F(w, size); const out = []; let line = '';
+  for (const word of s.split(' ')) { const tr = line ? line + ' ' + word : word; if (ctx.measureText(tr).width > maxW && line) { out.push(line); line = word; } else line = tr; }
+  if (line) out.push(line); ctx.restore(); return out; }
+function para(s, x, y, maxW, o = {}) { const { size = 26, lh = 1.4 } = o; const L = wrapLines(s, maxW, size, o.w || 400);
+  L.forEach((l, i) => txt(l, x, y + i * size * lh, { ...o, id: o.id ? o.id + i : undefined })); return L.length * size * lh; }
+function rr(x, y, w, h, r, fill, o = {}) {
+  const { stroke, lw = 2, shadow = 0, alpha = 1 } = o;
+  ctx.save(); ctx.globalAlpha *= alpha;
+  if (shadow) { ctx.shadowColor = 'rgba(59,26,71,0.13)'; ctx.shadowBlur = shadow; ctx.shadowOffsetY = shadow * .35; }
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  ctx.shadowColor = 'transparent';
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  ctx.restore();
+}
+function disc(x, y, r, fill, o = {}) { ctx.save(); ctx.globalAlpha *= (o.alpha ?? 1); ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.lw || 2; ctx.stroke(); } ctx.restore(); }
+function ell(x, y, rx, ry, fill, o = {}) { ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, o.rot || 0, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.lw || 2; ctx.stroke(); } ctx.restore(); }
+function seg(x0, y0, x1, y1, col, lw = 3, o = {}) { ctx.save(); ctx.globalAlpha *= (o.alpha ?? 1); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  if (o.dash) ctx.setLineDash(o.dash); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); }
+function poly(pts, col, lw = 3, o = {}) { if (pts.length < 2) return; ctx.save(); ctx.globalAlpha *= (o.alpha ?? 1); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = ctx.lineJoin = 'round';
+  if (o.dash) ctx.setLineDash(o.dash); ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); if (o.fill) { ctx.fillStyle = o.fill; ctx.fill(); } ctx.stroke(); ctx.restore(); }
+function partial(pts, p) { // first p (0..1) of a polyline, by length
+  if (p <= 0) return [pts[0]]; const L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; }
+  let need = tot * clamp(p); const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) { if (need >= L[i - 1]) { out.push(pts[i]); need -= L[i - 1]; } else { const k = need / L[i - 1]; out.push([lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]); break; } }
+  return out;
+}
+// entrance: fade + rise. fn draws at final position.
+function enter(lt, t0, fn, o = {}) { const { d = .55, dy = 34, dx = 0, sc = 0 } = o; const p = easeOut(prog(lt, t0, t0 + d)); if (p <= 0) return;
+  ctx.save(); ctx.globalAlpha *= p; ctx.translate(dx * (1 - p), dy * (1 - p));
+  if (sc && o.cx !== undefined) { const k = lerp(sc, 1, back(prog(lt, t0, t0 + d))); ctx.translate(o.cx, o.cy); ctx.scale(k, k); ctx.translate(-o.cx, -o.cy); }
+  fn(p); ctx.restore(); }
+function pop(lt, t0, cx, cy, fn, d = .45) { const p = prog(lt, t0, t0 + d); if (p <= 0) return; const k = back(p);
+  ctx.save(); ctx.globalAlpha *= clamp(p * 3); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); fn(); ctx.restore(); }
+function check(x, y, s, col, p = 1) { poly(partial([[x - s * .5, y], [x - s * .12, y + s * .4], [x + s * .55, y - s * .42]], p), col, s * .2); }
+function cross(x, y, s, col, p = 1) { const a = clamp(p * 2), b = clamp(p * 2 - 1);
+  if (a > 0) seg(x - s / 2, y - s / 2, lerp(x - s / 2, x + s / 2, a), lerp(y - s / 2, y + s / 2, a), col, s * .2);
+  if (b > 0) seg(x + s / 2, y - s / 2, lerp(x + s / 2, x - s / 2, b), lerp(y - s / 2, y + s / 2, b), col, s * .2); }
+
+// ---------- brand wordmark (user's own logo, embedded) ----------
+const LOGO = new Image(); LOGO.src = /*LOGO*/'';
+window.READY = LOGO.decode ? LOGO.decode().catch(() => {}) : Promise.resolve();
+function logo(cx, cy, w, reveal = 1, alpha = 1) {
+  if (!LOGO.complete || !LOGO.naturalWidth) return; const h = w * LOGO.naturalHeight / LOGO.naturalWidth;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.beginPath(); ctx.rect(cx - w / 2 - 10, cy - h / 2 - 10, (w + 20) * clamp(reveal), h + 20); ctx.clip();
+  ctx.drawImage(LOGO, cx - w / 2, cy - h / 2, w, h); ctx.restore(); claim('logo', 'keep', cx - w / 2 + w * .05, cy - h / 2 + h * .1, w * .9, h * .8);
+}
+
+// ---------- the mascot: Prep404 panda, drawn in code ----------
+// (x, y) = bottom centre of the head; o.wave 0..1 raises the right paw; o.peek 0..1 slides up from below
+function panda(x, y, s, lt, o = {}) {
+  const bob = Math.sin(lt * 2.4) * 4, wave = o.wave || 0;
+  ctx.save(); ctx.translate(x, y + bob); ctx.scale(s, s);
+  const lw = 9;
+  disc(-98, -212, 46, PLUM); disc(98, -212, 46, PLUM);                                   // ears
+  ell(0, -122, 150, 122, '#FFFFFF', { stroke: PLUM, lw });                                // head
+  ell(-60, -128, 42, 32, PLUM2, { rot: -.55 }); ell(60, -128, 42, 32, PLUM2, { rot: .55 }); // eye patches
+  ctx.save(); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 8; ctx.lineCap = 'round';      // happy closed eyes
+  const sq = (Math.floor(lt * 30) % 110) < 4 ? .4 : 1;
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 58, -122, 17, 14 * sq, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+  ctx.restore();
+  ell(-100, -88, 18, 10, 'rgba(238,138,36,.35)'); ell(100, -88, 18, 10, 'rgba(238,138,36,.35)'); // cheeks
+  ctx.save(); ctx.fillStyle = PLUM; ctx.beginPath(); ctx.moveTo(-15, -100); ctx.quadraticCurveTo(0, -106, 15, -100); ctx.quadraticCurveTo(4, -84, 0, -84); ctx.quadraticCurveTo(-4, -84, -15, -100); ctx.fill();
+  ctx.strokeStyle = PLUM; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -84); ctx.lineTo(0, -76);
+  ctx.moveTo(-22, -70); ctx.quadraticCurveTo(-11, -60, 0, -76); ctx.quadraticCurveTo(11, -60, 22, -70); ctx.stroke(); ctx.restore();
+  // paws (right one can wave)
+  ell(-112, -6, 52, 40, PLUM);
+  ctx.save(); ctx.translate(112, -6); ctx.rotate(-wave * (1.0 + .35 * Math.sin(lt * 12))); ctx.translate(0, -wave * 70);
+  ell(0, 0, 52, 40, PLUM); ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(-112 + k * 18, 14); ctx.lineTo(-112 + k * 18, 26); ctx.stroke(); }
+  ctx.restore();
+  claim('panda', 'keep', x - 170 * s, y - 260 * s + bob, 340 * s, 300 * s);
+}
+
+// ---------- shared scene furniture ----------
+function backdrop(t) {
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  // drifting dot grid
+  ctx.fillStyle = 'rgba(122,101,132,0.13)'; const off = (t * 8) % 48;
+  for (let y = -48; y < H + 48; y += 48) for (let x = -48; x < W + 48; x += 48) { ctx.beginPath(); ctx.arc(x + off, y + off * .5, 2, 0, 7); ctx.fill(); }
+  const g = ctx.createRadialGradient(W * .78, H * .1, 0, W * .78, H * .1, 900); g.addColorStop(0, 'rgba(247,184,103,0.22)'); g.addColorStop(1, 'rgba(247,184,103,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function header(id, lt, headline) {
+  const [n, name] = CHAPTER[id];
+  enter(lt, .15, () => { disc(146, 112, 26, ORANGE); txt(n, 146, 121, { size: 24, w: 800, col: '#fff', align: 'center' });
+    txt(name, 188, 121, { size: 24, w: 700, col: MUTED, track: 5, id: 'chap' }); }, { dx: -30, dy: 0 });
+  enter(lt, .35, () => txt(headline, 120, 214, { size: 66, w: 800, col: PLUM, id: 'headline', track: -1 }), { dy: 26 });
+}
+function footer(t, sc) {
+  const p = clamp(t / DUR);
+  seg(120, 1000, 1800, 1000, 'rgba(122,101,132,.22)', 4); seg(120, 1000, lerp(120, 1800, p), 1000, ORANGE, 4);
+  SC.forEach(s => { const x = lerp(120, 1800, s.start / DUR); disc(x, 1000, 5, t >= s.start ? ORANGE : SAND2); });
+  txt('PREP404  ·  FAILURE NOT FOUND', 120, 1046, { size: 18, w: 700, col: MUTED, track: 4, id: 'foot' });
+  txt(`${String(sc.i).padStart(2, '0')} / 11`, 1800, 1046, { size: 18, w: 700, col: MUTED, align: 'right', track: 3, id: 'footn' });
+}
+function card(x, y, w, h, o = {}) { rr(x, y, w, h, o.r ?? 26, o.fill || CARD, { shadow: o.shadow ?? 30, stroke: o.stroke, lw: o.lw, alpha: o.alpha }); }
+function tag(s, x, y, o = {}) { const { size = 18, bg = SAND, fg = PLUM2 } = o; ctx.save(); ctx.font = F(800, size); ctx.letterSpacing = '3px'; const w = ctx.measureText(s).width + size * 1.4; ctx.restore();
+  const h = size * 1.9; rr(x, y - h / 2, w, h, h / 2, bg); txt(s, x + size * .7, y + size * .36, { size, w: 800, col: fg, track: 3, id: o.id }); return w; }
+
+// ---------- scenes (lt = local time in seconds; S = scene record) ----------
+const SCENES = {};
+
+SCENES.title = (lt, S) => {
+  const g = ctx.createRadialGradient(960, 470, 0, 960, 470, 760); g.addColorStop(0, 'rgba(247,184,103,.30)'); g.addColorStop(1, 'rgba(247,184,103,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // slow rotating burst rays
+  ctx.save(); ctx.translate(960, 440); ctx.rotate(lt * .04); ctx.globalAlpha = .5 * easeOut(prog(lt, 0, 1.2));
+  for (let i = 0; i < 24; i++) { ctx.rotate(Math.PI / 12); ctx.fillStyle = i % 2 ? 'rgba(241,226,207,.55)' : 'rgba(241,226,207,0)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(1400, -90); ctx.lineTo(1400, 90); ctx.fill(); }
+  ctx.restore();
+  const rev = easeOut(prog(lt, .25, 1.4)), k = lerp(.94, 1, easeOut(prog(lt, .2, 2.4)));
+  ctx.save(); ctx.translate(960, 420); ctx.scale(k, k); ctx.translate(-960, -420); logo(960, 420, 1150, rev); ctx.restore();
+  const t1 = cue('title', 'Deterministic');
+  enter(lt, t1, () => txt('THE DETERMINISTIC EXAM MASTERY PLATFORM', 960, 712, { size: 30, w: 700, col: PLUM2, align: 'center', track: 7, id: 'tl1' }));
+  enter(lt, cue('title', 'high-stakes'), () => txt('for high-stakes MCQ admissions & competitive testing', 960, 762, { size: 28, w: 400, col: MUTED, align: 'center', id: 'tl2' }));
+  const chips = ['Uni Roadmap', 'Mistake Vault', '1v1 Ranked Arena', 'Pocket QBank'], t2 = cue('title', 'admission');
+  ctx.save(); ctx.font = F(700, 26); const ws = chips.map(c => ctx.measureText(c).width + 96); ctx.restore();
+  let x = 960 - (ws.reduce((a, b) => a + b) + 24 * 3) / 2;
+  chips.forEach((c, i) => { const cx = x, w = ws[i];
+    pop(lt, t2 + i * .22, cx + w / 2, 860, () => { rr(cx, 830, w, 60, 30, CARD, { shadow: 18, stroke: SAND2 }); disc(cx + 32, 860, 17, ORANGE);
+      txt(String(i + 1), cx + 32, 868, { size: 20, w: 800, col: '#fff', align: 'center' }); txt(c, cx + 62, 869, { size: 26, w: 700, col: PLUM, id: 'chip' + i }); });
+    x += w + 24; });
+  enter(lt, 2.2, () => txt('FOURZEROFOUR TECHNOLOGIES  ·  DHAKA, BANGLADESH', 960, 990, { size: 18, w: 700, col: MUTED, align: 'center', track: 5, id: 'tl3' }));
+  const pk = easeOut(prog(lt, 3.0, 3.9)); if (pk > 0) panda(1720, lerp(1250, 1085, pk), .62, lt);
+};
+
+SCENES.problem = (lt, S) => {
+  header('problem', lt, 'The broken reality of exam prep');
+  const tA = cue('problem', 'Rigid'), tB = cue('problem', 'Negative'), tC = cue('problem', 'passive');
+  enter(lt, 1.0, () => txt('Millions cram for high-stakes exams — and still fall short.', 120, 272, { size: 30, w: 400, col: MUTED, id: 'sub' }));
+  const cols = [120, 690, 1260], cw = 540, cy = 320, ch = 620;
+  const defs = [
+    { t0: tA, k: 'STATIC PACING', stat: '70%+', title: 'Rigid, fragile schedules', cap: 'enter the exam hall with an incomplete syllabus' },
+    { t0: tB, k: 'SCORE EROSION', stat: '4 in 5', title: 'Negative-marking blind spots', cap: 'borderline candidates lose their seat to −0.25 penalties' },
+    { t0: tC, k: 'PASSIVE CRAMMING', stat: 'Zero', title: 'The illusion of mastery', cap: 'test-day recall after hundreds of hours of passive video' } ];
+  defs.forEach((d, i) => enter(lt, d.t0 - .15, () => {
+    const x = cols[i], l = lt - d.t0; card(x, cy, cw, ch); claim('pcard' + i, 'keep', x, cy, cw, ch);
+    tag(d.k, x + 34, cy + 46, { bg: i === 1 ? 'rgba(212,71,58,.12)' : SAND, fg: i === 1 ? RED : PLUM2 });
+    const vx = x + 34, vy = cy + 86, vw = cw - 68, vh = 230; rr(vx, vy, vw, vh, 18, '#FCF5EC');
+    ctx.save(); ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
+    if (i === 0) { // calendar: days fill, one is missed, the rest turn into backlog
+      const miss = 9, cols7 = 7, cs = 50, gx = vx + (vw - cols7 * (cs + 10)) / 2 + 5, gy = vy + 22;
+      for (let j = 0; j < 28; j++) { const cx = gx + (j % 7) * (cs + 10), cy2 = gy + Math.floor(j / 7) * (cs + 2); const lit = l * 7 - j * .5;
+        const done = j < miss && lit > 0, back = j > miss && l > 2.0 + (j - miss) * .05;
+        rr(cx, cy2, cs, cs - 8, 8, done ? PLUM2 : back ? 'rgba(212,71,58,.22)' : SAND);
+        if (j === miss && lit > 0) cross(cx + cs / 2, cy2 + (cs - 8) / 2, 22, RED, prog(lt - d.t0, 1.3, 1.7)); }
+    } else if (i === 1) { // score erodes, one -0.25 at a time
+      const n = Math.floor(clamp((l - .4) / .45, 0, 7)); const score = 64 - n * .25 * 2;
+      txt('SCORE', vx + 30, vy + 52, { size: 20, w: 700, col: MUTED, track: 3 });
+      txt(score.toFixed(2), vx + 30, vy + 130, { size: 76, w: 800, col: n ? RED : PLUM });
+      const pts = []; for (let j = 0; j <= n; j++) pts.push([vx + 300 + j * 18, vy + 70 + j * 16 + (j % 2) * 6]); poly(pts, RED, 5);
+      for (let j = 1; j <= n; j++) { const a = clamp(1 - (l - .4 - (j - 1) * .45) / 1.0); if (a > 0) { const [ex, ey] = pts[j]; txt('−0.25', ex + 14, ey - 10 - (1 - a) * 40, { size: 22, w: 800, col: RED, alpha: a }); } }
+      txt('per wrong answer', vx + 30, vy + 180, { size: 22, w: 400, col: MUTED });
+    } else { // a video plays; a "mastery" gauge fills, then drains on test day
+      const px = vx + 30, py = vy + 26, pw = 250, ph = 150; rr(px, py, pw, ph, 12, PLUM);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(px + pw / 2 - 18, py + ph / 2 - 24); ctx.lineTo(px + pw / 2 + 24, py + ph / 2); ctx.lineTo(px + pw / 2 - 18, py + ph / 2 + 24); ctx.fill();
+      const vp = clamp(l / 3); seg(px + 14, py + ph - 16, px + pw - 14, py + ph - 16, 'rgba(255,255,255,.3)', 5); seg(px + 14, py + ph - 16, lerp(px + 14, px + pw - 14, vp), py + ph - 16, ORANGE, 5);
+      const gx = px + pw + 60, gh = 170, gy = vy + 30; const fillv = clamp(l / 2.2) * (1 - .92 * easeIn(prog(l, 2.6, 3.4)));
+      rr(gx, gy, 46, gh, 12, SAND); rr(gx, gy + gh * (1 - fillv), 46, gh * fillv, 12, fillv > .5 ? GREEN : RED);
+      txt('FEELS', gx + 66, gy + 26, { size: 18, w: 700, col: MUTED, track: 2 }); txt('READY?', gx + 66, gy + 50, { size: 18, w: 700, col: MUTED, track: 2 });
+      txt('test day', px + 4, vy + vh - 14, { size: 20, w: 400, col: MUTED }); }
+    ctx.restore();
+    txt(d.stat, x + 34, cy + 420, { size: 92, w: 800, col: i === 1 ? RED : ORANGE, id: 'pst' + i });
+    txt(d.title, x + 34, cy + 480, { size: 32, w: 700, col: PLUM, id: 'pti' + i });
+    para(d.cap, x + 34, cy + 528, cw - 68, { size: 25, col: MUTED, id: 'pca' + i });
+  }, { dy: 50 }));
+};
+
+SCENES.solution = (lt, S) => {
+  header('solution', lt, 'A deterministic, closed-loop engine');
+  const cx = 1000, cy = 610, R = 235;
+  const tP = cue('solution', 'predicted'), tM = cue('solution', 'mapped'), tS = cue('solution', 'solved'), tLoop = cue('solution', 'closed'), tX = cue('solution', 'ceases');
+  // ring draws when "closed loop" is spoken
+  const rp = easeOut(prog(lt, tLoop - .3, tLoop + .9));
+  ctx.save(); ctx.strokeStyle = SAND2; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.globalAlpha = rp; ctx.stroke(); ctx.restore();
+  if (rp > 0) { ctx.save(); ctx.strokeStyle = ORANGE; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rp); ctx.stroke(); ctx.restore();
+    const a = -Math.PI / 2 + Math.PI * 2 * rp + (lt > tLoop + .9 ? (lt - tLoop - .9) * 1.6 : 0); disc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 20, PLUM, { stroke: '#fff', lw: 6 }); }
+  claim('ring', 'keep', cx - R - 10, cy - R - 10, 2 * R + 20, 2 * R + 20);
+  const nodes = [['PREDICT', -90, tP], ['MAP', 30, tM], ['SOLVE', 150, tS]];
+  nodes.forEach(([name, deg, t0], i) => { const a = deg * Math.PI / 180, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+    pop(lt, t0, x, y, () => { disc(x, y, 58, PLUM, { stroke: '#fff', lw: 6 }); txt(String(i + 1), x, y + 16, { size: 44, w: 800, col: '#fff', align: 'center' });
+      const lx = x + Math.cos(a) * 110, ly = y + Math.sin(a) * 92 + 10; txt(name, lx, ly, { size: 28, w: 800, col: PLUM, align: i === 0 ? 'center' : i === 1 ? 'left' : 'right', track: 4, id: 'node' + i }); }); });
+  // centre: FAILURE gets struck out
+  enter(lt, .9, () => { txt('FAILURE', cx, cy + 20, { size: 62, w: 900, col: PLUM, align: 'center', id: 'fail', track: 2 });
+    const sp = easeOut(prog(lt, tX, tX + .45)); if (sp > 0) seg(cx - 150, cy, lerp(cx - 150, cx + 150, sp), cy, ORANGE, 12); });
+  pop(lt, tX + .5, cx, cy + 74, () => { ctx.save(); ctx.translate(cx, cy + 74); ctx.rotate(-.06); rr(-112, -26, 224, 52, 10, null, { stroke: ORANGE, lw: 5 });
+    txt('NOT FOUND', 0, 10, { size: 28, w: 900, col: ORANGE, align: 'center', track: 4 }); ctx.restore(); claim('nf', 'text', cx - 115, cy + 46, 230, 56); });
+  // left: the thesis
+  enter(lt, 1.4, () => { ctx.save(); ctx.font = '700 200px Georgia, serif'; ctx.fillStyle = ORANGE2; ctx.fillText('“', 116, 470); ctx.restore();
+    para('When an error is predicted, mapped, and solved in advance, failure ceases to exist.', 130, 440, 520, { size: 36, w: 600, col: PLUM, lh: 1.35, id: 'quote' });
+    txt('THE DETERMINISTIC PREPARATION THESIS', 130, 720, { size: 18, w: 700, col: MUTED, track: 3, id: 'thesis' }); }, { dx: -40, dy: 0 });
+  // right: three outcomes
+  const outs = [['Zero falling behind', 'Self-healing pacing'], ['Zero repeated mistakes', 'FSRS error vault'], ['Tested exam calm', 'Real exam fidelity']];
+  outs.forEach(([a, b], i) => enter(lt, tX + .2 + i * .25, () => { const y = 420 + i * 120; rr(1390, y - 50, 410, 96, 20, CARD, { shadow: 18 });
+    disc(1436, y - 2, 22, 'rgba(47,156,107,.14)'); check(1436, y, 22, GREEN); txt(a, 1476, y - 6, { size: 26, w: 700, col: PLUM, id: 'out' + i }); txt(b, 1476, y + 26, { size: 21, w: 400, col: MUTED, id: 'outb' + i }); }, { dx: 40, dy: 0 }));
+};
+
+// feature visuals (l = time since this feature's focus began)
+function featRoadmap(x, y, w, h, l) {
+  const pts = [], n = 7; for (let i = 0; i < n; i++) pts.push([x + 30 + i * (w - 90) / (n - 1), y + h * .55 + Math.sin(i * 1.3) * 26]);
+  const fixed = easeOut(prog(l, 1.4, 2.2));
+  poly(partial(pts, clamp(l / 1.1)), PLUM2, 6, { dash: [2, 14] });
+  pts.forEach(([px, py], i) => { if (l < i * .15) return; const missed = i === 2, after = i > 2;
+    const r = missed ? 15 : after ? 14 + 5 * fixed : 15; disc(px, py, r, missed ? '#fff' : i < 2 ? PLUM : lerp(0, 1, fixed) > .5 ? ORANGE : SAND2, { stroke: missed ? RED : null, lw: 4 });
+    if (missed) cross(px, py, 14, RED, prog(l, .9, 1.3)); });
+  const [fx, fy] = pts[n - 1]; seg(fx + 22, fy, fx + 22, fy - 70, PLUM, 5); ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.moveTo(fx + 22, fy - 70); ctx.lineTo(fx + 56, fy - 58); ctx.lineTo(fx + 22, fy - 46); ctx.fill();
+  txt('EXAM DAY', x + w - 20, y + 34, { size: 16, w: 800, col: PLUM2, align: 'right', track: 2 });
+  txt('TODAY', x + 22, y + 34, { size: 16, w: 800, col: PLUM2, track: 2 });
+  if (fixed > 0) txt('missed a day? quotas recalibrated overnight', x + 22, y + h - 16, { size: 18, w: 600, col: ORANGE, alpha: fixed });
+}
+function featVault(x, y, w, h, l) {
+  const pts = [], reviews = [.18, .42, .72]; let last = 0, base = 0;
+  for (let i = 0; i <= 80; i++) { const u = i / 80; const r = reviews.filter(v => v <= u).length; if (r !== last) { last = r; base = reviews[r - 1]; }
+    const s = 0.12 * Math.pow(2.2, r); const ret = Math.exp(-(u - base) / s); pts.push([x + 20 + u * (w - 40), y + 28 + (1 - ret) * (h - 80)]); }
+  seg(x + 20, y + h - 46, x + w - 20, y + h - 46, SAND2, 3); poly(partial(pts, clamp(l / 2.2)), ORANGE, 6);
+  reviews.forEach((v, i) => { if (l / 2.2 > v) { const px = x + 20 + v * (w - 40); disc(px, y + 28, 10, PLUM); } });
+  txt('memory', x + 26, y + 22, { size: 16, w: 700, col: MUTED, track: 2 }); txt('reviews right before you forget', x + 20, y + h - 14, { size: 19, w: 600, col: PLUM2 });
+}
+function featArena(x, y, w, h, l) {
+  const cy = y + h * .45; disc(x + 70, cy, 46, PLUM); txt('YOU', x + 70, cy + 7, { size: 20, w: 800, col: '#fff', align: 'center' });
+  disc(x + w - 70, cy, 46, ORANGE); txt('RIVAL', x + w - 70, cy + 7, { size: 20, w: 800, col: '#fff', align: 'center' });
+  const secs = Math.max(0, 15 - Math.floor(l * 3)); const p = 1 - (l * 3 % 15) / 15;
+  ctx.save(); ctx.strokeStyle = SAND2; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(x + w / 2, cy, 54, 0, 7); ctx.stroke();
+  ctx.strokeStyle = secs < 5 ? RED : ORANGE; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x + w / 2, cy, 54, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (secs ? p : 0)); ctx.stroke(); ctx.restore();
+  txt(String(secs), x + w / 2, cy + 16, { size: 44, w: 800, col: PLUM, align: 'center' });
+  txt('LIVE 8:00 PM NATIONWIDE MOCK', x + w / 2, y + h - 14, { size: 17, w: 800, col: PLUM2, align: 'center', track: 2 });
+}
+function featBank(x, y, w, h, l) {
+  for (let i = 4; i >= 0; i--) { const o = i * 12; rr(x + 30 + o, y + 18 + o * .6, 170, 120, 12, i ? SAND : CARD, { stroke: SAND2 }); }
+  ['A', 'B', 'C', 'D'].forEach((c, i) => { disc(x + 56 + i * 36, y + 108, 12, i === 2 && l > 1.2 ? ORANGE : null, { stroke: PLUM2, lw: 2.5 }); });
+  txt('∫ x² dx', x + 52, y + 66, { size: 26, w: 600, col: PLUM, id: 'katex' });
+  const n = 25719 * easeOut(prog(l, .2, 2.0)); txt(fmtInt(n) + '+', x + w - 20, y + 90, { size: 52, w: 800, col: ORANGE, align: 'right' });
+  txt('verified past questions', x + w - 20, y + 124, { size: 19, w: 600, col: MUTED, align: 'right' });
+  txt('offline-first  ·  KaTeX math  ·  Socratic AI hints', x + 20, y + h - 14, { size: 18, w: 600, col: PLUM2 });
+}
+SCENES.features = (lt, S) => {
+  const T = [cue('features', 'roadmap'), cue('features', 'Mistake'), cue('features', 'live'), cue('features', 'pocket')];
+  const cards = [[150, 300], [990, 300], [150, 640], [990, 640]], cw = 780, ch = 300;
+  const keys = [{ t: 0, cam: [960, 540, 1] }];
+  T.forEach((t0, i) => { const [x, y] = cards[i]; keys.push({ t: t0 - .5, cam: keys[keys.length - 1].cam }); keys.push({ t: t0 + .3, cam: [x + cw / 2, y + ch / 2 - 10, 1.55] }); });
+  const tEnd = T[3] + (VO.features.dur + S.lead - T[3]) - .4; keys.push({ t: tEnd - .3, cam: keys[keys.length - 1].cam }); keys.push({ t: tEnd + .6, cam: [960, 560, 1] });
+  let cam = keys[0].cam; for (let i = 1; i < keys.length; i++) { if (lt >= keys[i - 1].t) { const p = ease(prog(lt, keys[i - 1].t, keys[i].t)); cam = keys[i - 1].cam.map((v, j) => lerp(v, keys[i].cam[j], p)); } }
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(cam[2], cam[2]); ctx.translate(-cam[0], -cam[1]);
+  header('features', lt, 'Four pillars of guaranteed performance');
+  const defs = [['Uni Prep Roadmap', 'Self-healing daily pacing, mapped back from your exam date', featRoadmap],
+    ['Mistake Vault', 'FSRS spaced repetition until every miss is mastered', featVault],
+    ['1v1 Ranked Arena', '15-second live duels and a nationwide mock every night', featArena],
+    ['Pocket QBank', 'Verified past questions by university, year and topic', featBank]];
+  defs.forEach(([name, sub, vis], i) => enter(lt, .6 + i * .18, () => { const [x, y] = cards[i], focus = lt > T[i] - .3;
+    card(x, y, cw, ch, { stroke: focus ? ORANGE : null, lw: 4 }); claim('fc' + i, 'keep', x, y, cw, ch);
+    txt('0' + (i + 1), x + 34, y + 70, { size: 50, w: 900, col: focus ? ORANGE : SAND2 });
+    txt(name, x + 34, y + 130, { size: 33, w: 800, col: PLUM, id: 'fn' + i });
+    para(sub, x + 34, y + 174, 300, { size: 22, col: MUTED, id: 'fs' + i });
+    const vx = x + 376, vy = y + 26, vw = cw - 402, vh = ch - 52; rr(vx, vy, vw, vh, 18, '#FCF5EC');
+    vis(vx, vy, vw, vh, Math.max(0, lt - T[i] + .2)); }, { dy: 40 }));
+  ctx.restore();
+  S.zoom = cam[2];
+};
+
+SCENES.loop = (lt, S) => {
+  header('loop', lt, 'The five-stage mastery loop');
+  const cx = 960, cy = 630, R = 340;
+  const st = [['Anchor Target', 'exam date set', 'Anchor'], ['Baseline Audit', '30-min diagnostic', 'Audit'], ['Dynamic Plan', 'self-healing pacing', 'Follow'], ['Arena Battles', '1v1 & 8 PM mock', 'Battle'], ['Mistake Vault', 'FSRS autopsy', 'vault']];
+  const T = st.map(s => cue('loop', s[2]));
+  const ang = i => -Math.PI / 2 + i * Math.PI * 2 / 5, P = i => [cx + Math.cos(ang(i)) * R, cy + Math.sin(ang(i)) * R * .7];
+  // connecting arcs, drawn as the runner travels
+  for (let i = 0; i < 5; i++) { const a = P(i), bb = P((i + 1) % 5); const t0 = T[i] + .2, t1 = i < 4 ? T[i + 1] : T[4] + 1.2;
+    const arcPts = []; for (let k = 0; k <= 20; k++) { const u = lerp(ang(i), ang(i) + Math.PI * 2 / 5, k / 20); arcPts.push([cx + Math.cos(u) * R, cy + Math.sin(u) * R * .7]); }
+    poly(arcPts, SAND2, 8, { dash: [3, 16] }); const p = prog(lt, t0, t1); if (p > 0) poly(partial(arcPts, p), ORANGE, 8); }
+  st.forEach(([name, sub], i) => { const [x, y] = P(i), on = lt >= T[i];
+    pop(lt, Math.min(T[i], .8 + i * .15), x, y, () => { disc(x, y, 60, on ? PLUM : CARD, { stroke: on ? ORANGE : SAND2, lw: 6 });
+      txt('0' + (i + 1), x, y + 14, { size: 40, w: 900, col: on ? '#fff' : SAND2, align: 'center' });
+      const side = i === 1 ? 1 : i === 4 ? -1 : 0, lx = x + side * 84, ly = side ? y - 2 : i === 0 ? y - 112 : y + 100, al = side > 0 ? 'left' : side < 0 ? 'right' : 'center';
+      txt(name, lx, ly, { size: 28, w: 800, col: on ? PLUM : MUTED, align: al, id: 'ln' + i }); txt(sub, lx, ly + 32, { size: 21, w: 400, col: MUTED, align: al, id: 'ls' + i }); }); });
+  const pk = easeOut(prog(lt, T[4] + .6, T[4] + 1.4));
+  ctx.save(); ctx.beginPath(); ctx.rect(cx - 200, cy - 200, 400, 260); ctx.clip(); if (pk > 0) panda(cx, lerp(cy + 260, cy + 40, pk), .5, lt); ctx.restore();
+  pop(lt, T[4] + 1.0, cx, cy + 90, () => { rr(cx - 150, cy + 60, 300, 60, 30, ORANGE); txt('ZERO FAILURE', cx, cy + 102, { size: 28, w: 900, col: '#fff', align: 'center', track: 4, id: 'zf' }); });
+};
+
+SCENES.market = (lt, S) => {
+  header('market', lt, '3.5M+ high-stakes examinees every year');
+  const t1 = cue('market', 'launch'), t2 = cue('market', 'expand'), t3 = cue('market', 'public');
+  const base = 790, R = 250, items = [
+    { x: 400, n: 150000, label: 'Private University', sub: 'NSU · BRAC · EWU · AIUB · IUB · UIU · AUST', tag: 'LAUNCH · PRIORITY 1', t0: t1, col: ORANGE },
+    { x: 960, n: 2500000, label: 'SSC & HSC Board', sub: 'Classes 9–12, Bangla & English version', tag: 'PRIORITY 2', t0: t2 + .3, col: PLUM2 },
+    { x: 1500, n: 750000, label: 'Public Uni & Careers', sub: 'DU · BUET · Medical · GST · BCS · Bank', tag: 'PRIORITY 3', t0: t3, col: MUTED } ];
+  seg(140, base, 1780, base, SAND2, 3);
+  items.forEach((it, i) => { const r = R * Math.sqrt(it.n / 2500000), l = lt - it.t0, g = back(prog(l, 0, .7));
+    if (l < 0) return; const rr2 = r * g; disc(it.x, base - rr2, rr2, it.col, { alpha: i === 0 ? 1 : .9 });
+    if (i === 0) { const pulse = (l % 1.2) / 1.2; disc(it.x, base - r, r + 30 * pulse, null, { stroke: ORANGE, lw: 4, alpha: 1 - pulse }); }
+    claim('bub' + i, 'keep', it.x - r, base - 2 * r, 2 * r, 2 * r);
+    const shown = it.n * easeOut(prog(l, .1, 1.3)); const lbl = it.n >= 1e6 ? (shown / 1e6).toFixed(1) + 'M' : Math.round(shown / 1000) + 'K';
+    const ty = i === 1 ? base - r + 24 : base - 2 * r - 30; txt(lbl + '+', it.x, ty, { size: i === 1 ? 92 : 62, w: 900, col: i === 1 ? '#fff' : PLUM, align: 'center', id: 'mn' + i });
+    enter(l, .3, () => { txt(it.tag, it.x, base + 50, { size: 18, w: 800, col: i === 0 ? ORANGE : MUTED, align: 'center', track: 3, id: 'mt' + i });
+      txt(it.label, it.x, base + 94, { size: 32, w: 800, col: PLUM, align: 'center', id: 'ml' + i });
+      txt(it.sub, it.x, base + 132, { size: 21, w: 400, col: MUTED, align: 'center', id: 'ms' + i }); });
+  });
+};
+
+SCENES.competitors = (lt, S) => {
+  header('competitors', lt, 'What existing solutions miss');
+  const defs = [['Coaching', 'Udvash · UCC · Retina', 'Rigid & expensive', '৳15k–35k per season', 'Coaching'], ['Video apps', '10 Minute School · Shikho', 'Passive watching', 'no real −0.25 risk', 'Video'],
+    ['AI chatbots', 'ChatGPT · Gemini · Claude', 'Hallucinate syllabi', 'blind to local exam traps', 'Chatbots'], ['Guidebooks', 'Panjeree · Joykoly', 'Static & heavy', 'answers printed on the page', 'Guidebooks']];
+  const tN = cue('competitors', 'None'), w = 390, gap = 40, y = 300, h = 380;
+  defs.forEach(([cat, ex, def, note, word], i) => { const t0 = cue('competitors', word), x = 120 + i * (w + gap), dim = 1 - .45 * easeOut(prog(lt, tN, tN + .5));
+    enter(lt, t0 - .2, () => { ctx.save(); ctx.globalAlpha *= dim; card(x, y, w, h); claim('cc' + i, 'keep', x, y, w, h);
+      txt('CATEGORY 0' + (i + 1), x + 30, y + 54, { size: 17, w: 800, col: MUTED, track: 3, id: 'ck' + i });
+      txt(cat, x + 30, y + 112, { size: 42, w: 800, col: PLUM, id: 'cn' + i }); txt(ex, x + 30, y + 150, { size: 20, w: 400, col: MUTED, id: 'ce' + i });
+      seg(x + 30, y + 186, x + w - 30, y + 186, SAND, 3);
+      const sp = prog(lt, t0 + .35, t0 + .75); if (sp > 0) { disc(x + 62, y + 262, 32, 'rgba(212,71,58,.12)'); cross(x + 62, y + 262, 26, RED, sp); }
+      txt(def, x + 110, y + 256, { size: 28, w: 800, col: RED, id: 'cd' + i }); txt(note, x + 110, y + 290, { size: 20, w: 400, col: MUTED, id: 'cno' + i });
+      ctx.restore(); }, { dy: 50 }); });
+  enter(lt, tN + .2, () => { const bx = 120, by = 740, bw = 1680, bh = 150; rr(bx, by, bw, bh, 28, PLUM, { shadow: 40 }); claim('band', 'keep', bx, by, bw, bh);
+    disc(bx + 80, by + bh / 2, 40, ORANGE); check(bx + 80, by + bh / 2 + 2, 36, '#fff', prog(lt, tN + .5, tN + .9));
+    txt('Prep404 closes the loop', bx + 150, by + 68, { size: 42, w: 800, col: '#fff', id: 'b1' });
+    txt('adaptive pacing  ·  active recall  ·  local, verified content  ·  live exam pressure', bx + 150, by + 112, { size: 24, w: 400, col: ORANGE2, id: 'b2' }); }, { dy: 60 });
+};
+
+SCENES.moats = (lt, S) => {
+  header('moats', lt, 'Moats that compound');
+  const T = [cue('moats', 'G.P.U.'), cue('moats', 'scanning'), cue('moats', 'server-side')];
+  const w = 540, gap = 30, y = 290, h = 640;
+  const defs = [['ON-PREMISE GPU CLUSTER', '400+ GB', 'dedicated VRAM', '$0 marginal cloud-API cost · 100% data sovereignty'],
+    ['AUTOMATED INGESTION LAB', '25,719+', 'verified questions', 'Dual-lens scanning + vision AI → targeting 1M+'],
+    ['PHYSICAL EXAM FIDELITY', '−0.25', 'server-authoritative', 'Digital OMR · zero answer leakage · anti-cheat']];
+  defs.forEach(([k, big, unit, note], i) => { const x = 120 + i * (w + gap), l = lt - T[i];
+    enter(lt, T[i] - .25, () => { card(x, y, w, h); claim('mc' + i, 'keep', x, y, w, h); tag(k, x + 30, y + 46, { size: 16, id: 'mk' + i });
+      const vx = x + 30, vy = y + 86, vw = w - 60, vh = 290; rr(vx, vy, vw, vh, 18, '#FCF5EC');
+      ctx.save(); ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
+      if (i === 0) { for (let u = 0; u < 5; u++) { const ry = vy + 26 + u * 40; rr(vx + 110, ry, 260, 32, 6, PLUM);
+          for (let j = 0; j < 6; j++) { const on = hash2(u * 7 + j, Math.floor((lt) * 6)) > .45; disc(vx + 130 + j * 16, ry + 16, 4, on ? (j % 3 ? ORANGE : GREEN) : PLUM2); }
+          seg(vx + 260, ry + 10, vx + 350, ry + 10, 'rgba(255,255,255,.25)', 3); seg(vx + 260, ry + 22, vx + 330, ry + 22, 'rgba(255,255,255,.25)', 3); }
+        txt('RTX A4000 × N  ·  122,880 CUDA cores', vx + vw / 2, vy + vh - 16, { size: 18, w: 700, col: PLUM2, align: 'center' }); }
+      else if (i === 1) { const px = vx + 40, py = vy + 26, pw = 200, ph = 240; rr(px, py, pw, ph, 8, CARD, { stroke: SAND2 });
+        for (let j = 0; j < 9; j++) seg(px + 20, py + 30 + j * 22, px + pw - 20 - (j % 3) * 30, py + 30 + j * 22, SAND2, 6);
+        const sy = py + ((l * .6) % 1) * ph; seg(px - 10, sy, px + pw + 10, sy, ORANGE, 5); ctx.save(); ctx.globalAlpha = .18; ctx.fillStyle = ORANGE; ctx.fillRect(px, sy - 30, pw, 30); ctx.restore();
+        for (let j = 0; j < 4; j++) { const f = ((l * .9 + j * .25) % 1); const qx = lerp(px + pw, vx + vw - 70, f), qy = lerp(py + 60 + j * 40, vy + 120, f); rr(qx, qy, 40, 26, 6, PLUM2, { alpha: 1 - f * .6 }); }
+        rr(vx + vw - 110, vy + 80, 90, 110, 14, PLUM); txt('DB', vx + vw - 65, vy + 145, { size: 26, w: 800, col: '#fff', align: 'center' }); }
+      else { const cols = ['A', 'B', 'C', 'D']; for (let r = 0; r < 5; r++) { const ry = vy + 40 + r * 48; txt(String(r + 1), vx + 60, ry + 8, { size: 20, w: 700, col: MUTED });
+          cols.forEach((c, j) => { const pick = [1, 3, 0, 2, 1][r], when = .4 + r * .35, f = l > when && j === pick; const wrong = r === 3;
+            disc(vx + 120 + j * 56, ry, 17, f ? (wrong ? RED : PLUM) : null, { stroke: PLUM2, lw: 2.5 }); });
+          if (r === 3 && l > .4 + 3 * .35) txt('−0.25', vx + 360, ry + 8, { size: 22, w: 800, col: RED, alpha: easeOut(prog(l, 1.5, 1.8)) }); }
+        ctx.save(); ctx.translate(vx + vw - 70, vy + 70); rr(-24, -6, 48, 40, 8, PLUM); ctx.strokeStyle = PLUM; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, -6, 15, Math.PI, 0); ctx.stroke(); ctx.restore(); }
+      ctx.restore();
+      txt(big, x + 30, y + 470, { size: 80, w: 900, col: ORANGE, id: 'mb' + i }); txt(unit, x + 30, y + 512, { size: 28, w: 700, col: PLUM, id: 'mu' + i });
+      para(note, x + 30, y + 562, w - 60, { size: 22, col: MUTED, id: 'mn' + i }); }, { dy: 50 }); });
+};
+
+SCENES.roadmap = (lt, S) => {
+  header('roadmap', lt, 'One engine, six launches');
+  const ph = [['JAN 2027', 'Private University', 'NSU · BRACU · EWU · AIUB…', 'January', 'IN PRE-LAUNCH SPRINT'], ['APR 2027', 'Global Studies', 'Digital SAT → GRE · GMAT', 'SAT', 'ARCHITECTURE STAGED'],
+    ['OCT 2027', 'SSC & HSC', 'Bangla & English version', 'S.S.C.', 'INGESTION ACTIVE'], ['OCT 2027', 'English Medium', 'Cambridge & Edexcel O/A', 'O', 'CURRICULUM MAPPED'],
+    ['NOV 2027', 'Public University', 'DU · BUET · Medical · IBA', 'public', 'ARCHIVES READY'], ['2028', 'Career & Civil Service', 'BCS · Bank AD', 'civil', 'LONG-TERM VISION']];
+  const T = ph.map(p => cue('roadmap', p[3])), y0 = 610, x0 = 200, x1 = 1720, X = i => lerp(x0, x1, i / 5);
+  seg(x0, y0, x1, y0, SAND2, 10); const head = (() => { for (let i = 5; i >= 0; i--) if (lt >= T[i]) return i + (i < 5 ? prog(lt, T[i], T[i + 1]) * .999 : 0); return 0; })();
+  const hp = lt < T[0] ? 0 : head; seg(x0, y0, lerp(x0, x1, hp / 5), y0, ORANGE, 10);
+  ph.forEach(([d, name, sub, , status], i) => { const x = X(i), up = i % 2 === 0, l = lt - T[i];
+    pop(lt, T[i], x, y0, () => { disc(x, y0, i === 0 ? 30 : 24, i === 0 ? ORANGE : PLUM, { stroke: '#fff', lw: 6 }); if (i === 0) { const pulse = (lt % 1.4) / 1.4; disc(x, y0, 30 + 26 * pulse, null, { stroke: ORANGE, lw: 4, alpha: 1 - pulse }); } });
+    enter(lt, T[i] + .1, () => { const cy = up ? y0 - 250 : y0 + 60, cw = 290, chh = 190; seg(x, up ? cy + chh : cy, x, up ? y0 - 30 : y0 + 30, SAND2, 3, { dash: [4, 8] });
+      rr(x - cw / 2, cy, cw, chh, 20, i === 0 ? PLUM : CARD, { shadow: 22 }); claim('rc' + i, 'keep', x - cw / 2, cy, cw, chh);
+      txt(d, x - cw / 2 + 24, cy + 44, { size: 20, w: 800, col: ORANGE, track: 3, id: 'rd' + i });
+      txt(name, x - cw / 2 + 24, cy + 88, { size: 25, w: 800, col: i === 0 ? '#fff' : PLUM, id: 'rn' + i });
+      txt(sub, x - cw / 2 + 24, cy + 122, { size: 19, w: 400, col: i === 0 ? ORANGE2 : MUTED, id: 'rs' + i });
+      txt(status, x - cw / 2 + 24, cy + 166, { size: 14, w: 800, col: i === 0 ? '#fff' : PLUM2, track: 2, alpha: .8, id: 'rst' + i }); }, { dy: up ? 30 : -30 }); });
+};
+
+SCENES.business = (lt, S) => {
+  header('business', lt, 'Lean, scalable revenue');
+  const tS = cue('business', 'subscribe'), tC = cue('business', 'Coaching');
+  const tiers = [['FREE STARTER', '৳0', 'forever', ['Daily practice quota', 'Core question bank']], ['PRO PASS', '৳499', '/ month · ৳1,499 / season', ['Full roadmap & vault', '8 PM arena access']],
+    ['VARSITY ELITE', '৳999', '/ month · ৳2,499 / season', ['Unlimited 1v1 battles', 'Socratic AI tutor']]];
+  tiers.forEach(([k, price, per, feats], i) => { const x = 160 + i * 540, y = 290, w = 500, h = 380, hi = i === 2;
+    enter(lt, tS + i * .25, () => { card(x, y, w, h, { fill: hi ? PLUM : CARD, stroke: hi ? null : SAND2 }); claim('tc' + i, 'keep', x, y, w, h);
+      txt(k, x + 36, y + 58, { size: 20, w: 800, col: hi ? ORANGE2 : MUTED, track: 4, id: 'tk' + i });
+      txt(price, x + 36, y + 156, { size: 84, w: 900, col: hi ? '#fff' : PLUM, id: 'tp' + i }); txt(per, x + 36, y + 200, { size: 21, w: 600, col: hi ? ORANGE2 : MUTED, id: 'tpe' + i });
+      feats.forEach((f, j) => { check(x + 52, y + 266 + j * 50, 20, ORANGE); txt(f, x + 80, y + 274 + j * 50, { size: 24, w: 600, col: hi ? '#fff' : PLUM, id: 'tf' + i + j }); });
+      if (hi) { rr(x + w - 170, y + 30, 140, 40, 20, ORANGE); txt('BEST VALUE', x + w - 100, y + 57, { size: 16, w: 800, col: '#fff', align: 'center', track: 2 }); } }, { dy: 50 }); });
+  enter(lt, tC - .1, () => { const x = 160, y = 710, w = 1580, h = 160; rr(x, y, w, h, 28, '#FCEBD6', { stroke: ORANGE2, lw: 3 }); claim('b2b', 'keep', x, y, w, h);
+    // building icon
+    rr(x + 50, y + 40, 80, 90, 8, PLUM); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) rr(x + 62 + c * 22, y + 54 + r * 24, 12, 14, 2, ORANGE2);
+    txt('B2B LICENSING', x + 170, y + 62, { size: 20, w: 800, col: ORANGE, track: 4, id: 'bb1' }); txt('Coaching centers license our turnkey digital mock engine', x + 170, y + 108, { size: 32, w: 700, col: PLUM, id: 'bb2' });
+    txt('+ on-prem GPUs keep AI tutoring cost near $0', x + 170, y + 142, { size: 21, w: 400, col: MUTED, id: 'bb3' }); }, { dy: 50 });
+};
+
+SCENES.team = (lt, S) => {
+  header('team', lt, 'Technical mastery, first-hand empathy');
+  const tR = cue('team', 'Rakibul'), tM = cue('team', 'Majedul'), tT = cue('team', 'two');
+  const ppl = [['RH', 'Md. Rakibul Hasan', 'Founder & Lead Systems Architect', ['B.Sc. ICE, East West University', 'Architecture, Flutter, backend & DevOps'], PLUM, tR],
+    ['MR', 'Majedul Islam Refat', 'Co-Founder & COO', ['B.Sc. CSE, East West University', 'Go-to-market & campus ambassador network'], ORANGE, tM]];
+  ppl.forEach(([ini, name, role, lines, col, t0], i) => { const x = 140 + i * 840, y = 290, w = 800, h = 420;
+    enter(lt, t0 - .3, () => { card(x, y, w, h); claim('pc' + i, 'keep', x, y, w, h);
+      disc(x + 130, y + 140, 86, col); txt(ini, x + 130, y + 162, { size: 64, w: 800, col: '#fff', align: 'center' });
+      txt(name, x + 250, y + 124, { size: 40, w: 800, col: PLUM, id: 'tn' + i }); txt(role, x + 250, y + 168, { size: 24, w: 600, col: i ? ORANGE : PLUM2, id: 'tr' + i });
+      lines.forEach((ln, j) => { disc(x + 62, y + 292 + j * 52, 7, ORANGE); txt(ln, x + 84, y + 301 + j * 52, { size: 25, w: 400, col: PLUM, id: 'tl' + i + j }); }); }, { dy: 50 }); });
+  enter(lt, tT - .2, () => { const x = 140, y = 750, w = 1640, h = 130; rr(x, y, w, h, 26, PLUM); claim('teb', 'keep', x, y, w, h);
+    const n = 2000 * easeOut(prog(lt, tT, tT + 1.2)); txt(fmtInt(n) + '+', x + 50, y + 88, { size: 64, w: 900, col: ORANGE, id: 'te1' });
+    txt('active users on EWUmate, the campus app our founder built and scaled', x + 300, y + 76, { size: 28, w: 600, col: '#fff', id: 'te2' }); }, { dy: 40 });
+};
+
+SCENES.close = (lt, S) => {
+  const g = ctx.createRadialGradient(960, 380, 0, 960, 380, 800); g.addColorStop(0, 'rgba(247,184,103,.32)'); g.addColorStop(1, 'rgba(247,184,103,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const tE = cue('close', 'Error'), tJ = cue('close', 'Join');
+  const k = lerp(.9, 1, easeOut(prog(lt, 0, 1.2))); ctx.save(); ctx.translate(960, 300); ctx.scale(k, k); ctx.translate(-960, -300); logo(960, 300, 1000, easeOut(prog(lt, .1, 1.0))); ctx.restore();
+  const msg = 'ERROR 404: FAILURE PERMANENTLY REMOVED.', n = Math.round(msg.length * prog(lt, tE, tE + 1.8));
+  txt(msg.slice(0, n), 960, 590, { size: 40, w: 800, col: PLUM, align: 'center', track: 4, id: 'err' });
+  if (n < msg.length && n > 0 && Math.floor(lt * 4) % 2 === 0) { ctx.save(); ctx.font = F(800, 40); ctx.letterSpacing = '4px'; const full = ctx.measureText(msg).width, part = ctx.measureText(msg.slice(0, n)).width; ctx.restore(); rr(960 - full / 2 + part + 6, 556, 18, 44, 2, ORANGE); }
+  const stats = [['7', 'top universities at launch'], ['400+ GB', 'on-prem GPU VRAM'], ['8:00 PM', 'daily live arena'], ['25,719+', 'verified questions']];
+  stats.forEach(([a, b], i) => { const x = 210 + i * 500; pop(lt, tE + 1.6 + i * .2, x + 0, 700, () => { txt(a, x, 710, { size: 54, w: 900, col: ORANGE, align: 'center', id: 'cs' + i }); txt(b, x, 752, { size: 22, w: 600, col: MUTED, align: 'center', id: 'cb' + i }); }); });
+  enter(lt, tJ, () => { rr(760, 830, 400, 76, 38, PLUM, { shadow: 30 }); txt('JOIN THE REVOLUTION', 960, 879, { size: 26, w: 800, col: '#fff', align: 'center', track: 4, id: 'join' });
+    txt('fourzerofour.tech   ·   contact@fourzerofour.tech   ·   prep404.ai', 960, 966, { size: 22, w: 600, col: MUTED, align: 'center', id: 'web' }); });
+  const pk = easeOut(prog(lt, tJ - .4, tJ + .6)); if (pk > 0) panda(1640, lerp(1260, 1085, pk), .62, lt, { wave: easeOut(prog(lt, tJ + .4, tJ + 1.0)) * (1 - prog(lt, tJ + 3.5, tJ + 4)) });
+  const fo = prog(lt, S.len - 1.2, S.len); if (fo > 0) { ctx.fillStyle = `rgba(255,246,234,${fo})`; ctx.fillRect(0, 0, W, H); }
+};
+
+// ---------- transitions: each cut is hidden under a brand-coloured wipe ----------
+const CUTS = SC.slice(1).map(s => s.start), TR = .42;
+function transition(t) {
+  for (let i = 0; i < CUTS.length; i++) { const T = CUTS[i]; if (t < T - TR || t > T + TR) continue; const p = (t - (T - TR)) / (2 * TR), kind = i % 3, col = i % 2 ? PLUM : ORANGE;
+    ctx.save(); ctx.fillStyle = col;
+    if (kind === 0) { // diagonal band left -> right
+      const lead = p < .5 ? lerp(-500, W + 500, easeIn(p * 2) * .5 + easeOut(p * 2) * .5) : W + 500, trail = p < .5 ? -500 : lerp(-500, W + 500, easeIn((p - .5) * 2) * .5 + easeOut((p - .5) * 2) * .5);
+      ctx.beginPath(); ctx.moveTo(trail, 0); ctx.lineTo(lead + 300, 0); ctx.lineTo(lead, H); ctx.lineTo(trail - 300, H); ctx.fill();
+      if (col === ORANGE) { ctx.fillStyle = PLUM; ctx.beginPath(); const l2 = lead - 120; ctx.moveTo(l2 - 40, 0); ctx.lineTo(l2 + 300, 0); ctx.lineTo(l2, H); ctx.lineTo(l2 - 340, H); ctx.globalAlpha = p < .5 ? .0 : 0; ctx.fill(); }
+    } else if (kind === 1) { // iris
+      const Rm = Math.hypot(W, H) / 2 + 20; ctx.beginPath();
+      if (p < .5) { ctx.arc(W / 2, H / 2, Rm * ease(p * 2), 0, 7); } else { ctx.rect(0, 0, W, H); ctx.arc(W / 2, H / 2, Rm * ease((p - .5) * 2), 0, 7, true); }
+      ctx.fill('evenodd');
+    } else { // staggered vertical bars, top -> bottom
+      for (let k = 0; k < 6; k++) { const q = clamp(p * 1.35 - k * .07); const x = k * W / 6; const a = q < .5 ? 0 : ease((q - .5) * 2) * H, bb = q < .5 ? ease(q * 2) * H : H; ctx.fillRect(x - 1, a, W / 6 + 2, bb - a); } }
+    ctx.restore();
+    if (p > .3 && p < .7) { const lp = 1 - Math.abs(p - .5) / .2; ctx.save(); ctx.globalAlpha = clamp(lp * 1.5); txt('404', W / 2, H / 2 + 40, { size: 130, w: 900, col: col === PLUM ? ORANGE : PLUM, align: 'center' }); ctx.restore(); }
+  }
+}
+
+// ---------- frame ----------
+function draw(frame) {
+  const t = frame / FPS; LAYOUT = [];
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none';
+  backdrop(t);
+  const S = SC.find(s => t >= s.start && t < s.start + s.len) || SC[SC.length - 1], lt = t - S.start;
+  SCENES[S.id](lt, S);
+  if (S.id !== 'title' && S.id !== 'close') { const a = S.id === 'features' ? clamp((1.12 - S.zoom) / .1) : 1;
+    if (a > 0) { ctx.save(); ctx.globalAlpha = a; footer(t, S); ctx.restore(); } }
+  const inTr = CUTS.some(T => Math.abs(t - T) < TR); if (inTr) LAYOUT = [];
+  transition(t);
+  window.LAYOUT = LAYOUT;
+}
+window.draw = draw; window.FRAMES = FRAMES; window.FPS = FPS;
+window.CUES = CUTS.slice();
+window.SCENE_TABLE = SC.map(s => ({ id: s.id, start: +s.start.toFixed(3), lead: s.lead, len: s.len }));
+
+// ---------- soundtrack: written for this film (Web Audio, rendered offline) ----------
+// 120 BPM, D major. Light marimba-ish plucks, warm pad, round bass, soft kit. Each scene restarts its
+// progression so every cut arrives on the scene's home chord; the wipe gets a whoosh, reveals get soft pops.
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const PROG = { normal: [[50, [62, 66, 69]], [45, [61, 64, 69]], [47, [62, 66, 71]], [43, [62, 67, 71]]],   // D A Bm G
+               tense:  [[47, [62, 66, 71]], [43, [62, 67, 71]], [50, [62, 66, 69]], [45, [61, 64, 69]]],   // Bm G D A
+               close:  [[43, [62, 67, 71]], [45, [61, 64, 69]], [50, [62, 66, 69]], [50, [62, 66, 69]]] };
+const LAYERS = { title: ['pad', 'pluck', 'hat'], problem: ['pad', 'pluckLo', 'hat', 'kick1', 'bass'], solution: ['pad', 'pluck', 'hat', 'kick', 'bass'],
+  business: ['pad', 'pluck', 'hat', 'kick', 'bass'], team: ['pad', 'pluck', 'hat', 'kick', 'bass'], close: ['pad', 'pluck', 'hat', 'kick', 'bass', 'clap'] };
+const layersFor = id => LAYERS[id] || ['pad', 'pluck', 'hat', 'kick', 'bass', 'clap'];
+function sceneHits(s) { // soft pops for reveals, one per key cue
+  const W2 = { title: ['Deterministic', 'admission'], problem: ['Rigid', 'Negative', 'passive'], solution: ['predicted', 'mapped', 'solved', 'ceases'], features: ['roadmap', 'Mistake', 'live', 'pocket'],
+    loop: ['Anchor', 'Audit', 'Follow', 'Battle', 'vault'], market: ['launch', 'expand', 'public'], competitors: ['Coaching', 'Video', 'Chatbots', 'Guidebooks', 'None'],
+    moats: ['G.P.U.', 'scanning', 'server-side'], roadmap: ['January', 'SAT', 'S.S.C.', 'O', 'public', 'civil'], business: ['subscribe', 'Coaching'], team: ['Rakibul', 'Majedul', 'two'], close: ['Error', 'Join'] };
+  return W2[s.id].map(w => s.start + cue(s.id, w));
+}
+window.EVENTS = SC.flatMap(s => sceneHits(s).map(t => [t, 'pop'])).concat(CUTS.map(T => [T - .38, 'whoosh']));
+
+window.SCORE = ac => {
+  const master = ac.createGain(); master.gain.setValueAtTime(0, 0); master.gain.linearRampToValueAtTime(.8, 1.2);
+  master.gain.setValueAtTime(.8, DUR - 4); master.gain.linearRampToValueAtTime(0, DUR - .2);
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; master.connect(comp).connect(ac.destination);
+  const dly = ac.createDelay(1); dly.delayTime.value = BEAT * .75; const fb = ac.createGain(); fb.gain.value = .32; const dlp = ac.createBiquadFilter(); dlp.frequency.value = 2400;
+  dly.connect(dlp).connect(fb).connect(dly); const wet = ac.createGain(); wet.gain.value = .35; dlp.connect(wet).connect(master);
+  const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0), r = rng(11); for (let i = 0; i < nd.length; i++) nd[i] = r() * 2 - 1;
+  const noise = (t, dur, type, f, q, v, send) => { const s = ac.createBufferSource(); s.buffer = nb; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(fl).connect(g).connect(master); if (send) g.connect(dly); s.start(t, r() * .5); s.stop(t + dur + .05); return { fl, g }; };
+  const kick = (t, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .14);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .38); o.connect(g).connect(master); o.start(t); o.stop(t + .4); };
+  const pluck = (t, m, v, dur = .5) => { for (const [type, mul, vv] of [['triangle', 1, 1], ['sine', 2, .3]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = mtof(m) * mul;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vv, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(master); g.connect(dly); o.start(t); o.stop(t + dur + .05); } };
+  const bass = (t, m, dur, v) => { const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); f.type = 'lowpass'; f.frequency.value = 380;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.setValueAtTime(v, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(f).connect(g).connect(master); o.start(t); o.stop(t + dur + .05); };
+  const pad = (t, notes, dur, v) => { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1100; const g = ac.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .5); g.gain.setValueAtTime(v, t + dur - .3); g.gain.linearRampToValueAtTime(0, t + dur + .4); f.connect(g).connect(master);
+    for (const m of notes) for (const d of [-7, 7]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m - 12); o.detune.value = d; o.connect(f); o.start(t); o.stop(t + dur + .5); } };
+  for (const s of SC) {
+    const L = layersFor(s.id), prog_ = PROG[s.id === 'problem' ? 'tense' : s.id === 'close' ? 'close' : 'normal'], end = Math.min(s.start + s.len, DUR - 2.2);
+    const bars = Math.ceil(s.len / BAR);
+    for (let b = 0; b < bars; b++) { const t0 = s.start + b * BAR; if (t0 >= end) break; const [root, ch] = prog_[b % 4], barEnd = Math.min(t0 + BAR, end);
+      // stagger layers so nothing enters all at once: kick creeps in under the title's last bars, bass waits a bar
+      const L = [...layersFor(s.id)]; if (s.id === 'title' && b >= bars - 3) L.push('kick1'); if (s.id === 'problem' && b === 0) L.splice(L.indexOf('bass'), 1);
+      if (L.includes('pad')) pad(t0, ch, barEnd - t0, .028);
+      for (let k = 0; k < 16; k++) { const t = t0 + k * BEAT / 2; if (t >= barEnd - .01) break; const beat = k / 2;
+        if (L.includes('hat') && (k % 2 === 1 || s.id !== 'title')) noise(t, .045, 'highpass', 8000, .7, k % 2 ? .05 : .025);
+        if (L.includes('kick') && k % 4 === 0) kick(t, .5); if (L.includes('kick1') && k % 8 === 0) kick(t, .42);
+        if (L.includes('clap') && k % 8 === 4) noise(t, .16, 'bandpass', 1600, 1.2, .12, true);
+        if (L.includes('bass') && k % 2 === 0) bass(t, root - 12 + (k % 8 === 6 ? 7 : 0), BEAT * .9, .16);
+        const arp = [0, 1, 2, 1, 2, 0, 1, 2], note = ch[arp[k % 8]] + (k % 8 >= 4 ? 12 : 0);
+        if (L.includes('pluck') && (s.id !== 'title' || k % 2 === 0)) pluck(t, note, k % 4 === 0 ? .07 : .045);
+        if (L.includes('pluckLo') && k % 2 === 0) pluck(t, note - 12, .06, .8);
+      }
+    }
+  }
+  // final chord rings out under the end card
+  const tf = DUR - 2.2; pad(tf, [62, 66, 69, 74], 1.8, .035); pluck(tf, 74, .09, 2); pluck(tf, 69, .07, 2); bass(tf, 38, 1.8, .18);
+  for (const [t, kind] of window.EVENTS) {
+    if (kind === 'pop') { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + .06);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(master); o.start(t); o.stop(t + .2); }
+    if (kind === 'whoosh') { const { fl, g } = noise(t, .75, 'bandpass', 300, 1.5, .001); fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(4200, t + .4); fl.frequency.exponentialRampToValueAtTime(900, t + .75);
+      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.11, t + .36); g.gain.exponentialRampToValueAtTime(.0001, t + .75); }
+  }
+};
+
+// live preview when opened directly (click to start with music; narration is in the MP4)
+if (!new URLSearchParams(location.search).has('render')) {
+  let start = performance.now();
+  const loop = () => { draw(Math.floor((performance.now() - start) / 1000 * FPS) % FRAMES); requestAnimationFrame(loop); };
+  window.READY.then(loop);
+  addEventListener('click', () => { const ac = new AudioContext(); window.SCORE(ac); start = performance.now() + 50; }, { once: true });
+}
+</script>
+</body>
+</html>

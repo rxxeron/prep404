@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../core/repositories/billing_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'subscription_screen.dart';
 
-/// Dedicated Upgrade Screen offering tiers (Free vs Pro vs Elite) for university admission preparation
+/// Server-Driven Upgrade Screen powered by `prep404-billing-service (:4047)` via API Gateway.
+/// Redirects learners to the external web checkout portal (`/pay`) and auto-refreshes on return.
 class UpgradeScreen extends StatefulWidget {
   const UpgradeScreen({super.key});
 
@@ -13,601 +17,294 @@ class UpgradeScreen extends StatefulWidget {
   State<UpgradeScreen> createState() => _UpgradeScreenState();
 }
 
-class _UpgradeScreenState extends State<UpgradeScreen> {
-  bool _isSeasonPass = true; // Season pass (annual/semester) vs monthly
+class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserver {
+  final BillingRepository _billingRepo = BillingRepository();
+  String _selectedBillingPeriod = 'season';
+  bool _isLoading = true;
+  bool _isLaunchingWeb = false;
   String _currentTier = 'free';
+  String _currentPlanSlug = 'free';
+  String _currentStatus = 'active';
+  List<SubscriptionPlanModel> _plans = [];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentTier = CacheService().read<String>('user_subscription_tier') ?? 'free';
+    _loadBillingState();
   }
 
-  void _upgradeTier(String tierName, int price, String billingPeriod) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        String selectedMethod = 'bKash';
-        final phoneCtrl = TextEditingController(text: '01700000000');
-
-        return StatefulBuilder(
-          builder: (modalContext, setModalState) {
-            final colors = modalContext.colors;
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 24,
-                bottom: MediaQuery.of(modalContext).viewInsets.bottom + 28,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colors.border,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF7A36).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.shopping_cart_checkout, color: Color(0xFFFF7A36), size: 22),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Complete Upgrade',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              '$tierName • ৳$price / $billingPeriod',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'SELECT PAYMENT METHOD',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: colors.textSecondary,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _buildPaymentOption(
-                        label: 'bKash',
-                        icon: Icons.account_balance_wallet,
-                        color: const Color(0xFFD12053),
-                        isSelected: selectedMethod == 'bKash',
-                        onTap: () => setModalState(() => selectedMethod = 'bKash'),
-                        colors: colors,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildPaymentOption(
-                        label: 'Nagad',
-                        icon: Icons.send_to_mobile,
-                        color: const Color(0xFFF7941D),
-                        isSelected: selectedMethod == 'Nagad',
-                        onTap: () => setModalState(() => selectedMethod = 'Nagad'),
-                        colors: colors,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildPaymentOption(
-                        label: 'Card',
-                        icon: Icons.credit_card,
-                        color: const Color(0xFF2563EB),
-                        isSelected: selectedMethod == 'Card',
-                        onTap: () => setModalState(() => selectedMethod = 'Card'),
-                        colors: colors,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'MOBILE / ACCOUNT NUMBER',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: colors.textSecondary,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: colors.surfaceElevated,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: colors.border),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _completePurchase(tierName, price, billingPeriod, selectedMethod);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF7A36),
-                      foregroundColor: const Color(0xFF542747),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      elevation: 2,
-                    ),
-                    child: Text(
-                      'Pay ৳$price with $selectedMethod',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
-  Widget _buildPaymentOption({
-    required String label,
-    required IconData icon,
-    required Color color,
-    required bool isSelected,
-    required VoidCallback onTap,
-    required AppColors colors,
-  }) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: isSelected ? color.withValues(alpha: 0.12) : colors.surfaceElevated,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected ? color : colors.border,
-              width: isSelected ? 1.5 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? color : colors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadBillingState();
+    }
   }
 
-  void _completePurchase(String tierName, int price, String billingPeriod, String method) {
-    final newTierKey = tierName.toLowerCase().contains('elite') ? 'elite' : 'pro';
-    CacheService().write('user_subscription_tier', newTierKey);
-    CacheService().write('user_subscription_plan_name', tierName);
-    CacheService().write('user_subscription_price', price);
-    CacheService().write('user_subscription_method', method);
-    CacheService().write('user_subscription_date', DateTime.now().toIso8601String());
+  Future<void> _loadBillingState() async {
+    setState(() => _isLoading = true);
+    final plansFuture = _billingRepo.fetchPlans();
+    final mySubFuture = _billingRepo.fetchMySubscription();
 
+    final plans = await plansFuture;
+    final mySub = await mySubFuture;
+    if (!mounted) return;
+    final availablePeriods = plans
+        .where((p) => p.tier != 'free')
+        .map((p) => p.billingPeriod)
+        .toSet()
+        .toList();
     setState(() {
-      _currentTier = newTierKey;
+      _plans = plans;
+      if (availablePeriods.isNotEmpty &&
+          !availablePeriods.contains(_selectedBillingPeriod)) {
+        _selectedBillingPeriod = availablePeriods.first;
+      }
+      _currentTier = mySub.subscription.tier;
+      _currentPlanSlug = mySub.subscription.planSlug;
+      _currentStatus = mySub.subscription.status;
+      _isLoading = false;
     });
+  }
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: context.colors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Row(
-          children: [
-            const Icon(Icons.verified, color: Color(0xFF10B981), size: 26),
-            const SizedBox(width: 10),
-            Text('Upgrade Successful!', style: TextStyle(color: context.colors.textPrimary)),
-          ],
-        ),
-        content: Text(
-          'Congratulations! You are now upgraded to $tierName ($billingPeriod). All premium admission features are now active.',
-          style: TextStyle(color: context.colors.textSecondary, fontSize: 13, height: 1.4),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF7A36),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Start Practicing'),
-          ),
-        ],
-      ),
-    );
+  List<String> get _availableBillingPeriods {
+    final set = <String>{};
+    for (final p in _plans) {
+      if (p.tier != 'free' && p.billingPeriod.isNotEmpty) {
+        set.add(p.billingPeriod);
+      }
+    }
+    return set.toList();
+  }
+
+  List<SubscriptionPlanModel> get _visiblePlans {
+    return _plans
+        .where((p) =>
+            p.tier != 'free' &&
+            (_selectedBillingPeriod.isEmpty ||
+                p.billingPeriod == _selectedBillingPeriod))
+        .toList();
+  }
+
+  Future<void> _openWebCheckout(SubscriptionPlanModel plan) async {
+    setState(() => _isLaunchingWeb = true);
+    final base = AppConfig.payBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    final uri = Uri.parse('$base/?plan=${Uri.encodeComponent(plan.slug)}');
+    try {
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Please open $uri in your browser to complete upgrade.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open browser. Visit $uri')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLaunchingWeb = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    final proPrice = _isSeasonPass ? 1499 : 499;
-    final elitePrice = _isSeasonPass ? 2499 : 999;
-    final periodLabel = _isSeasonPass ? 'Admission Season' : 'Month';
+    final periods = _availableBillingPeriods;
+    final visiblePlans = _visiblePlans;
 
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         backgroundColor: colors.surface,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: colors.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
         title: Text(
-          'Upgrade Plan',
+          'Upgrade Prep404 Pass',
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
             color: colors.textPrimary,
+            fontWeight: FontWeight.bold,
+            fontSize: 17,
           ),
         ),
-        actions: const [
-          ThemeToggleIconButton(),
-          SizedBox(width: 8),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh status',
+            icon: Icon(Icons.refresh_rounded, color: colors.textPrimary, size: 20),
+            onPressed: _loadBillingState,
+          ),
+          TextButton.icon(
+            onPressed: () {
+              if (GoRouter.maybeOf(context) != null) {
+                context.push(AppRoutes.subscription);
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+                );
+              }
+            },
+            icon: const Icon(Icons.receipt_long, size: 18, color: Color(0xFFFF7A36)),
+            label: const Text(
+              'My Billing',
+              style: TextStyle(
+                color: Color(0xFFFF7A36),
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 540),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Hero Banner
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFF7A36), Color(0xFF542747)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: colors.cardShadow,
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.star, color: Color(0xFFFFD166), size: 14),
-                            SizedBox(width: 6),
-                            Text(
-                              'PREP404 ADMISSION PASS',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 11,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Unlock Every Varsity Blueprint',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Full access to all university model tests, unlimited Socratic AI tutor hints, mistake vault optimizer, and 1v1 PvP duels.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 12,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Season vs Monthly billing selector
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => setState(() => _isSeasonPass = false),
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: !_isSeasonPass ? const Color(0xFFFF7A36) : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'Monthly Plan',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: !_isSeasonPass ? Colors.white : colors.textSecondary,
-                                ),
-                              ),
-                            ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : visiblePlans.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.cloud_off_rounded,
+                            size: 44, color: colors.textSecondary),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Subscription plans are currently unavailable.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: colors.textPrimary,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => setState(() => _isSeasonPass = true),
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: _isSeasonPass ? const Color(0xFFFF7A36) : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
+                        const SizedBox(height: 14),
+                        ElevatedButton.icon(
+                          onPressed: _loadBillingState,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_currentStatus == 'pending') ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'Season Pass',
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.hourglass_top_rounded,
+                                  color: Color(0xFFF59E0B), size: 20),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Payment pending verification. Your pass will activate automatically once verified.',
                                   style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                    color: _isSeasonPass ? Colors.white : colors.textSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.textPrimary,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.amber,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text(
-                                    'SAVE 40%',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF542747),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (periods.length > 1) ...[
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: Row(
+                            children: periods.map((period) {
+                              final isSelected = _selectedBillingPeriod == period;
+                              return Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(
+                                      () => _selectedBillingPeriod = period),
+                                  child: Container(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? const Color(0xFFFF7A36)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      period.toUpperCase(),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                        color: isSelected
+                                            ? const Color(0xFF542747)
+                                            : colors.textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ],
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+                      ...visiblePlans.asMap().entries.map(
+                            (entry) => Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: _buildPlanCard(
+                                entry.value,
+                                colors,
+                                isHighlighted: entry.key == 0,
+                              ),
                             ),
                           ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-
-                // Plan 1: Free Starter
-                _buildPlanCard(
-                  colors: colors,
-                  title: 'Free Starter',
-                  subtitle: 'Core admission syllabus orientation',
-                  price: '৳0',
-                  period: 'Forever Free',
-                  badge: _currentTier == 'free' ? 'CURRENT PLAN' : null,
-                  badgeColor: const Color(0xFF6B7280),
-                  isCurrent: _currentTier == 'free',
-                  features: const [
-                    'Basic practice mode & questions',
-                    '5 1v1 PvP Arena Duels daily',
-                    'Standard model tests without script reviews',
-                    'Community forum read-only access',
-                  ],
-                  ctaLabel: _currentTier == 'free' ? 'Active Plan' : 'Free Baseline',
-                  onCtaPressed: null,
-                ),
-                const SizedBox(height: 16),
-
-                // Plan 2: Pro Pass (Recommended)
-                _buildPlanCard(
-                  colors: colors,
-                  title: 'Prep404 Pro Pass',
-                  subtitle: 'Everything needed to crack top universities',
-                  price: '৳$proPrice',
-                  period: periodLabel,
-                  badge: 'MOST POPULAR',
-                  badgeColor: const Color(0xFFFF7A36),
-                  isHighlighted: true,
-                  isCurrent: _currentTier == 'pro',
-                  features: const [
-                    'Unlimited 1v1 PvP Arena Duels (2 to 8 players)',
-                    'Unlimited Socratic AI Tutor hints & step-by-step math',
-                    'Complete varsity blueprints (BRACU, EWU, NSU, IBA, DU)',
-                    'Mistake Vault topic auto-optimizer with live DB re-tests',
-                    'Admission readiness probability score & heatmaps',
-                    'Verified KaTeX solution keys & ad-free experience',
-                  ],
-                  ctaLabel: _currentTier == 'pro' ? 'Current Active Plan ✓' : 'Upgrade to Pro Pass ⚡',
-                  onCtaPressed: _currentTier == 'pro'
-                      ? null
-                      : () => _upgradeTier('Prep404 Pro Pass', proPrice, periodLabel),
-                ),
-                const SizedBox(height: 16),
-
-                // Plan 3: Varsity Elite
-                _buildPlanCard(
-                  colors: colors,
-                  title: 'Varsity Elite Pass',
-                  subtitle: 'Pinnacle national admission contender tier',
-                  price: '৳$elitePrice',
-                  period: periodLabel,
-                  badge: 'ELITE TIER',
-                  badgeColor: const Color(0xFF8B5CF6),
-                  isCurrent: _currentTier == 'elite',
-                  features: const [
-                    'All Pro Pass features included',
-                    '1-on-1 Socratic AI Personalized Study Schedule',
-                    'Exclusive Top-Rank Predicted Blueprint Question Banks',
-                    'Unlimited Study Streak Freeze Shields',
-                    'Priority 24/7 Academic Mentor Response',
-                    'Downloadable Model Test PDF question sets',
-                  ],
-                  ctaLabel: _currentTier == 'elite' ? 'Current Active Plan ✓' : 'Get Varsity Elite 👑',
-                  onCtaPressed: _currentTier == 'elite'
-                      ? null
-                      : () => _upgradeTier('Varsity Elite Pass', elitePrice, periodLabel),
-                ),
-                const SizedBox(height: 24),
-
-                // Link to Subscription Screen
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () {
-                      if (GoRouter.maybeOf(context) != null) {
-                        context.push(AppRoutes.subscription);
-                      } else {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.receipt_long, size: 18, color: Color(0xFFFF7A36)),
-                    label: const Text(
-                      'Manage Billing & View Invoices in Subscription ➔',
-                      style: TextStyle(
-                        color: Color(0xFFFF7A36),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Guarantee Banner
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.security, color: Color(0xFF10B981), size: 24),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          '100% Secure Checkout via SSLCommerz / bKash. Cancel anytime from your Subscription screen.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: colors.textSecondary,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 
-  Widget _buildPlanCard({
-    required AppColors colors,
-    required String title,
-    required String subtitle,
-    required String price,
-    required String period,
-    String? badge,
-    Color? badgeColor,
-    bool isHighlighted = false,
-    bool isCurrent = false,
-    required List<String> features,
-    required String ctaLabel,
-    VoidCallback? onCtaPressed,
+  Widget _buildPlanCard(
+    SubscriptionPlanModel plan,
+    AppColors colors, {
+    required bool isHighlighted,
   }) {
+    final isCurrent = _currentStatus == 'active' &&
+        (_currentPlanSlug == plan.slug ||
+            (_currentTier == plan.tier && _currentTier != 'free'));
+    final isPending = _currentStatus == 'pending' && _currentPlanSlug == plan.slug;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isHighlighted
-              ? const Color(0xFFFF7A36)
-              : (isCurrent ? const Color(0xFF10B981) : colors.border),
-          width: isHighlighted || isCurrent ? 2 : 1,
+          color: isHighlighted ? const Color(0xFFFF7A36) : colors.border,
+          width: isHighlighted ? 2 : 1,
         ),
-        boxShadow: isHighlighted ? colors.cardShadow : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -617,91 +314,108 @@ class _UpgradeScreenState extends State<UpgradeScreen> {
             children: [
               Expanded(
                 child: Text(
-                  title,
+                  plan.name,
                   style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
                     color: colors.textPrimary,
                   ),
                 ),
               ),
-              if (badge != null)
+              if (plan.badgeText != null && plan.badgeText!.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: (badgeColor ?? const Color(0xFFFF7A36)).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: badgeColor ?? const Color(0xFFFF7A36)),
+                    color: const Color(0xFFFF7A36).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    badge,
-                    style: TextStyle(
-                      fontSize: 10,
+                    plan.badgeText!,
+                    style: const TextStyle(
+                      fontSize: 11,
                       fontWeight: FontWeight.w900,
-                      color: badgeColor ?? const Color(0xFFFF7A36),
-                      letterSpacing: 0.5,
+                      color: Color(0xFFFF7A36),
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            subtitle,
+            plan.tagline,
             style: TextStyle(fontSize: 12, color: colors.textSecondary),
           ),
           const SizedBox(height: 14),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                price,
+                '৳${plan.priceBdt}',
                 style: TextStyle(
-                  fontSize: 26,
+                  fontSize: 28,
                   fontWeight: FontWeight.w900,
-                  color: isHighlighted ? const Color(0xFFFF7A36) : colors.textPrimary,
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(width: 6),
+              if (plan.originalPriceBdt != null &&
+                  plan.originalPriceBdt! > plan.priceBdt)
+                Text(
+                  '৳${plan.originalPriceBdt}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: colors.textSecondary,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              const SizedBox(width: 6),
               Text(
-                '/ $period',
+                '/ ${plan.billingPeriod}',
                 style: TextStyle(fontSize: 12, color: colors.textSecondary),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          Divider(color: colors.border, height: 1),
-          const SizedBox(height: 14),
-          ...features.map((f) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    const Icon(Icons.check_circle, size: 16, color: Color(0xFF10B981)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        f,
-                        style: TextStyle(fontSize: 12, color: colors.textPrimary),
-                      ),
+          ...plan.features.map(
+            (f) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF10B981),
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      f,
+                      style: TextStyle(fontSize: 13, color: colors.textPrimary),
                     ),
-                  ],
-                ),
-              )),
-          const SizedBox(height: 18),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           ElevatedButton(
-            onPressed: onCtaPressed,
+            onPressed: isCurrent || _isLaunchingWeb
+                ? null
+                : () => _openWebCheckout(plan),
             style: ElevatedButton.styleFrom(
-              backgroundColor: isHighlighted ? const Color(0xFFFF7A36) : colors.surfaceElevated,
-              foregroundColor: isHighlighted ? const Color(0xFF542747) : colors.textPrimary,
-              disabledBackgroundColor: colors.surfaceElevated,
-              disabledForegroundColor: colors.textSecondary,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              elevation: isHighlighted ? 2 : 0,
+              backgroundColor: const Color(0xFFFF7A36),
+              foregroundColor: const Color(0xFF542747),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             child: Text(
-              ctaLabel,
+              isCurrent
+                  ? 'Active Plan'
+                  : isPending
+                      ? 'Pending Verification · Open Web Portal'
+                      : 'Upgrade via Web (${plan.name})',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
           ),

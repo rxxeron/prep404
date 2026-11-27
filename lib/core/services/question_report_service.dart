@@ -2,6 +2,8 @@ import 'api_client.dart';
 import 'cache_service.dart';
 import 'supabase_service.dart';
 
+/// Question Report Service — 100% Gateway API-driven (`/api/v1/user/question-reports`)
+/// with zero direct client-to-Supabase table queries.
 class QuestionReportService {
   static const categories = <String, String>{
     'incorrect_answer': 'Incorrect answer',
@@ -16,28 +18,21 @@ class QuestionReportService {
         SupabaseService().currentUser?.id ??
         CacheService().read<String>('user_id');
 
-    // 1. Try Core API endpoint first (with question text & topic joins)
     try {
       final apiReports =
           await ApiClient().fetchLearnerQuestionReports(userId: effectiveUid);
-      if (apiReports.isNotEmpty) return apiReports;
+      if (apiReports.isNotEmpty) {
+        CacheService().write('cached_question_reports', apiReports);
+        return apiReports;
+      }
     } catch (_) {}
 
-    // 2. Direct Supabase query fallback
-    final supabase = SupabaseService();
-    if (supabase.isInitialized && effectiveUid != null) {
-      try {
-        final rows = await supabase.client
-            .from('question_reports')
-            .select(
-                'id, question_id, category, description, status, created_at, resolution_note, resolved_by, resolved_at')
-            .eq('reporter_id', effectiveUid)
-            .order('created_at', ascending: false)
-            .limit(50);
-        if (rows.isNotEmpty) {
-          return List<Map<String, dynamic>>.from(rows);
-        }
-      } catch (_) {}
+    final cached = CacheService().read<dynamic>('cached_question_reports');
+    if (cached is List) {
+      return cached
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     }
 
     return const [];
@@ -57,31 +52,14 @@ class QuestionReportService {
         SupabaseService().currentUser?.id ??
         CacheService().read<String>('user_id');
 
-    // 1. Try Core API endpoint first
     final apiSuccess = await ApiClient().submitLearnerQuestionReport(
       questionId: questionId,
       category: category,
       description: description,
       userId: effectiveUid,
     );
-    if (apiSuccess) return;
-
-    // 2. Fallback to direct Supabase insert
-    final supabase = SupabaseService();
-    if (!supabase.isInitialized) {
-      throw StateError('Sign in before reporting a question.');
+    if (!apiSuccess) {
+      throw StateError('Unable to submit question report. Please check your connection and sign-in status.');
     }
-    final user = supabase.client.auth.currentUser;
-    final reporterId = effectiveUid ?? user?.id;
-    if (reporterId == null) {
-      throw StateError('Sign in before reporting a question.');
-    }
-
-    await supabase.client.from('question_reports').insert({
-      'question_id': questionId,
-      'reporter_id': reporterId,
-      'category': category,
-      'description': description.trim(),
-    });
   }
 }

@@ -1,0 +1,308 @@
+import 'dart:convert';
+import '../models/community_link.dart';
+import '../models/university_target.dart';
+import '../network/resilient_api_client.dart';
+import '../services/cache_service.dart';
+import '../services/supabase_service.dart';
+
+class PlatformRemoteSettings {
+  final String minSupportedVersion;
+  final String latestVersion;
+  final bool maintenanceMode;
+  final String maintenanceMessage;
+  final String checkoutMode;
+
+  const PlatformRemoteSettings({
+    this.minSupportedVersion = '1.0.0',
+    this.latestVersion = '1.0.0',
+    this.maintenanceMode = false,
+    this.maintenanceMessage = '',
+    this.checkoutMode = 'sandbox',
+  });
+
+  factory PlatformRemoteSettings.fromJson(Map<String, dynamic> json) {
+    return PlatformRemoteSettings(
+      minSupportedVersion: json['minSupportedVersion']?.toString() ?? '1.0.0',
+      latestVersion: json['latestVersion']?.toString() ?? '1.0.0',
+      maintenanceMode: json['maintenanceMode'] == true,
+      maintenanceMessage: json['maintenanceMessage']?.toString() ?? '',
+      checkoutMode: json['checkoutMode']?.toString() ?? 'sandbox',
+    );
+  }
+}
+
+class AppFeatureFlags {
+  final bool enableAiMentor;
+  final bool enable1v1Battle;
+  final bool enablePrintableOmr;
+  final bool enableBkashCheckout;
+  final bool enableNagadCheckout;
+  final bool enableCardCheckout;
+  final bool enableDashboardPromos;
+
+  const AppFeatureFlags({
+    this.enableAiMentor = true,
+    this.enable1v1Battle = true,
+    this.enablePrintableOmr = true,
+    this.enableBkashCheckout = true,
+    this.enableNagadCheckout = true,
+    this.enableCardCheckout = true,
+    this.enableDashboardPromos = true,
+  });
+
+  factory AppFeatureFlags.fromJson(Map<String, dynamic> json) {
+    return AppFeatureFlags(
+      enableAiMentor: json['enableAiMentor'] != false,
+      enable1v1Battle: json['enable1v1Battle'] != false,
+      enablePrintableOmr: json['enablePrintableOmr'] != false,
+      enableBkashCheckout: json['enableBkashCheckout'] != false,
+      enableNagadCheckout: json['enableNagadCheckout'] != false,
+      enableCardCheckout: json['enableCardCheckout'] != false,
+      enableDashboardPromos: json['enableDashboardPromos'] != false,
+    );
+  }
+}
+
+class DashboardSectionConfig {
+  final String id;
+  final bool enabled;
+  final int order;
+
+  const DashboardSectionConfig({
+    required this.id,
+    this.enabled = true,
+    this.order = 0,
+  });
+
+  factory DashboardSectionConfig.fromJson(Map<String, dynamic> json) {
+    return DashboardSectionConfig(
+      id: json['id']?.toString() ?? '',
+      enabled: json['enabled'] != false,
+      order: (json['order'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class PromotionalBannerConfig {
+  final String id;
+  final String title;
+  final String subtitle;
+  final String badge;
+  final String actionRoute;
+  final List<String> gradientHex;
+  final bool isActive;
+
+  const PromotionalBannerConfig({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    this.badge = '',
+    this.actionRoute = '/upgrade',
+    this.gradientHex = const ['#542747', '#7A3667', '#FF7A36'],
+    this.isActive = true,
+  });
+
+  factory PromotionalBannerConfig.fromJson(Map<String, dynamic> json) {
+    final rawGrad = json['gradientHex'] as List? ?? const [];
+    return PromotionalBannerConfig(
+      id: json['id']?.toString() ?? 'promo',
+      title: json['title']?.toString() ?? '',
+      subtitle: json['subtitle']?.toString() ?? '',
+      badge: json['badge']?.toString() ?? '',
+      actionRoute: json['actionRoute']?.toString() ?? '/upgrade',
+      gradientHex: rawGrad.isNotEmpty
+          ? rawGrad.map((e) => e.toString()).toList()
+          : const ['#542747', '#7A3667', '#FF7A36'],
+      isActive: json['isActive'] != false,
+    );
+  }
+}
+
+class DashboardLayoutConfig {
+  final List<DashboardSectionConfig> sections;
+  final List<PromotionalBannerConfig> promotionalBanners;
+
+  const DashboardLayoutConfig({
+    this.sections = const [],
+    this.promotionalBanners = const [],
+  });
+
+  factory DashboardLayoutConfig.fromJson(Map<String, dynamic> json) {
+    final rawSections = json['sections'] as List? ?? const [];
+    final rawBanners = json['promotionalBanners'] as List? ?? const [];
+    final parsedSections = rawSections
+        .whereType<Map>()
+        .map((e) => DashboardSectionConfig.fromJson(Map<String, dynamic>.from(e)))
+        .where((s) => s.enabled && s.id.isNotEmpty)
+        .toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+    final parsedBanners = rawBanners
+        .whereType<Map>()
+        .map((e) => PromotionalBannerConfig.fromJson(Map<String, dynamic>.from(e)))
+        .where((b) => b.isActive && b.title.isNotEmpty)
+        .toList();
+    return DashboardLayoutConfig(
+      sections: parsedSections,
+      promotionalBanners: parsedBanners,
+    );
+  }
+
+  bool isSectionEnabled(String sectionId) {
+    if (sections.isEmpty) return true;
+    return sections.any((s) => s.id == sectionId && s.enabled);
+  }
+}
+
+/// Central Server-Driven Application Bootstrap & Dynamic Config Repository.
+/// Communicates exclusively with `/api/v1/app/bootstrap` through the API Gateway (:4040).
+class AppBootstrapRepository {
+  static final AppBootstrapRepository _instance = AppBootstrapRepository._internal();
+  factory AppBootstrapRepository() => _instance;
+  AppBootstrapRepository._internal();
+
+  static const String _cacheKey = 'app_bootstrap_snapshot_v1';
+  final CacheService _cache = CacheService();
+
+  Map<String, dynamic>? _memorySnapshot;
+  List<PrivateUniversity> _typedUniversities = [];
+
+  List<PrivateUniversity> get cachedTypedUniversities {
+    if (_typedUniversities.isNotEmpty) return _typedUniversities;
+    final snap = _readCachedSnapshot();
+    if (snap != null) {
+      _hydrateFromSnapshot(snap);
+    }
+    return _typedUniversities;
+  }
+
+  PlatformRemoteSettings get platformSettings {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final raw = snap['platformSettings'];
+    if (raw is Map) {
+      return PlatformRemoteSettings.fromJson(Map<String, dynamic>.from(raw));
+    }
+    return const PlatformRemoteSettings();
+  }
+
+  AppFeatureFlags get featureFlags {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final raw = snap['featureFlags'];
+    if (raw is Map) {
+      return AppFeatureFlags.fromJson(Map<String, dynamic>.from(raw));
+    }
+    return const AppFeatureFlags();
+  }
+
+  DashboardLayoutConfig get dashboardLayout {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final raw = snap['dashboardLayout'];
+    if (raw is Map) {
+      return DashboardLayoutConfig.fromJson(Map<String, dynamic>.from(raw));
+    }
+    return const DashboardLayoutConfig();
+  }
+
+  List<Map<String, String>> get aiStarterPrompts {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final raw = snap['aiStarterPrompts'];
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((e) => {
+                'label': (e['label'] ?? '').toString(),
+                'prompt': (e['prompt'] ?? '').toString(),
+              })
+          .where((e) => e['label']!.isNotEmpty && e['prompt']!.isNotEmpty)
+          .toList();
+    }
+    return const [];
+  }
+
+  List<CommunityLink> get communityLinks {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final raw = snap['communityLinks'];
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((e) => CommunityLink.fromJson(Map<String, dynamic>.from(e)))
+          .where((l) => l.isActive)
+          .toList();
+    }
+    return const [];
+  }
+
+  List<Map<String, dynamic>> get rawUniversities {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final raw = snap['universities'];
+    if (raw is List) {
+      return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return const [];
+  }
+
+  List<Map<String, dynamic>> get rawAcademicSubjects {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final raw = snap['academicSubjects'];
+    if (raw is List) {
+      return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return const [];
+  }
+
+  Future<Map<String, dynamic>> fetchBootstrap({bool forceRefresh = false}) async {
+    if (!forceRefresh && _memorySnapshot != null) {
+      return _memorySnapshot!;
+    }
+
+    try {
+      final token = SupabaseService().currentAccessToken;
+      final endpoint = forceRefresh
+          ? '/api/v1/app/bootstrap?forceRefresh=true'
+          : '/api/v1/app/bootstrap';
+      final res = await ResilientApiClient().getWithFallback(
+        endpoint,
+        headers: {
+          'Accept': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['success'] == true) {
+          _cache.write(_cacheKey, res.body);
+          _hydrateFromSnapshot(decoded);
+          return decoded;
+        }
+      }
+    } catch (_) {}
+
+    final cached = _readCachedSnapshot();
+    if (cached != null) {
+      _hydrateFromSnapshot(cached);
+      return cached;
+    }
+
+    return const {'success': false};
+  }
+
+  Map<String, dynamic>? _readCachedSnapshot() {
+    final raw = _cache.read<String>(_cacheKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {}
+    return null;
+  }
+
+  void _hydrateFromSnapshot(Map<String, dynamic> snap) {
+    _memorySnapshot = snap;
+    final rawUnis = snap['universities'];
+    if (rawUnis is List) {
+      _typedUniversities = rawUnis
+          .whereType<Map>()
+          .map((u) => PrivateUniversity.fromJson(Map<String, dynamic>.from(u)))
+          .toList();
+    }
+  }
+}

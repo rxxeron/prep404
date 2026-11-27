@@ -171,7 +171,7 @@ Prep404 replaces boring question lists with an interactive, gamified journey ins
 - **Chapter-Wise Syllabus Directory**: Questions organized strictly by NCTB / Cambridge chapters (e.g. Higher Math: Vectors, Calculus, Conics; Physics: Dynamics, Work-Energy-Power, Thermodynamics).
 - **Architecture & Spatial Drill Partition**: Specialized visual and spatial reasoning questions for Architecture candidates (isolated to prevent English/General Math overlap).
 - **Metadata Badges**: Every question displays official source university/year, chapter taxonomy, difficulty rating (Easy, Medium, Hard), and bookmark status.
-- **BookScans Ingestion Registry & Provenance Tracking (tools/datasets/bookscans_master_record_history.json)**: Living audit ledger tracking 60 entrance exam collections (3,345 scanned pages across 22 major categories, with raw scans stored in BookScans/ and strictly ignored by Git) categorized into stages: Live Seeded in Database (11,940 questions across 1,107 pages), Extracted Option B JSON Ready (9,837 questions across 1,052 pages), and Active Ingestion Batches pushing total recorded and staged questions to **25,719 questions** across **2,866 / 3,345 pages completed and staged (85.68% overall progress; 479 pages remaining to stage)** across 582 batch files in [extracted_parsed_data/](file:///f:/01_Development_Projects/Prep404/extracted_parsed_data); **18 books currently 100% complete in the Hall of Fame**:
+- **BookScans Ingestion Registry & Provenance Tracking (`tools/datasets/bookscans_master_record_history.json` & `tools/ingest_and_categorize_all_sources.js`)**: Unified question bank pipeline consolidating **2,061 parsed JSON batch files** across 34 collections in `datasets_for_ai/extracted_parsed_data/` (including `ACS`, `Engineering_qn_Bank`, `VersityAunit`, `Physics_1st_ishaq`, `SAT`, `TOEFL`, `IBA_DU_NSU`, `extracted_english_healer_data`, `extracted_public_data`, `extracted_exam_data`, and `extracted_bracu_data`) into **32,812 total questions in live PostgreSQL** (**30,770 active validated drillable MCQs** with `0` invalid option sets and `0` untagged tracks, plus **2,042 isolated written/drawing items**), alongside **356 pre-materialized `exam_snapshots`** for the authentic 8 Private University (`BRACU`, `NSU`, `AIUB`, `AUST`, `EWU`, `IUB`, `UIU`, `UAP`) Past Exams (`uni_exam`), Official Model Tests (`model_test`), and Section Exams (`section_exam`); **18 books currently 100% complete in the Hall of Fame**:
   1. 🥇 Versity Higher Math 1st Paper: 768 Qs (Batches 001–034, pp. 001–069)
   2. 🥇 Engineering Higher Math 1st Paper: 742 Qs (Batches 001–041, pp. 001–082)
   3. 🥇 Engineering Chemistry 2nd Paper: 644 Qs (Batches 001–048, pp. 159–249)
@@ -929,3 +929,133 @@ The mobile application embeds a multi-tier animation architecture combining hard
     - Strict zero "chorcha" compliance verified (0 occurrences in code, comments, or filenames).
     - Android package name locked to **`com.rxxxeron.prep404`**.
   - **Verification**: 100% SHA-256 byte-for-byte parity across all 101 mobile files between `D:\Prep404` and `E:\01_Development_Projects\Prep404`.
+
+---
+
+## **Microservices & Polyrepo Architecture (`microservices/`)**
+
+The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `landing/`) have been decomposed into **11 standalone Git repositories** under `microservices/` behind a single Nginx API Gateway on port `4040` (preserving 100% route compatibility for Flutter, React Native, and Admin clients, while ensuring the Flutter client operates as a **100% Gateway-driven thin reactive application with zero direct PostgREST table queries and zero hardcoded fallback catalogs**):
+
+| Repository | Port | Responsibility |
+| :--- | :---: | :--- |
+| **`prep404-gateway`** | `4040` | **API Gateway (Nginx)** routing `/api/v1/*`, `/ws/battle`, `/qu/*`, `/m/*`, `/health`, and `/admin` to domain services. |
+| **`prep404-auth-service`** | `4041` | **Identity, Onboarding, App Bootstrap, Catalog & Support** (`/api/v1/app/bootstrap`, `/api/v1/catalog/locations`, `/api/v1/catalog/institutions`, `/api/v1/catalog/batches`, `/api/v1/staff/auth/*`, `/api/v1/user/account`, `/api/v1/user/onboarding`, `/api/v1/user/profile`, `/api/v1/private-uni/*`, `/api/v1/support/*`). |
+| **`prep404-exam-service`** | `4042` | **Exams, Question Bank, Practice & Server-Driven Roadmap** (`/api/v1/exam*`, `/api/v1/daily-test/*`, `/api/v1/public/exam/*`, `/api/v1/qu/*`, `/m/*`, `/api/v1/questions`, `/api/v1/curriculum/*`, `/api/v1/user/vault/*`, `/api/v1/user/question-reports`, `/api/v1/practice*`, `/api/v1/admission-plan/*`). |
+| **`prep404-battle-service`** | `4043` | **Real-Time 1v1 Battle & Leaderboards** (`WS /ws/battle`, `/api/v1/battle/*`, `/api/v1/management/battle-reports*`, `/api/v1/exam/:id/leaderboard`, `/api/v1/leaderboard/*`). |
+| **`prep404-ai-service`** | `4044` | **AI Tutor & Question Variant Generator** (`/api/v1/ai/*` with sanitized public `/api/v1/ai/fleet/status`, `/api/v1/management/ai/fleet/status`, `/api/v1/management/ai/generate-variants`). |
+| **`prep404-analytics-notify-service`** | `4045` | **Analytics, Submissions History, Streaks, Notifications & Telemetry** (`/api/v1/user/analytics-submissions`, `/api/v1/user/analytics-*`, `/api/v1/user/streak*`, `/api/v1/user/device-token`, `/api/v1/user/notifications*`, `/api/v1/notifications/*`, `/api/v1/management/notifications/*`, `/api/v1/telemetry/*`). |
+| **`prep404-cms-service`** | `4046` | **Admin CMS, Remote App Config, Academic & Blueprint Management** (`/api/v1/management/app-config*`, `/api/v1/management/*` staff, questions, exams, blueprints, academic catalog, learners, audit logs, health, incidents). |
+| **`prep404-billing-service`** | `4047` | **Dynamic Subscriptions, Entitlements & Signature-Verified Webhooks** (`/api/v1/billing/plans`, `/api/v1/billing/my-subscription`, `/api/v1/billing/checkout`, `/api/v1/billing/cancel`, `/api/v1/billing/webhooks/:provider`, `/api/v1/management/billing/*`). |
+| **`prep404-admin`** | `3001` | **Admin Studio (Next.js)** standalone repository. |
+| **`prep404-landing`** | `3000` | **Landing Website** standalone repository. |
+| **`prep404-infra`** | — | **Docker Compose Orchestration**, PostgreSQL migrations (`db/`), and `push_all_repos.ps1` GitHub polyrepo publisher. |
+
+> **Note**: `server/` is superseded by `microservices/` as of 2026-11-23 (`server/LEGACY.md`).
+
+---
+
+## **Server-Driven Dynamic App Bootstrap, Billing & P0 Security Architecture (`20261124_dynamic_platform_config_and_billing.sql`)**
+
+- **100% Gateway-Driven Thin Flutter Client**:
+  - **Zero Direct PostgREST Table Queries**: `SupabaseService` in Flutter is restricted exclusively to Authentication (`PKCE`, Google/Facebook OAuth, Email/SMS OTP, and JWT session lifecycle). All data queries (`0` `.from(...)` or `.rpc(...)` calls in `lib/`) route through `ResilientApiClient` -> `prep404-gateway (:4040)`.
+  - **Dynamic App Bootstrap (`GET /api/v1/app/bootstrap` & `AppBootstrapRepository`)**: Single Redis-cached (`app:bootstrap:v1`) payload delivering `platformSettings` (version gates, maintenance mode, checkout mode), `featureFlags`, `dashboardLayout` (dynamic section ordering and promotional banners), `aiStarterPrompts`, `universities` (with `themeGradientHex`, `accentColorHex`, `defaultDepartmentLabel`, `academicUnits`, `programs`, `admissionCycles`), `communityLinks`, `subscriptionPlans`, and `academicSubjects`.
+  - **Server-Driven Roadmaps & Hiking Milestones (`roadmap_milestone_templates`)**: Purged over 2,600 lines of hardcoded fallback drill generators, static university catalogs, and synthetic enrollment strings from `AdmissionPlanService`, `UniversityRoadmapService`, `UniversityTarget`, and `CommunityLink`. `GET /api/v1/admission-plan/journey` and `/api/v1/admission-plan/patterns` join the learner's completed `exam_submissions` server-side and serve dynamic hiking nodes and real participant counts.
+  - **Dynamic Billing Microservice (`prep404-billing-service :4047` & `BillingRepository`)**: Backed by `public.subscription_plans`, `public.user_subscriptions`, and `public.payment_transactions` with HMAC-SHA256 signature-verified bKash/Nagad webhooks (`POST /api/v1/billing/webhooks/:provider`) and zero hardcoded plans or fake local receipts in `UpgradeScreen` / `SubscriptionScreen`.
+  - **P0 & P1 Launch Readiness Security Hardening**:
+    - All `/api/v1/user/notifications*`, `/api/v1/user/device-token`, `/api/v1/user/streak*`, and `/api/v1/user/analytics-submissions` routes derive identity strictly from `verifySupabaseAccessToken` (never trusting client-supplied `userId`).
+    - All notification broadcast/dispatch/history and internal AI fleet status routes enforce `requireStaffRole` RBAC and HTTPS domain allowlisting on `externalUrl`.
+    - All 7 Fastify microservices default `trustProxy` to `false` unless `TRUST_PROXY` is explicitly configured and restrict localhost rate-limit allowlists to non-production environments.
+
+---
+
+## **Dynamic Exam Scheduling**
+
+- **Database Schema (`20261123_dynamic_exam_scheduling.sql`)**:
+  - **`public.exam_categories`**: Data-driven exam types (`slug`, `name`, `placement` in `home_hero` / `arena` / `catalog` / `hidden`, `is_ranked`, `max_attempts`, `sort_order`, `is_active`). Pre-seeded with `daily_live`, `model_test`, `uni_exam`, and `section_exam`.
+  - **`public.exam_schedule_rules`**: Recurring `daily` or `weekly` (`days_of_week` 0–6) schedule definitions with `title_template` (`{date}`, `{university}`), timezone-aware (`Asia/Dhaka` default) `[window_start, window_end]` windows computed in Postgres via `AT TIME ZONE`, `question_count` / `section_quotas` JSONB, and `generate_days_ahead` (1–30).
+  - **`public.exams` Links**: `schedule_rule_id` + `occurrence_date` with partial unique index `uq_exams_rule_occurrence` and live window index `idx_exams_live_window`. RLS enabled on both new tables with `prep404_api_role` grants.
+- **Overlap & Concurrency Rule**: Multiple concurrent live exams are supported across categories and time slots; active schedule rules and generated occurrences reject **same `category_slug` + same `target_university_id` (`IS NOT DISTINCT FROM`) + overlapping `[starts_at, ends_at]` / `[window_start, window_end]`** (returning `409 Conflict` on rules and skipping with reason `overlap` on occurrence generation).
+- **Versioned Cache Invalidation (`exam_cache.service.ts`)**: Redis key `exam:cache_version` prefixes all `daily_test:today:v<version>:<uni>` and `exam:feed:v<version>:<uni>:<hours>` keys. Admin writes in `prep404-cms-service` (`cancel`, `reschedule`, `publish`, `deploy-daily`, `PUT /exams/:slug`, `generate-exam`, `daily-test/set`, category upserts, and scheduler runs) call `invalidateExamCaches(...)` post-`COMMIT` to bump the version and clear snapshot/standings keys.
+- **Student Endpoints (`prep404-exam-service`)**:
+  - `GET /api/v1/exam/feed?university=CODE&upcomingHours=48`: Public live + upcoming exam feed grouped by `exam_categories` placement and sort order.
+  - `GET /api/v1/daily-test/today?university=CODE`: Version-cached `daily_live` selector prioritizing soonest-ending active tests with legacy fallback chain.
+- **CMS & Scheduler Endpoints (`prep404-cms-service`)**:
+  - `GET/POST /api/v1/management/exam-categories`
+  - `GET/POST /api/v1/management/exam-schedules`, `PUT /api/v1/management/exam-schedules/:id`, `POST /api/v1/management/exam-schedules/:id/pause`, `POST /api/v1/management/exam-schedules/:id/generate`
+  - `GET /api/v1/management/exam-calendar?from=YYYY-MM-DD&to=YYYY-MM-DD&university=CODE` (max 62-day window)
+  - **Background Scheduler Env Vars**: `EXAM_SCHEDULER_ENABLED` (default enabled; set `'false'` to disable) and `EXAM_SCHEDULER_INTERVAL_MS` (default `900000` ms / 15 min), coordinated via Redis distributed lock `exam_scheduler:run`.
+
+---
+
+## **Edge Compression & Concurrency Hardening**
+
+- **Nginx Edge Gateway (`prep404-gateway/nginx.conf`)**:
+  - Enabled **Gzip compression** (`gzip on`, `gzip_vary on`, `gzip_proxied any`, `gzip_comp_level 5`, `gzip_min_length 512`) across JSON, JS, CSS, text, XML, and SVG payloads.
+  - Configured HTTP proxy buffering (`proxy_buffering on`, `proxy_buffer_size 16k`, `proxy_buffers 8 16k`) and `X-Content-Type-Options: nosniff`, with `proxy_buffering off` explicitly applied on `location = /ws/battle` for real-time WebSocket duels.
+- **Atomic Redis Leaderboard & Matchmaking Lua Scripts (`prep404-exam-service`, `prep404-battle-service`)**:
+  - **`submitExamScoreAndGetRank(...)`**: Single atomic Redis Lua `eval` using `ZADD ... NX` (strict first-write-wins preventing duplicate/retry overwrites), conditional `HSET` for display name, and `ZREVRANK` + `ZCARD` in one round-trip (with matching in-memory `NX` fallback); invalidates `daily_test:standings:<examId>`.
+  - **`getTopExamRankers(...)`**: Atomic Lua `ZREVRANGE` + `HGET` fetch eliminating torn reads between scores and candidate display names.
+  - **`enqueueForBattle(...)`**: Atomic Lua `RPOP` loop + `LRANGE` duplicate check + `LPUSH`, preventing self-matching and duplicate queue entries under concurrent matchmaking bursts.
+- **Stampede Protection & Cold-Start Hydration (`prep404-battle-service`)**:
+  - `GET /api/v1/exam/:id/leaderboard`: Excludes drafts, performs lock-guarded (`leaderboard:hydrate:<examId>`) Postgres cold-start backfill (top 200 ranked submissions) when Redis ZSET is empty, and emits `Cache-Control: public, max-age=5, stale-while-revalidate=15`.
+  - `GET /api/v1/leaderboard/overall`: Caches national rankings in Redis (`leaderboard:overall:v1`, 60s TTL) with distributed stampede lock `leaderboard:overall:lock` and `Cache-Control: public, max-age=15, stale-while-revalidate=45`.
+
+---
+
+## **Bhaiya AI Mentor Chat, Printable OMR Backend & Clean Workspace Layout**
+
+- **Bhaiya AI Mentor Chat Backend (`prep404-ai-service/src/routes/ai_mentor.routes.ts` & `services/ai_fleet_balancer.service.ts`)**:
+  - Multi-node Ollama/AI fleet health probing and concurrency balancing (`AiFleetBalancerService`), Banglish/Bangla/English language detection, and routes: `GET /api/v1/ai/fleet/status`, `GET/POST/DELETE /api/v1/ai/chat/sessions`, `GET/POST /api/v1/ai/chat/sessions/:id/messages`, and `POST /api/v1/ai/chat/messages/:id/feedback` (migration `20261120_ai_mentor_chat.sql`).
+- **Printable OMR Practice Packs Backend (`prep404-exam-service/src/routes/printable_omr.routes.ts`, routed via `/api/v1/omr-packs` in `prep404-gateway`)**:
+  - Short-code OMR pack generation (`POST /api/v1/omr-packs/generate`), history (`GET /api/v1/omr-packs/my-history`), pack lookup (`GET /api/v1/omr-packs/:code`), and QR-scanned OMR grading (`POST /api/v1/omr-packs/:code/attempts`, migration `20261120_printable_omr_packs.sql`).
+- **Academic Management & Admin Updates (`prep404-cms-service`, `prep404-admin`)**:
+  - Updated `academic_management.routes.ts`, `university-academics-tab.tsx`, and `api-client.ts`, plus `fix_university_data.js` and `create_academic_batches_table.js` in `prep404-infra/db/`.
+- **Clean Workspace & Archive Organization (`INDEX.md`, `README.md`, `archive/`, `question_pipeline/`)**:
+  - **Root**: Active Flutter app (`lib/`, `android/`, `web/`, `assets/`, `shaders/`, `test/`), `microservices/` (11 polyrepo services), `question_pipeline/` (dedicated question bank & exam structure pipeline), and supporting pillars (`datasets_for_ai/`, `BookScans/`, `docs/`, `Brand Identity/`, `remote_ai_service/`, `tools/`, `supabase/`, `pitch_video/`).
+  - **`archive/`**: Frozen legacy monolith (`archive/legacy_monorepo/`), older mobile prototypes (`archive/legacy_mobile_copies/`), and historical scratch/user inputs (`archive/workspace_misc/`) documented in `archive/ARCHIVE_README.md`.
+
+---
+
+## **Dedicated Question Pipeline & 8-University Admission Question Structures (`question_pipeline/`)**
+
+- **Dedicated Pipeline Folder (`question_pipeline/`)**:
+  - **`question_pipeline/README.md`**: Full architecture flow, 8-university admission structure reference tables, 14-collection JSON dataset inventory, and CLI runbook.
+  - **`question_pipeline/config/university_exam_structures.json`**: Machine-readable specification of all **8 Target Private Universities (`AIUB`, `AUST`, `BRACU`, `EWU`, `IUB`, `NSU`, `UAP`, `UIU`)**, their faculty tracks, official section breakdowns, question counts, durations, marks, and active DB snapshot slugs.
+  - **`question_pipeline/scripts/`**:
+    - `01_ingest_and_categorize.js`: Universal recursive JSON parser across all **2,060 JSON datasets** in `datasets_for_ai/extracted_parsed_data/`, repairing legacy garbled stems (`ON CONFLICT (id) DO UPDATE`) and classifying questions across **7 academic subjects and 26 topics**.
+    - `02_deduplicate_questions.js`: Union-Find zero-duplicate canonicalizer clustering exact stem duplicates and bilingual `stem_bn\nstem_en` overlaps, merging richest explanations and university tags, and remapping all 8 referencing foreign-key tables.
+    - `03_rebuild_exam_snapshots.js`: Purges stale snapshots, standardizes active exam titles and URL slugs, and rebuilds all **`356` `public.exam_snapshots`** (`19` Past Exams `uni_exam`, `58` Official Model Tests `model_test`, `279` Section & Topic Drills `section_exam`).
+    - `04_audit_question_bank.js`: Non-destructive live database health and university structure auditor generating `question_pipeline/reports/latest_audit_report.json`.
+    - `run_full_pipeline.js`: Single-command end-to-end orchestrator (`01 -> 02 -> 03 -> 04`).
+- **Verified Zero-Duplicate Canonical Question Bank (`public.questions`)**:
+  - **Total Canonical Questions**: **`29,545`**
+  - **Active Drillable MCQs (`is_active = true`)**: **`27,576`** (**`27,576` distinct normalized stems — `0` duplicates, `0` broken option sets**)
+  - **Isolated Non-MCQ Written & Drawing Prompts (`is_active = false`)**: **`1,969`**
+  - **8-University Coverage**:
+    - **`AIUB`**: `4` Official Model Tests, `8` Section Drills, `189` unique tagged MCQs (`FST & FE` 50Q, `BBA & CIS` 50Q, `FASS` 45Q).
+    - **`AUST`**: `2` Past Exams (`Fall 2022` 56Q, `Spring 2023` 19Q), `1` Official Model Test (`53Q`), `4` Section Drills, `127` unique tagged MCQs.
+    - **`BRACU`**: `9` Past Exams (`Fall 2023`..`Summer 2025`), `41` Official Model Tests (`Model Test 01`..`40` + `CSE & Architecture Grand Model Test`), `190` Section Drills (`Sections A, C, D, E`), `2,267` unique tagged MCQs.
+    - **`EWU`**: `2` Past Exams (`Summer 2025 FSE` 114Q, `FBS` 90Q), `2` Official Model Tests (`FSE` 115Q, `FBS` 79Q), `15` Section Drills, `719` unique tagged MCQs.
+    - **`IUB`**: `1` Past Exam (`Summer 2025 Slot 2` 175Q), `2` Official Model Tests (`Full Model Test` 243Q, `SETS Engineering` 40Q), `17` Section Drills, `773` unique tagged MCQs.
+    - **`NSU`**: `5` Past Exams (`Fall 2023`, `Spring 2024`, `Summer 2024`, `Spring 2025`, `Summer 2025`), `2` Official Model Tests (`SBE` 48Q, `SEPS` 48Q), `10` Section Drills, `573` unique tagged MCQs.
+    - **`UAP`**: `4` Official Model Tests (`CSE` 40Q, `BBA` 36Q, `Law` 40Q, `Pharmacy` 25Q), `8` Section Drills, `153` unique tagged MCQs.
+    - **`UIU`**: `2` Official Model Tests (`Engineering` 64Q, `Pharmacy` 15Q), `3` Section Drills, `79` unique tagged MCQs.
+
+---
+
+## **Production Deployment Hardening & AI Fleet Alignment (2026-11-26)**
+
+- **Nginx Gateway (`prep404-gateway`)**: Parameterized `/admin` redirect via `${ADMIN_URL}` (`envsubst` template in `Dockerfile` and `nginx.conf`, defaulting to `http://localhost:3001` locally and configurable in production).
+- **Admin Docker Build Args (`prep404-admin/Dockerfile`)**: Added `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` `ARG`/`ENV` declarations so Docker builds bake production public endpoints into the client bundle.
+- **FCM Env Credential Support (`prep404-analytics-notify-service/src/services/notification.service.ts`)**: `initFirebase()` now accepts `FIREBASE_SERVICE_ACCOUNT_JSON` (raw or base64-encoded JSON) in addition to `FIREBASE_SERVICE_ACCOUNT_PATH` / `service-account.json`.
+- **Production Billing Sandbox Guard (`prep404-billing-service/src/routes/billing.routes.ts`)**: In `NODE_ENV=production`, `checkoutMode: 'sandbox'` no longer auto-activates paid plans (`price_bdt > 0`) unless `ALLOW_SANDBOX_BILLING=true` is explicitly set; otherwise paid checkouts default to `manual_trxid` (`pending`) until webhook/staff verification.
+- **Active Lab PC Fleet Alignment (`20261126_ai_fleet_active_labpcs.sql`)**: Keeps `labpc26` (`priority = 100`) and active Cloudflare Tunnel nodes (`labpc1`, `labpc2`, `labpc10`, `labpc11`, `labpc21`–`labpc25`, `labpc26`, `labpc27`, `labpc28`, `labpc30`, `labpc31`) enabled while disabling unprovisioned `labpc*` entries.
+- **Production Compose & CI (`docker-compose.prod.yml`, `.env.prod.example`, `.github/workflows/ci.yml`)**: Added hardened production Compose (external Supabase `DATABASE_URL`, password-protected internal Redis, `127.0.0.1:4040` gateway binding, no `postgres`/`adminer` or public service ports) and updated GitHub Actions CI to check all 7 microservices, `prep404-admin`, `prep404-landing`, and the root Flutter app.
+- **Manual Payment Web Checkout & Staff Verification (`20261126_manual_payment_verification.sql`)**:
+  - **Standalone Subdomain Checkout Portal (`microservices/prep404-pay/`, e.g. `https://pay.prep404.com`)**: Independent static-export Next.js portal outside `prep404-landing` and the Flutter app where students sign in with their Supabase account, switch between branded **bKash** and **Nagad** checkout cards with official numbers and exact steps (`manual_payment_accounts`), submit sender mobile + TrxID (`POST /api/v1/billing/checkout` with duplicate-TrxID guard), and tap `com.rxxxeron.prep404://billing-return` to return to the app.
+  - **Flutter Redirect & Lifecycle Auto-Refresh (`AppConfig.payBaseUrl`, `UpgradeScreen`, `SubscriptionScreen`, `AndroidManifest.xml`, `app_router.dart`)**: `UpgradeScreen` redirects to `${PAY_BASE_URL}/?plan=...` in the external browser and both screens auto-refresh `fetchMySubscription()` when returning to the foreground or deep-linking to `billing-return`.
+  - **Admin Verification Studio (`prep404-admin` `/billing` & `prep404-billing-service`)**: Added `BillingVerificationTab` and staff endpoints (`GET /api/v1/management/billing/transactions`, `POST .../verify`, `POST .../reject`, `GET/PUT /api/v1/management/billing/settings`) with immutable `staff_audit_logs` entries.
+
+
+
+

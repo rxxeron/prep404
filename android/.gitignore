@@ -1,11 +1,9 @@
 gradle-wrapper.jar
 /.gradle
-/build/
 /captures/
 /gradlew
 /gradlew.bat
 /local.properties
-app/google-services.json
 GeneratedPluginRegistrant.java
 .cxx/
 

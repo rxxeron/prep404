@@ -1,0 +1,320 @@
+import 'dart:convert';
+import '../network/resilient_api_client.dart';
+import '../services/cache_service.dart';
+import '../services/supabase_service.dart';
+
+class SubscriptionPlanModel {
+  final String slug;
+  final String tier;
+  final String name;
+  final String tagline;
+  final int priceBdt;
+  final int? originalPriceBdt;
+  final String billingPeriod;
+  final int durationDays;
+  final String? badgeText;
+  final List<String> features;
+  final Map<String, dynamic> entitlements;
+  final int sortOrder;
+
+  const SubscriptionPlanModel({
+    required this.slug,
+    required this.tier,
+    required this.name,
+    this.tagline = '',
+    required this.priceBdt,
+    this.originalPriceBdt,
+    required this.billingPeriod,
+    this.durationDays = 30,
+    this.badgeText,
+    this.features = const [],
+    this.entitlements = const {},
+    this.sortOrder = 100,
+  });
+
+  factory SubscriptionPlanModel.fromJson(Map<String, dynamic> json) {
+    final rawFeatures = json['features'];
+    final parsedFeatures = rawFeatures is List
+        ? rawFeatures.map((e) => e.toString()).toList()
+        : <String>[];
+    final rawEnt = json['entitlements'];
+    return SubscriptionPlanModel(
+      slug: json['slug']?.toString() ?? 'free',
+      tier: json['tier']?.toString() ?? 'free',
+      name: json['name']?.toString() ?? 'Plan',
+      tagline: json['tagline']?.toString() ?? '',
+      priceBdt: (json['priceBdt'] ?? json['price_bdt'] as num?)?.toInt() ?? 0,
+      originalPriceBdt:
+          (json['originalPriceBdt'] ?? json['original_price_bdt'] as num?)?.toInt(),
+      billingPeriod:
+          json['billingPeriod']?.toString() ?? json['billing_period']?.toString() ?? 'monthly',
+      durationDays:
+          (json['durationDays'] ?? json['duration_days'] as num?)?.toInt() ?? 30,
+      badgeText: json['badgeText']?.toString() ?? json['badge_text']?.toString(),
+      features: parsedFeatures,
+      entitlements:
+          rawEnt is Map ? Map<String, dynamic>.from(rawEnt) : const {},
+      sortOrder: (json['sortOrder'] ?? json['sort_order'] as num?)?.toInt() ?? 100,
+    );
+  }
+}
+
+class UserSubscriptionModel {
+  final String? id;
+  final String planSlug;
+  final String tier;
+  final String planName;
+  final String tagline;
+  final String status;
+  final String paymentMethod;
+  final int amountPaidBdt;
+  final int priceBdt;
+  final String billingPeriod;
+  final String startedAt;
+  final String? expiresAt;
+  final bool autoRenew;
+  final List<String> features;
+  final Map<String, dynamic> entitlements;
+
+  const UserSubscriptionModel({
+    this.id,
+    this.planSlug = 'free',
+    this.tier = 'free',
+    this.planName = 'Free Starter Plan',
+    this.tagline = '',
+    this.status = 'active',
+    this.paymentMethod = 'Free',
+    this.amountPaidBdt = 0,
+    this.priceBdt = 0,
+    this.billingPeriod = 'forever',
+    this.startedAt = '',
+    this.expiresAt,
+    this.autoRenew = false,
+    this.features = const [],
+    this.entitlements = const {},
+  });
+
+  bool get isProOrElite => tier != 'free' && status == 'active';
+
+  factory UserSubscriptionModel.fromJson(Map<String, dynamic> json) {
+    final rawFeatures = json['features'];
+    final rawEnt = json['entitlements'];
+    return UserSubscriptionModel(
+      id: json['id']?.toString(),
+      planSlug: json['planSlug']?.toString() ?? 'free',
+      tier: json['tier']?.toString() ?? 'free',
+      planName: json['planName']?.toString() ?? 'Free Starter Plan',
+      tagline: json['tagline']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'active',
+      paymentMethod: json['paymentMethod']?.toString() ?? 'Free',
+      amountPaidBdt: (json['amountPaidBdt'] as num?)?.toInt() ?? 0,
+      priceBdt: (json['priceBdt'] as num?)?.toInt() ?? 0,
+      billingPeriod: json['billingPeriod']?.toString() ?? 'forever',
+      startedAt: json['startedAt']?.toString() ?? '',
+      expiresAt: json['expiresAt']?.toString(),
+      autoRenew: json['autoRenew'] == true,
+      features: rawFeatures is List
+          ? rawFeatures.map((e) => e.toString()).toList()
+          : const [],
+      entitlements:
+          rawEnt is Map ? Map<String, dynamic>.from(rawEnt) : const {},
+    );
+  }
+}
+
+class PaymentTransactionModel {
+  final String id;
+  final String invoiceNumber;
+  final String planSlug;
+  final String planName;
+  final int amountBdt;
+  final String paymentMethod;
+  final String? payerAccount;
+  final String? providerTrxId;
+  final String status;
+  final String createdAt;
+
+  const PaymentTransactionModel({
+    required this.id,
+    required this.invoiceNumber,
+    required this.planSlug,
+    required this.planName,
+    required this.amountBdt,
+    required this.paymentMethod,
+    this.payerAccount,
+    this.providerTrxId,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory PaymentTransactionModel.fromJson(Map<String, dynamic> json) {
+    return PaymentTransactionModel(
+      id: json['id']?.toString() ?? '',
+      invoiceNumber: json['invoiceNumber']?.toString() ?? 'INV-0000',
+      planSlug: json['planSlug']?.toString() ?? 'pro_season',
+      planName: json['planName']?.toString() ?? 'Prep404 Pass',
+      amountBdt: (json['amountBdt'] as num?)?.toInt() ?? 0,
+      paymentMethod: json['paymentMethod']?.toString() ?? 'bKash',
+      payerAccount: json['payerAccount']?.toString(),
+      providerTrxId: json['providerTrxId']?.toString(),
+      status: json['status']?.toString() ?? 'verified',
+      createdAt: json['createdAt']?.toString() ?? '',
+    );
+  }
+}
+
+/// Repository connecting Flutter Upgrade & Subscription screens to `prep404-billing-service (:4047)`
+/// via the API Gateway (`:4040`).
+class BillingRepository {
+  static final BillingRepository _instance = BillingRepository._internal();
+  factory BillingRepository() => _instance;
+  BillingRepository._internal();
+
+  static const String _plansCacheKey = 'billing_plans_cache_v1';
+  static const String _mySubCacheKey = 'billing_my_sub_cache_v1';
+  final CacheService _cache = CacheService();
+
+  Map<String, String> get _authHeaders {
+    final token = SupabaseService().currentAccessToken;
+    return {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  Future<List<SubscriptionPlanModel>> fetchPlans({bool forceRefresh = false}) async {
+    try {
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/billing/plans',
+        headers: _authHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['plans'] is List) {
+          _cache.write(_plansCacheKey, res.body);
+          return (decoded['plans'] as List)
+              .whereType<Map>()
+              .map((p) => SubscriptionPlanModel.fromJson(Map<String, dynamic>.from(p)))
+              .toList();
+        }
+      }
+    } catch (_) {}
+
+    final cached = _cache.read<String>(_plansCacheKey);
+    if (cached != null) {
+      try {
+        final decoded = jsonDecode(cached);
+        if (decoded is Map<String, dynamic> && decoded['plans'] is List) {
+          return (decoded['plans'] as List)
+              .whereType<Map>()
+              .map((p) => SubscriptionPlanModel.fromJson(Map<String, dynamic>.from(p)))
+              .toList();
+        }
+      } catch (_) {}
+    }
+    return const [];
+  }
+
+  Future<({UserSubscriptionModel subscription, List<PaymentTransactionModel> transactions})>
+      fetchMySubscription() async {
+    try {
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/billing/my-subscription',
+        headers: _authHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['success'] == true) {
+          _cache.write(_mySubCacheKey, res.body);
+          final sub = decoded['subscription'] is Map
+              ? UserSubscriptionModel.fromJson(
+                  Map<String, dynamic>.from(decoded['subscription'] as Map))
+              : const UserSubscriptionModel();
+          final trxs = (decoded['transactions'] as List? ?? const [])
+              .whereType<Map>()
+              .map((t) => PaymentTransactionModel.fromJson(Map<String, dynamic>.from(t)))
+              .toList();
+          _cache.write('user_subscription_tier', sub.tier);
+          return (subscription: sub, transactions: trxs);
+        }
+      }
+    } catch (_) {}
+
+    final cached = _cache.read<String>(_mySubCacheKey);
+    if (cached != null) {
+      try {
+        final decoded = jsonDecode(cached);
+        if (decoded is Map<String, dynamic>) {
+          final sub = decoded['subscription'] is Map
+              ? UserSubscriptionModel.fromJson(
+                  Map<String, dynamic>.from(decoded['subscription'] as Map))
+              : const UserSubscriptionModel();
+          final trxs = (decoded['transactions'] as List? ?? const [])
+              .whereType<Map>()
+              .map((t) => PaymentTransactionModel.fromJson(Map<String, dynamic>.from(t)))
+              .toList();
+          return (subscription: sub, transactions: trxs);
+        }
+      } catch (_) {}
+    }
+
+    return (
+      subscription: const UserSubscriptionModel(),
+      transactions: const <PaymentTransactionModel>[],
+    );
+  }
+
+  Future<({UserSubscriptionModel subscription, PaymentTransactionModel transaction})>
+      initiateCheckout({
+    required String planSlug,
+    required String paymentMethod,
+    required String payerAccount,
+    String? providerTrxId,
+  }) async {
+    final res = await ResilientApiClient().postWithFallback(
+      '/api/v1/billing/checkout',
+      headers: _authHeaders,
+      body: jsonEncode({
+        'planSlug': planSlug,
+        'paymentMethod': paymentMethod,
+        'payerAccount': payerAccount,
+        if (providerTrxId != null && providerTrxId.isNotEmpty)
+          'providerTrxId': providerTrxId,
+      }),
+    );
+
+    if (res == null) {
+      throw StateError('Unable to reach billing server. Please check your connection.');
+    }
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode < 200 || res.statusCode >= 300 || decoded is! Map<String, dynamic>) {
+      final errMsg = (decoded is Map ? decoded['error']?.toString() : null) ??
+          'Checkout failed (${res.statusCode}).';
+      throw StateError(errMsg);
+    }
+
+    final sub = UserSubscriptionModel.fromJson(
+      Map<String, dynamic>.from(decoded['subscription'] as Map? ?? const {}),
+    );
+    final trx = PaymentTransactionModel.fromJson(
+      Map<String, dynamic>.from(decoded['transaction'] as Map? ?? const {}),
+    );
+    _cache.write('user_subscription_tier', sub.tier);
+    return (subscription: sub, transaction: trx);
+  }
+
+  Future<bool> cancelSubscription() async {
+    final res = await ResilientApiClient().postWithFallback(
+      '/api/v1/billing/cancel',
+      headers: _authHeaders,
+      body: jsonEncode(const {}),
+    );
+    if (res != null && res.statusCode == 200) {
+      _cache.write('user_subscription_tier', 'free');
+      _cache.remove(_mySubCacheKey);
+      return true;
+    }
+    return false;
+  }
+}

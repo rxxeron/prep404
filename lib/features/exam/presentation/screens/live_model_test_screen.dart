@@ -471,15 +471,15 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         });
       }
     } catch (e) {
-      // Only block local fallback when an active live-ranked server session exists
-      // (non-practice) so we don't double-submit a ranked attempt.
-      if (_examSessionId != null && !widget.isPracticeMode) {
+      // Strictly block local fallback for all live/ranked exams (!widget.isPracticeMode).
+      // Local fallback scoring is allowed ONLY for offline practice packs.
+      if (!widget.isPracticeMode) {
         final msg = e.toString().replaceFirst('Bad state: ', '').trim();
         if (mounted) {
           setState(() {
             _submissionError = msg.isNotEmpty && msg.length < 140
                 ? msg
-                : 'Submission was not confirmed. Retry to safely check the same exam attempt.';
+                : 'Submission was not confirmed by the exam server. Retry to safely verify your ranked attempt.';
             _isSubmitting = false;
           });
         }

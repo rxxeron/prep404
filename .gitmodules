@@ -1,0 +1,36 @@
+[submodule "microservices/prep404-gateway"]
+	path = microservices/prep404-gateway
+	url = https://github.com/rxxeron/prep404-gateway.git
+[submodule "microservices/prep404-auth-service"]
+	path = microservices/prep404-auth-service
+	url = https://github.com/rxxeron/prep404-auth-service.git
+[submodule "microservices/prep404-exam-service"]
+	path = microservices/prep404-exam-service
+	url = https://github.com/rxxeron/prep404-exam-service.git
+[submodule "microservices/prep404-battle-service"]
+	path = microservices/prep404-battle-service
+	url = https://github.com/rxxeron/prep404-battle-service.git
+[submodule "microservices/prep404-ai-service"]
+	path = microservices/prep404-ai-service
+	url = https://github.com/rxxeron/prep404-ai-service.git
+[submodule "microservices/prep404-analytics-notify-service"]
+	path = microservices/prep404-analytics-notify-service
+	url = https://github.com/rxxeron/prep404-analytics-notify-service.git
+[submodule "microservices/prep404-cms-service"]
+	path = microservices/prep404-cms-service
+	url = https://github.com/rxxeron/prep404-cms-service.git
+[submodule "microservices/prep404-billing-service"]
+	path = microservices/prep404-billing-service
+	url = https://github.com/rxxeron/prep404-billing-service.git
+[submodule "microservices/prep404-admin"]
+	path = microservices/prep404-admin
+	url = https://github.com/rxxeron/prep404-admin.git
+[submodule "microservices/prep404-landing"]
+	path = microservices/prep404-landing
+	url = https://github.com/rxxeron/prep404-landing.git
+[submodule "microservices/prep404-pay"]
+	path = microservices/prep404-pay
+	url = https://github.com/rxxeron/prep404-pay.git
+[submodule "microservices/prep404-infra"]
+	path = microservices/prep404-infra
+	url = https://github.com/rxxeron/prep404-infra.git

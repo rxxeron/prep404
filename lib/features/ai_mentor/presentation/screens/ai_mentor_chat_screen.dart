@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/repositories/ai_mentor_repository.dart';
+import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../widgets/prep_markdown_math_view.dart';
 
@@ -39,24 +40,18 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   bool _isStreaming = false;
   int _onlineNodesCount = 0;
 
-  static const List<Map<String, String>> _starterPrompts = [
-    {
-      'tag': 'Banglish',
-      'text': 'Vaiya, physics er vector bujhtesi na. Simple shortcut bole dao.',
-    },
-    {
-      'tag': 'বাংলা',
-      'text': 'পরীক্ষার আগে অনেক টেনশন হচ্ছে, কীভাবে শান্ত থেকে পড়াশোনা করব?',
-    },
-    {
-      'tag': 'English',
-      'text': 'Give me a smart 30-day revision plan for private university admission.',
-    },
-    {
-      'tag': 'Strategy',
-      'text': 'Vaiya, 60 minute MCQ exam e time management kivabe korbo?',
-    },
-  ];
+  List<Map<String, String>> get _starterPrompts {
+    final dynamicPrompts = AppBootstrapRepository().aiStarterPrompts;
+    if (dynamicPrompts.isNotEmpty) {
+      return dynamicPrompts
+          .map((p) => {
+                'tag': p['label'] ?? 'Topic',
+                'text': p['prompt'] ?? '',
+              })
+          .toList();
+    }
+    return const [];
+  }
 
   @override
   void initState() {
@@ -73,15 +68,18 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
 
   Future<void> _bootstrap() async {
     setState(() => _isLoadingHistory = true);
+    final bootstrapFuture = AppBootstrapRepository().fetchBootstrap();
     final fleetFuture = _repo.fetchFleetStatus();
     final sessionsFuture = _repo.fetchSessions();
 
+    await bootstrapFuture;
     final fleet = await fleetFuture;
     final sessions = await sessionsFuture;
     if (!mounted) return;
 
     setState(() {
-      _onlineNodesCount = (fleet['onlineCount'] as num?)?.toInt() ?? 0;
+      _onlineNodesCount =
+          ((fleet['onlineNodes'] ?? fleet['onlineCount']) as num?)?.toInt() ?? 0;
       _sessions = sessions;
     });
 

@@ -1,0 +1,373 @@
+{
+  "version": "2026.11.24",
+  "description": "Official Admission Exam & Question Structures for the 8 Target Private Universities in Prep404",
+  "database_totals": {
+    "total_canonical_questions": 29545,
+    "active_drillable_mcqs": 27576,
+    "distinct_normalized_active_stems": 27576,
+    "duplicate_mcqs": 0,
+    "isolated_written_and_drawing_prompts": 1969,
+    "active_exam_snapshots": 356
+  },
+  "universities": [
+    {
+      "code": "AIUB",
+      "name": "American International University-Bangladesh",
+      "active_db_counts": {
+        "past_exams": 0,
+        "model_tests": 4,
+        "section_drills": 8,
+        "unique_tagged_mcqs": 189
+      },
+      "tracks": [
+        {
+          "track_id": "fst_fe_engineering",
+          "faculty": "Faculty of Science & Information Technology (FST) & Faculty of Engineering (FE)",
+          "programs": ["CSE", "EEE", "IPE", "CoE", "Architecture"],
+          "total_mcqs": 50,
+          "duration_minutes": 100,
+          "total_marks": 100,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section A", "subject": "Written Essay / Descriptive", "type": "written_essay", "question_count": 1, "isolated_from_mcq": true },
+            { "code": "Section B", "subject": "Verbal Ability (English Grammar, Vocabulary, Reading)", "type": "mcq_standalone", "question_count": 25 },
+            { "code": "Section C", "subject": "Quantitative Aptitude (Higher Math & Physics)", "type": "mcq_standalone", "question_count": 25 },
+            { "code": "Architecture Supplement", "subject": "Freehand Drawing (B.Arch only)", "type": "drawing_prompt", "question_count": 1, "isolated_from_mcq": true }
+          ],
+          "active_exam_slugs": [
+            "aiub-fst-and-fe-official-model-test",
+            "aiub-fst-official-model-test"
+          ]
+        },
+        {
+          "track_id": "bba_cis_business",
+          "faculty": "Faculty of Business Administration (FBA / BBA & CIS)",
+          "programs": ["BBA", "Accounting", "Finance", "Marketing", "MIS"],
+          "total_mcqs": 50,
+          "duration_minutes": 60,
+          "total_marks": 50,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "Verbal (English)", "type": "mcq_standalone", "question_count": 25 },
+            { "code": "Section 2", "subject": "Quantitative (General Mathematics)", "type": "mcq_standalone", "question_count": 25 }
+          ],
+          "active_exam_slugs": [
+            "aiub-bba-and-cis-official-model-test"
+          ]
+        },
+        {
+          "track_id": "fass_humanities",
+          "faculty": "Faculty of Arts & Social Sciences (FASS)",
+          "programs": ["English", "LLB", "Economics", "MMC"],
+          "total_mcqs": 45,
+          "duration_minutes": 60,
+          "total_marks": 50,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section C", "subject": "Verbal (English Language & Comprehension)", "type": "mcq_standalone", "question_count": 35 },
+            { "code": "Section D", "subject": "Quantitative Mathematics", "type": "mcq_standalone", "question_count": 10 }
+          ],
+          "active_exam_slugs": [
+            "aiub-fass-official-model-test"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "AUST",
+      "name": "Ahsanullah University of Science and Technology",
+      "active_db_counts": {
+        "past_exams": 2,
+        "model_tests": 1,
+        "section_drills": 4,
+        "unique_tagged_mcqs": 127
+      },
+      "tracks": [
+        {
+          "track_id": "engineering_arch",
+          "faculty": "Faculty of Engineering & Faculty of Architecture",
+          "programs": ["CSE", "EEE", "CE", "ME", "TE", "IPE", "Architecture"],
+          "total_mcqs": 56,
+          "duration_minutes": 120,
+          "total_marks": 100,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "Higher Mathematics", "type": "mcq_standalone", "question_count": 20 },
+            { "code": "Section 2", "subject": "Physics", "type": "mcq_standalone", "question_count": 18 },
+            { "code": "Section 3", "subject": "Chemistry", "type": "mcq_standalone", "question_count": 18 },
+            { "code": "Section 4", "subject": "English (Included in Full Model Test)", "type": "mcq_standalone", "question_count": 5 }
+          ],
+          "active_exam_slugs": [
+            "aust-past-exam-fall-2022",
+            "aust-past-exam-spring-2023",
+            "aust-engineering-official-model-test"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BRACU",
+      "name": "BRAC University",
+      "active_db_counts": {
+        "past_exams": 9,
+        "model_tests": 41,
+        "section_drills": 190,
+        "unique_tagged_mcqs": 2267
+      },
+      "tracks": [
+        {
+          "track_id": "unified_modular_admission",
+          "faculty": "All Schools (CSE, EEE, BBA, Economics, Pharmacy, Biotechnology, Microbiology, English, LLB, Architecture)",
+          "programs": ["CSE", "CS", "EEE", "ECE", "APE", "BBA", "Economics", "Pharmacy", "Biotechnology", "Microbiology", "Architecture", "English", "LLB"],
+          "total_mcqs": 55,
+          "duration_minutes": 70,
+          "total_marks": 55,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section A", "subject": "English Language (Grammar, Cloze, Reading Comprehension) — Mandatory for All", "type": "mcq_standalone", "question_count": 20 },
+            { "code": "Section B", "subject": "English Composition (2 Essays, 40 mins) — Mandatory for All", "type": "written_essay", "question_count": 2, "isolated_from_mcq": true },
+            { "code": "Section C", "subject": "General Mathematics (Arithmetic, Algebra, Geometry) — All except English/LLB", "type": "mcq_standalone", "question_count": 15 },
+            { "code": "Section D", "subject": "Higher Mathematics & Physics (5 Higher Math + 5 Physics) — CSE/CS/EEE/ECE/APE", "type": "mcq_standalone", "question_count": 10 },
+            { "code": "Section E", "subject": "Biology & Chemistry (5 Biology + 5 Chemistry) — Pharmacy/Biotech/Microbiology", "type": "mcq_standalone", "question_count": 10 },
+            { "code": "Section F", "subject": "Architecture Freehand Drawing — B.Arch Only", "type": "drawing_prompt", "question_count": 2, "isolated_from_mcq": true }
+          ],
+          "active_exam_slugs": [
+            "bracu-past-exam-fall-2023-slot-1",
+            "bracu-past-exam-fall-2023-slot-2",
+            "bracu-past-exam-spring-2024-slot-1",
+            "bracu-past-exam-spring-2024-slot-2",
+            "bracu-past-exam-summer-2024-slot-1",
+            "bracu-past-exam-summer-2024-slot-2",
+            "bracu-past-exam-fall-2024",
+            "bracu-past-exam-spring-2025",
+            "bracu-past-exam-summer-2025",
+            "bracu-cse-and-architecture-grand-model-test",
+            "bracu-official-model-test-01..40"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "EWU",
+      "name": "East West University",
+      "active_db_counts": {
+        "past_exams": 2,
+        "model_tests": 2,
+        "section_drills": 15,
+        "unique_tagged_mcqs": 719
+      },
+      "tracks": [
+        {
+          "track_id": "fse_engineering",
+          "faculty": "Faculty of Sciences and Engineering (FSE)",
+          "programs": ["CSE", "EEE", "ICE", "CE", "GEB", "Pharmacy", "Data Science"],
+          "total_mcqs": 115,
+          "duration_minutes": 140,
+          "total_marks": 115,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English Language & Reading Comprehension", "type": "mcq_standalone", "question_count": 40 },
+            { "code": "Section 2", "subject": "Higher Mathematics", "type": "mcq_standalone", "question_count": 38 },
+            { "code": "Section 3", "subject": "Physics & Chemistry / Biology", "type": "mcq_standalone", "question_count": 37 }
+          ],
+          "active_exam_slugs": [
+            "ewu-past-exam-summer-2025-fse-engineering",
+            "ewu-fse-official-model-test"
+          ]
+        },
+        {
+          "track_id": "fbs_flass_business_arts",
+          "faculty": "Faculty of Business & Economics (FBE/FBS) and Liberal Arts & Social Sciences (FLASS)",
+          "programs": ["BBA", "Economics", "English", "Law (LLB)", "Sociology", "Information Studies"],
+          "total_mcqs": 90,
+          "duration_minutes": 110,
+          "total_marks": 90,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English Grammar, Vocabulary & Reading Comprehension", "type": "mcq_standalone", "question_count": 50 },
+            { "code": "Section 2", "subject": "General Mathematics (Quantitative Aptitude)", "type": "mcq_standalone", "question_count": 40 }
+          ],
+          "active_exam_slugs": [
+            "ewu-past-exam-summer-2025-fbs-business",
+            "ewu-fbs-official-model-test"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "IUB",
+      "name": "Independent University, Bangladesh",
+      "active_db_counts": {
+        "past_exams": 1,
+        "model_tests": 2,
+        "section_drills": 17,
+        "unique_tagged_mcqs": 773
+      },
+      "tracks": [
+        {
+          "track_id": "unified_and_sets",
+          "faculty": "All Schools (SBE, SETS, SESM, SLASS, SPPH)",
+          "programs": ["BBA", "CSE", "EEE", "ETE", "Pharmacy", "Microbiology", "Environmental Science", "Media & Communication", "LLB"],
+          "total_mcqs": 175,
+          "duration_minutes": 210,
+          "total_marks": 175,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English Grammar, Vocabulary & Reading Comprehension", "type": "mcq_standalone", "question_count": 75 },
+            { "code": "Section 2", "subject": "Mathematics (Quantitative Aptitude)", "type": "mcq_standalone", "question_count": 60 },
+            { "code": "Section 3", "subject": "SETS Engineering & Science (Physics, Higher Math, Chemistry)", "type": "mcq_standalone", "question_count": 40 }
+          ],
+          "active_exam_slugs": [
+            "iub-past-exam-summer-2025-slot-2",
+            "iub-official-full-model-test",
+            "iub-school-of-engineering-and-technology-model-test"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "NSU",
+      "name": "North South University",
+      "active_db_counts": {
+        "past_exams": 5,
+        "model_tests": 2,
+        "section_drills": 10,
+        "unique_tagged_mcqs": 573
+      },
+      "tracks": [
+        {
+          "track_id": "nsu_unified_admission",
+          "faculty": "SBE (Business & Economics), SEPS (Engineering & Physical Sciences), SHLS (Health & Life Sciences), SHSS (Humanities & Social Sciences)",
+          "programs": ["BBA", "Economics", "CSE", "EEE", "ETE", "CE", "Architecture", "Pharmacy", "Biochemistry", "Microbiology", "English", "LLB"],
+          "total_mcqs": 90,
+          "duration_minutes": 110,
+          "total_marks": 90,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English Grammar & Vocabulary (25 mins)", "type": "mcq_standalone", "question_count": 40 },
+            { "code": "Section 2", "subject": "Quantitative Aptitude / General Math (55 mins)", "type": "mcq_standalone", "question_count": 50 },
+            { "code": "Section 3", "subject": "Reading Comprehension (20 mins — included in 50–110Q sets)", "type": "mcq_standalone", "question_count": 20 },
+            { "code": "Section 4", "subject": "Composition / Essay Writing (20 mins)", "type": "written_essay", "question_count": 1, "isolated_from_mcq": true },
+            { "code": "B.Arch Supplement", "subject": "Drawing Test (Additional 30 mins for Architecture)", "type": "drawing_prompt", "question_count": 1, "isolated_from_mcq": true }
+          ],
+          "active_exam_slugs": [
+            "nsu-past-exam-fall-2023",
+            "nsu-past-exam-spring-2024",
+            "nsu-past-exam-summer-2024",
+            "nsu-past-exam-spring-2025",
+            "nsu-past-exam-summer-2025",
+            "nsu-sbe-business-and-economics-official-model-test",
+            "nsu-seps-engineering-and-computing-official-model-test"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UAP",
+      "name": "University of Asia Pacific",
+      "active_db_counts": {
+        "past_exams": 0,
+        "model_tests": 4,
+        "section_drills": 8,
+        "unique_tagged_mcqs": 153
+      },
+      "tracks": [
+        {
+          "track_id": "uap_cse_engineering",
+          "faculty": "Department of CSE, EEE & CE",
+          "programs": ["CSE", "EEE", "CE"],
+          "total_mcqs": 40,
+          "duration_minutes": 50,
+          "total_marks": 40,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English Language", "type": "mcq_standalone", "question_count": 10 },
+            { "code": "Section 2", "subject": "Higher Mathematics", "type": "mcq_standalone", "question_count": 15 },
+            { "code": "Section 3", "subject": "Physics", "type": "mcq_standalone", "question_count": 15 }
+          ],
+          "active_exam_slugs": ["uap-cse-official-model-test"]
+        },
+        {
+          "track_id": "uap_bba_business",
+          "faculty": "Department of Business Administration (DBA)",
+          "programs": ["BBA"],
+          "total_mcqs": 36,
+          "duration_minutes": 45,
+          "total_marks": 36,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English Language & Comprehension", "type": "mcq_standalone", "question_count": 20 },
+            { "code": "Section 2", "subject": "General Mathematics", "type": "mcq_standalone", "question_count": 16 }
+          ],
+          "active_exam_slugs": ["uap-bba-official-model-test"]
+        },
+        {
+          "track_id": "uap_pharmacy",
+          "faculty": "Department of Pharmacy",
+          "programs": ["B.Pharm"],
+          "total_mcqs": 25,
+          "duration_minutes": 30,
+          "total_marks": 25,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "Chemistry, Biology & English", "type": "mcq_standalone", "question_count": 25 }
+          ],
+          "active_exam_slugs": ["uap-pharmacy-official-model-test"]
+        },
+        {
+          "track_id": "uap_law",
+          "faculty": "Department of Law & Human Rights",
+          "programs": ["LLB (Hons)"],
+          "total_mcqs": 40,
+          "duration_minutes": 50,
+          "total_marks": 40,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English & Analytical General Knowledge", "type": "mcq_standalone", "question_count": 40 }
+          ],
+          "active_exam_slugs": ["uap-law-and-human-rights-official-model-test"]
+        }
+      ]
+    },
+    {
+      "code": "UIU",
+      "name": "United International University",
+      "active_db_counts": {
+        "past_exams": 0,
+        "model_tests": 2,
+        "section_drills": 3,
+        "unique_tagged_mcqs": 79
+      },
+      "tracks": [
+        {
+          "track_id": "uiu_sose_engineering",
+          "faculty": "School of Science & Engineering (SoSE) & School of Business & Economics (SoBE)",
+          "programs": ["CSE", "EEE", "Data Science", "CE", "BBA", "Economics"],
+          "total_mcqs": 64,
+          "duration_minutes": 80,
+          "total_marks": 65,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "English Language & Reading Comprehension", "type": "mcq_standalone", "question_count": 25 },
+            { "code": "Section 2", "subject": "Quantitative & Analytical Ability", "type": "mcq_standalone", "question_count": 25 },
+            { "code": "Section 3", "subject": "Higher Mathematics (Engineering applicants)", "type": "mcq_standalone", "question_count": 14 }
+          ],
+          "active_exam_slugs": ["uiu-engineering-official-model-test"]
+        },
+        {
+          "track_id": "uiu_pharmacy",
+          "faculty": "Department of Pharmacy (SoSE)",
+          "programs": ["B.Pharm"],
+          "total_mcqs": 15,
+          "duration_minutes": 20,
+          "total_marks": 15,
+          "negative_mark_per_question": 0.0,
+          "sections": [
+            { "code": "Section 1", "subject": "Chemistry & Biology Supplement", "type": "mcq_standalone", "question_count": 15 }
+          ],
+          "active_exam_slugs": ["uiu-pharmacy-official-model-test"]
+        }
+      ]
+    }
+  ]
+}

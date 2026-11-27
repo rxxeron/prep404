@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/prep404_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:confetti/confetti.dart';
 import '../../../../core/animations/prep_lottie.dart';

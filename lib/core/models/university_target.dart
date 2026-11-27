@@ -1,3 +1,5 @@
+import '../repositories/app_bootstrap_repository.dart';
+import '../utils/app_sorter.dart';
 import '../widgets/university_logo.dart';
 
 /// Academic Medium for Bangladeshi Students
@@ -5,7 +7,8 @@ enum StudentMedium {
   bangla,
   english;
 
-  String get displayName => this == StudentMedium.bangla ? 'Bangla Medium (NCTB)' : 'English Medium';
+  String get displayName =>
+      this == StudentMedium.bangla ? 'Bangla Medium (NCTB)' : 'English Medium';
 }
 
 /// Version stream for Bangla Medium (NCTB)
@@ -23,16 +26,18 @@ enum EnglishCurriculum {
   cambridge,
   edexcel;
 
-  String get displayName => this == EnglishCurriculum.cambridge ? 'Cambridge (CAIE)' : 'Pearson Edexcel';
+  String get displayName => this == EnglishCurriculum.cambridge
+      ? 'Cambridge (CAIE)'
+      : 'Pearson Edexcel';
 }
 
 /// Discipline / Major category in Private Universities
 enum DisciplineCategory {
   engineering, // CSE, EEE, ECE, Civil
-  business,    // BBA, Economics, Accounting
-  pharmacy,    // Pharmacy, Bio-sciences
+  business, // BBA, Economics, Accounting
+  pharmacy, // Pharmacy, Bio-sciences
   architecture, // Architecture, Design
-  lawAndArts   // Law, English, Media
+  lawAndArts // Law, English, Media
 }
 
 /// University Discipline definition
@@ -41,7 +46,7 @@ class UniversityDiscipline {
   final String name;
   final String department;
   final DisciplineCategory category;
-  final List<String> examSections; // e.g. ['Math', 'English', 'Physics']
+  final List<String> examSections;
 
   const UniversityDiscipline({
     required this.id,
@@ -76,14 +81,14 @@ class AdmissionCycleInfo {
     this.applicationDeadline,
     this.examDate,
     this.examTime = '',
-    this.applicationFee = 'BDT 1,500',
+    this.applicationFee = 'TBA',
     this.venue = '',
     this.notes = '',
     this.status = 'upcoming',
   });
 }
 
-/// Top Private University Model
+/// Dynamic Private University Model (100% Server-Driven via API Gateway)
 class PrivateUniversity {
   final String id;
   final String code;
@@ -92,9 +97,12 @@ class PrivateUniversity {
   final String? _logoUrl;
   final DateTime estimatedExamDate;
   final List<UniversityDiscipline> disciplines;
-  final String examFormatType; // 'centralized', 'faculty_wide', 'department_wise'
+  final String examFormatType;
   final String examPatternSummary;
   final List<AdmissionCycleInfo> admissionCycles;
+  final List<String> themeGradientHex;
+  final String accentColorHex;
+  final String defaultDepartmentLabel;
 
   const PrivateUniversity({
     required this.id,
@@ -107,266 +115,124 @@ class PrivateUniversity {
     this.examFormatType = 'faculty_wide',
     this.examPatternSummary = '',
     this.admissionCycles = const [],
+    this.themeGradientHex = const ['#542747', '#7A3667', '#FF7A36'],
+    this.accentColorHex = '#FF7A36',
+    this.defaultDepartmentLabel = 'Faculty of Engineering & Sciences',
   }) : _logoUrl = logoUrl;
 
   String? get logoUrl =>
       _logoUrl ??
       UniversityLogo.officialLogos[code.toLowerCase()] ??
       UniversityLogo.officialLogos[id.toLowerCase()];
+
+  factory PrivateUniversity.fromJson(Map<String, dynamic> json) {
+    final rawUnits = (json['academic_units'] ?? json['academicUnits']) as List? ?? [];
+    final Map<String, String> unitMap = {};
+    for (final u in rawUnits) {
+      if (u is Map) {
+        final uId = u['id']?.toString() ?? '';
+        final uName = u['name']?.toString() ?? '';
+        final sCode = (u['short_code'] ?? u['shortCode'])?.toString() ?? '';
+        unitMap[uId] = sCode.isNotEmpty ? '$uName ($sCode)' : uName;
+      }
+    }
+
+    final rawPrograms = (json['programs'] as List? ?? []);
+    final disciplines = rawPrograms.whereType<Map>().map((p) {
+      final progMap = Map<String, dynamic>.from(p);
+      final unitId = (progMap['academic_unit_id'] ?? progMap['academicUnitId'])?.toString() ?? '';
+      final department = unitMap[unitId] ?? '';
+      final catStr = ((progMap['track_category'] ?? progMap['trackCategory']) as String? ?? 'engineering').toLowerCase();
+      DisciplineCategory cat = DisciplineCategory.engineering;
+      if (catStr.contains('business') || catStr.contains('bba') || catStr.contains('econ')) {
+        cat = DisciplineCategory.business;
+      } else if (catStr.contains('pharm') || catStr.contains('bio') || catStr.contains('life') || catStr.contains('health') || catStr.contains('sciences')) {
+        cat = DisciplineCategory.pharmacy;
+      } else if (catStr.contains('arch')) {
+        cat = DisciplineCategory.architecture;
+      } else if (catStr.contains('law') || catStr.contains('humanities') || catStr.contains('art')) {
+        cat = DisciplineCategory.lawAndArts;
+      }
+
+      return UniversityDiscipline(
+        id: '${json['code'] ?? json['id']}_${progMap['slug'] ?? progMap['id']}',
+        name: progMap['name'] as String? ?? 'Undergraduate Program',
+        department: department,
+        category: cat,
+        examSections: const ['General English', 'Mathematics', 'Aptitude'],
+      );
+    }).toList();
+    disciplines.sort((a, b) => AppSorter.compareAZ09(a.name, b.name));
+
+    final rawCycles = (json['admission_cycles'] ?? json['admissionCycles']) as List? ?? [];
+    final cycles = rawCycles
+        .whereType<Map>()
+        .where((c) {
+          final status = c['status']?.toString().toLowerCase();
+          return status == null || status == 'upcoming' || status == 'active';
+        })
+        .map((c) {
+      final cMap = Map<String, dynamic>.from(c);
+      final rawExamDate = (cMap['exam_date'] ?? cMap['examDate'])?.toString();
+      final examDate = (rawExamDate != null && rawExamDate.isNotEmpty)
+          ? DateTime.tryParse(rawExamDate)
+          : null;
+      final rawDeadline = (cMap['application_deadline'] ?? cMap['applicationDeadline'])?.toString();
+      final appDeadline = (rawDeadline != null && rawDeadline.isNotEmpty)
+          ? DateTime.tryParse(rawDeadline)
+          : null;
+      final rawYear = cMap['academic_year'] ?? cMap['academicYear'];
+      final rawSlot = cMap['slot_number'] ?? cMap['slotNumber'];
+
+      return AdmissionCycleInfo(
+        id: cMap['id']?.toString() ?? '',
+        season: cMap['season']?.toString() ?? 'Spring',
+        academicYear: rawYear is int
+            ? rawYear
+            : int.tryParse(rawYear?.toString() ?? '2027') ?? 2027,
+        slotNumber: rawSlot is int
+            ? rawSlot
+            : int.tryParse(rawSlot?.toString() ?? '1') ?? 1,
+        slotTitle: (cMap['slot_title'] ?? cMap['slotTitle'])?.toString() ?? '',
+        applicationDeadline: appDeadline,
+        examDate: examDate,
+        examTime: (cMap['exam_time'] ?? cMap['examTime'])?.toString() ?? '',
+        applicationFee:
+            (cMap['application_fee'] ?? cMap['applicationFee'])?.toString() ?? 'TBA',
+        venue: cMap['venue']?.toString() ?? '',
+        notes: cMap['notes']?.toString() ?? '',
+        status: cMap['status']?.toString() ?? 'upcoming',
+      );
+    }).toList();
+
+    cycles.sort((a, b) => a.slotNumber.compareTo(b.slotNumber));
+    final firstDatedCycle = cycles.where((c) => c.examDate != null).firstOrNull;
+    final estDate = firstDatedCycle?.examDate ?? DateTime.now().add(const Duration(days: 35));
+    final rawGrad = (json['theme_gradient_hex'] ?? json['themeGradientHex']) as List?;
+
+    return PrivateUniversity(
+      id: (json['slug'] ?? json['id'])?.toString() ?? 'uni',
+      code: json['code']?.toString() ?? 'UNI',
+      fullName: (json['full_name'] ?? json['fullName'])?.toString() ?? 'University',
+      location: (json['campus_location'] ?? json['campusLocation'])?.toString() ?? 'Dhaka, Bangladesh',
+      logoUrl: (json['logo_url'] ?? json['logoUrl'])?.toString(),
+      estimatedExamDate: estDate,
+      disciplines: disciplines,
+      examFormatType: (json['exam_format_type'] ?? json['examFormatType'])?.toString() ?? 'faculty_wide',
+      examPatternSummary: (json['exam_pattern_summary'] ?? json['examPatternSummary'])?.toString() ?? '',
+      admissionCycles: cycles,
+      themeGradientHex: rawGrad != null && rawGrad.isNotEmpty
+          ? rawGrad.map((e) => e.toString()).toList()
+          : const ['#542747', '#7A3667', '#FF7A36'],
+      accentColorHex: (json['accent_color_hex'] ?? json['accentColorHex'])?.toString() ?? '#FF7A36',
+      defaultDepartmentLabel: (json['default_department_label'] ?? json['defaultDepartmentLabel'])?.toString() ??
+          'Faculty of Engineering & Sciences',
+    );
+  }
 }
 
-/// Baseline fallback university definitions for offline test suites.
-/// In production, all universities, academic departments, degree programs,
-/// and admission test slot schedules are loaded dynamically from Supabase database.
+/// Dynamic University Catalog backed by `AppBootstrapRepository` (zero hardcoded universities).
 class UniversityCatalog {
-  static final List<PrivateUniversity> universities = [
-    PrivateUniversity(
-      id: 'aust',
-      code: 'AUST',
-      fullName: 'Ahsanullah University of Science & Technology',
-      location: 'Tejgaon, Dhaka',
-      estimatedExamDate: DateTime(2026, 11, 29),
-      examFormatType: 'faculty_wide',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'aust_eng',
-          name: 'Engineering Units (CSE/EEE/CE/ME)',
-          category: DisciplineCategory.engineering,
-          examSections: ['Higher Math', 'Physics', 'Chemistry', 'English'],
-        ),
-        UniversityDiscipline(
-          id: 'aust_bba',
-          name: 'Bachelor of Business Administration (BBA)',
-          category: DisciplineCategory.business,
-          examSections: ['General English', 'Quantitative Math'],
-        ),
-        UniversityDiscipline(
-          id: 'aust_arch',
-          name: 'Bachelor of Architecture (B.Arch)',
-          category: DisciplineCategory.architecture,
-          examSections: ['Spatial Logic', 'Math', 'English'],
-        ),
-      ],
-    ),
-    PrivateUniversity(
-      id: 'aiub',
-      code: 'AIUB',
-      fullName: 'American International University-Bangladesh',
-      location: 'Kuratoli, Khilkhet, Dhaka',
-      estimatedExamDate: DateTime(2026, 11, 26),
-      examFormatType: 'faculty_wide',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'aiub_cse',
-          name: 'Computer Science & Engineering (FST)',
-          category: DisciplineCategory.engineering,
-          examSections: ['English', 'Mathematics', 'Physics'],
-        ),
-        UniversityDiscipline(
-          id: 'aiub_bba',
-          name: 'Faculty of Business Administration (BBA)',
-          category: DisciplineCategory.business,
-          examSections: ['English', 'Quantitative Math', 'General Knowledge'],
-        ),
-        UniversityDiscipline(
-          id: 'aiub_pharm',
-          name: 'Bachelor of Pharmacy (B.Pharm)',
-          category: DisciplineCategory.pharmacy,
-          examSections: ['Biology', 'Chemistry', 'English'],
-        ),
-        UniversityDiscipline(
-          id: 'aiub_arch',
-          name: 'Bachelor of Architecture (B.Arch)',
-          category: DisciplineCategory.architecture,
-          examSections: ['Drawing', 'Math', 'English'],
-        ),
-      ],
-    ),
-    PrivateUniversity(
-      id: 'brac',
-      code: 'BRACU',
-      fullName: 'BRAC University',
-      location: 'Merul Badda, Dhaka',
-      estimatedExamDate: DateTime(2026, 12, 5),
-      examFormatType: 'centralized',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'brac_cse',
-          name: 'School of Engineering & Computing (CSE)',
-          category: DisciplineCategory.engineering,
-          examSections: ['English', 'Higher Math', 'Physics'],
-        ),
-        UniversityDiscipline(
-          id: 'brac_bba',
-          name: 'BRAC Business School (BBS BBA)',
-          category: DisciplineCategory.business,
-          examSections: ['General English', 'Quantitative Math'],
-        ),
-        UniversityDiscipline(
-          id: 'brac_pharm',
-          name: 'Department of Pharmacy (B.Pharm)',
-          category: DisciplineCategory.pharmacy,
-          examSections: ['Biology', 'Chemistry', 'English'],
-        ),
-        UniversityDiscipline(
-          id: 'brac_arch',
-          name: 'Department of Architecture (B.Arch)',
-          category: DisciplineCategory.architecture,
-          examSections: ['Spatial Logic', 'Math', 'English'],
-        ),
-      ],
-    ),
-    PrivateUniversity(
-      id: 'ewu',
-      code: 'EWU',
-      fullName: 'East West University',
-      location: 'Aftabnagar, Dhaka',
-      estimatedExamDate: DateTime(2026, 12, 8),
-      examFormatType: 'faculty_wide',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'ewu_cse',
-          name: 'Faculty of Sciences & Engineering (FSE)',
-          category: DisciplineCategory.engineering,
-          examSections: ['English', 'Mathematics', 'Physics', 'Chemistry'],
-        ),
-        UniversityDiscipline(
-          id: 'ewu_bba',
-          name: 'Faculty of Business & Economics (FBS)',
-          category: DisciplineCategory.business,
-          examSections: ['General English', 'General Mathematics'],
-        ),
-        UniversityDiscipline(
-          id: 'ewu_pharm',
-          name: 'Department of Pharmacy (B.Pharm)',
-          category: DisciplineCategory.pharmacy,
-          examSections: ['Biology', 'Chemistry', 'English'],
-        ),
-      ],
-    ),
-    PrivateUniversity(
-      id: 'iub',
-      code: 'IUB',
-      fullName: 'Independent University, Bangladesh',
-      location: 'Bashundhara R/A, Dhaka',
-      estimatedExamDate: DateTime(2026, 12, 1),
-      examFormatType: 'centralized',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'iub_cse',
-          name: 'School of Engineering, Tech & Sciences (SETS)',
-          category: DisciplineCategory.engineering,
-          examSections: ['English', 'Higher Math', 'Physics'],
-        ),
-        UniversityDiscipline(
-          id: 'iub_bba',
-          name: 'School of Business & Entrepreneurship (SBE)',
-          category: DisciplineCategory.business,
-          examSections: ['English', 'Quantitative Aptitude'],
-        ),
-        UniversityDiscipline(
-          id: 'iub_pharm',
-          name: 'School of Pharmacy & Public Health (SPPH)',
-          category: DisciplineCategory.pharmacy,
-          examSections: ['Chemistry', 'Biology', 'English'],
-        ),
-      ],
-    ),
-    PrivateUniversity(
-      id: 'nsu',
-      code: 'NSU',
-      fullName: 'North South University',
-      location: 'Bashundhara R/A, Dhaka',
-      estimatedExamDate: DateTime(2026, 11, 28),
-      examFormatType: 'centralized',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'nsu_cse',
-          name: 'School of Engineering & Physical Sciences (SEPS)',
-          category: DisciplineCategory.engineering,
-          examSections: ['General English', 'Quantitative Math', 'Higher Math'],
-        ),
-        UniversityDiscipline(
-          id: 'nsu_bba',
-          name: 'School of Business & Economics (SBE)',
-          category: DisciplineCategory.business,
-          examSections: ['General English', 'Quantitative Math'],
-        ),
-        UniversityDiscipline(
-          id: 'nsu_pharm',
-          name: 'School of Health & Life Sciences (SHLS)',
-          category: DisciplineCategory.pharmacy,
-          examSections: ['Biology', 'Chemistry', 'English'],
-        ),
-        UniversityDiscipline(
-          id: 'nsu_arch',
-          name: 'Department of Architecture (B.Arch)',
-          category: DisciplineCategory.architecture,
-          examSections: ['Spatial Logic', 'Math', 'English'],
-        ),
-      ],
-    ),
-    PrivateUniversity(
-      id: 'uiu',
-      code: 'UIU',
-      fullName: 'United International University',
-      location: 'Madani Avenue, Dhaka',
-      estimatedExamDate: DateTime(2026, 12, 4),
-      examFormatType: 'faculty_wide',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'uiu_cse',
-          name: 'School of Science & Engineering (SOSE)',
-          category: DisciplineCategory.engineering,
-          examSections: ['Mathematics', 'Physics', 'English'],
-        ),
-        UniversityDiscipline(
-          id: 'uiu_bba',
-          name: 'School of Business & Economics (SOBE)',
-          category: DisciplineCategory.business,
-          examSections: ['English', 'Quantitative Math'],
-        ),
-        UniversityDiscipline(
-          id: 'uiu_pharm',
-          name: 'Department of Pharmacy (B.Pharm)',
-          category: DisciplineCategory.pharmacy,
-          examSections: ['Biology', 'Chemistry', 'English'],
-        ),
-      ],
-    ),
-    PrivateUniversity(
-      id: 'uap',
-      code: 'UAP',
-      fullName: 'University of Asia Pacific',
-      location: 'Green Road, Farmgate, Dhaka',
-      estimatedExamDate: DateTime(2026, 11, 25),
-      examFormatType: 'department_wise',
-      disciplines: const [
-        UniversityDiscipline(
-          id: 'uap_cse',
-          name: 'School of Engineering (Civil & CSE)',
-          category: DisciplineCategory.engineering,
-          examSections: ['Mathematics', 'Physics', 'English'],
-        ),
-        UniversityDiscipline(
-          id: 'uap_bba',
-          name: 'Department of Business Administration (BBA)',
-          category: DisciplineCategory.business,
-          examSections: ['English', 'Quantitative Math', 'Aptitude'],
-        ),
-        UniversityDiscipline(
-          id: 'uap_pharm',
-          name: 'Department of Pharmacy (B.Pharm)',
-          category: DisciplineCategory.pharmacy,
-          examSections: ['Biology', 'Chemistry', 'English'],
-        ),
-        UniversityDiscipline(
-          id: 'uap_arch',
-          name: 'Department of Architecture (B.Arch)',
-          category: DisciplineCategory.architecture,
-          examSections: ['Drawing & Logic', 'Math', 'English'],
-        ),
-      ],
-    ),
-  ];
+  static List<PrivateUniversity> get universities =>
+      AppBootstrapRepository().cachedTypedUniversities;
 }

@@ -64,10 +64,9 @@ class PrintableOmrPdfService {
                                 ),
                                 child: pw.Text(
                                   'PREP404 • OMR ANSWER SHEET',
-                                  style: pw.TextStyle(
+                                  style: const pw.TextStyle(
                                     color: PdfColors.white,
                                     fontSize: 8.5,
-                                    fontWeight: pw.FontWeight.bold,
                                   ),
                                 ),
                               ),

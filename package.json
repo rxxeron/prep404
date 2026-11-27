@@ -1,15 +1,18 @@
 {
-  "name": "prep404",
+  "name": "prep404-root",
   "private": true,
+  "description": "Prep404 monorepo root runner",
   "scripts": {
-    "dev": "npm --prefix react-native run preview",
-    "start": "npm --prefix react-native run preview",
-    "preview": "npm --prefix react-native run preview",
-    "build": "npm --prefix react-native run build:web",
-    "lint": "npm --prefix react-native run lint",
-    "postinstall": "npm --prefix react-native install"
-  },
-  "dependencies": {
-    "recharts": "^3.11.0"
+    "landing:dev": "npm --prefix landing run dev",
+    "landing:build": "npm --prefix landing run build",
+    "landing:start": "npm --prefix landing run start",
+    "server:dev": "npm --prefix server run dev",
+    "server:build": "npm --prefix server run build",
+    "admin:dev": "npm --prefix admin run dev",
+    "admin:build": "npm --prefix admin run build",
+    "react:start": "npm --prefix react run start",
+    "react:android": "npm --prefix react run android",
+    "react:ios": "npm --prefix react run ios",
+    "react:web": "npm --prefix react run web"
   }
 }

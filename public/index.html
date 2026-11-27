@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prep404 • Gamified Exam Preparation & Socratic AI Platform</title>
+  <meta name="description" content="Master NSU, BRACU, IUB, AUST, UIU university admissions and competitive exams with real-time 1v1 PvP speed battles, 120 FPS KaTeX math typesetting, and Socratic AI tutoring." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563EB;
+      --primary-glow: rgba(37, 99, 235, 0.35);
+      --primary-light: #60A5FA;
+      --secondary: #10B981;
+      --accent-purple: #8B5CF6;
+      --accent-amber: #F59E0B;
+      --accent-red: #EF4444;
+      --bg-dark: #0B0F19;
+      --bg-card: #111827;
+      --bg-card-hover: #1F2937;
+      --border: #1F2937;
+      --border-light: #374151;
+      --text-main: #F9FAFB;
+      --text-muted: #9CA3AF;
+      --text-sub: #D1D5DB;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Layout & Container */
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header & Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(31, 41, 55, 0.6);
+      padding: 16px 0;
+    }
+
+    .nav-wrapper {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--primary), var(--accent-purple));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    .brand-name {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-name span {
+      color: var(--primary-light);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #1D4ED8);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3B82F6, var(--primary));
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-card);
+      border-color: var(--primary-light);
+      transform: translateY(-2px);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, var(--accent-purple), #6D28D9);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
+    }
+
+    .btn-purple:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--primary-light);
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .badge-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--secondary);
+      box-shadow: 0 0 8px var(--secondary);
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 90px 0 70px;
+      position: relative;
+      text-align: center;
+    }
+
+    .hero-glow-1 {
+      position: absolute;
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, rgba(139, 92, 246, 0.08) 50%, transparent 80%);
+      filter: blur(80px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .hero h1 {
+      font-size: 54px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+      max-width: 900px;
+      margin: 0 auto 24px;
+    }
+
+    .hero h1 .gradient-text {
+      background: linear-gradient(135deg, #60A5FA, #A78BFA, #34D399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 18px;
+      color: var(--text-muted);
+      max-width: 740px;
+      margin: 0 auto 36px;
+      line-height: 1.6;
+    }
+
+    .hero-cta {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 50px;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin: 40px auto 0;
+      max-width: 1000px;
+    }
+
+    .stat-item {
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .stat-item:last-child {
+      border-right: none;
+    }
+
+    .stat-number {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    .stat-number span {
+      color: var(--primary-light);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    /* Interactive Demo Section */
+    .section-title-wrap {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--primary-light);
+      margin-bottom: 10px;
+    }
+
+    .section-heading {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      color: #fff;
+      margin-bottom: 14px;
+    }
+
+    .section-desc {
+      font-size: 16px;
+      color: var(--text-muted);
+      max-width: 650px;
+      margin: 0 auto;
+    }
+
+    .demo-section {
+      padding: 80px 0;
+      position: relative;
+    }
+
+    .demo-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 840px;
+      margin: 0 auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .demo-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--accent-purple), var(--secondary));
+    }
+
+    .demo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .demo-tag {
+      background: rgba(37, 99, 235, 0.15);
+      color: var(--primary-light);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .demo-timer {
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent-amber);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .demo-question-text {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      color: #fff;
+      line-height: 1.5;
+    }
+
+    .latex-box {
+      font-family: 'Cambria Math', 'Times New Roman', serif;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 6px 12px;
+      border-radius: 6px;
+      display: inline-block;
+      font-style: italic;
+      color: #93C5FD;
+      font-size: 19px;
+      margin: 0 4px;
+    }
+
+    .demo-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .option-btn {
+      background: rgba(31, 41, 55, 0.6);
+      border: 1px solid var(--border-light);
+      padding: 14px 18px;
+      border-radius: 12px;
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .option-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--primary-light);
+    }
+
+    .option-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .option-btn.selected-correct {
+      background: rgba(16, 185, 129, 0.15) !important;
+      border-color: var(--secondary) !important;
+      color: #fff;
+    }
+    .option-btn.selected-correct .option-badge {
+      background: var(--secondary);
+    }
+
+    .option-btn.selected-wrong {
+      background: rgba(239, 68, 68, 0.15) !important;
+      border-color: var(--accent-red) !important;
+      color: #fff;
+    }
+    .option-btn.selected-wrong .option-badge {
+      background: var(--accent-red);
+    }
+
+    .socratic-panel {
+      background: rgba(139, 92, 246, 0.08);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 16px;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .socratic-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #C4B5FD;
+      margin-bottom: 8px;
+    }
+
+    .socratic-hint-item {
+      font-size: 14px;
+      color: #E5E7EB;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(139, 92, 246, 0.2);
+    }
+    .socratic-hint-item:last-child {
+      border-bottom: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Features Grid */
+    .features-section {
+      padding: 80px 0;
+      background: linear-gradient(180deg, var(--bg-dark), #0e1424, var(--bg-dark));
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .feature-card:hover {
+      border-color: var(--border-light);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+
+    .icon-blue { background: rgba(37, 99, 235, 0.15); color: #60A5FA; }
+    .icon-purple { background: rgba(139, 92, 246, 0.15); color: #A78BFA; }
+    .icon-green { background: rgba(16, 185, 129, 0.15); color: #34D399; }
+    .icon-amber { background: rgba(245, 158, 11, 0.15); color: #FBBF24; }
+    .icon-red { background: rgba(239, 68, 68, 0.15); color: #F87171; }
+    .icon-cyan { background: rgba(6, 182, 212, 0.15); color: #22D3EE; }
+
+    .feature-card h3 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    .feature-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Target Universities Showcase */
+    .universities-section {
+      padding: 80px 0;
+      text-align: center;
+    }
+
+    .uni-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-top: 36px;
+    }
+
+    .uni-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+
+    .uni-card:hover {
+      border-color: var(--primary-light);
+      transform: translateY(-3px);
+    }
+
+    .uni-code {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary-light);
+      margin-bottom: 4px;
+    }
+
+    .uni-name {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    .uni-meta {
+      font-size: 11px;
+      color: var(--accent-amber);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* Gamification & Leagues */
+    .league-section {
+      padding: 80px 0;
+      background: #0D121F;
+    }
+
+    .league-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 40px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+
+    .tier-card {
+      flex: 1;
+      min-width: 190px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 18px;
+      text-align: center;
+      position: relative;
+    }
+
+    .tier-badge {
+      font-size: 28px;
+      margin-bottom: 12px;
+    }
+
+    .tier-name {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .tier-xp {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .tier-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+
+    /* Pricing Section */
+    .pricing-section {
+      padding: 80px 0;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      max-width: 1050px;
+      margin: 40px auto 0;
+      align-items: stretch;
+    }
+
+    .pricing-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 28px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .pricing-card.featured {
+      border: 2px solid var(--primary);
+      box-shadow: 0 10px 30px var(--primary-glow);
+      background: linear-gradient(180deg, #131d33, var(--bg-card));
+    }
+
+    .pricing-badge-popular {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 999px;
+      letter-spacing: 1px;
+    }
+
+    .plan-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .plan-price {
+      font-size: 40px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 16px;
+      letter-spacing: -1px;
+    }
+
+    .plan-price span {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .plan-features {
+      list-style: none;
+      margin: 24px 0;
+      flex-grow: 1;
+    }
+
+    .plan-features li {
+      font-size: 14px;
+      color: var(--text-sub);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .plan-features li::before {
+      content: "✓";
+      color: var(--secondary);
+      font-weight: 800;
+    }
+
+    .payment-support {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .payment-support strong {
+      color: #fff;
+    }
+
+    /* FAQ Section */
+    .faq-section {
+      padding: 80px 0;
+      background: #0c101d;
+    }
+
+    .faq-grid {
+      max-width: 800px;
+      margin: 40px auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .faq-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .faq-question {
+      padding: 20px 24px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+    }
+
+    .faq-question:hover {
+      color: var(--primary-light);
+    }
+
+    .faq-answer {
+      padding: 0 24px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .faq-item.active .faq-answer {
+      display: block;
+    }
+
+    .faq-item.active .faq-icon {
+      transform: rotate(45deg);
+    }
+
+    .faq-icon {
+      transition: transform 0.2s ease;
+      font-size: 20px;
+      color: var(--text-muted);
+    }
+
+    /* CTA Banner */
+    .cta-banner {
+      padding: 90px 0;
+      text-align: center;
+      position: relative;
+    }
+
+    .cta-box {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(139, 92, 246, 0.25));
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      border-radius: 24px;
+      padding: 56px 32px;
+      max-width: 900px;
+      margin: 0 auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .cta-box h2 {
+      font-size: 40px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      letter-spacing: -0.8px;
+    }
+
+    .cta-box p {
+      font-size: 17px;
+      color: var(--text-sub);
+      max-width: 600px;
+      margin: 0 auto 32px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: #080B12;
+      padding: 60px 0 30px;
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 48px;
+    }
+
+    .footer-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 14px;
+      max-width: 320px;
+      line-height: 1.6;
+    }
+
+    .footer-col h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+    }
+
+    .footer-col ul li {
+      margin-bottom: 10px;
+    }
+
+    .footer-col ul li a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+
+    .footer-col ul li a:hover {
+      color: #fff;
+    }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(31, 41, 55, 0.6);
+      padding-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-bottom-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-bottom-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-bottom-links a:hover {
+      color: var(--primary-light);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero h1 { font-size: 38px; }
+      .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+      .stat-item:nth-child(2) { border-right: none; }
+      .features-grid { grid-template-columns: 1fr; }
+      .uni-grid { grid-template-columns: repeat(2, 1fr); }
+      .pricing-grid { grid-template-columns: 1fr; }
+      .demo-options { grid-template-columns: 1fr; }
+      .footer-top { grid-template-columns: 1fr; gap: 32px; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="container nav-wrapper">
+      <a href="/" class="brand">
+        <div class="brand-logo">404</div>
+        <div class="brand-name">Prep<span>404</span></div>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#demo">Interactive Demo</a></li>
+        <li><a href="#universities">Universities</a></li>
+        <li><a href="#leagues">Leagues</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="/privacy" class="btn btn-outline" style="padding: 8px 14px; font-size: 13px;">Privacy Policy</a>
+        <a href="#demo" class="btn btn-primary">Try Free Demo</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-glow-1"></div>
+    <div class="container">
+      <div class="badge-pill">
+        <span class="dot"></span> Next-Generation Admission & Competitive Exam Engine
+      </div>
+      
+      <h1>
+        Stop Memorizing Answers.<br />
+        <span class="gradient-text">Master Exams with 1v1 Battles & Socratic AI.</span>
+      </h1>
+
+      <p>
+        Purpose-built for NSU, BRACU, IUB, AUST, UIU admission tests and national competitive exams. 
+        Experience 120 FPS KaTeX math rendering, real-time multiplayer speed battles, negative marking calibration, and progressive Socratic hints.
+      </p>
+
+      <div class="hero-cta">
+        <a href="#demo" class="btn btn-primary" style="padding: 14px 28px; font-size: 16px;">
+          🚀 Try Socratic Demo Now
+        </a>
+        <a href="#features" class="btn btn-outline" style="padding: 14px 28px; font-size: 16px;">
+          Explore Features
+        </a>
+      </div>
+
+      <!-- Quick Platform Stats -->
+      <div class="stats-bar">
+        <div class="stat-item">
+          <div class="stat-number">15,000<span>+</span></div>
+          <div class="stat-label">Past & Model Questions</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">&lt; 50<span>ms</span></div>
+          <div class="stat-label">Redis Battle Latency</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">100<span>%</span></div>
+          <div class="stat-label">High-DPI KaTeX Math</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">5<span> Tiers</span></div>
+          <div class="stat-label">Alpha to Omega Leagues</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Live Demo Section -->
+  <section id="demo" class="demo-section">
+    <div class="container">
+      <div class="section-title-wrap">
+        <div class="section-subtitle">Live Interactive Sandbox</div>
+        <h2 class="section-heading">Experience Socratic Learning</h2>
+        <p class="section-desc">
+          Test our high-performance question engine right in your browser. Choose an answer, or ask our Socratic AI for progressive hints that train your intuition.
+        </p>
+      </div>
+
+      <div class="demo-card">
+        <div class="demo-header">
+          <span class="demo-tag">NSU & BRACU Engineering • Calculus Section</span>
+          <div class="demo-timer">⏱️ 00:45 remaining</div>
+        </div>
+
+        <div class="demo-question-text">
+          নিচের সমাকলনটির (Definite Integral) সঠিক মান কোনটি?
+          <br />
+          <div style="margin-top: 10px;">
+            <span class="latex-box">∫₀^π sin(x) dx</span>
+          </div>
+        </div>
+
+        <div class="demo-options">
+          <button class="option-btn" onclick="selectOption('A')">
+            <span class="option-badge">A</span>
+            <span>0</span>
+          </button>
+          <button class="option-btn" onclick="selectOption('B')">
+            <span class="option-badge">B</span>
+            <span>1</span>
+          </button>
+          <button class="option-btn" onclick="selectOption('C')">
+            <span class="option-badge">C</span>
+            <span>2</span>
+          </button>
+          <button class="option-btn" onclick="selectOption('D')">
+            <span class="option-badge">D</span>
+            <span>π</span>
+          </button>
+        </div>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="btn btn-purple" id="socraticBtn" onclick="toggleSocraticHint()">
+            ✨ Need a Socratic Hint? (Progressive Guidance)
+          </button>
+          <button class="btn btn-outline" onclick="resetDemo()">
+            ↺ Reset Question
+          </button>
+        </div>
+
+        <div class="socratic-panel" id="socraticPanel">
+          <div class="socratic-title">
+            <span>🧠 Socratic AI Guidance (Hint 1 of 2):</span>
+          </div>
+          <div class="socratic-hint-item" id="hint1">
+            <strong>ধাপ ১:</strong> স্মরণ করুন, sin(x) এর সাধারণ অনির্দিষ্ট সমাকলন (Indefinite Integral) কী? <span class="latex-box">∫ sin(x) dx = -cos(x)</span>।
+          </div>
+          <div class="socratic-hint-item" id="hint2" style="display: none; margin-top: 8px;">
+            <strong>ধাপ ২:</strong> এবার নির্দিষ্ট সীমার মান বসিয়ে বিয়োগ করুন: <span class="latex-box">[-cos(π)] - [-cos(0)] = -(-1) - (-1) = 1 + 1 = ?</span>
+          </div>
+          <button class="btn btn-outline" id="nextHintBtn" style="margin-top: 12px; font-size: 12px; padding: 6px 12px;" onclick="revealNextHint()">
+            Show Next Hint Step →
+          </button>
+        </div>
+
+        <div id="resultBanner" style="display: none; margin-top: 18px; padding: 14px 18px; border-radius: 10px; font-size: 14px; font-weight: 600;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Features Grid -->
+  <section id="features" class="features-section">
+    <div class="container">
+      <div class="section-title-wrap">
+        <div class="section-subtitle">Architected for High Scores</div>
+        <h2 class="section-heading">Why Prep404 Outperforms Static Coaching</h2>
+        <p class="section-desc">
+          Engineered with modern distributed tech, cognitive psychology, and competitive gaming mechanics.
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <!-- Feature 1 -->
+        <div class="feature-card">
+          <div class="feature-icon icon-blue">∑</div>
+          <h3>Native KaTeX Math Engine</h3>
+          <p>
+            No blurry images or unreadable fraction photos. Every equation, subscript, and matrix renders at 120 FPS high-DPI native vector precision.
+          </p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="feature-card">
+          <div class="feature-icon icon-purple">⚡</div>
+          <h3>Real-Time 1v1 PvP Battles</h3>
+          <p>
+            Match with peers across Bangladesh in under 50ms using our Redis 7.2 WebSockets engine. Sharpen your speed under authentic competitive pressure.
+          </p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="feature-card">
+          <div class="feature-icon icon-green">🤖</div>
+          <h3>Socratic AI Doubt Solver</h3>
+          <p>
+            Instead of spoon-feeding answers, our AI provides progressive hints tailored to your thought process, ensuring conceptual mastery that lasts.
+          </p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="feature-card">
+          <div class="feature-icon icon-amber">🔄</div>
+          <h3>FSRS Spaced Repetition</h3>
+          <p>
+            Free Spaced Repetition Scheduler tracks your memory stability and formula decay, scheduling pinpoint revisions right before you forget.
+          </p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="feature-card">
+          <div class="feature-icon icon-red">🎯</div>
+          <h3>Negative Marking Simulator</h3>
+          <p>
+            Exact 0.25 penalty calibration mirrors official NSU, BRACU, and BCS exams, teaching you strategic risk-management and eliminating blind guessing.
+          </p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="feature-card">
+          <div class="feature-icon icon-cyan">🏆</div>
+          <h3>Redis Instant Leaderboards</h3>
+          <p>
+            Sub-millisecond nation-wide percentile rankings using Redis Sorted Sets (`ZSET`). Know your real standing among 100,000+ candidates instantly.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Target Universities Showcase -->
+  <section id="universities" class="universities-section">
+    <div class="container">
+      <div class="section-title-wrap">
+        <div class="section-subtitle">Targeted Admission Modules</div>
+        <h2 class="section-heading">Tailored for Bangladesh's Elite Campuses</h2>
+        <p class="section-desc">
+          Exam-specific syllabi, weightage mapping, and past paper question archives for HSC (Bangla/English Medium) and A-Level students.
+        </p>
+      </div>
+
+      <div class="uni-grid">
+        <div class="uni-card">
+          <div class="uni-code">NSU</div>
+          <div class="uni-name">North South University</div>
+          <div class="uni-meta">Engineering & BBA Tracks</div>
+        </div>
+
+        <div class="uni-card">
+          <div class="uni-code">BRACU</div>
+          <div class="uni-name">BRAC University</div>
+          <div class="uni-meta">CS, EEE, Pharmacy</div>
+        </div>
+
+        <div class="uni-card">
+          <div class="uni-code">IUB</div>
+          <div class="uni-name">Independent University</div>
+          <div class="uni-meta">SEPS & SBE Faculties</div>
+        </div>
+
+        <div class="uni-card">
+          <div class="uni-code">AUST</div>
+          <div class="uni-name">Ahsanullah University</div>
+          <div class="uni-meta">Engineering & Arch</div>
+        </div>
+
+        <div class="uni-card">
+          <div class="uni-code">UIU</div>
+          <div class="uni-name">United International Uni</div>
+          <div class="uni-meta">CSE & Data Science</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gamification Leagues -->
+  <section id="leagues" class="league-section">
+    <div class="container">
+      <div class="section-title-wrap">
+        <div class="section-subtitle">Ranked Tier System</div>
+        <h2 class="section-heading">Climb from Alpha to Omega Tier</h2>
+        <p class="section-desc">
+          Earn XP through daily practice streaks, flawless problem sets, and PvP victories. Promote every Sunday night.
+        </p>
+      </div>
+
+      <div class="league-row">
+        <div class="tier-card" style="border-top: 3px solid #94A3B8;">
+          <div class="tier-badge">🛡️</div>
+          <div class="tier-name">Alpha</div>
+          <div class="tier-xp">0 – 999 XP</div>
+          <div class="tier-desc">Foundational drills & syllabus orientation.</div>
+        </div>
+
+        <div class="tier-card" style="border-top: 3px solid #3B82F6;">
+          <div class="tier-badge">⚔️</div>
+          <div class="tier-name">Beta</div>
+          <div class="tier-xp">1,000 – 2,499 XP</div>
+          <div class="tier-desc">Speed trials & multi-step formula synthesis.</div>
+        </div>
+
+        <div class="tier-card" style="border-top: 3px solid #10B981;">
+          <div class="tier-badge">🏅</div>
+          <div class="tier-name">Gamma</div>
+          <div class="tier-xp">2,500 – 4,999 XP</div>
+          <div class="tier-desc">Timed mock simulations & negative marking mastery.</div>
+        </div>
+
+        <div class="tier-card" style="border-top: 3px solid #8B5CF6;">
+          <div class="tier-badge">💎</div>
+          <div class="tier-name">Delta</div>
+          <div class="tier-xp">5,000 – 9,999 XP</div>
+          <div class="tier-desc">High-rank matchmaking & university track dominance.</div>
+        </div>
+
+        <div class="tier-card" style="border-top: 3px solid #F59E0B; background: linear-gradient(180deg, #181F33, #111827);">
+          <div class="tier-badge">👑</div>
+          <div class="tier-name" style="color: #FBBF24;">Omega</div>
+          <div class="tier-xp">10,000+ XP</div>
+          <div class="tier-desc">Top 1% national contenders & merit scholarship prospects.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="pricing-section">
+    <div class="container">
+      <div class="section-title-wrap">
+        <div class="section-subtitle">Straightforward Pricing</div>
+        <h2 class="section-heading">Invest in Your Campus Dream</h2>
+        <p class="section-desc">
+          Accessible pricing with zero hidden fees. Instant activation via bKash and Nagad.
+        </p>
+      </div>
+
+      <div class="pricing-grid">
+        <!-- Free Plan -->
+        <div class="pricing-card">
+          <div class="plan-name">Cadet Free</div>
+          <div class="plan-price">৳0 <span>/ forever</span></div>
+          <p style="color: var(--text-muted); font-size: 13px;">Perfect for exploring questions & daily practice streaks.</p>
+          <ul class="plan-features">
+            <li>Daily Practice Map (10 questions/day)</li>
+            <li>Basic KaTeX math renderer</li>
+            <li>3 1v1 PvP speed battles daily</li>
+            <li>Community discussion forum</li>
+          </ul>
+          <a href="#demo" class="btn btn-outline" style="width: 100%;">Get Started Free</a>
+        </div>
+
+        <!-- Delta Pass (Featured) -->
+        <div class="pricing-card featured">
+          <div class="pricing-badge-popular">Most Popular</div>
+          <div class="plan-name">Delta Pro Pass</div>
+          <div class="plan-price">৳499 <span>/ month</span></div>
+          <p style="color: var(--text-muted); font-size: 13px;">Full competitive prep toolkit for targeted admission.</p>
+          <ul class="plan-features">
+            <li>Unlimited 1v1 PvP speed battles</li>
+            <li>Full 15,000+ Question Bank access</li>
+            <li>Unlimited Socratic AI hint streams</li>
+            <li>FSRS Spaced Repetition memory scheduler</li>
+            <li>Official Full Mock Tests with Negative Marking</li>
+            <li>National live percentile leaderboard</li>
+          </ul>
+          <a href="#demo" class="btn btn-primary" style="width: 100%;">Upgrade to Delta Pro</a>
+        </div>
+
+        <!-- Omega Pass -->
+        <div class="pricing-card">
+          <div class="plan-name">Omega Season Pass</div>
+          <div class="plan-price">৳1,299 <span>/ full season</span></div>
+          <p style="color: var(--text-muted); font-size: 13px;">Complete admission season coverage until final exam day.</p>
+          <ul class="plan-features">
+            <li>Everything in Delta Pro Pass</li>
+            <li>All Private University Question Archives (NSU, BRACU, IUB, AUST, UIU)</li>
+            <li>Subject-wise Readiness Analytics Gauge</li>
+            <li>Weakness Diagnostic Heatmap</li>
+            <li>Priority VIP Doubt Clarification</li>
+          </ul>
+          <a href="#demo" class="btn btn-purple" style="width: 100%;">Join Omega Season</a>
+        </div>
+      </div>
+
+      <div class="payment-support">
+        Supported Payment Channels: <strong>bKash Direct • Nagad • Rocket • Cards</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section id="faq" class="faq-section">
+    <div class="container">
+      <div class="section-title-wrap">
+        <div class="section-subtitle">Got Questions?</div>
+        <h2 class="section-heading">Frequently Asked Questions</h2>
+      </div>
+
+      <div class="faq-grid">
+        <div class="faq-item">
+          <div class="faq-question" onclick="toggleFaq(this)">
+            <span>Does Prep404 support English Medium & A-Level students?</span>
+            <span class="faq-icon">+</span>
+          </div>
+          <div class="faq-answer">
+            Yes! When you complete onboarding, you can select whether your curriculum is HSC Bangla Version, HSC English Version, or Cambridge / Edexcel A-Levels. Questions and terms adapt to your syllabus standards.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question" onclick="toggleFaq(this)">
+            <span>How does the Socratic AI differ from ChatGPT or search engines?</span>
+            <span class="faq-icon">+</span>
+          </div>
+          <div class="faq-answer">
+            Standard AI chats immediately reveal the final answer, which ruins active problem-solving skills needed during timed exams. Our Socratic AI tutor provides step-by-step guidance, hints, and checks your intermediate logic without revealing the answer key prematurely.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question" onclick="toggleFaq(this)">
+            <span>Can I practice offline?</span>
+            <span class="faq-icon">+</span>
+          </div>
+          <div class="faq-answer">
+            Yes, the Prep404 Flutter mobile app caches practiced question banks and FSRS revision decks locally, allowing you to review formulas and practice math questions even when your mobile internet is spotty.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question" onclick="toggleFaq(this)">
+            <span>How is negative marking calculated in mock exams?</span>
+            <span class="faq-icon">+</span>
+          </div>
+          <div class="faq-answer">
+            For 1-mark questions, each wrong answer deducts 0.25 marks, mirroring official NSU, BRACU, and standard varsity exam rules. Unattempted questions carry zero deduction.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom CTA Banner -->
+  <section class="cta-banner">
+    <div class="container">
+      <div class="cta-box">
+        <h2>Ready to Secure Your University Seat?</h2>
+        <p>Join thousands of ambitious candidates leveling up their problem-solving speed and securing top percentiles.</p>
+        <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
+          <a href="#demo" class="btn btn-primary" style="padding: 14px 28px; font-size: 16px;">
+            Get Started Free
+          </a>
+          <a href="/privacy" class="btn btn-outline" style="padding: 14px 28px; font-size: 16px;">
+            Read Privacy Policy
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <a href="/" class="brand">
+            <div class="brand-logo">404</div>
+            <div class="brand-name">Prep<span>404</span></div>
+          </a>
+          <p class="footer-desc">
+            Next-Generation Competitive Examination & Gamified Socratic AI Learning Platform for Bangladeshi students and university candidates.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Platform</h4>
+          <ul>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#demo">Interactive Demo</a></li>
+            <li><a href="#universities">Universities</a></li>
+            <li><a href="#leagues">League Tiers</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Universities</h4>
+          <ul>
+            <li><a href="#universities">North South University</a></li>
+            <li><a href="#universities">BRAC University</a></li>
+            <li><a href="#universities">IUB Bangladesh</a></li>
+            <li><a href="#universities">AUST & UIU</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal & Support</h4>
+          <ul>
+            <li><a href="/privacy">Privacy Policy</a></li>
+            <li><a href="mailto:support@prep404.com">support@prep404.com</a></li>
+            <li><a href="mailto:privacy@prep404.com">privacy@prep404.com</a></li>
+            <li><a href="#">Dhaka, Bangladesh</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          © 2026 Prep404 Technologies Ltd. All rights reserved.
+        </div>
+        <div class="footer-bottom-links">
+          <a href="/privacy">Privacy Policy</a>
+          <a href="#faq">Terms of Service</a>
+          <a href="mailto:support@prep404.com">Contact Us</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Demo Logic -->
+  <script>
+    let answered = false;
+
+    function selectOption(choice) {
+      if (answered) return;
+      answered = true;
+      const buttons = document.querySelectorAll('.option-btn');
+      const resultBanner = document.getElementById('resultBanner');
+
+      buttons.forEach(btn => {
+        const badge = btn.querySelector('.option-badge').innerText;
+        if (badge === 'C') {
+          btn.classList.add('selected-correct');
+        } else if (badge === choice) {
+          btn.classList.add('selected-wrong');
+        }
+      });
+
+      resultBanner.style.display = 'block';
+      if (choice === 'C') {
+        resultBanner.style.background = 'rgba(16, 185, 129, 0.15)';
+        resultBanner.style.border = '1px solid #10B981';
+        resultBanner.style.color = '#34D399';
+        resultBanner.innerHTML = '🎉 <strong>চমৎকার! সঠিক উত্তর (C: 2)।</strong> <br>∫ sin(x) dx = -cos(x)। সীমার মান বসালে: [-cos(π)] - [-cos(0)] = -(-1) - (-1) = 1 + 1 = 2। আপনি +১.০ মার্ক এবং +২৫ XP অর্জন করেছেন!';
+      } else {
+        resultBanner.style.background = 'rgba(239, 68, 68, 0.15)';
+        resultBanner.style.border = '1px solid #EF4444';
+        resultBanner.style.color = '#F87171';
+        resultBanner.innerHTML = '❌ <strong>ভুল উত্তর! সঠিক উত্তর হলো (C: 2)।</strong> <br>নেগেটিভ মার্কিং পেনাল্টি: -০.২৫। সক্রেটিক এআই টিউটরের ইঙ্গিত দেখতে নিচে বাটন চাপুন।';
+      }
+    }
+
+    function toggleSocraticHint() {
+      const panel = document.getElementById('socraticPanel');
+      panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function revealNextHint() {
+      const hint2 = document.getElementById('hint2');
+      const nextBtn = document.getElementById('nextHintBtn');
+      hint2.style.display = 'block';
+      nextBtn.style.display = 'none';
+    }
+
+    function resetDemo() {
+      answered = false;
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach(btn => {
+        btn.classList.remove('selected-correct', 'selected-wrong');
+      });
+      document.getElementById('resultBanner').style.display = 'none';
+      document.getElementById('socraticPanel').style.display = 'none';
+      document.getElementById('hint2').style.display = 'none';
+      document.getElementById('nextHintBtn').style.display = 'inline-block';
+    }
+
+    function toggleFaq(element) {
+      const item = element.parentElement;
+      item.classList.toggle('active');
+    }
+  </script>
+</body>
+</html>

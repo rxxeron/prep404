@@ -1,90 +1,115 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.buildlog/
-.history
-.svn/
-migrate_working_dir/
+# ==============================================================================
+# Prep404 Master .gitignore (Strict & Comprehensive)
+# ==============================================================================
 
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
-
-# The .vscode string covers a pattern for VS Code
-.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-.pub-cache/
-.pub/
-/build/
-
-# Symbol processing related to production builds.
-app.*.symbols
-
-# Coverage information
-coverage/
-
-# Android related
-**/android/**/gradle-wrapper.jar
-**/android/.gradle
-**/android/captures/
-**/android/gradlew
-**/android/gradlew.bat
-**/android/local.properties
-**/android/**/GeneratedPluginRegistrant.java
-
-# iOS/macOS related
-**/ios/**/*.mode1v3
-**/ios/**/*.mode2v3
-**/ios/**/*.moved-aside
-**/ios/**/*.pbxuser
-**/ios/**/*.perspectivev3
-**/ios/**/*sync/
-**/ios/**/.sconsign.fix*
-**/ios/**/.tags*
-**/ios/**/derivedData/
-**/ios/**/Frameworks/
-**/ios/**/Pods/
-**/ios/**/Podfile.lock
-**/ios/**/GeneratedPluginRegistrant.h
-**/ios/**/GeneratedPluginRegistrant.m
-**/ios/**/Flutter/Generated.xcconfig
-**/ios/**/Flutter/app.framework
-**/ios/**/Flutter/Flutter.framework
-**/ios/**/Flutter/Flutter.podspec
-**/ios/**/Pods
-**/ios/DerivedData
-
-# Exceptions to above rules.
-!**/ios/**/default.mode1v3
-!**/ios/**/default.mode2v3
-!**/ios/**/default.pbxuser
-!**/ios/**/default.perspectivev3
-!/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
-
-# Local environment
+# --- Environment, Keys & Secrets ---
 .env
+*.env
+.env.*
+!.env.example
+!.env.prod.example
+.env*.local
+*.pem
+*.key
+key.properties
+*.jks
+*.keystore
+*firebase-adminsdk*.json
+service-account.json
 
-
-# Book Scanner & Scans
+# --- Book Scanner & Scanned Books (Strictly Ignored) ---
+Books/
+books/
+**/Books/
+**/books/
 BookScans/
 bookscans/
 book_scanner/
 bookscanner/
+**/BookScans/
+**/bookscans/
+**/book_scanner/
+**/bookscanner/
+datasets_for_ai/book_scans/
+**/book_scans/
+_review-before-deleting/
 
+# --- Subproject Git Repositories (Managed Independently) ---
+/flutter/.git/
+/admin/.git/
+/server/.git/
+/landing/.git/
+
+# --- Node / Dependencies & Build Output ---
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+out/
+**/out/
+dist/
+**/dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# --- Dart & Flutter Build Artifacts ---
+.dart_tool/
+**/.dart_tool/
+build/
+**/build/
+.packages
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+app.*.symbols
+
+# --- Python & Cache ---
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# --- IDEs & OS Files ---
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# --- Logs & Debug Dumps ---
+*.log
+npm-debug.log*
+yarn-debug.log*
+.pnpm-debug.log*
+tools/debug_dumps/
+debug_dumps/
+verify_logs/
+tools/verify_logs/
+scratch/
+tools/scratch/
+
+# --- Binaries & Large Archives ---
+*.apk
+*.aab
+*.xapk
+*.so
+*.tar.gz
+*.zip
+
+# --- Antigravity ---
+Antigravity_Export.lnk
+antigravity_backup*
+antigravity_export*
+graphify-out/
 
 # Book Scanner & Scans
+Books/
+books/
+**/Books/
+**/books/
 BookScans/
 bookscans/
 book_scanner/
@@ -98,14 +123,38 @@ bookscanner/
 **/bookscans/
 **/book_scanner/
 **/bookscanner/
-# This Dart UI implements the printable OMR QR scanner and must be tracked.
-!lib/features/printable_omr/presentation/screens/qr_omr_scanner_screen.dart
 
-# Secrets and service accounts
-*adminsdk*.json
-*firebase-adminsdk*.json
-service-account*.json
-*.pem
-*.key
+# RemoteService — live Cloudflare tunnel credentials & archives (never commit)
+remote_ai_service/tokens.txt
+remote_ai_service/token.txt
+remote_ai_service/tunnel_tokens.txt
+remote_ai_service/used_tokens.txt
+remote_ai_service/my_tunnel_token.txt
+remote_ai_service/**/token*.txt
+remote_ai_service/**/used_tokens.txt
+remote_ai_service/**/my_tunnel_token.txt
+remote_ai_service/_archive_old/
+remote_ai_service/startup_scripts/
+remote_ai_service/**/*.exe
+remote_ai_service/OllamaSetup.exe
+remote_ai_service/cloudflared.exe
+remote_ai_service/models_gguf/
+remote_ai_service/llama/
 
-.playwright-cli/
+# Mobile secrets & signing keys (never commit)
+google-services.json
+**/google-services.json
+*.keystore
+*.jks
+key.properties
+
+# --- Heavy Local Data, Archives, Caches & Pitch Media (keep repo lean) ---
+archive/
+datasets_for_ai/
+tools/datasets/
+tools/extracted_data/
+.wrangler/
+**/.wrangler/
+pitch_video/*.mp4
+pitch_video/*.mov
+pitch_video/*.webm

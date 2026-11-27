@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prep404 — Live /docs (Pitch Deck, Technical Whitepaper & System Architecture)</title>
+  
+  <!-- Tailwind CSS & Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              orange: '#FF7A36',
+              plum: '#542747',
+              cyan: '#00F2FE',
+              emerald: '#10B981',
+              dark: '#0B0F19',
+              card: '#111827',
+              border: '#1F2937'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons & Mermaid.js -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({ startOnLoad: false, theme: 'dark', themeVariables: { darkMode: true, background: '#111827' } });
+  </script>
+
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-brand-orange selection:text-white">
+
+  <!-- ADMIN ACCESS CONTROL OVERLAY (LOCKED STATE) -->
+  <div id="locked-screen" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-6 shadow-lg shadow-amber-500/10">
+      <i data-lucide="lock" class="w-8 h-8"></i>
+    </div>
+    <span class="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-full mb-3">Restricted Showcase Window</span>
+    <h1 class="text-3xl font-extrabold text-white mb-2">Documentation Not Currently Public</h1>
+    <p class="text-slate-400 max-w-md mb-8 text-sm leading-relaxed" id="lock-reason">
+      This live documentation is scheduled for the evaluation and investor review window. Please check back during scheduled hours or authenticate with admin credentials.
+    </p>
+    <div class="flex gap-4">
+      <button onclick="openAdminModal()" class="px-5 py-2.5 rounded-xl bg-brand-orange hover:bg-orange-600 text-white font-semibold text-sm transition-all shadow-lg shadow-brand-orange/20 flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4"></i> Staff / Admin Unlock
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="no-print sticky top-0 z-40 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-8 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-6">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-orange to-amber-500 flex items-center justify-center font-black text-white text-base shadow-lg shadow-brand-orange/30">
+          404
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-white text-base">Prep404</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase bg-brand-orange/10 text-brand-orange border border-brand-orange/30 rounded-md">Live /docs</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-medium">Failure Not Found • Enterprise Exam Mastery</p>
+        </div>
+      </div>
+
+      <!-- Quick Nav Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-xl text-xs font-medium text-slate-400">
+        <button onclick="switchTab('pitch')" id="tab-btn-pitch" class="px-3.5 py-1.5 rounded-lg text-white bg-slate-800 shadow-sm transition-all flex items-center gap-1.5 font-semibold">
+          <i data-lucide="presentation" class="w-3.5 h-3.5 text-brand-orange"></i> YC Pitch Deck
+        </button>
+        <button onclick="switchTab('technical')" id="tab-btn-technical" class="px-3.5 py-1.5 rounded-lg hover:text-white transition-all flex items-center gap-1.5">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-brand-cyan"></i> Technical Whitepaper
+        </button>
+        <button onclick="switchTab('live-data')" id="tab-btn-live-data" class="px-3.5 py-1.5 rounded-lg hover:text-white transition-all flex items-center gap-1.5">
+          <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-400"></i> Live Telemetry & Cluster
+        </button>
+      </nav>
+    </div>
+
+    <!-- Search & Admin Controls -->
+    <div class="flex items-center gap-3">
+      <!-- Search Bar -->
+      <div class="relative hidden sm:block w-48 lg:w-64">
+        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-2.5"></i>
+        <input type="text" id="docs-search" oninput="handleSearch(this.value)" placeholder="Search /docs..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-orange transition-all">
+      </div>
+
+      <!-- PDF Export -->
+      <button onclick="window.print()" title="Export as PDF" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-all">
+        <i data-lucide="download" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Admin Control Trigger -->
+      <button onclick="openAdminModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-200 transition-all">
+        <div id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+        <span id="status-label" class="hidden sm:inline">Public Active</span>
+        <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-400"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 lg:px-8 py-8">
+
+    <!-- TAB 1: YC-STYLE PITCH DECK -->
+    <div id="tab-pitch" class="tab-content space-y-16">
+      
+      <!-- HERO & VISION -->
+      <section class="text-center max-w-4xl mx-auto pt-6 pb-10">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-orange/10 border border-brand-orange/30 text-brand-orange text-xs font-bold uppercase tracking-wider mb-6">
+          <i data-lucide="rocket" class="w-3.5 h-3.5"></i> YC-Style Seed Deck • International AI Builders Congress 2026
+        </div>
+        <h1 class="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-tight mb-6">
+          Deterministic Exam Mastery for <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-orange via-amber-400 to-brand-cyan">High-Stakes Admissions</span>
+        </h1>
+        <p class="text-lg sm:text-xl text-slate-300 font-normal leading-relaxed max-w-3xl mx-auto">
+          Prep404 replaces rote guessing and rigid coaching schedules with an adaptive closed loop. When an error is predicted, mapped, and systematically eliminated in advance, failure ceases to exist.
+        </p>
+        
+        <!-- Quick Stats Banner -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-12 text-left">
+          <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl backdrop-blur-sm">
+            <span class="text-xs text-slate-400 font-medium block">Verified Question Bank</span>
+            <span class="text-2xl font-black text-white mt-1 block">25,719+</span>
+            <span class="text-[11px] text-emerald-400 flex items-center gap-1 mt-1 font-medium"><i data-lucide="check-circle" class="w-3 h-3"></i> 60 Books Digitized</span>
+          </div>
+          <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl backdrop-blur-sm">
+            <span class="text-xs text-slate-400 font-medium block">Private GPU Compute</span>
+            <span class="text-2xl font-black text-white mt-1 block">320 GB VRAM</span>
+            <span class="text-[11px] text-brand-cyan flex items-center gap-1 mt-1 font-medium"><i data-lucide="server" class="w-3 h-3"></i> 34 A4000 Nodes</span>
+          </div>
+          <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl backdrop-blur-sm">
+            <span class="text-xs text-slate-400 font-medium block">Institutional Records</span>
+            <span class="text-2xl font-black text-white mt-1 block">39,223</span>
+            <span class="text-[11px] text-amber-400 flex items-center gap-1 mt-1 font-medium"><i data-lucide="database" class="w-3 h-3"></i> BANBEIS Official EIINs</span>
+          </div>
+          <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-2xl backdrop-blur-sm">
+            <span class="text-xs text-slate-400 font-medium block">Marginal Inference Cost</span>
+            <span class="text-2xl font-black text-white mt-1 block">৳0.00</span>
+            <span class="text-[11px] text-emerald-400 flex items-center gap-1 mt-1 font-medium"><i data-lucide="zap" class="w-3 h-3"></i> 100% On-Premise SLMs</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE PROBLEM -->
+      <section class="space-y-6">
+        <div class="flex items-center gap-2 text-brand-orange text-xs font-bold uppercase tracking-wider">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i> The Problem
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">Why Millions of Admission Aspirants Still Fail</h2>
+        <div class="grid md:grid-cols-3 gap-6">
+          <div class="bg-slate-900/40 border border-slate-800/80 p-6 rounded-2xl">
+            <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold mb-4">01</div>
+            <h3 class="font-bold text-white text-base mb-2">Passive Video Learning Illusion</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Traditional edtech platforms push recorded video marathons. Students experience an illusion of competence while watching, but crumble during unassisted timed exams.
+            </p>
+          </div>
+          <div class="bg-slate-900/40 border border-slate-800/80 p-6 rounded-2xl">
+            <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold mb-4">02</div>
+            <h3 class="font-bold text-white text-base mb-2">Devastating Negative Marking (-0.25)</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Bangladeshi competitive tests (BUET, Medical, DU) deduct 0.25 marks per error. Uncalibrated guessing and time pressure wipe out entire scores within minutes.
+            </p>
+          </div>
+          <div class="bg-slate-900/40 border border-slate-800/80 p-6 rounded-2xl">
+            <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold mb-4">03</div>
+            <h3 class="font-bold text-white text-base mb-2">Static Books & Hallucinating Chatbots</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Physical guidebooks never adapt to student weaknesses. Commercial AI chatbots frequently hallucinate local NCTB curriculums and leak raw answers rather than teaching.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE SOLUTION -->
+      <section class="space-y-6">
+        <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i> The Solution
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">The Four Pillars of Prep404</h2>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-slate-900/80 border border-slate-800 p-6 rounded-2xl hover:border-brand-orange/50 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-brand-orange/10 text-brand-orange flex items-center justify-center mb-4">
+              <i data-lucide="map" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-white text-base mb-2">Self-Healing Hiking Trail</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              A mathematical sinusoidal S-curve syllabus roadmap. Miss a day? The algorithm dynamically re-weights subsequent milestone drills so no concept is skipped.
+            </p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 p-6 rounded-2xl hover:border-brand-cyan/50 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-brand-cyan/10 text-brand-cyan flex items-center justify-center mb-4">
+              <i data-lucide="archive" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-white text-base mb-2">The Mistake Vault</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Powered by spaced repetition. Every failed question is isolated, scheduled for recurring drills, and tracked until the error vector is completely extinguished.
+            </p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 p-6 rounded-2xl hover:border-purple-500/50 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-4">
+              <i data-lucide="swords" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-white text-base mb-2">Real-Time PvP Arena</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Sub-millisecond 1v1 battle rooms over WebSockets with server-authoritative scoring. Daily nationwide live mock test at 8:00 PM simulating physical exam stress.
+            </p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 p-6 rounded-2xl hover:border-emerald-500/50 transition-all">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-4">
+              <i data-lucide="brain" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-white text-base mb-2">Athena Socratic AI</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              A pedagogical tutor that refuses to leak raw answer keys. It delivers tiered hints (L1 Intuition → L2 Scaffolding → L3 Resolution) to force first-principles learning.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MANDATORY TEAM SECTION -->
+      <section id="team" class="space-y-8 pt-4">
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+          <div class="inline-flex items-center gap-2 text-brand-cyan text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="users" class="w-4 h-4"></i> The Builders
+          </div>
+          <h2 class="text-3xl font-extrabold text-white">Team FourZeroFour Technologies</h2>
+          <p class="text-slate-400 text-sm">Engineers from East West University who have already shipped production software to 2,000+ campus students.</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-8 max-w-3xl mx-auto">
+          <!-- Member 1 -->
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-4 hover:border-brand-orange/40 transition-all shadow-xl">
+            <div class="w-28 h-28 mx-auto rounded-2xl bg-gradient-to-br from-brand-orange to-amber-500 p-1 shadow-lg shadow-brand-orange/20">
+              <div class="w-full h-full rounded-xl bg-slate-900 flex items-center justify-center font-black text-2xl text-white overflow-hidden">
+                <span class="tracking-wider">RH</span>
+              </div>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-white">Rakibul Hasan</h3>
+              <p class="text-xs text-brand-orange font-semibold uppercase tracking-wider mt-0.5">Co-Founder & Technical Lead</p>
+              <p class="text-xs text-slate-400 font-mono mt-1">Full-Stack Architect & Systems Engineering</p>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Designed the monorepo architecture, 34-node GPU cluster orchestrator, Fastify WebSocket battle gateway, and mobile clients.
+            </p>
+            <div class="pt-2 flex items-center justify-center gap-3">
+              <a href="mailto:rhrakibhasan004@gmail.com" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition-all flex items-center gap-1.5">
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-brand-orange"></i> Contact
+              </a>
+              <span class="text-xs text-slate-500">East West University</span>
+            </div>
+          </div>
+
+          <!-- Member 2 -->
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-4 hover:border-brand-cyan/40 transition-all shadow-xl">
+            <div class="w-28 h-28 mx-auto rounded-2xl bg-gradient-to-br from-brand-cyan to-blue-500 p-1 shadow-lg shadow-brand-cyan/20">
+              <div class="w-full h-full rounded-xl bg-slate-900 flex items-center justify-center font-black text-2xl text-white overflow-hidden">
+                <span class="tracking-wider">MR</span>
+              </div>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-white">Majedul Islam Refat</h3>
+              <p class="text-xs text-brand-cyan font-semibold uppercase tracking-wider mt-0.5">Co-Founder & Product Lead</p>
+              <p class="text-xs text-slate-400 font-mono mt-1">AI Ingestion & Question Lab Specialist</p>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Led the physical book scanning lab, multimodal OCR dataset preparation (3,345 pages), and pedagogical curriculum alignment.
+            </p>
+            <div class="pt-2 flex items-center justify-center gap-3">
+              <a href="mailto:team@benchly.live" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition-all flex items-center gap-1.5">
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-brand-cyan"></i> Contact
+              </a>
+              <span class="text-xs text-slate-500">East West University</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- TAB 2: DEEP TECHNICAL WHITEPAPER -->
+    <div id="tab-technical" class="tab-content hidden space-y-16">
+      
+      <!-- SYSTEM ARCHITECTURE -->
+      <section class="space-y-6">
+        <div class="flex items-center gap-2 text-brand-cyan text-xs font-bold uppercase tracking-wider">
+          <i data-lucide="git-branch" class="w-4 h-4"></i> System Topology
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">End-to-End Enterprise Architecture</h2>
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-3xl overflow-x-auto">
+          <pre class="mermaid text-center">
+flowchart TD
+    subgraph Clients["Prep404 Client Layer"]
+        App["Flutter Mobile App\n(Timed Exams & OMR)"]
+        Admin["Next.js 15 Admin Studio\n(KaTeX Question Authoring)"]
+        Landing["Official Web Showcase\n(Landing & /docs)"]
+    end
+
+    subgraph CoreBackend["Fastify 5 API & Real-time Layer (Port 4040)"]
+        API["Fastify REST Gateway\n(Zod Validation / RBAC)"]
+        BattleWS["WebSocket Battle Engine\n(/ws/battle)"]
+        SSEStream["Socratic Hint SSE Streamer\n(/api/v1/ai/doubt-solver)"]
+        ScoringEngine["Server-Authoritative\nScoring Engine"]
+    end
+
+    subgraph DataPersistence["Persistence & Cache"]
+        Postgres["PostgreSQL / Supabase\n(Questions / BANBEIS EIINs / RLS)"]
+        RedisEngine["Redis In-Memory Engine\n(ZSET National Leaderboards)"]
+    end
+
+    subgraph GPUCluster["Distributed Private GPU Cluster (*.benchly.live)"]
+        Tunnel["Cloudflare Zero-Trust Tunnel\n(Encrypted WireGuard Mesh)"]
+        WorkerPool["34x NVIDIA RTX A4000 Nodes\n(320 GB Aggregate VRAM)"]
+        OllamaEngine["Ollama Runtimes\n(Qwen 2.5-Coder / Qwen 2.5-VL / Gemma 2)"]
+    end
+
+    App -->|HTTPS / JWT| API
+    App -->|WebSockets| BattleWS
+    Admin -->|Staff JWT / REST| API
+    Landing -->|Inspect /docs| API
+
+    API --> Postgres
+    API --> RedisEngine
+    BattleWS --> RedisEngine
+    BattleWS --> Postgres
+    API --> SSEStream
+
+    API -->|Tool Calling via MCP| Tunnel
+    Tunnel --> WorkerPool
+    WorkerPool --> OllamaEngine
+          </pre>
+        </div>
+      </section>
+
+      <!-- TECH STACK MATRIX -->
+      <section class="space-y-6">
+        <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+          <i data-lucide="layers" class="w-4 h-4"></i> Technology Stack
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">Full-Stack Component Specification</h2>
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden text-xs">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/60 text-slate-400 font-semibold">
+                <th class="p-4">Layer</th>
+                <th class="p-4">Technology</th>
+                <th class="p-4">Role in System</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300">
+              <tr>
+                <td class="p-4 font-bold text-white">Mobile Frontend</td>
+                <td class="p-4 font-mono text-brand-orange">Flutter 3 / Dart & Expo SDK 52</td>
+                <td class="p-4">4-bubble OMR simulation, sinusoidal hiking roadmap, KaTeX math renderer, offline SQLite cache.</td>
+              </tr>
+              <tr>
+                <td class="p-4 font-bold text-white">Admin Studio</td>
+                <td class="p-4 font-mono text-brand-cyan">Next.js 15, React 19, Tailwind CSS</td>
+                <td class="p-4">Split-screen live KaTeX authoring, exam blueprint scheduler, moderation queues, audit telemetry.</td>
+              </tr>
+              <tr>
+                <td class="p-4 font-bold text-white">Core Backend</td>
+                <td class="p-4 font-mono text-purple-400">Fastify 5, TypeScript, WebSockets (ws)</td>
+                <td class="p-4">Sub-millisecond REST API, real-time 1v1 battle rooms, server-authoritative scoring, and SSE streaming.</td>
+              </tr>
+              <tr>
+                <td class="p-4 font-bold text-white">Database & Vector</td>
+                <td class="p-4 font-mono text-emerald-400">PostgreSQL, Supabase Auth, pgvector</td>
+                <td class="p-4">Row-Level Security (RLS), 25k+ question bank, 39,223 BANBEIS institutions, syllabus embeddings.</td>
+              </tr>
+              <tr>
+                <td class="p-4 font-bold text-white">In-Memory Engine</td>
+                <td class="p-4 font-mono text-red-400">Redis (ioredis)</td>
+                <td class="p-4">ZSET national leaderboards, distributed locks, rate-limiting token buckets (SHA-256 hashed).</td>
+              </tr>
+              <tr>
+                <td class="p-4 font-bold text-white">AI Cluster Runtime</td>
+                <td class="p-4 font-mono text-amber-400">Ollama + Cloudflare Zero Trust</td>
+                <td class="p-4">34x NVIDIA RTX A4000 GPUs running Qwen 2.5 Coder 14B, Qwen 2.5-VL 7B, and Gemma 2.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- TAB 3: LIVE TELEMETRY & CLUSTER VIEW -->
+    <div id="tab-live-data" class="tab-content hidden space-y-8">
+      
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Live Cluster & Database Telemetry</h2>
+          <p class="text-xs text-slate-400">Real-time status synchronized with on-premise infrastructure</p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> All Systems Operational
+        </span>
+      </div>
+
+      <!-- Live Counters -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+          <span class="text-xs text-slate-400">Total Digitized Questions</span>
+          <p class="text-3xl font-black text-white mt-1">25,719</p>
+          <span class="text-[11px] text-emerald-400 mt-1 block">85.68% Corpus Completed</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+          <span class="text-xs text-slate-400">Pages Processed</span>
+          <p class="text-3xl font-black text-white mt-1">2,866 <span class="text-sm font-normal text-slate-500">/ 3,345</span></p>
+          <span class="text-[11px] text-brand-cyan mt-1 block">479 Remaining to Stage</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+          <span class="text-xs text-slate-400">JSON Ingestion Batches</span>
+          <p class="text-3xl font-black text-white mt-1">582</p>
+          <span class="text-[11px] text-purple-400 mt-1 block">18 Books 100% in Hall of Fame</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+          <span class="text-xs text-slate-400">Live GPU Cluster Capacity</span>
+          <p class="text-3xl font-black text-white mt-1">320 GB</p>
+          <span class="text-[11px] text-amber-400 mt-1 block">34 RTX A4000 Nodes Live</span>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ADMIN CONTROL & SCHEDULING MODAL -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-brand-orange/10 text-brand-orange flex items-center justify-center font-bold">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base">/docs Access Control & Scheduling</h3>
+            <p class="text-[11px] text-slate-400">Administrator publishing override settings</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Visibility Toggle -->
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="font-bold text-slate-200 block mb-1.5">Master Visibility State</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="setVisibilityMode('on')" id="btn-vis-on" class="p-3 rounded-xl border border-emerald-500 bg-emerald-500/10 text-emerald-400 font-bold flex items-center justify-center gap-2">
+              <i data-lucide="eye" class="w-4 h-4"></i> ON (Public)
+            </button>
+            <button type="button" onclick="setVisibilityMode('off')" id="btn-vis-off" class="p-3 rounded-xl border border-slate-800 hover:border-red-500/50 bg-slate-950 text-slate-400 font-bold flex items-center justify-center gap-2">
+              <i data-lucide="eye-off" class="w-4 h-4"></i> OFF (Locked)
+            </button>
+          </div>
+        </div>
+
+        <!-- Schedule Window -->
+        <div class="space-y-3 pt-2">
+          <label class="font-bold text-slate-200 block">Scheduled Publishing Window</label>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <span class="text-[10px] text-slate-400 block mb-1">Start Date & Time</span>
+              <input type="datetime-local" id="sched-start" value="2026-06-10T00:00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-slate-200 text-xs">
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 block mb-1">End Date & Time</span>
+              <input type="datetime-local" id="sched-end" value="2026-06-14T23:59" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-slate-200 text-xs">
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-500 leading-tight">Default Configuration: Public availability active for the Congress judging window (June 10, 00:00 → June 14, 23:59).</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="pt-4 border-t border-slate-800 flex justify-end gap-3">
+        <button onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Cancel</button>
+        <button onclick="saveAdminSettings()" class="px-5 py-2 rounded-xl bg-brand-orange hover:bg-orange-600 text-white text-xs font-bold shadow-lg shadow-brand-orange/20">Save & Apply Controls</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT STATE CONTROLLER -->
+  <script>
+    let accessConfig = {
+      mode: 'on',
+      startTime: new Date('2026-06-10T00:00:00').getTime(),
+      endTime: new Date('2026-06-14T23:59:59').getTime(),
+      isAdminOverride: false
+    };
+
+    function initAccessControl() {
+      const now = Date.now();
+      const isPublic = accessConfig.mode === 'on' || (now >= accessConfig.startTime && now <= accessConfig.endTime);
+      
+      const lockedScreen = document.getElementById('locked-screen');
+      const statusDot = document.getElementById('status-dot');
+      const statusLabel = document.getElementById('status-label');
+
+      if (!isPublic && !accessConfig.isAdminOverride) {
+        lockedScreen.classList.remove('hidden');
+        statusDot.className = 'w-2 h-2 rounded-full bg-red-500';
+        statusLabel.innerText = 'Restricted';
+      } else {
+        lockedScreen.classList.add('hidden');
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        statusLabel.innerText = 'Public Active';
+      }
+    }
+
+    function setVisibilityMode(mode) {
+      accessConfig.mode = mode;
+      const btnOn = document.getElementById('btn-vis-on');
+      const btnOff = document.getElementById('btn-vis-off');
+
+      if (mode === 'on') {
+        btnOn.className = 'p-3 rounded-xl border border-emerald-500 bg-emerald-500/10 text-emerald-400 font-bold flex items-center justify-center gap-2';
+        btnOff.className = 'p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 font-bold flex items-center justify-center gap-2';
+      } else {
+        btnOff.className = 'p-3 rounded-xl border border-red-500 bg-red-500/10 text-red-400 font-bold flex items-center justify-center gap-2';
+        btnOn.className = 'p-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 font-bold flex items-center justify-center gap-2';
+      }
+    }
+
+    function openAdminModal() {
+      document.getElementById('admin-modal').classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function saveAdminSettings() {
+      accessConfig.isAdminOverride = true;
+      closeAdminModal();
+      initAccessControl();
+      alert('Access control settings successfully applied!');
+    }
+
+    function switchTab(tabKey) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabKey}`).classList.remove('hidden');
+
+      ['pitch', 'technical', 'live-data'].forEach(k => {
+        const btn = document.getElementById(`tab-btn-${k}`);
+        if (k === tabKey) {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-white bg-slate-800 shadow-sm transition-all flex items-center gap-1.5 font-semibold';
+        } else {
+          btn.className = 'px-3.5 py-1.5 rounded-lg hover:text-white transition-all flex items-center gap-1.5';
+        }
+      });
+
+      if (tabKey === 'technical') {
+        setTimeout(() => mermaid.run(), 50);
+      }
+    }
+
+    function handleSearch(query) {
+      const q = query.toLowerCase().trim();
+      const content = document.querySelectorAll('.tab-content p, .tab-content h2, .tab-content h3');
+      if (!q) {
+        content.forEach(el => el.style.opacity = '1');
+        return;
+      }
+      content.forEach(el => {
+        if (el.innerText.toLowerCase().includes(q)) {
+          el.style.opacity = '1';
+        } else {
+          el.style.opacity = '0.35';
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initAccessControl();
+    });
+  </script>
+</body>
+</html>

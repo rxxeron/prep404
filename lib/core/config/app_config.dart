@@ -8,6 +8,7 @@ class AppConfig {
 
   static const Map<String, String> _compileTimeDefines = {
     'WEB_BASE_URL': String.fromEnvironment('WEB_BASE_URL'),
+    'PAY_BASE_URL': String.fromEnvironment('PAY_BASE_URL'),
     'SUPABASE_URL': String.fromEnvironment('SUPABASE_URL'),
     'SUPABASE_ANON_KEY': String.fromEnvironment('SUPABASE_ANON_KEY'),
     'AUTH_REDIRECT_URI': String.fromEnvironment('AUTH_REDIRECT_URI'),
@@ -31,6 +32,10 @@ class AppConfig {
   /// Web public URL for sharing results, exams, and deep links
   static String get webBaseUrl =>
       _get('WEB_BASE_URL', defaultValue: 'https://prep404.com');
+
+  /// Standalone web payment portal URL (subdomain)
+  static String get payBaseUrl =>
+      _get('PAY_BASE_URL', defaultValue: 'https://pay.prep404.com');
 
   /// Supabase project URL
   static String get supabaseUrl => _get('SUPABASE_URL');

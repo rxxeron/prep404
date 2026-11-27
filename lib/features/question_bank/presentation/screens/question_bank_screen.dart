@@ -181,23 +181,6 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          if (_institutionCards.isEmpty) {
-            _institutionCards = UniversityCatalog.universities
-                .map((u) => {
-                      'title': u.code,
-                      'badge': u.code,
-                      'subtitle': u.fullName,
-                      'hasLive': true,
-                      'calendarText': u.location,
-                      'count': '10+ Exams',
-                      'filterKey': u.code,
-                      'logoUrl': u.logoUrl ??
-                          UniversityLogo.officialLogos[u.code.toLowerCase()],
-                      'gradient': const [Color(0xFF542747), Color(0xFF542747)],
-                      'watermarkIcon': Icons.school_rounded,
-                    })
-                .toList();
-          }
           _isLoading = false;
         });
       }

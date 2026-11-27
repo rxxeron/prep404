@@ -14,6 +14,13 @@ analyzer:
     - build/**
     - web/**
     - android/**
+    - archive/**
+    - microservices/**
+    - datasets_for_ai/**
+    - BookScans/**
+    - remote_ai_service/**
+    - pitch_video/**
+    - tools/**
 
 linter:
   # The lint rules applied to this project can be customized in the

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prep404 — Confirmed Brand Identity &amp; Square Logo Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #F28C28;
+      --plum: #45204F;
+      --cream: #FFF2DF;
+      --accent: #E8A04B;
+      --peach: #F7D9B5;
+      --dark-bg: #160D1A;
+      --dark-surface: #24142B;
+      --text: #45204F;
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --shadow-card: 0 12px 32px -4px rgba(69, 32, 79, 0.08);
+      --shadow-hover: 0 20px 48px -8px rgba(69, 32, 79, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+
+    /* TOP BANNER */
+    .top-header {
+      background: var(--plum);
+      color: var(--cream);
+      padding: 36px 24px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(69, 32, 79, 0.2);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .top-header h1 {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+    .top-header p {
+      font-size: 16px;
+      opacity: 0.9;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    /* SECTION STYLES */
+    .section-header {
+      margin-bottom: 28px;
+    }
+    .section-tag {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+    .section-header h2 {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--plum);
+    }
+    .section-header p {
+      color: #724b7a;
+      font-size: 15px;
+      margin-top: 4px;
+    }
+
+    /* GRID & CARDS */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 32px;
+      margin-bottom: 48px;
+    }
+
+    .card {
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(69, 32, 79, 0.08);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .preview-box {
+      width: 100%;
+      height: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 24px;
+    }
+    .preview-box.checkerboard {
+      background-color: #f6f3ed;
+      background-image: 
+        linear-gradient(45deg, #ede7db 25%, transparent 25%),
+        linear-gradient(-45deg, #ede7db 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ede7db 75%),
+        linear-gradient(-45deg, transparent 75%, #ede7db 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    .preview-box.cream-bg {
+      background-color: var(--cream);
+    }
+
+    .preview-box img {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 16px rgba(69, 32, 79, 0.06));
+    }
+
+    .card-body {
+      padding: 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--plum);
+      margin-bottom: 6px;
+    }
+    .card-desc {
+      font-size: 14px;
+      color: #724b7a;
+      margin-bottom: 20px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+    }
+    .btn-primary:hover {
+      background: #e07d1a;
+      transform: translateY(-1px);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--plum);
+      border: 1.5px solid var(--plum);
+    }
+    .btn-outline:hover {
+      background: var(--plum);
+      color: var(--cream);
+    }
+
+    /* PALETTE BAR */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+    .color-card {
+      background: #FFFFFF;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 14px rgba(69, 32, 79, 0.06);
+    }
+    .color-swatch {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+    }
+    .color-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--plum);
+    }
+    .color-hex {
+      font-size: 13px;
+      font-family: monospace;
+      color: #8c6894;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <div class="badge">Confirmed Master Asset Suite</div>
+    <h1>Prep404 Brand Identity &amp; Square Logo</h1>
+    <p>The confirmed energetic brush wordmark featuring Deep Plum &amp; Warm Tangerine lettering with the official tagline <strong>&ldquo;Failure Not Found&rdquo;</strong>.</p>
+  </header>
+
+  <main class="container">
+
+    <!-- COLOR PALETTE SECTION -->
+    <div class="section-header">
+      <div class="section-tag">Core Color Tokens</div>
+      <h2>Brand Color Palette</h2>
+    </div>
+    <div class="palette-grid">
+      <div class="color-card">
+        <div class="color-swatch" style="background: #F28C28;"></div>
+        <div>
+          <div class="color-name">Warm Tangerine</div>
+          <div class="color-hex">#F28C28 · Primary</div>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background: #45204F;"></div>
+        <div>
+          <div class="color-name">Deep Plum</div>
+          <div class="color-hex">#45204F · Secondary</div>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background: #FFF2DF; border: 1px solid #e0d0ba;"></div>
+        <div>
+          <div class="color-name">Soft Cream</div>
+          <div class="color-hex">#FFF2DF · Background</div>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background: #E8A04B;"></div>
+        <div>
+          <div class="color-name">Golden Orange</div>
+          <div class="color-hex">#E8A04B · Accent</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRIMARY SQUARE LOGO -->
+    <div class="section-header">
+      <div class="section-tag">1:1 Master Format · 2048 &times; 2048</div>
+      <h2>Primary Square Logos (Tagline: &ldquo;Failure Not Found&rdquo;)</h2>
+      <p>Master 1:1 aspect ratio assets optimized for social profiles, app stores, avatars, and splash screens.</p>
+    </div>
+
+    <div class="grid-2">
+      <!-- Square Logo: Cream Background -->
+      <div class="card">
+        <div class="preview-box cream-bg">
+          <img src="final_confirmed_logo/prep404_square_logo_cream.png" alt="Prep404 Square Logo Cream" />
+        </div>
+        <div class="card-body">
+          <div>
+            <h3 class="card-title">Square Logo · Soft Cream Background</h3>
+            <p class="card-desc">2048 &times; 2048 px · Deep Plum &amp; Warm Tangerine on #FFF2DF canvas with &ldquo;FAILURE NOT FOUND&rdquo; tagline.</p>
+          </div>
+          <div class="btn-group">
+            <a href="final_confirmed_logo/prep404_square_logo_cream.png" download class="btn btn-primary">Download PNG</a>
+            <a href="final_confirmed_logo/prep404_square_logo_cream.jpg" download class="btn btn-outline">Download JPG</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Square Logo: Transparent Background -->
+      <div class="card">
+        <div class="preview-box checkerboard">
+          <img src="final_confirmed_logo/prep404_square_logo_transparent.png" alt="Prep404 Square Logo Transparent" />
+        </div>
+        <div class="card-body">
+          <div>
+            <h3 class="card-title">Square Logo · Transparent Background</h3>
+            <p class="card-desc">2048 &times; 2048 px · Transparent RGBA canvas for overlays, watermarks, stickers, and custom backdrops.</p>
+          </div>
+          <div class="btn-group">
+            <a href="final_confirmed_logo/prep404_square_logo_transparent.png" download class="btn btn-primary">Download PNG</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE CASE VARIANT -->
+    <div class="section-header">
+      <div class="section-tag">Alternative Tagline Styling</div>
+      <h2>Title Case Square Variant (&ldquo;Failure Not Found&rdquo;)</h2>
+      <p>Same 1:1 square master composition rendered with natural Title Case tagline typography.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="preview-box cream-bg">
+          <img src="final_confirmed_logo/prep404_square_logo_titlecase_cream.png" alt="Prep404 Square Logo Title Case Cream" />
+        </div>
+        <div class="card-body">
+          <div>
+            <h3 class="card-title">Title Case · Soft Cream</h3>
+            <p class="card-desc">2048 &times; 2048 px · &ldquo;Failure Not Found&rdquo; in balanced Plus Jakarta Sans typography.</p>
+          </div>
+          <div class="btn-group">
+            <a href="final_confirmed_logo/prep404_square_logo_titlecase_cream.png" download class="btn btn-primary">Download PNG</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-box checkerboard">
+          <img src="final_confirmed_logo/prep404_square_logo_titlecase_transparent.png" alt="Prep404 Square Logo Title Case Transparent" />
+        </div>
+        <div class="card-body">
+          <div>
+            <h3 class="card-title">Title Case · Transparent</h3>
+            <p class="card-desc">2048 &times; 2048 px · Transparent background with Title Case tagline.</p>
+          </div>
+          <div class="btn-group">
+            <a href="final_confirmed_logo/prep404_square_logo_titlecase_transparent.png" download class="btn btn-primary">Download PNG</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HORIZONTAL LOGO -->
+    <div class="section-header">
+      <div class="section-tag">Wide Format · Headers &amp; Navbars</div>
+      <h2>Horizontal Wordmark Suite</h2>
+      <p>Clean, wide format wordmark with the new tagline &ldquo;Failure Not Found&rdquo; for website navigation, documents, and email headers.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="preview-box cream-bg" style="height:240px;">
+          <img src="final_confirmed_logo/prep404_horizontal_cream.png" alt="Prep404 Horizontal Cream" />
+        </div>
+        <div class="card-body">
+          <div>
+            <h3 class="card-title">Horizontal Wordmark · Cream</h3>
+            <p class="card-desc">High-resolution wide banner lockup with Soft Cream background.</p>
+          </div>
+          <div class="btn-group">
+            <a href="final_confirmed_logo/prep404_horizontal_cream.png" download class="btn btn-primary">Download PNG</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-box checkerboard" style="height:240px;">
+          <img src="final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404 Horizontal Transparent" />
+        </div>
+        <div class="card-body">
+          <div>
+            <h3 class="card-title">Horizontal Wordmark · Transparent</h3>
+            <p class="card-desc">Transparent background for light websites and app bars.</p>
+          </div>
+          <div class="btn-group">
+            <a href="final_confirmed_logo/prep404_horizontal_transparent.png" download class="btn btn-primary">Download PNG</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</body>
+</html>

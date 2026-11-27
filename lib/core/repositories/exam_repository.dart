@@ -8,10 +8,11 @@ import '../models/notification_model.dart';
 import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
 import '../network/resilient_api_client.dart';
+import 'app_bootstrap_repository.dart';
 
 /// Central Exam & Question Bank Repository
-/// Connected directly to live Supabase Database, Pre-Materialized Edge Snapshots, and Redis Cache.
-/// Single-query Edge Delivery with zero hardcoded question fallback lists.
+/// Connected exclusively to the Prep404 Microservices API Gateway (:4040) with local cache resilience.
+/// Zero hardcoded question fallback lists and zero direct client-to-Supabase table queries.
 class ExamRepository {
   static final ExamRepository _instance = ExamRepository._internal();
   factory ExamRepository() => _instance;
@@ -30,26 +31,23 @@ class ExamRepository {
           'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',
       };
 
-  /// Resolve human-readable subject slug to database UUID from academic_subjects table
+  /// Resolve human-readable subject slug to database UUID via Gateway bootstrap catalog
   Future<String?> resolveSubjectId(String slugOrId) async {
     if (slugOrId.contains('-') && slugOrId.length >= 32) return slugOrId;
     final lower = slugOrId.toLowerCase().trim();
     if (_subjectSlugCache.containsKey(lower)) return _subjectSlugCache[lower];
 
-    if (SupabaseService().isInitialized) {
-      try {
-        final supaClient = SupabaseService().client;
-        final res = await supaClient
-            .from('academic_subjects')
-            .select('id, slug')
-            .or('slug.ilike.%$lower%,name.ilike.%$lower%')
-            .limit(1);
-        if (res.isNotEmpty) {
-          final id = res.first['id'] as String;
-          _subjectSlugCache[lower] = id;
-          return id;
-        }
-      } catch (_) {}
+    await AppBootstrapRepository().fetchBootstrap();
+    final subjects = AppBootstrapRepository().rawAcademicSubjects;
+    for (final s in subjects) {
+      final id = s['id']?.toString() ?? '';
+      final slug = (s['slug'] ?? '').toString().toLowerCase();
+      final name = (s['name'] ?? '').toString().toLowerCase();
+      if (id.isNotEmpty && (slug.contains(lower) || name.contains(lower))) {
+        _subjectSlugCache[lower] = id;
+        _cache.write('subject_slug_$lower', id);
+        return id;
+      }
     }
 
     final cachedSub = _cache.read<String>('subject_slug_$lower');
@@ -250,7 +248,7 @@ class ExamRepository {
     return null;
   }
 
-  /// Fetch active and scheduled live exams for private universities from Supabase or offline cache
+  /// Fetch active and scheduled live exams for private universities via Gateway `/api/v1/exam/live`
   Future<List<Map<String, dynamic>>> fetchLiveExams({
     String? universityCode,
     String? examType,
@@ -260,79 +258,26 @@ class ExamRepository {
     final cacheKey =
         'live_exams_${cleanUni ?? 'all'}_${examType ?? 'all'}_$limit';
 
-    if (SupabaseService().isInitialized) {
-      try {
-        final supaClient = SupabaseService().client;
-        var query = supaClient
-            .from('exams')
-            .select(
-                'id, title, track, exam_type, duration_seconds, total_marks, negative_mark_per_question, starts_at, ends_at, is_active, target_university:universities(code, full_name, logo_url)')
-            .eq('is_active', true);
-
-        if (cleanUni != null && cleanUni.isNotEmpty && cleanUni != 'ALL') {
-          query = query.eq('track', cleanUni);
+    try {
+      final uri = Uri.parse('/api/v1/exam/live').replace(
+        queryParameters: {
+          if (cleanUni != null && cleanUni != 'ALL')
+            'universityCode': cleanUni,
+          if (examType != null && examType != 'all') 'examType': examType,
+          'limit': limit.toString(),
+        },
+      );
+      final res = await _getWithFallback(uri.toString());
+      if (res != null && res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final examList =
+            (data['exams'] as List? ?? []).cast<Map<String, dynamic>>();
+        if (examList.isNotEmpty) {
+          _cache.write(cacheKey, jsonEncode(examList));
+          return examList;
         }
-        if (examType != null && examType.isNotEmpty && examType != 'all') {
-          query = query.eq('exam_type', examType);
-        }
-
-        final res =
-            await query.order('starts_at', ascending: false).limit(limit);
-
-        final list = (res as List).map((row) {
-          final r = row as Map<String, dynamic>;
-          final targetUni = r['target_university'] as Map<String, dynamic>?;
-          final durationSec = r['duration_seconds'] as num? ?? 3600;
-
-          return {
-            'id': r['id'],
-            'slug': r['id'],
-            'title': r['title'] ?? 'Model Test',
-            'track': r['track'] ?? targetUni?['code'] ?? 'Private University',
-            'examType': r['exam_type'] ?? 'model_test',
-            'universityCode': targetUni?['code'] ?? r['track'] ?? 'UNI',
-            'universityName': targetUni?['full_name'] ?? '',
-            'universityLogo': targetUni?['logo_url'],
-            'durationMinutes': (durationSec / 60).round(),
-            'totalMarks': (r['total_marks'] as num?)?.toDouble() ?? 50.0,
-            'negativeMarking':
-                (r['negative_mark_per_question'] as num?)?.toDouble() ?? 0.25,
-            'isLiveNow': r['is_active'] == true,
-            'startTime': r['starts_at'],
-            'endTime': r['ends_at'],
-          };
-        }).toList();
-
-        if (list.isNotEmpty) {
-          _cache.write(cacheKey, jsonEncode(list));
-          return list;
-        }
-      } catch (_) {
-        // Fallback to backend API
-        try {
-          final uri = Uri.parse('$baseUrl/api/v1/exam/live').replace(
-            queryParameters: {
-              if (cleanUni != null && cleanUni != 'ALL')
-                'universityCode': cleanUni,
-              if (examType != null && examType != 'all') 'examType': examType,
-              'limit': limit.toString(),
-            },
-          );
-          final res = await http
-              .get(uri, headers: _appAuthHeaders)
-              .timeout(const Duration(seconds: 2));
-          if (res.statusCode == 200) {
-            final data = jsonDecode(res.body) as Map<String, dynamic>;
-            final examList =
-                (data['exams'] as List? ?? []).cast<Map<String, dynamic>>();
-            if (examList.isNotEmpty) {
-              _cache.write(cacheKey, jsonEncode(examList));
-              return examList;
-            }
-          }
-        } catch (_) {}
       }
-    }
+    } catch (_) {}
 
     final cachedRaw = _cache.read<String>(cacheKey);
     if (cachedRaw != null) {
@@ -344,83 +289,21 @@ class ExamRepository {
     return [];
   }
 
-  /// Fetch university specific exams breakdown: Model Tests, Real Past Papers, and Section Exams
+  /// Fetch university specific exams breakdown via Gateway `/api/v1/exam/university/:code/breakdown`
   Future<Map<String, dynamic>> fetchUniversityExamBreakdown(
       String universityCode) async {
     final cleanCode = universityCode.trim().toUpperCase();
     final cacheKey = 'uni_exam_breakdown_$cleanCode';
 
-    if (SupabaseService().isInitialized) {
-      try {
-        final supaClient = SupabaseService().client;
-        final res = await supaClient
-            .from('exams')
-            .select(
-                'id, title, track, exam_type, duration_seconds, total_marks, negative_mark_per_question, starts_at, ends_at, is_active')
-            .eq('track', cleanCode)
-            .eq('is_active', true)
-            .order('title', ascending: true);
-
-        final list = (res as List).cast<Map<String, dynamic>>();
-
-        final modelTests = <Map<String, dynamic>>[];
-        final pastPapers = <Map<String, dynamic>>[];
-        final sectionExams = <Map<String, dynamic>>[];
-
-        for (final r in list) {
-          final durationSec = r['duration_seconds'] as num? ?? 3600;
-          final item = {
-            'id': r['id'],
-            'slug': r['id'],
-            'title': r['title'] ?? 'Exam',
-            'track': r['track'] ?? cleanCode,
-            'examType': r['exam_type'] ?? 'model_test',
-            'durationMinutes': (durationSec / 60).round(),
-            'totalMarks': (r['total_marks'] as num?)?.toDouble() ?? 50.0,
-            'negativeMarking':
-                (r['negative_mark_per_question'] as num?)?.toDouble() ?? 0.25,
-            'startTime': r['starts_at'],
-            'endTime': r['ends_at'],
-          };
-
-          final type = r['exam_type'] as String? ?? '';
-          if (type == 'model_test' || type == 'daily_live') {
-            modelTests.add(item);
-          } else if (type == 'uni_exam') {
-            pastPapers.add(item);
-          } else if (type == 'section_exam') {
-            sectionExams.add(item);
-          }
-        }
-
-        final breakdown = {
-          'universityCode': cleanCode,
-          'modelTests': modelTests,
-          'pastPapers': pastPapers,
-          'sectionExams': sectionExams,
-          'totalCount': list.length,
-        };
-
-        if (list.isNotEmpty) {
-          _cache.write(cacheKey, jsonEncode(breakdown));
-          return breakdown;
-        }
-      } catch (_) {
-        // Fallback to backend server API
-        try {
-          final uri =
-              Uri.parse('$baseUrl/api/v1/exam/university/$cleanCode/breakdown');
-          final res = await http
-              .get(uri, headers: _appAuthHeaders)
-              .timeout(const Duration(seconds: 2));
-          if (res.statusCode == 200) {
-            final data = jsonDecode(res.body) as Map<String, dynamic>;
-            _cache.write(cacheKey, res.body);
-            return data;
-          }
-        } catch (_) {}
+    try {
+      final res =
+          await _getWithFallback('/api/v1/exam/university/$cleanCode/breakdown');
+      if (res != null && res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        _cache.write(cacheKey, res.body);
+        return data;
       }
-    }
+    } catch (_) {}
 
     final cachedRaw = _cache.read<String>(cacheKey);
     if (cachedRaw != null) {
@@ -438,40 +321,54 @@ class ExamRepository {
     };
   }
 
-  /// Fetch full directory metadata (universities, exam counts, subjects) with offline cache fallback
+  /// Fetch full directory metadata (universities, exam counts, subjects) via Gateway bootstrap & live exams
   Future<Map<String, dynamic>> fetchDirectoryMetadata() async {
     const cacheKey = 'directory_metadata_cache';
 
-    if (SupabaseService().isInitialized) {
-      try {
-        final supaClient = SupabaseService().client;
-        final unis = await supaClient
-            .from('universities')
-            .select(
-                'id, code, full_name, short_name, campus_location, logo_url')
-            .eq('is_active', true)
-            .order('code', ascending: true);
+    try {
+      await AppBootstrapRepository().fetchBootstrap();
+      final unis = AppBootstrapRepository().rawUniversities;
+      final subjects = AppBootstrapRepository().rawAcademicSubjects;
+      final liveExams = await fetchLiveExams(limit: 500);
+      final examRows = liveExams
+          .map((e) => {
+                'track': e['track'] ?? e['universityCode'] ?? '',
+                'exam_type': e['examType'] ?? e['exam_type'] ?? 'model_test',
+              })
+          .toList();
 
-        final examRows = await supaClient
-            .from('exams')
-            .select('track, exam_type')
-            .eq('is_active', true);
-
-        final subjects = await supaClient
-            .from('academic_subjects')
-            .select('id, name, slug')
-            .order('name', ascending: true);
-
+      if (unis.isNotEmpty || subjects.isNotEmpty) {
+        final allUnits = <Map<String, dynamic>>[];
+        for (final u in unis) {
+          final rawUnits = u['academic_units'] as List? ?? [];
+          for (final un in rawUnits) {
+            if (un is Map) {
+              allUnits.add({
+                ...Map<String, dynamic>.from(un),
+                'university_id': u['id'],
+              });
+            }
+          }
+        }
         final data = {
-          'universities': unis,
+          'universities': unis
+              .map((u) => {
+                    ...u,
+                    'full_name': u['fullName'] ?? u['full_name'],
+                    'short_name': u['shortName'] ?? u['short_name'],
+                    'campus_location':
+                        u['campusLocation'] ?? u['campus_location'],
+                    'logo_url': u['logoUrl'] ?? u['logo_url'],
+                  })
+              .toList(),
           'exams': examRows,
           'academic_subjects': subjects,
+          'academic_units': allUnits,
         };
-
         _cache.write(cacheKey, jsonEncode(data));
         return data;
-      } catch (_) {}
-    }
+      }
+    } catch (_) {}
 
     final cachedRaw = _cache.read<String>(cacheKey);
     if (cachedRaw != null) {
@@ -488,22 +385,18 @@ class ExamRepository {
     };
   }
 
-  /// Fetch subject filters for dynamic practice view
+  /// Fetch subject filters for dynamic practice view via Gateway bootstrap
   Future<List<Map<String, String>>> fetchSubjectFilters() async {
     const cacheKey = 'academic_subject_filters_cache';
 
-    if (SupabaseService().isInitialized) {
-      try {
-        final supaClient = SupabaseService().client;
-        final res = await supaClient
-            .from('academic_subjects')
-            .select('id, slug, name')
-            .order('display_order', ascending: true);
-
+    try {
+      await AppBootstrapRepository().fetchBootstrap();
+      final res = AppBootstrapRepository().rawAcademicSubjects;
+      if (res.isNotEmpty) {
         final filters = <Map<String, String>>[
           {'id': 'all', 'label': 'All Topics'},
         ];
-        for (final row in res as List) {
+        for (final row in res) {
           filters.add({
             'id': row['id'].toString(),
             'label': (row['name'] ?? '').toString(),
@@ -513,8 +406,8 @@ class ExamRepository {
 
         _cache.write(cacheKey, jsonEncode(filters));
         return filters;
-      } catch (_) {}
-    }
+      }
+    } catch (_) {}
 
     final cachedRaw = _cache.read<String>(cacheKey);
     if (cachedRaw != null) {

@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  microservices:
+    name: ${{ matrix.service }} (typecheck + tests)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - prep404-auth-service
+          - prep404-exam-service
+          - prep404-battle-service
+          - prep404-ai-service
+          - prep404-analytics-notify-service
+          - prep404-cms-service
+          - prep404-billing-service
+    defaults:
+      run:
+        working-directory: microservices/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: microservices/${{ matrix.service }}/package.json
+      - run: npm install
+      - run: npx tsc --noEmit -p .
+      - run: npm test --if-present
+
+  admin:
+    name: prep404-admin (typecheck + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: microservices/prep404-admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: microservices/prep404-admin/package.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: node --experimental-strip-types --test "test/**/*.test.mjs"
+
+  landing:
+    name: prep404-landing (typecheck + export build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: microservices/prep404-landing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: microservices/prep404-landing/package.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm run build
+
+  pay:
+    name: prep404-pay (typecheck + export build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: microservices/prep404-pay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npx tsc --noEmit -p .
+      - run: npm run build
+
+  app:
+    name: Flutter app (analyze + test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

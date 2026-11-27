@@ -27,12 +27,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep linking for Supabase / Google OAuth callback -->
+            <!-- Deep linking for Supabase / Google OAuth callback & Web billing return -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${authRedirectScheme}" android:host="login-callback" />
+                <data android:scheme="${authRedirectScheme}" android:host="billing-return" />
             </intent-filter>
         </activity>
         <meta-data
@@ -46,6 +47,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

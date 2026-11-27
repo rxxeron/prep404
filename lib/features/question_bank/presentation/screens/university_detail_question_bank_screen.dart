@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/repositories/exam_repository.dart';
-import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/university_logo.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
@@ -64,51 +63,41 @@ class _UniversityDetailQuestionBankScreenState
 
   Future<void> _loadExams() async {
     setState(() => _isLoading = true);
-    final supaClient = SupabaseService().client;
     final cleanCode = widget.shortCode.isNotEmpty
         ? widget.shortCode.toUpperCase()
         : widget.universityKey.toUpperCase();
 
     try {
-      final uniRows = await supaClient
-          .from('universities')
-          .select(
-              'id, code, full_name, short_name, logo_url, campus_location, exam_pattern_summary')
-          .or('code.ilike.$cleanCode,slug.ilike.${cleanCode.toLowerCase()}')
-          .limit(1);
-
-      if (uniRows.isNotEmpty) {
-        _uniData = uniRows.first;
-        final uniId = _uniData!['id'] as String;
-
-        final unitRows = await supaClient
-            .from('academic_units')
-            .select('name, short_code, slug')
-            .eq('university_id', uniId)
-            .order('name', ascending: true);
-        _academicUnits = (unitRows as List).cast<Map<String, dynamic>>();
-      }
-    } catch (_) {}
-
-    if (_uniData == null) {
       final meta = await _repository.fetchDirectoryMetadata();
       final unis = meta['universities'] as List? ?? [];
       for (final u in unis) {
-        final code = (u['code'] as String? ?? '').toUpperCase();
-        if (code == cleanCode) {
-          _uniData = u as Map<String, dynamic>;
+        if (u is! Map) continue;
+        final uMap = Map<String, dynamic>.from(u);
+        final code = (uMap['code'] as String? ?? '').toUpperCase();
+        final slug = (uMap['slug'] as String? ?? '').toUpperCase();
+        if (code == cleanCode || slug == cleanCode) {
+          _uniData = uMap;
           break;
         }
       }
       if (_uniData != null) {
         final uniId = _uniData!['id'];
-        final allUnits = meta['academic_units'] as List? ?? [];
-        _academicUnits = allUnits
-            .where((un) => un['university_id'] == uniId)
-            .cast<Map<String, dynamic>>()
-            .toList();
+        final inlineUnits = _uniData!['academic_units'] as List?;
+        if (inlineUnits != null && inlineUnits.isNotEmpty) {
+          _academicUnits = inlineUnits
+              .whereType<Map>()
+              .map((un) => Map<String, dynamic>.from(un))
+              .toList();
+        } else {
+          final allUnits = meta['academic_units'] as List? ?? [];
+          _academicUnits = allUnits
+              .whereType<Map>()
+              .where((un) => un['university_id'] == uniId || un['universityId'] == uniId)
+              .map((un) => Map<String, dynamic>.from(un))
+              .toList();
+        }
       }
-    }
+    } catch (_) {}
 
     final breakdown = await _repository.fetchUniversityExamBreakdown(cleanCode);
 

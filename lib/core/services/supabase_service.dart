@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
 import '../models/user_profile.dart';
+import '../network/resilient_api_client.dart';
+import '../repositories/app_bootstrap_repository.dart';
 
-/// Supabase Cloud Integration Service for Prep404
+/// Supabase Authentication & Gateway Bridge Service for Prep404.
+/// - Supabase SDK is used strictly for Authentication (PKCE, Google/Facebook OAuth, OTP, JWT refresh).
+/// - All data reads and writes are routed through the Nginx API Gateway (:4040) -> Microservices.
 class SupabaseService {
   static String get supabaseUrl => AppConfig.supabaseUrl;
   static String get supabaseAnonKey => AppConfig.supabaseAnonKey;
@@ -25,7 +30,14 @@ class SupabaseService {
     return _client!;
   }
 
-  /// Initialize Supabase Flutter SDK
+  Map<String, String> get _gatewayHeaders => {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (currentAccessToken != null)
+          'Authorization': 'Bearer $currentAccessToken',
+      };
+
+  /// Initialize Supabase Flutter Auth SDK
   Future<void> initialize() async {
     if (_isInitialized) return;
     await Supabase.initialize(
@@ -37,101 +49,113 @@ class SupabaseService {
     _isInitialized = true;
   }
 
-  /// Fetch private university catalog from Supabase
+  /// Fetch private university catalog via Gateway `/api/v1/app/bootstrap`
   Future<List<Map<String, dynamic>>> fetchUniversities() async {
-    try {
-      final data = await client
-          .from('universities')
-          .select('*, academic_units(*), programs(*), admission_cycles(*)')
-          .eq('is_active', true)
-          .order('full_name', ascending: true);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
+    await AppBootstrapRepository().fetchBootstrap();
+    return AppBootstrapRepository().rawUniversities;
   }
 
-  /// Fetch community social links from Supabase
+  /// Fetch community social links via Gateway `/api/v1/app/bootstrap`
   Future<List<Map<String, dynamic>>> fetchCommunityLinks() async {
-    try {
-      final data = await client
-          .from('community_links')
-          .select('*')
-          .eq('is_active', true)
-          .order('sort_order', ascending: true);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
+    await AppBootstrapRepository().fetchBootstrap();
+    return AppBootstrapRepository()
+        .communityLinks
+        .map((c) => c.toJson())
+        .toList();
   }
 
-  /// Fetch admission test patterns from Supabase
+  /// Fetch admission test patterns via Gateway `/api/v1/admission-plan/patterns`
   Future<List<Map<String, dynamic>>> fetchAdmissionPatterns() async {
     try {
-      final data = await client
-          .from('admission_test_patterns')
-          .select('*, universities(id, code, short_name, full_name, slug)');
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/admission-plan/patterns',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['patterns'] is List) {
+          return (decoded['patterns'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return [];
   }
 
-  /// Fetch university blueprints from Supabase
+  /// Fetch university blueprints via Gateway `/api/v1/admission-plan/patterns`
   Future<List<Map<String, dynamic>>> fetchUniversityBlueprints() async {
-    try {
-      final data = await client.from('university_blueprints').select('*');
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
+    return fetchAdmissionPatterns();
   }
 
-  /// Fetch all 8 Administrative Divisions of Bangladesh
+  /// Fetch all 8 Administrative Divisions of Bangladesh via Gateway `/api/v1/catalog/locations`
   Future<List<Map<String, dynamic>>> fetchDivisions() async {
     try {
-      final data = await client
-          .from('divisions')
-          .select('id, name_en, name_bn, code')
-          .order('name_en', ascending: true);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  /// Fetch Districts optionally filtered by division
-  Future<List<Map<String, dynamic>>> fetchDistricts(
-      {String? divisionId}) async {
-    try {
-      var query =
-          client.from('districts').select('id, division_id, name_en, name_bn');
-      if (divisionId != null && divisionId.isNotEmpty) {
-        query = query.eq('division_id', divisionId);
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/catalog/locations',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['divisions'] is List) {
+          return (decoded['divisions'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
       }
-      final data = await query.order('name_en', ascending: true);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
+    } catch (_) {}
+    return [];
   }
 
-  /// Fetch Thanas / Upazilas optionally filtered by district
+  /// Fetch Districts optionally filtered by division via Gateway `/api/v1/catalog/locations`
+  Future<List<Map<String, dynamic>>> fetchDistricts({String? divisionId}) async {
+    try {
+      final query = (divisionId != null && divisionId.isNotEmpty)
+          ? '?divisionId=${Uri.encodeQueryComponent(divisionId)}'
+          : '';
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/catalog/locations$query',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['districts'] is List) {
+          return (decoded['districts'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  /// Fetch Thanas / Upazilas optionally filtered by district via Gateway `/api/v1/catalog/locations`
   Future<List<Map<String, dynamic>>> fetchThanas({String? districtId}) async {
     try {
-      var query =
-          client.from('thanas').select('id, district_id, name_en, name_bn');
-      if (districtId != null && districtId.isNotEmpty) {
-        query = query.eq('district_id', districtId);
+      final query = (districtId != null && districtId.isNotEmpty)
+          ? '?districtId=${Uri.encodeQueryComponent(districtId)}'
+          : '';
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/catalog/locations$query',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['thanas'] is List) {
+          return (decoded['thanas'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
       }
-      final data = await query.order('name_en', ascending: true);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
+    } catch (_) {}
+    return [];
   }
 
-  /// Search BANBEIS educational institutions with autocomplete & preloading
+  /// Search BANBEIS educational institutions via Gateway `/api/v1/catalog/institutions`
   Future<List<Map<String, dynamic>>> searchInstitutions(
     String query, {
     bool isHsc = true,
@@ -139,40 +163,33 @@ class SupabaseService {
     int limit = 50,
   }) async {
     try {
-      final trimmed = query.trim();
       final hscTarget = collegesOnly ?? isHsc;
-      var baseQuery = client.from('institutions').select(
-          'id, eiin, name_en, name_bn, is_college, is_school, is_madrasa');
-      if (hscTarget) {
-        baseQuery = baseQuery.or('is_college.eq.true,is_madrasa.eq.true');
-      } else {
-        baseQuery = baseQuery.or('is_school.eq.true,is_madrasa.eq.true');
-      }
-
-      final isWord = trimmed.length >= 2 || query.contains(' ');
-      if (trimmed.isNotEmpty && isWord) {
-        // Check if user is searching by EIIN (numeric) or name
-        if (RegExp(r'^\d+$').hasMatch(trimmed)) {
-          baseQuery = baseQuery.ilike('eiin', '$trimmed%');
-        } else {
-          // First word typed by user must match the first word of the college name
-          final words =
-              trimmed.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-          final pattern = words.join('%');
-          final isBangla = RegExp(r'[\u0980-\u09FF]').hasMatch(trimmed);
-          final searchCol = isBangla ? 'name_bn' : 'name_en';
-          baseQuery = baseQuery.ilike(searchCol, '$pattern%');
+      final uri = Uri.parse('/api/v1/catalog/institutions').replace(
+        queryParameters: {
+          'q': query.trim(),
+          'medium': 'hsc',
+          'isCollege': hscTarget.toString(),
+          'limit': limit.toString(),
+        },
+      );
+      final res = await ResilientApiClient().getWithFallback(
+        uri.toString(),
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['institutions'] is List) {
+          return (decoded['institutions'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         }
       }
-
-      final data = await baseQuery.order('name_en', ascending: true).limit(limit);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
+    } catch (_) {}
+    return [];
   }
 
-  /// Search English Medium institutions (Cambridge & Edexcel)
+  /// Search English Medium institutions via Gateway `/api/v1/catalog/institutions`
   Future<List<Map<String, dynamic>>> searchEnglishMediumInstitutions(
     String query, {
     bool isCollege = false,
@@ -180,125 +197,133 @@ class SupabaseService {
     int limit = 250,
   }) async {
     try {
-      final trimmed = query.trim();
-      var baseQuery = client.from('english_medium_institutions').select(
-            'id, name, district, area, institution_type, is_college, is_school, board_type, is_cambridge, is_edexcel, website, email',
-          );
-
-      if (isCollege) {
-        baseQuery = baseQuery.eq('is_college', true);
-      }
-
-      if (trimmed.isNotEmpty) {
-        baseQuery = baseQuery.or(
-            'name.ilike.%$trimmed%,area.ilike.%$trimmed%,district.ilike.%$trimmed%');
-      }
-
-      final data = await baseQuery.order('name', ascending: true).limit(limit);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  /// Fetch active effective academic admission year from relational database
-  Future<int> fetchEffectiveAdmissionYear() async {
-    try {
-      final res = await client
-          .from('program_fee_structures')
-          .select('effective_year')
-          .order('effective_year', ascending: false)
-          .limit(1);
-      if (res.isNotEmpty && res.first['effective_year'] != null) {
-        return (res.first['effective_year'] as num).toInt();
+      final uri = Uri.parse('/api/v1/catalog/institutions').replace(
+        queryParameters: {
+          'q': query.trim(),
+          'medium': 'english',
+          'isCollege': isCollege.toString(),
+          if (board != null && board.isNotEmpty) 'board': board,
+          'limit': limit.toString(),
+        },
+      );
+      final res = await ResilientApiClient().getWithFallback(
+        uri.toString(),
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['institutions'] is List) {
+          return (decoded['institutions'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
       }
     } catch (_) {}
+    return [];
+  }
+
+  /// Fetch active effective academic admission year from dynamic university cycles
+  Future<int> fetchEffectiveAdmissionYear() async {
+    final unis = await fetchUniversities();
+    for (final u in unis) {
+      final cycles = (u['admission_cycles'] ?? u['admissionCycles']) as List? ?? [];
+      for (final c in cycles) {
+        if (c is Map) {
+          final yr = c['academicYear'] ?? c['academic_year'];
+          if (yr is num && yr > 2020) return yr.toInt();
+        }
+      }
+    }
     return DateTime.now().year;
   }
 
-  /// Fetch distinct curriculum examination boards from relational English Medium database
+  /// Fetch distinct curriculum examination boards from English Medium catalog
   Future<List<String>> fetchEnglishMediumBoards() async {
-    try {
-      final res =
-          await client.from('english_medium_institutions').select('board_type');
-      final boards = res
-          .map((e) => e['board_type']?.toString().trim())
-          .where((e) => e != null && e.isNotEmpty)
-          .cast<String>()
-          .toSet()
-          .toList();
-      if (boards.isNotEmpty) {
-        boards.sort();
-        return boards;
-      }
-    } catch (_) {}
-    return [
+    return const [
       'Cambridge International',
-      'Pearson Edexcel',
       'Dual (Cambridge & Edexcel)',
       'International Baccalaureate (IB)',
+      'Pearson Edexcel',
     ];
   }
 
-  /// Fetch dynamic active academic batches from public.academic_batches table
+  /// Fetch dynamic active academic batches via Gateway `/api/v1/catalog/batches`
   Future<List<Map<String, dynamic>>> fetchAcademicBatches({
     String? examLevel,
     int? prerequisiteYear,
   }) async {
     try {
-      var query =
-          client.from('academic_batches').select().eq('is_active', true);
-
-      if (examLevel != null && examLevel.isNotEmpty) {
-        query = query.eq('exam_level', examLevel);
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/catalog/batches',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['batches'] is List) {
+          var list = (decoded['batches'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+          if (examLevel != null && examLevel.isNotEmpty) {
+            list = list
+                .where((b) =>
+                    (b['exam_level'] ?? b['level_type'] ?? '')
+                        .toString()
+                        .toUpperCase() ==
+                    examLevel.toUpperCase())
+                .toList();
+          }
+          if (prerequisiteYear != null) {
+            list = list
+                .where((b) =>
+                    b['linked_prerequisite_year'] == null ||
+                    b['linked_prerequisite_year'] == prerequisiteYear)
+                .toList();
+          }
+          return list;
+        }
       }
-      if (prerequisiteYear != null) {
-        query = query.eq('linked_prerequisite_year', prerequisiteYear);
-      }
-
-      final data = await query.order('sort_order', ascending: true);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  /// Fetch dynamic active examination boards from public.academic_boards table
-  Future<List<String>> fetchAcademicBoards() async {
-    try {
-      final res = await client
-          .from('academic_boards')
-          .select('board_name')
-          .eq('is_active', true)
-          .order('board_name', ascending: true);
-      final list = res
-          .map((e) => e['board_name']?.toString().trim())
-          .where((e) => e != null && e.isNotEmpty)
-          .cast<String>()
-          .toList();
-      if (list.isNotEmpty) return list;
     } catch (_) {}
-    return fetchEnglishMediumBoards();
+    return [];
   }
 
-  /// Fetch Degree Programs optionally filtered by university
-  Future<List<Map<String, dynamic>>> fetchPrograms(
-      {String? universityId}) async {
-    try {
-      var query =
-          client.from('programs').select('*, program_fee_structures(*)');
-      if (universityId != null && universityId.isNotEmpty) {
-        query = query.eq('university_id', universityId);
+  /// Fetch active examination boards
+  Future<List<String>> fetchAcademicBoards() async {
+    return const [
+      'Barishal',
+      'Chattogram',
+      'Cumilla',
+      'Dhaka',
+      'Dinajpur',
+      'Jashore',
+      'Madrasah',
+      'Mymensingh',
+      'Rajshahi',
+      'Sylhet',
+      'Technical',
+    ];
+  }
+
+  /// Fetch Degree Programs optionally filtered by university via Gateway bootstrap
+  Future<List<Map<String, dynamic>>> fetchPrograms({String? universityId}) async {
+    final unis = await fetchUniversities();
+    final progs = <Map<String, dynamic>>[];
+    for (final u in unis) {
+      if (universityId != null &&
+          universityId.isNotEmpty &&
+          u['id']?.toString() != universityId) {
+        continue;
       }
-      final data = await query.order('name', ascending: true);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
+      final raw = u['programs'] as List? ?? [];
+      for (final p in raw) {
+        if (p is Map) progs.add(Map<String, dynamic>.from(p));
+      }
     }
+    return progs;
   }
 
-  /// Launch Google Sign-In: uses native in-app Google bottom sheet on mobile
-  /// when available, with graceful fallback to Supabase Web OAuth.
+  /// Launch Google Sign-In
   Future<bool> signInWithGoogle() async {
     try {
       if (!kIsWeb &&
@@ -341,19 +366,19 @@ class SupabaseService {
     }
   }
 
-  /// Launch Facebook OAuth Sign-In via Supabase
+  /// Launch Facebook OAuth Sign-In via Supabase Auth
   Future<bool> signInWithFacebook() async {
     try {
       return await client.auth.signInWithOAuth(
         OAuthProvider.facebook,
         redirectTo: kIsWeb ? null : AppConfig.authRedirectUri,
       );
-    } catch (e) {
+    } catch (_) {
       return false;
     }
   }
 
-  /// Result wrapper for Email / Password authentication attempts
+  /// Email / Password Sign-Up via Supabase Auth
   Future<AuthResult> signUpWithPassword({
     required String email,
     required String password,
@@ -394,7 +419,7 @@ class SupabaseService {
     }
   }
 
-  /// Sign in with email & password
+  /// Sign in with email & password via Supabase Auth
   Future<AuthResult> signInWithPassword({
     required String email,
     required String password,
@@ -445,7 +470,7 @@ class SupabaseService {
     }
   }
 
-  /// Verify 6-digit email OTP (for signup or email verification)
+  /// Verify 6-digit email OTP
   Future<String?> verifyEmailOtp({
     required String email,
     required String token,
@@ -473,7 +498,7 @@ class SupabaseService {
     }
   }
 
-  /// Send phone OTP via Supabase
+  /// Send phone OTP via Supabase Auth
   Future<bool> sendOtp(String phone) async {
     try {
       await client.auth
@@ -484,7 +509,7 @@ class SupabaseService {
     }
   }
 
-  /// Verify phone OTP via Supabase
+  /// Verify phone OTP via Supabase Auth
   Future<String?> verifyOtp(String phone, String token) async {
     try {
       final response = await client.auth.verifyOTP(
@@ -515,152 +540,85 @@ class SupabaseService {
   String? get currentAccessToken =>
       _isInitialized ? _client?.auth.currentSession?.accessToken : null;
 
-  /// Auth changes, including OAuth deep-link completion and refreshed sessions.
+  /// Auth changes stream
   Stream<AuthState> get authStateChanges => client.auth.onAuthStateChange;
 
-  /// Fetch individual student roadmap & section progress
-  Future<Map<String, dynamic>?> fetchStudentRoadmap(
-      String universityCode) async {
-    try {
-      final userId = currentUser?.id;
-      if (userId == null) return null;
-      final response = await client.rpc('get_student_roadmap', params: {
-        'p_user_id': userId,
-        'p_university_code': universityCode.toLowerCase(),
-      });
-      if (response != null && response is Map<String, dynamic>) {
-        return response;
-      }
-      return null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// Fetch questions from Mistake Vault
+  /// Fetch questions from Mistake Vault via Gateway `/api/v1/user/vault/summary`
   Future<List<Map<String, dynamic>>> fetchMistakeVault(
       {String? universityCode}) async {
     try {
-      final userId = currentUser?.id;
-      if (userId == null) return [];
-      var query = client
-          .from('mistake_vault')
-          .select('*, questions(*)')
-          .eq('user_id', userId)
-          .eq('is_mastered', false);
-
-      if (universityCode != null && universityCode.isNotEmpty) {
-        query = query.eq('university_code', universityCode.toLowerCase());
-      }
-
-      final data = await query.order('next_review_at').limit(50);
-      return List<Map<String, dynamic>>.from(data);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  /// Record a wrong answer into student's Mistake Vault
-  Future<void> recordMistake(String questionId, String universityCode) async {
-    try {
-      final userId = currentUser?.id;
-      if (userId == null) return;
-      await client.from('mistake_vault').upsert({
-        'user_id': userId,
-        'question_id': questionId,
-        'university_code': universityCode.toLowerCase(),
-        'wrong_count': 1,
-        'next_review_at':
-            DateTime.now().add(const Duration(days: 1)).toIso8601String(),
-        'is_mastered': false,
-        'last_reviewed_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'user_id,question_id');
-    } catch (_) {}
-  }
-
-  /// Update student section progress
-  Future<void> updateSectionProgress({
-    required String universityCode,
-    required String sectionId,
-    required double masteryPercentage,
-    required int questionsAttempted,
-    required int correctCount,
-  }) async {
-    try {
-      final userId = currentUser?.id;
-      if (userId == null) return;
-      await client.from('student_section_progress').upsert({
-        'user_id': userId,
-        'university_code': universityCode.toLowerCase(),
-        'section_id': sectionId,
-        'mastery_percentage': masteryPercentage,
-        'questions_attempted': questionsAttempted,
-        'correct_count': correctCount,
-        'last_practiced_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'user_id,university_code,section_id');
-    } catch (_) {}
-  }
-
-  /// Fetch candidate profile directly from Supabase users table
-  Future<UserProfile?> fetchUserProfile([String? uid]) async {
-    final userId = uid ?? currentUser?.id;
-    if (userId == null) return null;
-    try {
-      final response = await client
-          .from('users')
-          .select('*')
-          .eq('id', userId)
-          .maybeSingle();
-      if (response == null) return null;
-      return UserProfile.fromDbMap(response);
-    } catch (e) {
-      debugPrint('Failed to fetch user profile from Supabase: $e');
-      return null;
-    }
-  }
-
-  /// Save candidate profile directly to Supabase users table.
-  /// Handles duplicate phone unique constraint (23505) gracefully by retrying
-  /// without phone so academics and target universities still persist.
-  Future<bool> saveUserProfile(UserProfile profile) async {
-    final dbMap = profile.toDbMap();
-    try {
-      await client.from('users').upsert(dbMap);
-      return true;
-    } catch (e) {
-      final errStr = e.toString();
-      if (errStr.contains('23505') || errStr.toLowerCase().contains('phone')) {
-        try {
-          final retryMap = Map<String, dynamic>.from(dbMap)..['phone'] = null;
-          await client.from('users').upsert(retryMap);
-          debugPrint('Saved user profile to Supabase (phone skipped due to uniqueness conflict)');
-          return true;
-        } catch (retryErr) {
-          debugPrint('Failed retry saving user profile to Supabase: $retryErr');
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/user/vault/summary',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['weakTopics'] is List) {
+          return (decoded['weakTopics'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         }
       }
-      debugPrint('Failed to save user profile to Supabase: $e');
+    } catch (_) {}
+    return [];
+  }
+
+  /// Fetch candidate profile via Gateway `/api/v1/user/profile`
+  Future<UserProfile?> fetchUserProfile([String? uid]) async {
+    try {
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/user/profile',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final body = jsonDecode(res.body);
+        if (body is Map<String, dynamic> && body['profile'] is Map) {
+          return UserProfile.fromJson(
+              Map<String, dynamic>.from(body['profile'] as Map));
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to fetch user profile from Gateway: $e');
+    }
+    return null;
+  }
+
+  /// Save candidate profile via Gateway `/api/v1/user/onboarding`
+  Future<bool> saveUserProfile(UserProfile profile) async {
+    try {
+      final res = await ResilientApiClient().postWithFallback(
+        '/api/v1/user/onboarding',
+        headers: _gatewayHeaders,
+        body: jsonEncode(profile.toJson()),
+      );
+      return res != null && res.statusCode >= 200 && res.statusCode < 300;
+    } catch (e) {
+      debugPrint('Failed to save user profile via Gateway: $e');
       return false;
     }
   }
 
-  /// Fetch past exam submissions from Supabase
+  /// Fetch past exam submissions via Gateway `/api/v1/user/analytics-submissions`
   Future<List<Map<String, dynamic>>> fetchExamSubmissions([String? uid]) async {
-    final userId = uid ?? currentUser?.id;
-    if (userId == null || !isInitialized) return [];
     try {
-      final response = await client
-          .from('exam_submissions')
-          .select(
-              'id, exam_id, score, correct_count, wrong_count, unanswered_count, time_taken_seconds, rank, submitted_at, answers, questions_snapshot, is_practice, university_code, exams(title, total_marks, negative_mark_per_question)')
-          .eq('user_id', userId)
-          .order('submitted_at', ascending: false)
-          .limit(100);
-      return List<Map<String, dynamic>>.from(response);
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v1/user/analytics-submissions',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['submissions'] is List) {
+          return (decoded['submissions'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
     } catch (e) {
-      debugPrint('Failed to fetch exam submissions from Supabase: $e');
-      return [];
+      debugPrint('Failed to fetch exam submissions via Gateway: $e');
     }
+    return [];
   }
 }
 

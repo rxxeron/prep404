@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/user_profile.dart';
+import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/university_roadmap_service.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -11,6 +12,7 @@ import '../widgets/dashboard_university_carousel.dart';
 import '../widgets/dashboard_today_test_card.dart';
 import '../widgets/dashboard_section_pattern_list.dart';
 import '../../../exam/presentation/screens/live_model_test_screen.dart';
+import 'upgrade_screen.dart';
 
 /// Modern Prep404 Target-University Centric Dashboard
 class PrivateUniDashboardScreen extends StatefulWidget {
@@ -223,35 +225,117 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
                 ),
                 const SizedBox(height: 18),
 
+                // 0. SERVER-DRIVEN PROMOTIONAL BANNERS (Controlled via /api/v1/app/bootstrap)
+                if (AppBootstrapRepository().featureFlags.enableDashboardPromos &&
+                    AppBootstrapRepository().dashboardLayout.isSectionEnabled('promo_banners'))
+                  ...AppBootstrapRepository().dashboardLayout.promotionalBanners.map(
+                        (banner) => Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: InkWell(
+                            onTap: () {
+                              if (GoRouter.maybeOf(context) != null) {
+                                context.push(banner.actionRoute);
+                              } else {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const UpgradeScreen(),
+                                  ),
+                                );
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                gradient: UniversityRoadmapService.parseGradientHex(
+                                    banner.gradientHex),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: colors.cardShadow,
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.auto_awesome_rounded,
+                                      color: Color(0xFFFFD166), size: 24),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        if (banner.badge.isNotEmpty)
+                                          Text(
+                                            banner.badge,
+                                            style: const TextStyle(
+                                              color: Color(0xFFFFD166),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.6,
+                                            ),
+                                          ),
+                                        Text(
+                                          banner.title,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          banner.subtitle,
+                                          style: const TextStyle(
+                                            color: Color(0xFFFFF3E6),
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.arrow_forward_ios_rounded,
+                                      color: Colors.white70, size: 14),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
                 // 1. TARGET UNIVERSITY PREFERENCE SLIDER / CAROUSEL
-                DashboardUniversityCarousel(
-                  universities: _service.getRoadmapsForTargets(
-                      widget.profile.targetSelections.keys.toList()),
-                  activeKey: activeKey,
-                  onSelectUniversity: (key) =>
-                      _service.setActiveUniversity(key),
-                  onEditTargets: widget.onEditProfile != null
-                      ? () => widget.onEditProfile!(2)
-                      : null,
-                  onViewRoadmap: () => widget.onSwitchTab?.call(1),
-                ),
-                const SizedBox(height: 18),
+                if (AppBootstrapRepository().dashboardLayout.isSectionEnabled('target_universities')) ...[
+                  DashboardUniversityCarousel(
+                    universities: _service.getRoadmapsForTargets(
+                        widget.profile.targetSelections.keys.toList()),
+                    activeKey: activeKey,
+                    onSelectUniversity: (key) =>
+                        _service.setActiveUniversity(key),
+                    onEditTargets: widget.onEditProfile != null
+                        ? () => widget.onEditProfile!(2)
+                        : null,
+                    onViewRoadmap: () => widget.onSwitchTab?.call(1),
+                  ),
+                  const SizedBox(height: 18),
+                ],
                 // 2. UNIVERSITY SPECIFIC DAILY EXAM ARENA CARD (100% DATABASE-DRIVEN)
-                DashboardTodayTestCard(
-                  currentUni: currentUni,
-                  dailyTestFuture: _dailyTestFuture,
-                  remainingTimeLeft: _remainingLeft,
-                  onLaunchExam: _launchTodayExam,
-                ),
-                const SizedBox(height: 20),
+                if (AppBootstrapRepository().dashboardLayout.isSectionEnabled('today_live_test')) ...[
+                  DashboardTodayTestCard(
+                    currentUni: currentUni,
+                    dailyTestFuture: _dailyTestFuture,
+                    remainingTimeLeft: _remainingLeft,
+                    onLaunchExam: _launchTodayExam,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 // 3. UNIVERSITY QUESTION PATTERN SECTIONS
-                DashboardSectionPatternList(
-                  currentUni: currentUni,
-                  onViewRoadmap: () => widget.onSwitchTab?.call(1),
-                ),
-                const SizedBox(height: 20),
+                if (AppBootstrapRepository().dashboardLayout.isSectionEnabled('section_patterns')) ...[
+                  DashboardSectionPatternList(
+                    currentUni: currentUni,
+                    onViewRoadmap: () => widget.onSwitchTab?.call(1),
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 // ⚡ 4. LIVE 1v1 QUIZ DUEL BATTLE ⚡
-                InkWell(
+                if (AppBootstrapRepository().featureFlags.enable1v1Battle &&
+                    AppBootstrapRepository().dashboardLayout.isSectionEnabled('pvp_battle_banner'))
+                  InkWell(
                   onTap: widget.onStartBattle,
                   borderRadius: BorderRadius.circular(16),
                   child: Container(

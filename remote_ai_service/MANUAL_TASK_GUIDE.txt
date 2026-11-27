@@ -1,0 +1,244 @@
+================================================================================
+          PREP404 LAB AI FLEET - MANUAL TASK & OPERATIONAL GUIDANCE
+                    (OPTIMIZED FOR 16GB RTX A4000 GPUs)
+================================================================================
+
+Target Environment:
+- Hardware: Lab PCs with NVIDIA RTX A4000 (16GB GDDR6 VRAM)
+- OS: Windows 10 / 11 (Standard User, No Administrator / UAC Rights Required)
+- Services: Ollama (Local LLM host) + Cloudflare Tunnel (Remote Access)
+- Fleet Domain: https://labpc{N}.benchly.live  (labpc2 through labpc35)
+
+================================================================================
+TABLE OF CONTENTS:
+================================================================================
+1. Pre-Deployment Preparation
+2. Method A: Fast Semi-Automated Setup (Recommended - 30 seconds)
+3. Method B: 100% Pure Manual Setup (Step-by-Step without Helper Batch Files)
+4. Model Selection & Download Guidance (16GB A4000 Tier)
+5. Mandatory Windows Power / Sleep Settings
+6. Verification & Health Check (Local & Remote)
+7. Day-to-Day Maintenance & Troubleshooting Playbook
+8. Fleet Master Roster Reference
+
+================================================================================
+1. PRE-DEPLOYMENT PREPARATION
+================================================================================
+Before heading to the lab:
+- Copy the entire "remote_ai_service" directory onto a fast USB drive or share
+  it over the local lab network.
+- Confirm you have:
+  [x] OllamaSetup.exe       (Offline installer, ~1.85 GB)
+  [x] cloudflared.exe       (Standalone tunnel binary, ~55 MB)
+  [x] deploy_this_pc.bat    (Quick deployer)
+  [x] pull_models.bat       (Model downloader)
+  [x] startup_scripts/      (Contains startup_labpc2.vbs through startup_labpc35.vbs)
+  [x] tokens.txt            (Master list of tokens)
+
+================================================================================
+2. METHOD A: FAST SEMI-AUTOMATED SETUP (RECOMMENDED - 30 SECONDS)
+================================================================================
+Use this method for quick and reliable deployment across all 34 lab machines:
+
+Step 1: Plug the USB drive into the Lab PC (e.g., Lab PC 7).
+Step 2: If Ollama is not installed yet:
+        - Double-click "OllamaSetup.exe" and let the setup finish.
+Step 3: Double-click "deploy_this_pc.bat":
+        - When prompted: "Enter Lab PC number:", type: 7
+        - Press Enter.
+        The script automatically:
+        a) Copies cloudflared.exe to %USERPROFILE%\cloudflared\cloudflared.exe
+        b) Installs the labpc7 startup script to Windows Startup folder
+        c) Sets CORS (OLLAMA_ORIGINS=*) and keep-alive (OLLAMA_KEEP_ALIVE=-1)
+        d) Launches both Ollama and Cloudflare Tunnel silently in background.
+Step 4: Double-click "pull_models.bat" and press 1 to pull the recommended 16GB suite.
+Step 5: Follow Section 5 below to set Sleep to "Never".
+
+Done! The machine is now live at: https://labpc7.benchly.live
+
+================================================================================
+3. METHOD B: 100% PURE MANUAL SETUP (NO BATCH SCRIPTS)
+================================================================================
+If you prefer or need to configure a PC completely by hand:
+
+Step 1: Install Ollama
+- Run OllamaSetup.exe.
+- By default, it installs to: %LOCALAPPDATA%\Programs\Ollama\ollama.exe.
+- No admin rights are needed.
+
+Step 2: Place cloudflared.exe
+- Open Windows Explorer and navigate to your user home folder: C:\Users\<YourUser>\
+- Create a new folder named: cloudflared
+- Copy "cloudflared.exe" from the USB drive into:
+  C:\Users\<YourUser>\cloudflared\cloudflared.exe
+
+Step 3: Place the Startup VBScript
+- Press Win + R, type:
+  shell:startup
+  and press Enter. (This opens: %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup)
+- From the "startup_scripts" folder on your USB drive, locate the script for this
+  machine (e.g., "startup_labpc7.vbs").
+- Copy it into the Startup folder and rename it to:
+  startup_ai_node.vbs
+
+Step 4: Configure User Environment Variables
+- Open PowerShell (Standard user, NOT Admin) and run:
+  [System.Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', '*', 'User')
+  [System.Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE', '-1', 'User')
+
+Step 5: Launch Services Now
+- In the Startup folder (%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup),
+  double-click "startup_ai_node.vbs".
+- Both Ollama and the Cloudflare Tunnel will start silently in the background.
+
+================================================================================
+4. MODEL SELECTION & DOWNLOAD GUIDANCE (16GB A4000 TIER)
+================================================================================
+The RTX A4000 has 16GB of dedicated GDDR6 VRAM. This is a workstation GPU that
+can comfortably run 14B models and large image encoders:
+
+To download models, run "pull_models.bat" or run manual CLI commands:
+
+RECOMMENDED 16GB FLEET SUITE (Option 1 in pull_models.bat):
+1. qwen2.5-coder:14b (~9.0 GB)
+   Command: ollama pull qwen2.5-coder:14b
+   Purpose: SOTA coding in Dart, Flutter, TypeScript, SQL, and algorithms.
+   Fits inside 16GB with ~7GB headroom for deep multi-file context.
+
+2. qwen2.5-vl:7b (~6.0 GB)
+   Command: ollama pull qwen2.5-vl:7b
+   Purpose: High-resolution book scans, double-column pages, diagram parsing,
+   and LaTeX math formula extraction without OOM crashes.
+
+3. qwen3:8b (~5.0 GB)
+   Command: ollama pull qwen3:8b
+   Purpose: Native tool-calling, agentic planning, and multi-step JSON workflows.
+
+OPTIONAL MODELS:
+- qwen2.5-coder:7b (~4.7 GB) -> Ultra-fast lightweight coding fallback.
+- qwen3:14b (~9.5 GB)        -> Higher capability agentic reasoning.
+
+Note: Because total VRAM is 16GB, Ollama can hold qwen2.5-coder:7b (4.7GB) AND
+qwen2.5-vl:7b (6GB) concurrently in memory (~10.7 GB total) with zero delay!
+
+================================================================================
+5. MANDATORY WINDOWS POWER / SLEEP SETTINGS
+================================================================================
+CRITICAL: By default, Windows enters Sleep mode after 15-30 minutes of inactivity.
+When sleep activates, network adapters power off and the Cloudflare Tunnel drops.
+
+Follow these steps on EVERY lab PC:
+1. Press Win + I to open Windows Settings.
+2. Navigate to: System -> Power & battery (or Power & sleep).
+3. Under "Sleep" / "When plugged in, put my device to sleep after":
+   Set to: NEVER.
+4. Screen turn-off can be set to 10 or 15 minutes to preserve monitor life.
+   Only the system sleep must be set to "Never".
+
+================================================================================
+6. VERIFICATION & HEALTH CHECK
+================================================================================
+Perform these quick checks to ensure the PC is 100% operational:
+
+Check 1: Background Processes
+- Press Ctrl + Shift + Esc (Task Manager).
+- Look under "Background processes":
+  [x] ollama.exe (or ollama_llama_server.exe)
+  [x] cloudflared.exe
+  Both should be running under your standard user account.
+
+Check 2: GPU VRAM & Acceleration
+- Open Command Prompt or PowerShell and run:
+  nvidia-smi
+- Verify that your NVIDIA RTX A4000 is listed, and that Ollama processes
+  allocate VRAM on the GPU (not running purely on CPU).
+
+Check 3: Local API Connectivity
+- Open a web browser on that PC or run in PowerShell:
+  curl http://localhost:11434/api/tags
+- It should return a JSON response listing installed models.
+
+Check 4: Public Remote Tunnel Connectivity
+- From your phone or a remote machine (outside the lab network):
+  curl https://labpc{N}.benchly.live/api/tags
+  (e.g., https://labpc7.benchly.live/api/tags)
+- If it returns the model list JSON, your tunnel is live and ready!
+
+================================================================================
+7. DAY-TO-DAY MAINTENANCE & TROUBLESHOOTING PLAYBOOK
+================================================================================
+
+PROBLEM A: "Tunnel shows Down or Inactive on Cloudflare Dashboard"
+- Cause: cloudflared is not running or network was interrupted.
+- Fix:
+  1. Open Task Manager and check if cloudflared.exe is running.
+  2. If missing, navigate to your Startup folder (Win + R -> shell:startup)
+     and double-click "startup_ai_node.vbs".
+  3. Verify internet connection on the PC.
+
+PROBLEM B: "Cloudflare 524 Gateway Timeout Error"
+- Cause: Cloudflare free tunnels enforce a 100-second timeout on waiting HTTP responses.
+- Fix: In any client code, API script, or app, ensure streaming is enabled:
+  "stream": true
+  Streaming sends tokens continuously, which keeps the tunnel connection alive.
+
+PROBLEM C: "Model responses are very slow (CPU fallback)"
+- Cause: NVIDIA driver not active or CUDA not detected.
+- Fix:
+  1. Run "nvidia-smi" in terminal to confirm driver is working.
+  2. Restart Ollama by killing ollama.exe in Task Manager and re-running the VBS.
+
+PROBLEM D: "How to completely stop or restart the services"
+- Stop:
+  Press Ctrl + Shift + Esc -> Task Manager -> Processes -> End Task on:
+  - "ollama.exe"
+  - "cloudflared.exe"
+- Restart:
+  Press Win + R -> shell:startup -> double-click "startup_ai_node.vbs".
+
+PROBLEM E: "PC Rebooted"
+- Because "startup_ai_node.vbs" is in shell:startup, as soon as the user
+  logs into Windows, both services start up automatically and invisibly.
+
+================================================================================
+8. FLEET MASTER ROSTER REFERENCE
+================================================================================
+Below is the mapping for labpc2 through labpc35:
+
+PC Name   | Public URL
+----------+-------------------------------
+labpc2    | https://labpc2.benchly.live
+labpc3    | https://labpc3.benchly.live
+labpc4    | https://labpc4.benchly.live
+labpc5    | https://labpc5.benchly.live
+labpc6    | https://labpc6.benchly.live
+labpc7    | https://labpc7.benchly.live
+labpc8    | https://labpc8.benchly.live
+labpc9    | https://labpc9.benchly.live
+labpc10   | https://labpc10.benchly.live
+labpc11   | https://labpc11.benchly.live
+labpc12   | https://labpc12.benchly.live
+labpc13   | https://labpc13.benchly.live
+labpc14   | https://labpc14.benchly.live
+labpc15   | https://labpc15.benchly.live
+labpc16   | https://labpc16.benchly.live
+labpc17   | https://labpc17.benchly.live
+labpc18   | https://labpc18.benchly.live
+labpc19   | https://labpc19.benchly.live
+labpc20   | https://labpc20.benchly.live
+labpc21   | https://labpc21.benchly.live
+labpc22   | https://labpc22.benchly.live
+labpc23   | https://labpc23.benchly.live
+labpc24   | https://labpc24.benchly.live
+labpc25   | https://labpc25.benchly.live
+labpc26   | https://labpc26.benchly.live
+labpc27   | https://labpc27.benchly.live
+labpc28   | https://labpc28.benchly.live
+labpc29   | https://labpc29.benchly.live
+labpc30   | https://labpc30.benchly.live
+labpc31   | https://labpc31.benchly.live
+labpc32   | https://labpc32.benchly.live
+labpc33   | https://labpc33.benchly.live
+labpc34   | https://labpc34.benchly.live
+labpc35   | https://labpc35.benchly.live
+================================================================================

@@ -1,0 +1,1001 @@
+{
+  "generated_at": "2026-11-23T22:21:39.962Z",
+  "question_bank_health": {
+    "total_questions": 29545,
+    "active_mcqs": 27576,
+    "isolated_non_mcqs": 1969,
+    "distinct_active_stems": 27576,
+    "broken_option_sets": 0,
+    "active_bangla_mcqs": 13323,
+    "active_english_mcqs": 4900,
+    "duplicate_active_mcqs": 0
+  },
+  "snapshot_counts_by_type": [
+    {
+      "exam_type": "daily_live",
+      "snapshot_count": 3
+    },
+    {
+      "exam_type": "model_test",
+      "snapshot_count": 58
+    },
+    {
+      "exam_type": "section_exam",
+      "snapshot_count": 276
+    },
+    {
+      "exam_type": "uni_exam",
+      "snapshot_count": 19
+    }
+  ],
+  "universities_summary": [
+    {
+      "uni_code": "AIUB",
+      "uni_name": "American International University-Bangladesh",
+      "past_exams": 0,
+      "model_tests": 4,
+      "section_drills": 8,
+      "total_unique_mcqs": 189
+    },
+    {
+      "uni_code": "AUST",
+      "uni_name": "Ahsanullah University of Science and Technology",
+      "past_exams": 2,
+      "model_tests": 1,
+      "section_drills": 4,
+      "total_unique_mcqs": 127
+    },
+    {
+      "uni_code": "BRACU",
+      "uni_name": "BRAC University",
+      "past_exams": 9,
+      "model_tests": 41,
+      "section_drills": 190,
+      "total_unique_mcqs": 2267
+    },
+    {
+      "uni_code": "EWU",
+      "uni_name": "East West University",
+      "past_exams": 2,
+      "model_tests": 2,
+      "section_drills": 15,
+      "total_unique_mcqs": 719
+    },
+    {
+      "uni_code": "IUB",
+      "uni_name": "Independent University, Bangladesh",
+      "past_exams": 1,
+      "model_tests": 2,
+      "section_drills": 17,
+      "total_unique_mcqs": 773
+    },
+    {
+      "uni_code": "NSU",
+      "uni_name": "North South University",
+      "past_exams": 5,
+      "model_tests": 2,
+      "section_drills": 10,
+      "total_unique_mcqs": 573
+    },
+    {
+      "uni_code": "UAP",
+      "uni_name": "University of Asia Pacific",
+      "past_exams": 0,
+      "model_tests": 4,
+      "section_drills": 8,
+      "total_unique_mcqs": 153
+    },
+    {
+      "uni_code": "UIU",
+      "uni_name": "United International University",
+      "past_exams": 0,
+      "model_tests": 2,
+      "section_drills": 3,
+      "total_unique_mcqs": 79
+    }
+  ],
+  "subject_topic_distribution": [
+    {
+      "subject_slug": "biology",
+      "topic_slug": "human_physiology",
+      "active_mcqs": 987
+    },
+    {
+      "subject_slug": "biology",
+      "topic_slug": "cell_biology",
+      "active_mcqs": 372
+    },
+    {
+      "subject_slug": "biology",
+      "topic_slug": "botany",
+      "active_mcqs": 269
+    },
+    {
+      "subject_slug": "biology",
+      "topic_slug": "genetics",
+      "active_mcqs": 156
+    },
+    {
+      "subject_slug": "chemistry",
+      "topic_slug": "chemical_equilibrium",
+      "active_mcqs": 1812
+    },
+    {
+      "subject_slug": "chemistry",
+      "topic_slug": "organic_chemistry",
+      "active_mcqs": 777
+    },
+    {
+      "subject_slug": "chemistry",
+      "topic_slug": "atomic_structure",
+      "active_mcqs": 457
+    },
+    {
+      "subject_slug": "chemistry",
+      "topic_slug": "redox_electrochem",
+      "active_mcqs": 446
+    },
+    {
+      "subject_slug": "drawing",
+      "topic_slug": "creative_narration",
+      "active_mcqs": 0
+    },
+    {
+      "subject_slug": "drawing",
+      "topic_slug": "freehand_sketching",
+      "active_mcqs": 0
+    },
+    {
+      "subject_slug": "english",
+      "topic_slug": "grammar_and_usage",
+      "active_mcqs": 10899
+    },
+    {
+      "subject_slug": "english",
+      "topic_slug": "cloze_test",
+      "active_mcqs": 843
+    },
+    {
+      "subject_slug": "english",
+      "topic_slug": "reading_comprehension",
+      "active_mcqs": 489
+    },
+    {
+      "subject_slug": "english",
+      "topic_slug": "composition",
+      "active_mcqs": 0
+    },
+    {
+      "subject_slug": "general_mathematics",
+      "topic_slug": "algebra",
+      "active_mcqs": 2486
+    },
+    {
+      "subject_slug": "general_mathematics",
+      "topic_slug": "geometry",
+      "active_mcqs": 1245
+    },
+    {
+      "subject_slug": "general_mathematics",
+      "topic_slug": "arithmetic",
+      "active_mcqs": 764
+    },
+    {
+      "subject_slug": "general_mathematics",
+      "topic_slug": "trigonometry",
+      "active_mcqs": 587
+    },
+    {
+      "subject_slug": "general_mathematics",
+      "topic_slug": "sets_and_probability",
+      "active_mcqs": 161
+    },
+    {
+      "subject_slug": "higher_mathematics",
+      "topic_slug": "calculus",
+      "active_mcqs": 1178
+    },
+    {
+      "subject_slug": "higher_mathematics",
+      "topic_slug": "linear_algebra",
+      "active_mcqs": 269
+    },
+    {
+      "subject_slug": "higher_mathematics",
+      "topic_slug": "vectors",
+      "active_mcqs": 39
+    },
+    {
+      "subject_slug": "physics",
+      "topic_slug": "mechanics",
+      "active_mcqs": 1744
+    },
+    {
+      "subject_slug": "physics",
+      "topic_slug": "modern_physics",
+      "active_mcqs": 814
+    },
+    {
+      "subject_slug": "physics",
+      "topic_slug": "electricity",
+      "active_mcqs": 658
+    },
+    {
+      "subject_slug": "physics",
+      "topic_slug": "fluids_and_matter",
+      "active_mcqs": 124
+    }
+  ],
+  "active_past_exams_and_model_tests": [
+    {
+      "uni": "AIUB",
+      "exam_type": "model_test",
+      "title": "AIUB BBA & CIS Official Model Test",
+      "snapshot_slug": "aiub-bba-and-cis-official-model-test",
+      "duration_minutes": 60,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "AIUB",
+      "exam_type": "model_test",
+      "title": "AIUB FASS Official Model Test",
+      "snapshot_slug": "aiub-fass-official-model-test",
+      "duration_minutes": 60,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 45
+    },
+    {
+      "uni": "AIUB",
+      "exam_type": "model_test",
+      "title": "AIUB FST & FE Official Model Test",
+      "snapshot_slug": "aiub-fst-and-fe-official-model-test",
+      "duration_minutes": 60,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 46
+    },
+    {
+      "uni": "AIUB",
+      "exam_type": "model_test",
+      "title": "AIUB FST Official Model Test",
+      "snapshot_slug": "aiub-fst-official-model-test",
+      "duration_minutes": 60,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "AUST",
+      "exam_type": "uni_exam",
+      "title": "AUST Past Exam (Fall 2022)",
+      "snapshot_slug": "aust-past-exam-fall-2022",
+      "duration_minutes": 65,
+      "total_marks": "56",
+      "negative_mark": "0",
+      "question_count": 56
+    },
+    {
+      "uni": "AUST",
+      "exam_type": "uni_exam",
+      "title": "AUST Past Exam (Spring 2023)",
+      "snapshot_slug": "aust-past-exam-spring-2023",
+      "duration_minutes": 25,
+      "total_marks": "19",
+      "negative_mark": "0",
+      "question_count": 19
+    },
+    {
+      "uni": "AUST",
+      "exam_type": "model_test",
+      "title": "AUST Engineering Official Model Test",
+      "snapshot_slug": "aust-engineering-official-model-test",
+      "duration_minutes": 120,
+      "total_marks": "58",
+      "negative_mark": "0",
+      "question_count": 53
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Fall 2023 · Slot 1)",
+      "snapshot_slug": "bracu-past-exam-fall-2023-slot-1",
+      "duration_minutes": 40,
+      "total_marks": "35",
+      "negative_mark": "0",
+      "question_count": 35
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Fall 2023 · Slot 2)",
+      "snapshot_slug": "bracu-past-exam-fall-2023-slot-2",
+      "duration_minutes": 40,
+      "total_marks": "35",
+      "negative_mark": "0",
+      "question_count": 35
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Fall 2024)",
+      "snapshot_slug": "bracu-past-exam-fall-2024",
+      "duration_minutes": 55,
+      "total_marks": "45",
+      "negative_mark": "0",
+      "question_count": 45
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Spring 2024 · Slot 1)",
+      "snapshot_slug": "bracu-past-exam-spring-2024-slot-1",
+      "duration_minutes": 40,
+      "total_marks": "35",
+      "negative_mark": "0",
+      "question_count": 35
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Spring 2024 · Slot 2)",
+      "snapshot_slug": "bracu-past-exam-spring-2024-slot-2",
+      "duration_minutes": 40,
+      "total_marks": "35",
+      "negative_mark": "0",
+      "question_count": 35
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Spring 2025)",
+      "snapshot_slug": "bracu-past-exam-spring-2025",
+      "duration_minutes": 55,
+      "total_marks": "45",
+      "negative_mark": "0",
+      "question_count": 45
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Summer 2024 · Slot 1)",
+      "snapshot_slug": "bracu-past-exam-summer-2024-slot-1",
+      "duration_minutes": 65,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Summer 2024 · Slot 2)",
+      "snapshot_slug": "bracu-past-exam-summer-2024-slot-2",
+      "duration_minutes": 30,
+      "total_marks": "25",
+      "negative_mark": "0",
+      "question_count": 25
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "uni_exam",
+      "title": "BRACU Past Exam (Summer 2025)",
+      "snapshot_slug": "bracu-past-exam-summer-2025",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU CSE & Architecture Grand Model Test",
+      "snapshot_slug": "bracu-cse-and-architecture-grand-model-test",
+      "duration_minutes": 90,
+      "total_marks": "48",
+      "negative_mark": "0",
+      "question_count": 45
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 01",
+      "snapshot_slug": "bracu-official-model-test-01",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 02",
+      "snapshot_slug": "bracu-official-model-test-02",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 03",
+      "snapshot_slug": "bracu-official-model-test-03",
+      "duration_minutes": 65,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 04",
+      "snapshot_slug": "bracu-official-model-test-04",
+      "duration_minutes": 65,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 05",
+      "snapshot_slug": "bracu-official-model-test-05",
+      "duration_minutes": 65,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 06",
+      "snapshot_slug": "bracu-official-model-test-06",
+      "duration_minutes": 65,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 07",
+      "snapshot_slug": "bracu-official-model-test-07",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 08",
+      "snapshot_slug": "bracu-official-model-test-08",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 54
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 09",
+      "snapshot_slug": "bracu-official-model-test-09",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 10",
+      "snapshot_slug": "bracu-official-model-test-10",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 54
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 11",
+      "snapshot_slug": "bracu-official-model-test-11",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 12",
+      "snapshot_slug": "bracu-official-model-test-12",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 13",
+      "snapshot_slug": "bracu-official-model-test-13",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 14",
+      "snapshot_slug": "bracu-official-model-test-14",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 15",
+      "snapshot_slug": "bracu-official-model-test-15",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 16",
+      "snapshot_slug": "bracu-official-model-test-16",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 17",
+      "snapshot_slug": "bracu-official-model-test-17",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 18",
+      "snapshot_slug": "bracu-official-model-test-18",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 19",
+      "snapshot_slug": "bracu-official-model-test-19",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 20",
+      "snapshot_slug": "bracu-official-model-test-20",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 21",
+      "snapshot_slug": "bracu-official-model-test-21",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 22",
+      "snapshot_slug": "bracu-official-model-test-22",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 23",
+      "snapshot_slug": "bracu-official-model-test-23",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 54
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 24",
+      "snapshot_slug": "bracu-official-model-test-24",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 25",
+      "snapshot_slug": "bracu-official-model-test-25",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 26",
+      "snapshot_slug": "bracu-official-model-test-26",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 27",
+      "snapshot_slug": "bracu-official-model-test-27",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 28",
+      "snapshot_slug": "bracu-official-model-test-28",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 29",
+      "snapshot_slug": "bracu-official-model-test-29",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 30",
+      "snapshot_slug": "bracu-official-model-test-30",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 31",
+      "snapshot_slug": "bracu-official-model-test-31",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 32",
+      "snapshot_slug": "bracu-official-model-test-32",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 33",
+      "snapshot_slug": "bracu-official-model-test-33",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 34",
+      "snapshot_slug": "bracu-official-model-test-34",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 35",
+      "snapshot_slug": "bracu-official-model-test-35",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 36",
+      "snapshot_slug": "bracu-official-model-test-36",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 37",
+      "snapshot_slug": "bracu-official-model-test-37",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 38",
+      "snapshot_slug": "bracu-official-model-test-38",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 39",
+      "snapshot_slug": "bracu-official-model-test-39",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "BRACU",
+      "exam_type": "model_test",
+      "title": "BRACU Official Model Test 40",
+      "snapshot_slug": "bracu-official-model-test-40",
+      "duration_minutes": 70,
+      "total_marks": "55",
+      "negative_mark": "0",
+      "question_count": 55
+    },
+    {
+      "uni": "EWU",
+      "exam_type": "uni_exam",
+      "title": "EWU Past Exam (Summer 2025 · FBS Business)",
+      "snapshot_slug": "ewu-past-exam-summer-2025-fbs-business",
+      "duration_minutes": 110,
+      "total_marks": "90",
+      "negative_mark": "0",
+      "question_count": 90
+    },
+    {
+      "uni": "EWU",
+      "exam_type": "uni_exam",
+      "title": "EWU Past Exam (Summer 2025 · FSE Engineering)",
+      "snapshot_slug": "ewu-past-exam-summer-2025-fse-engineering",
+      "duration_minutes": 140,
+      "total_marks": "115",
+      "negative_mark": "0",
+      "question_count": 114
+    },
+    {
+      "uni": "EWU",
+      "exam_type": "model_test",
+      "title": "EWU FBS Official Model Test",
+      "snapshot_slug": "ewu-fbs-official-model-test",
+      "duration_minutes": 95,
+      "total_marks": "79",
+      "negative_mark": "0",
+      "question_count": 79
+    },
+    {
+      "uni": "EWU",
+      "exam_type": "model_test",
+      "title": "EWU FSE Official Model Test",
+      "snapshot_slug": "ewu-fse-official-model-test",
+      "duration_minutes": 140,
+      "total_marks": "115",
+      "negative_mark": "0",
+      "question_count": 115
+    },
+    {
+      "uni": "IUB",
+      "exam_type": "uni_exam",
+      "title": "IUB Past Exam (Summer 2025 · Slot 2)",
+      "snapshot_slug": "iub-past-exam-summer-2025-slot-2",
+      "duration_minutes": 210,
+      "total_marks": "175",
+      "negative_mark": "0",
+      "question_count": 175
+    },
+    {
+      "uni": "IUB",
+      "exam_type": "model_test",
+      "title": "IUB Official Full Model Test",
+      "snapshot_slug": "iub-official-full-model-test",
+      "duration_minutes": 295,
+      "total_marks": "245",
+      "negative_mark": "0",
+      "question_count": 243
+    },
+    {
+      "uni": "IUB",
+      "exam_type": "model_test",
+      "title": "IUB School of Engineering & Technology Model Test",
+      "snapshot_slug": "iub-school-of-engineering-and-technology-model-test",
+      "duration_minutes": 60,
+      "total_marks": "40",
+      "negative_mark": "0",
+      "question_count": 40
+    },
+    {
+      "uni": "NSU",
+      "exam_type": "uni_exam",
+      "title": "NSU Past Exam (Fall 2023)",
+      "snapshot_slug": "nsu-past-exam-fall-2023",
+      "duration_minutes": 60,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "NSU",
+      "exam_type": "uni_exam",
+      "title": "NSU Past Exam (Spring 2024)",
+      "snapshot_slug": "nsu-past-exam-spring-2024",
+      "duration_minutes": 60,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 50
+    },
+    {
+      "uni": "NSU",
+      "exam_type": "uni_exam",
+      "title": "NSU Past Exam (Spring 2025)",
+      "snapshot_slug": "nsu-past-exam-spring-2025",
+      "duration_minutes": 110,
+      "total_marks": "90",
+      "negative_mark": "0",
+      "question_count": 90
+    },
+    {
+      "uni": "NSU",
+      "exam_type": "uni_exam",
+      "title": "NSU Past Exam (Summer 2024)",
+      "snapshot_slug": "nsu-past-exam-summer-2024",
+      "duration_minutes": 110,
+      "total_marks": "90",
+      "negative_mark": "0",
+      "question_count": 90
+    },
+    {
+      "uni": "NSU",
+      "exam_type": "uni_exam",
+      "title": "NSU Past Exam (Summer 2025)",
+      "snapshot_slug": "nsu-past-exam-summer-2025",
+      "duration_minutes": 110,
+      "total_marks": "90",
+      "negative_mark": "0",
+      "question_count": 90
+    },
+    {
+      "uni": "NSU",
+      "exam_type": "model_test",
+      "title": "NSU SBE (Business & Economics) Official Model Test",
+      "snapshot_slug": "nsu-sbe-business-and-economics-official-model-test",
+      "duration_minutes": 60,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 48
+    },
+    {
+      "uni": "NSU",
+      "exam_type": "model_test",
+      "title": "NSU SEPS (Engineering & Computing) Official Model Test",
+      "snapshot_slug": "nsu-seps-engineering-and-computing-official-model-test",
+      "duration_minutes": 90,
+      "total_marks": "50",
+      "negative_mark": "0",
+      "question_count": 48
+    },
+    {
+      "uni": "UAP",
+      "exam_type": "model_test",
+      "title": "UAP BBA Official Model Test",
+      "snapshot_slug": "uap-bba-official-model-test",
+      "duration_minutes": 45,
+      "total_marks": "36",
+      "negative_mark": "0",
+      "question_count": 36
+    },
+    {
+      "uni": "UAP",
+      "exam_type": "model_test",
+      "title": "UAP CSE Official Model Test",
+      "snapshot_slug": "uap-cse-official-model-test",
+      "duration_minutes": 50,
+      "total_marks": "40",
+      "negative_mark": "0",
+      "question_count": 40
+    },
+    {
+      "uni": "UAP",
+      "exam_type": "model_test",
+      "title": "UAP Law & Human Rights Official Model Test",
+      "snapshot_slug": "uap-law-and-human-rights-official-model-test",
+      "duration_minutes": 50,
+      "total_marks": "40",
+      "negative_mark": "0",
+      "question_count": 40
+    },
+    {
+      "uni": "UAP",
+      "exam_type": "model_test",
+      "title": "UAP Pharmacy Official Model Test",
+      "snapshot_slug": "uap-pharmacy-official-model-test",
+      "duration_minutes": 30,
+      "total_marks": "25",
+      "negative_mark": "0",
+      "question_count": 25
+    },
+    {
+      "uni": "UIU",
+      "exam_type": "model_test",
+      "title": "UIU Engineering Official Model Test",
+      "snapshot_slug": "uiu-engineering-official-model-test",
+      "duration_minutes": 80,
+      "total_marks": "65",
+      "negative_mark": "0",
+      "question_count": 64
+    },
+    {
+      "uni": "UIU",
+      "exam_type": "model_test",
+      "title": "UIU Pharmacy Official Model Test",
+      "snapshot_slug": "uiu-pharmacy-official-model-test",
+      "duration_minutes": 20,
+      "total_marks": "15",
+      "negative_mark": "0",
+      "question_count": 15
+    }
+  ]
+}

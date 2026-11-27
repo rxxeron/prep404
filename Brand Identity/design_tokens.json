@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "Prep404 Brand Design System Tokens",
+  "version": "1.0.0",
+  "metadata": {
+    "project": "Prep404",
+    "description": "Comprehensive design tokens for Prep404 competitive admission preparation platform",
+    "mascot": "Pandy the PrepPanda",
+    "author": "Antigravity UI/UX Team"
+  },
+  "colors": {
+    "brand": {
+      "primary": {
+        "name": "Warm Tangerine",
+        "hex": "#F28C28",
+        "rgb": "rgb(242, 140, 40)",
+        "hsl": "hsl(30, 88%, 55%)",
+        "flutter": "0xFFF28C28",
+        "usage": "Primary brand color, primary CTA buttons, numbers '404', active tabs, accent swoosh"
+      },
+      "secondary": {
+        "name": "Deep Plum",
+        "hex": "#45204F",
+        "rgb": "rgb(69, 32, 79)",
+        "hsl": "hsl(287, 42%, 22%)",
+        "flutter": "0xFF45204F",
+        "usage": "Brand personality, mascot outlines/ears/patches, wordmark 'Prep', headings, high-contrast text"
+      },
+      "background": {
+        "name": "Soft Cream",
+        "hex": "#FFF2DF",
+        "rgb": "rgb(255, 242, 223)",
+        "hsl": "hsl(36, 100%, 94%)",
+        "flutter": "0xFFFFF2DF",
+        "usage": "Canvas background, card surfaces in light mode, high-contrast readable paper feel"
+      },
+      "accent": {
+        "name": "Golden Orange",
+        "hex": "#E8A04B",
+        "rgb": "rgb(232, 160, 75)",
+        "hsl": "hsl(32, 78%, 60%)",
+        "flutter": "0xFFE8A04B",
+        "usage": "Achievement trophies, star ratings, leaderboard badges, gradient highlights"
+      },
+      "peach": {
+        "name": "Soft Peach",
+        "hex": "#F7D9B5",
+        "rgb": "rgb(247, 217, 181)",
+        "hsl": "hsl(33, 79%, 84%)",
+        "flutter": "0xFFF7D9B5",
+        "usage": "Secondary background, chip/pill fills, subtle borders, card hover tints"
+      }
+    },
+    "dark": {
+      "background": {
+        "hex": "#160D1A",
+        "flutter": "0xFF160D1A",
+        "usage": "Dark mode root background"
+      },
+      "surface": {
+        "hex": "#24142B",
+        "flutter": "0xFF24142B",
+        "usage": "Dark mode card and modal surface"
+      },
+      "elevated": {
+        "hex": "#361C40",
+        "flutter": "0xFF361C40",
+        "usage": "Dark mode elevated buttons, active items"
+      },
+      "border": {
+        "hex": "#45204F",
+        "flutter": "0xFF45204F",
+        "usage": "Dark mode dividing lines and borders"
+      },
+      "text": {
+        "hex": "#FFF2DF",
+        "flutter": "0xFFFFF2DF",
+        "usage": "Dark mode primary text (Soft Cream on Dark Plum)"
+      }
+    },
+    "semantic": {
+      "success": {
+        "hex": "#10B981",
+        "flutter": "0xFF10B981",
+        "usage": "Correct answer, test passed, high rank"
+      },
+      "warning": {
+        "hex": "#F59E0B",
+        "flutter": "0xFFF59E0B",
+        "usage": "Time warning, review flag"
+      },
+      "error": {
+        "hex": "#EF4444",
+        "flutter": "0xFFEF4444",
+        "usage": "Incorrect answer, negative marking, deadline passed"
+      },
+      "info": {
+        "hex": "#3B82F6",
+        "flutter": "0xFF3B82F6",
+        "usage": "Informational announcements, tips"
+      }
+    }
+  },
+  "contrast": {
+    "deep_plum_on_soft_cream": {
+      "foreground": "#45204F",
+      "background": "#FFF2DF",
+      "ratio": "12.1:1",
+      "wcag_aa": "PASS (AAA Exceeded)",
+      "wcag_aaa": "PASS"
+    },
+    "deep_plum_on_white": {
+      "foreground": "#45204F",
+      "background": "#FFFFFF",
+      "ratio": "13.5:1",
+      "wcag_aa": "PASS (AAA Exceeded)",
+      "wcag_aaa": "PASS"
+    },
+    "white_on_deep_plum": {
+      "foreground": "#FFFFFF",
+      "background": "#45204F",
+      "ratio": "13.5:1",
+      "wcag_aa": "PASS (AAA Exceeded)",
+      "wcag_aaa": "PASS"
+    },
+    "white_on_primary_orange": {
+      "foreground": "#FFFFFF",
+      "background": "#F28C28",
+      "ratio": "2.8:1",
+      "recommendation": "Use Deep Plum text (#45204F) or bold large typography (≥24px) on Warm Tangerine buttons for AA compliance"
+    },
+    "deep_plum_on_primary_orange": {
+      "foreground": "#45204F",
+      "background": "#F28C28",
+      "ratio": "4.98:1",
+      "wcag_aa": "PASS (Large text & UI components)",
+      "wcag_aaa": "PASS (Large text)"
+    }
+  },
+  "typography": {
+    "fonts": {
+      "display": {
+        "primary": "Baloo 2",
+        "alternatives": ["Fredoka", "Outfit"],
+        "usage": "Headlines, banner titles, big scores, question numbers"
+      },
+      "body": {
+        "primary": "Inter",
+        "alternatives": ["Plus Jakarta Sans", "Roboto"],
+        "usage": "Question stems, options, explanations, exam telemetry, body text"
+      },
+      "bengali": {
+        "primary": "Noto Sans Bengali",
+        "alternatives": ["Hind Siliguri"],
+        "usage": "Bangla admission question stems, options, instructions"
+      }
+    },
+    "scale": {
+      "display_hero": { "size": "48px", "lineHeight": "1.2", "weight": "800" },
+      "headline_1": { "size": "36px", "lineHeight": "1.25", "weight": "800" },
+      "headline_2": { "size": "28px", "lineHeight": "1.3", "weight": "700" },
+      "headline_3": { "size": "22px", "lineHeight": "1.35", "weight": "700" },
+      "body_large": { "size": "18px", "lineHeight": "1.5", "weight": "400" },
+      "body_regular": { "size": "16px", "lineHeight": "1.5", "weight": "400" },
+      "body_small": { "size": "14px", "lineHeight": "1.4", "weight": "400" },
+      "caption": { "size": "12px", "lineHeight": "1.3", "weight": "500" }
+    }
+  },
+  "radii": {
+    "sm": "8px",
+    "md": "14px",
+    "lg": "20px",
+    "xl": "28px",
+    "squircle_app_icon": "115px",
+    "pill": "9999px"
+  },
+  "shadows": {
+    "soft": "0 4px 12px -2px rgba(69, 32, 79, 0.08)",
+    "card": "0 10px 25px -5px rgba(69, 32, 79, 0.10)",
+    "elevated": "0 20px 40px -10px rgba(69, 32, 79, 0.16)",
+    "button_clay": "0 6px 0px 0px #D97706, 0 10px 20px rgba(242, 140, 40, 0.3)"
+  }
+}

@@ -146,6 +146,9 @@ final appRouterProvider =
       if (!auth.isAuthenticated) {
         return isEntry ? null : AppRoutes.auth;
       }
+      if (state.uri.host == 'billing-return' || location == '/billing-return') {
+        return AppRoutes.subscription;
+      }
       if (location == AppRoutes.dashboard) return AppRoutes.dashboardHome;
       if (isEntry) {
         final profile = notifier.userProfile;
@@ -740,8 +743,9 @@ final appRouterProvider =
         name: 'focusMode',
         builder: (context, state) {
           final profile = notifier.userProfile;
-          if (profile == null)
+          if (profile == null) {
             return RootFlowController(initializeApp: initializeApp);
+          }
           final extra = state.extra as Map<String, dynamic>? ?? const {};
           return LiveModelTestScreen(
             slug: extra['slug'] as String? ?? 'focus-practice',
