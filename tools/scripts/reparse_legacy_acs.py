@@ -28,11 +28,12 @@ import urllib.error
 socket.setdefaulttimeout(120)
 
 # Paths
-BASE_DIR = Path(r"E:\01_Development_Projects\Prep404")
-BOOKSCANS_DIR = BASE_DIR / "BookScans"
-EXTRACTED_DIR = BASE_DIR / "tools" / "extracted_data" / "extracted_parsed_data"
-BACKUP_DIR = BASE_DIR / "tools" / "extracted_data" / "legacy_backup_reparse"
-LOG_FILE = BASE_DIR / "tools" / "extracted_data" / "legacy_reparse.log"
+BASE_DIR = Path(__file__).resolve().parents[2]
+DATASETS_DIR = BASE_DIR / "Prep404_Datasets"
+BOOKSCANS_DIR = DATASETS_DIR / "datasets_for_ai" / "book_scans"
+EXTRACTED_DIR = DATASETS_DIR / "datasets_for_ai" / "extracted_parsed_data"
+BACKUP_DIR = DATASETS_DIR / "tools_extracted_data" / "legacy_backup_reparse"
+LOG_FILE = DATASETS_DIR / "tools_extracted_data" / "legacy_reparse.log"
 
 LOCAL_ENDPOINT = "http://localhost:11434"
 LOCAL_MODEL = "qwen2.5vl:7b"

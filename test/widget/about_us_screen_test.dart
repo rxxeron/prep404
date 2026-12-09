@@ -30,7 +30,7 @@ void main() {
       expect(find.text('Core Innovations'), findsOneWidget);
       expect(find.text('Authentic Exam Blueprints'), findsOneWidget);
       expect(find.text('KaTeX STEM Solutions'), findsOneWidget);
-      expect(find.text('FSRS-5 Spaced Repetition'), findsOneWidget);
+      expect(find.text('FSRS-4.5 Spaced Repetition'), findsOneWidget);
       expect(find.text('100% Pure English Environment'), findsOneWidget);
     });
   });

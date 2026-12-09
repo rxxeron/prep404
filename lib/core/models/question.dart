@@ -64,7 +64,7 @@ class Question {
     required this.explanation,
     this.hints = const [],
     this.marks = 1.0,
-    this.negativeMarks = 0.5,
+    this.negativeMarks = 0.25,
     this.userAnswer,
   });
 

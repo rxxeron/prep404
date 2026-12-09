@@ -16,6 +16,8 @@ import '../localization/app_strings.dart';
 import '../../features/ai_tutor/services/ai_socratic_tutor.dart';
 import '../../features/practice/presentation/widgets/dynamic_practice_view.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
+import '../../features/auth/presentation/screens/guest_upgrade_screen.dart';
+import '../services/guest_session_service.dart';
 import '../../features/battle/presentation/controllers/battle_controller.dart';
 import '../../features/battle/presentation/widgets/battle_arena_view.dart';
 import '../../features/dashboard/presentation/screens/about_us_screen.dart';
@@ -45,6 +47,7 @@ class AppRoutes {
   static const String root = '/';
   static const String auth = '/auth';
   static const String onboarding = '/onboarding';
+  static const String guestUpgrade = '/guest-upgrade';
   static const String dashboard = '/dashboard';
   static const String dashboardHome = '/dashboard/home';
   static const String dashboardPlan = '/dashboard/plan';
@@ -124,6 +127,32 @@ class RouterNotifier extends ChangeNotifier {
   }
 }
 
+/// Routes that need a real account. Guests are sent to [AppRoutes.guestUpgrade].
+const Set<String> guestBlockedRoutes = {
+  AppRoutes.accountInfo,
+  AppRoutes.upgrade,
+  AppRoutes.subscription,
+  AppRoutes.deleteAccountDialog,
+  '/billing-return',
+};
+
+/// Redirect for guest sessions: account-only pages and profile edits (the
+/// onboarding form once a profile exists) prompt the guest to sign up.
+String? guestRedirect({
+  required bool isGuest,
+  required String location,
+  required bool hasProfile,
+}) {
+  if (!isGuest) {
+    return location == AppRoutes.guestUpgrade ? AppRoutes.root : null;
+  }
+  if (guestBlockedRoutes.contains(location)) return AppRoutes.guestUpgrade;
+  if (location == AppRoutes.onboarding && hasProfile) {
+    return AppRoutes.guestUpgrade;
+  }
+  return null;
+}
+
 final routerNotifierProvider = Provider<RouterNotifier>((ref) {
   final notifier = RouterNotifier(ref);
   ref.onDispose(notifier.dispose);
@@ -146,6 +175,12 @@ final appRouterProvider =
       if (!auth.isAuthenticated) {
         return isEntry ? null : AppRoutes.auth;
       }
+      final guestTarget = guestRedirect(
+        isGuest: auth.isGuest,
+        location: location,
+        hasProfile: notifier.userProfile != null,
+      );
+      if (guestTarget != null) return guestTarget;
       if (state.uri.host == 'billing-return' || location == '/billing-return') {
         return AppRoutes.subscription;
       }
@@ -292,11 +327,39 @@ final appRouterProvider =
               language: notifier.appLanguage,
               onLanguageChanged: notifier.languageNotifier.setLanguage,
               onAuthSuccess: (token, userJson) {
+                final isGuest = userJson['isGuest'] == true;
+                if (isGuest) {
+                  // Guests skip onboarding with default study targets.
+                  notifier.profileNotifier.setProfile(
+                    GuestSessionService.defaultProfile(
+                        userJson['id'] as String? ?? 'guest'),
+                  );
+                }
                 notifier.authNotifier.setSession(
                   token: token,
                   name: userJson['name'] as String? ?? '',
                   phone: userJson['phone'] as String? ?? '',
+                  isGuest: isGuest,
                 );
+              },
+            ),
+          ),
+          GoRoute(
+            path: 'guest-upgrade',
+            name: 'guestUpgrade',
+            builder: (context, state) => GuestUpgradeScreen(
+              onLinkGoogle: () => GuestSessionService().linkGoogle(),
+              onCreateAccount: () async {
+                await notifier.authNotifier.signOut();
+                notifier.profileNotifier.clear();
+                if (context.mounted) context.go(AppRoutes.auth);
+              },
+              onKeepExploring: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.dashboard);
+                }
               },
             ),
           ),

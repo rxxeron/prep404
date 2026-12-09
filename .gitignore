@@ -149,6 +149,7 @@ google-services.json
 key.properties
 
 # --- Heavy Local Data, Archives, Caches & Pitch Media (keep repo lean) ---
+Prep404_Datasets/
 archive/
 datasets_for_ai/
 tools/datasets/

@@ -60,11 +60,14 @@ class ExamRepository {
   Future<List<Question>> fetchQuestions({
     String? subjectId,
     String? topicId,
+    String? subtopicId,
     String? targetUni,
     int limit = 20,
   }) async {
+    final subtopicKey =
+        (subtopicId != null && subtopicId.isNotEmpty) ? '_$subtopicId' : '';
     final cacheKey =
-        'questions_${subjectId ?? 'all'}_${topicId ?? 'all'}_$limit';
+        'questions_${subjectId ?? 'all'}_${topicId ?? 'all'}${subtopicKey}_$limit';
 
     String? resolvedSubjectId = subjectId;
     if (subjectId != null && subjectId.isNotEmpty) {
@@ -77,6 +80,8 @@ class ExamRepository {
         if (resolvedSubjectId != null && resolvedSubjectId.isNotEmpty)
           'subjectId': resolvedSubjectId,
         if (topicId != null && topicId.isNotEmpty) 'topicId': topicId,
+        if (subtopicId != null && subtopicId.isNotEmpty)
+          'subtopicId': subtopicId,
         if (targetUni != null && targetUni.isNotEmpty) 'targetUni': targetUni,
         'limit': limit.toString(),
       };
@@ -117,6 +122,72 @@ class ExamRepository {
     }
 
     return [];
+  }
+
+  /// Fetch specific questions (sanitized, no answer key) by id, e.g. for the
+  /// FSRS review queue. Answers are graded via the practice attempts endpoint.
+  Future<List<Question>> fetchQuestionsByIds(List<String> ids) async {
+    final validIds = ids
+        .where((id) => id.contains('-') && id.length >= 32)
+        .toSet()
+        .take(100)
+        .toList();
+    if (validIds.isEmpty) return [];
+    try {
+      final uri = Uri.parse('/api/v1/questions').replace(queryParameters: {
+        'ids': validIds.join(','),
+        'limit': validIds.length.toString(),
+      });
+      final response = await _getWithFallback(uri.toString());
+      if (response != null && response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final byId = <String, Question>{};
+        for (final raw in (data['questions'] as List? ?? [])) {
+          final q = Question.fromJson(raw as Map<String, dynamic>);
+          if (q.options.length >= 2) byId[q.id] = q;
+        }
+        // Preserve the caller's (due-date) order.
+        return [
+          for (final id in validIds)
+            if (byId[id] != null) byId[id]!,
+        ];
+      }
+    } catch (e) {
+      AppLogger.warn('Failed to fetch questions by ids', e);
+    }
+    return [];
+  }
+
+  /// Fetch the subject -> chapter -> topic directory with live question counts.
+  /// Returns null when the directory could not be loaded (network/server error).
+  Future<Map<String, dynamic>?> fetchSubjectChapters(String subjectSlugOrId) async {
+    final key = subjectSlugOrId.trim();
+    if (key.isEmpty) return null;
+    final cacheKey = 'subject_chapters_${key.toLowerCase()}';
+    try {
+      final res = await _getWithFallback(
+        '/api/v1/curriculum/subjects/${Uri.encodeComponent(key)}/chapters',
+      );
+      if (res != null && res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        if (data['success'] == true) {
+          _cache.write(cacheKey, res.body);
+          return data;
+        }
+      }
+      if (res != null && res.statusCode == 404) {
+        return {'success': true, 'chapters': <dynamic>[], 'totalQuestions': 0};
+      }
+    } catch (e) {
+      AppLogger.warn('Failed to fetch chapter directory for $key', e);
+    }
+    final cachedRaw = _cache.read<String>(cacheKey);
+    if (cachedRaw != null) {
+      try {
+        return jsonDecode(cachedRaw) as Map<String, dynamic>;
+      } catch (_) {}
+    }
+    return null;
   }
 
   Future<http.Response?> _getWithFallback(String path) =>

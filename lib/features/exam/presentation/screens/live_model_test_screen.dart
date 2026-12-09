@@ -8,6 +8,7 @@ import '../../../../core/services/admission_plan_service.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/exam_countdown_timer.dart';
 import '../../../../core/services/offline_storage_service.dart';
+import '../../../../core/services/fsrs_storage_service.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/animations/prep_lottie.dart';
 import '../../../../core/services/telemetry_service.dart';
@@ -110,8 +111,11 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       _loadDynamicExam();
     } else if (widget.initialQuestions != null &&
         widget.initialQuestions!.isNotEmpty) {
-      _questions =
-          widget.initialQuestions!.map((q) => q.withShuffledOptions()).toList();
+      // Do not shuffle here: withShuffledOptions() relabels options A-D, but
+      // the server grades (and returns correctOption) against the original
+      // letters, so a client-side shuffle mis-grades and mis-highlights.
+      // Server-issued dynamic sessions are already shuffled server-side.
+      _questions = List<Question>.of(widget.initialQuestions!);
       _remainingSeconds.reset(Duration(minutes: _durationMinutes));
       _isLoading = false;
       if (widget.startInFocusMode) _startTimer();
@@ -434,6 +438,19 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
           );
         }).toList();
 
+        // Schedule every wrong answer as an FSRS "Again" card for the
+        // Mistake Vault spaced-repetition queue (local, best-effort).
+        final wrongIds = <String>[
+          for (final q in enrichedQuestions)
+            if ((_userAnswers[q.id] ?? '').isNotEmpty &&
+                q.correctOptionId.isNotEmpty &&
+                _userAnswers[q.id] != q.correctOptionId)
+              q.id,
+        ];
+        if (wrongIds.isNotEmpty) {
+          unawaited(FsrsStorageService().recordMistakes(wrongIds));
+        }
+
         CacheService().saveExamScript({
           'id': result.submissionId ??
               'sub_${DateTime.now().millisecondsSinceEpoch}',
@@ -539,6 +556,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       }
       if (wrongQuestionIds.isNotEmpty) {
         _repository.recordVaultMistakes(questionIds: wrongQuestionIds);
+        unawaited(FsrsStorageService().recordMistakes(wrongQuestionIds));
       }
       final rawScore = correct - (wrong * _negativeMark);
       final calcScore = rawScore < 0 ? 0.0 : rawScore;

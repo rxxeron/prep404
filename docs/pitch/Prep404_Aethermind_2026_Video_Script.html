@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prep404 — Aethermind 2026 3-Minute Video Pitch Script</title>
+<style>
+  @font-face {
+    font-family: 'Outfit';
+    src: url('file:///d:/Prep404/Brand%20Identity/fonts/Outfit.ttf') format('truetype');
+    font-weight: 100 900;
+  }
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('file:///d:/Prep404/Brand%20Identity/fonts/PlusJakartaSans.ttf') format('truetype');
+    font-weight: 200 800;
+  }
+  @font-face { font-family:'Taka'; src:local('Nirmala UI'); unicode-range:U+09F3; size-adjust:92%; }
+
+  :root {
+    --white: #FFFFFF;
+    --surface: #F8F8FA;
+    --line: #E4E4E7;
+    --line-dark: #D4D4D8;
+    --ink: #18181B;
+    --muted: #52525B;
+    --light-txt: #71717A;
+    --plum: #45204F;
+    --tangerine: #F28C28;
+    --tang-dark: #D97214;
+    --sdg-red: #C5192D;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page { size: A4 portrait; margin: 0; }
+
+  html, body {
+    width: 210mm;
+    background: #FFFFFF;
+    font-family: 'Taka', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+  }
+
+  .o { font-family: 'Taka', 'Outfit', sans-serif; }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    background: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+
+  .top-bar-cover { height: 4.2mm; width: 100%; display: flex; flex-shrink: 0; }
+  .top-bar-cover .seg-plum { width: 35%; background: var(--plum); }
+  .top-bar-cover .seg-tang { width: 65%; background: var(--tangerine); }
+  .top-bar { height: 3.5mm; width: 100%; background: var(--tangerine); flex-shrink: 0; }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5mm 14mm 3mm 14mm;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .kicker {
+    font-family: 'Taka', 'Outfit', sans-serif;
+    font-size: 8.4pt;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--tangerine);
+  }
+  .header-logo { height: 8.5mm; width: auto; object-fit: contain; }
+
+  .page-body {
+    flex: 1;
+    padding: 5mm 14mm 4.5mm 14mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3mm;
+    min-height: 0;
+  }
+
+  .page-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3.2mm 14mm 5mm 14mm;
+    border-top: 1px solid var(--line);
+    font-size: 7.7pt;
+    color: var(--light-txt);
+    flex-shrink: 0;
+  }
+  .page-num { font-family: 'Taka', 'Outfit', sans-serif; font-weight: 700; color: var(--plum); font-size: 8.4pt; }
+
+  h1.title {
+    font-family: 'Taka', 'Outfit', sans-serif;
+    font-size: 19pt;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--plum);
+    letter-spacing: -0.3px;
+  }
+  .subtitle { margin-top: 1.5mm; font-size: 9pt; line-height: 1.38; color: var(--muted); }
+  .accent { color: var(--tangerine); }
+
+  .timebar {
+    display: grid;
+    grid-template-columns: 30fr 115fr 20fr 15fr;
+    border: 1px solid var(--plum);
+    overflow: hidden;
+  }
+  .tb-seg { padding: 1.8mm 2.2mm; font-family: 'Taka', 'Outfit', sans-serif; font-size: 7.4pt; line-height: 1.2; }
+  .tb-seg b { display: block; font-size: 7.8pt; }
+
+  .beat {
+    border: 1px solid var(--line);
+    border-left: 3.5px solid var(--plum);
+    background: var(--white);
+    padding: 3.2mm 4mm;
+  }
+  .beat.tang { border-left-color: var(--tangerine); }
+  .beat.red { border-left-color: var(--sdg-red); }
+  .beat-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 1.4mm;
+    margin-bottom: 2mm;
+  }
+  .beat-time {
+    font-family: 'Taka', 'Outfit', sans-serif;
+    font-size: 8.5pt;
+    font-weight: 800;
+    color: var(--tangerine);
+    background: var(--plum);
+    padding: 0.6mm 2.2mm;
+  }
+  .beat-title {
+    font-family: 'Taka', 'Outfit', sans-serif;
+    font-size: 9.8pt;
+    font-weight: 800;
+    color: var(--plum);
+  }
+  .beat-meta { font-size: 7.5pt; font-weight: 600; color: var(--light-txt); }
+
+  .beat-grid {
+    display: grid;
+    grid-template-columns: 34% 66%;
+    gap: 4mm;
+    align-items: start;
+  }
+  .cue-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 2.4mm 2.8mm;
+    font-size: 7.7pt;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .cue-box b {
+    display: block;
+    font-family: 'Taka', 'Outfit', sans-serif;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--plum);
+    margin-bottom: 0.8mm;
+  }
+  .voice-box {
+    font-size: 8.9pt;
+    line-height: 1.44;
+    color: var(--ink);
+  }
+  .voice-box .dir {
+    display: block;
+    font-size: 7.5pt;
+    font-weight: 700;
+    color: var(--tang-dark);
+    margin-bottom: 1mm;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .voice-box em { color: var(--plum); font-style: italic; font-weight: 600; }
+  .voice-box strong { color: var(--plum); }
+
+  .box-plum {
+    background: var(--plum);
+    color: #FFFFFF;
+    padding: 3.4mm 4.2mm;
+  }
+  .box-surface {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--tangerine);
+    padding: 3mm 4mm;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  ul.clean { list-style: none; display: flex; flex-direction: column; gap: 1.2mm; }
+  ul.clean li { font-size: 8pt; line-height: 1.34; color: var(--muted); padding-left: 3.2mm; position: relative; }
+  ul.clean li::before { content: "—"; position: absolute; left: 0; color: var(--tangerine); font-weight: 800; }
+  .box-plum ul.clean li { color: #E4E4E7; }
+  .box-plum ul.clean li strong { color: #FFFFFF; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="top-bar-cover"><div class="seg-plum"></div><div class="seg-tang"></div></div>
+  <div class="page-header">
+    <span class="kicker">Aethermind 2026 &nbsp;•&nbsp; Round 1 Video Pitch Script (Section 3.3)</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/>
+  </div>
+  <div class="page-body">
+    <div>
+      <h1 class="title">Prep404: <span class="accent">"Error 404 → Failure Not Found"</span></h1>
+      <p class="subtitle">Dramatic 3-minute YouTube pitch script (~370 spoken words at ~130–135 WPM) locked to the official Rulebook Section 3.3 timeline and Team Parasites (<strong>AM26-0067</strong>) proposal.</p>
+    </div>
+
+    <div class="timebar">
+      <div class="tb-seg" style="background:var(--plum);color:#fff"><b>0:00 – 0:30</b>1. Intro (30s)</div>
+      <div class="tb-seg" style="background:#FEF3E6;color:var(--plum);border-left:1px solid var(--plum)"><b>0:30 – 2:25</b>2. How It Works, Tech &amp; Economics (115s)</div>
+      <div class="tb-seg" style="background:#FDECEF;color:var(--sdg-red);border-left:1px solid var(--plum)"><b>2:25 – 2:45</b>3. SDG 4.3 (20s)</div>
+      <div class="tb-seg" style="background:var(--surface);color:var(--plum);border-left:1px solid var(--plum)"><b>2:45 – 3:00</b>4. Future (15s)</div>
+    </div>
+
+    <div class="beat tang">
+      <div class="beat-head">
+        <div style="display:flex;align-items:center;gap:2.5mm"><span class="beat-time">0:00 – 0:30</span><span class="beat-title">1. Introduction — The Hook &amp; Problem</span></div>
+        <span class="beat-meta">~62 words • Rulebook 3.3</span>
+      </div>
+      <div class="beat-grid">
+        <div class="cue-box">
+          <b>Visual &amp; SFX Cues</b>
+          <strong>0:00–0:04:</strong> Black screen, heartbeat SFX + browser error chime. Glitch text: <em>"404 — ADMISSION SEAT NOT FOUND"</em>. Flash red tags: <em>"Section Cutoff Failed"</em>, <em>"৳25k Coaching Wall"</em>.<br/><br/>
+          <strong>0:04–0:30:</strong> Cut to late-night study lamp B-roll, then snap to Prep404 logo + <strong>Team Parasites (AM26-0067)</strong> + 8-uni map.
+        </div>
+        <div class="voice-box">
+          <span class="dir">[Low, intense, deliberate pace]</span>
+          "In Bangladesh, a single missed section doesn't just fail a test—it costs a student four months of their future. Every year, <strong>70,000 applicants</strong> fight <strong>40 to 80 percent rejections</strong> across eight selective private universities—blocked by strict timers, essays, and ৳3,000 to ৳30,000 Dhaka coaching walls.<br/><br/>
+          We’re <strong>Team Parasites (AM26-0067)</strong>. And we didn't come to build another question bank. We built <strong>Prep404: <em>Failure Not Found</em></strong>."
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="beat-head">
+        <div style="display:flex;align-items:center;gap:2.5mm"><span class="beat-time">0:30 – 1:20</span><span class="beat-title">2A. How It Works — One Night, One Mastery Loop</span></div>
+        <span class="beat-meta">~108 words • Mockup Walkthrough</span>
+      </div>
+      <div class="beat-grid">
+        <div class="cue-box">
+          <b>Visual &amp; SFX Cues</b>
+          <strong>0:30–0:52:</strong> Live screen capture of deployed static mockup: BRACU 70:00 timer + KaTeX MCQ, plus quick overlay of <code>P404</code> printable A4 OMR QR sheet.<br/><br/>
+          <strong>0:52–1:20:</strong> Subtle wrong-answer thud SFX. Tap <em>"Ask Bhaiya AI"</em> → Banglish Hint 1 bubble pops up → Card flies into <em>FSRS Vault</em> (`wrong × 2 + skipped`) → <em>45s 1v1 PvP scoreboard</em>.
+        </div>
+        <div class="voice-box">
+          <span class="dir">[Energetic, crisp storytelling]</span>
+          "Picture a student outside Dhaka—no coaching branch nearby, shaky mobile data. She opens Prep404 and steps into a BRACU 70-minute blueprint mock: exact section quotas, KaTeX math, <strong>0.00 negative marking</strong>—or exports a real <strong>P404 A4 OMR sheet</strong> to practice offline on paper and scan her answers back to the cloud.<br/><br/>
+          She picks the circular-motion trap. Generic AI would spoil the answer and teach her nothing. Instead, <strong>Bhaiya AI</strong> switches naturally to Banglish: <em>'Speed constant holeo, direction ki same thakche?'</em> Progressive hints—never spoilers.<br/><br/>
+          Automatically, that mistake locks into her <strong>FSRS Mistake Vault</strong>, weighted by deficit impact (<code>wrong × 2 + skipped</code>), queueing fresh 15-question drills until it sticks—before she tests her speed in a live 45-second 1v1 PvP duel."
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="beat-head">
+        <div style="display:flex;align-items:center;gap:2.5mm"><span class="beat-time">1:20 – 1:56</span><span class="beat-title">2B. System Architecture &amp; Tech Stack</span></div>
+        <span class="beat-meta">~74 words • Anti-Wrapper Proof</span>
+      </div>
+      <div class="beat-grid">
+        <div class="cue-box">
+          <b>Visual &amp; SFX Cues</b>
+          <strong>1:20–1:24:</strong> Hard title snap: <strong>"NOT AN AI WRAPPER"</strong>.<br/><br/>
+          <strong>1:24–1:56:</strong> Animate the Page 7 System Architecture diagram left-to-right: <em>Web PWA</em> → <em>Fastify Gateway</em> → <em>Bhaiya AI Router / Ollama</em> → <em>PostgreSQL RLS + Redis</em> + <strong>Dec 11–20 MIT commits badge</strong>.
+        </div>
+        <div class="voice-box">
+          <span class="dir">[Confident, technical authority]</span>
+          "And this isn't a thin prompt wrapper. Our Web PWA runs an offline draft queue and QR scanner into a <strong>Fastify API Gateway</strong>—with Zod contracts, JWT auth, idempotent scoring, and WebSocket battle rooms. The <strong>Bhaiya AI Router</strong> dispatches across a self-hosted <strong>Ollama GPU node</strong> with cloud overflow and deterministic written fallback, backed by <strong>PostgreSQL row-level security</strong> and <strong>Redis</strong> sorted-set rankings. Inside the December 11-to-20 build window, our four developers commit daily under MIT—enforcing 60-item non-spoiler evals and 100-user load benchmarks."
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-footer"><span>Prep404 — Video Pitch Script | Team Parasites (AM26-0067) | Aethermind 2026</span><span class="page-num">01 / 02</span></div>
+</section>
+
+<section class="page">
+  <div class="top-bar"></div>
+  <div class="page-header">
+    <span class="kicker">Aethermind 2026 &nbsp;•&nbsp; Business, SDG 4.3, Future &amp; Production Guide</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/>
+  </div>
+  <div class="page-body">
+    <div class="beat tang">
+      <div class="beat-head">
+        <div style="display:flex;align-items:center;gap:2.5mm"><span class="beat-time">1:56 – 2:25</span><span class="beat-title">2C. Hybrid Business Model — 92.6% Margin &amp; B2B2C Leverage</span></div>
+        <span class="beat-meta">~59 words • Scalability &amp; Break-Even</span>
+      </div>
+      <div class="beat-grid">
+        <div class="cue-box">
+          <b>Visual &amp; SFX Cues</b>
+          <strong>1:56–2:12:</strong> Left screen crosses out <em>"Fixed TA Payroll"</em> → highlights <em>"AI Essay Rubric = 92.6% Gross Margin"</em> alongside <code>৳0 / ৳399 / ৳1,499 / ৳2,499</code> cards.<br/><br/>
+          <strong>2:12–2:25:</strong> Pop <em>"B2B2C Studio: ৳5,999/batch"</em> card → slide Sensitivity bar cleanly to <strong>Break-Even: 432 Paid Users (1.23%)</strong>.
+        </div>
+        <div class="voice-box">
+          <span class="dir">[Sharp, decisive business tone]</span>
+          "Most EdTech dies on tutor payroll and ad burn. By automating essay rubric scoring, Prep404 hits a <strong>92.6 percent B2C gross margin</strong> across Free, ৳399 Sprint, ৳1,499 Pro Season, and ৳2,499 Elite tiers. Even better—district colleges and local coaching centers license our <strong>B2B2C Studio at ৳5,999 per batch</strong> for instant QR grading, dropping Year-1 break-even to just <strong>432 B2C users</strong>."
+        </div>
+      </div>
+    </div>
+
+    <div class="beat red">
+      <div class="beat-head">
+        <div style="display:flex;align-items:center;gap:2.5mm"><span class="beat-time">2:25 – 2:45</span><span class="beat-title">3. UN Goal — SDG Target 4.3 Impact</span></div>
+        <span class="beat-meta">~42 words • Measurable Equity</span>
+      </div>
+      <div class="beat-grid">
+        <div class="cue-box">
+          <b>Visual &amp; SFX Cues</b>
+          <strong>2:25–2:45:</strong> Bold red <strong>SDG 4</strong> badge morphing from <em>৳30k Fee Barrier</em> into <em>Up to 100% Merit Tuition Waiver</em>. Pulse Page 7 KPIs: <code>70–95% Cheaper</code>, <code>≥35% Outside Dhaka</code>, <code>≥45% Women</code>, <code>+10 pp Gain</code>.
+        </div>
+        <div class="voice-box">
+          <span class="dir">[Warm, inspiring, slightly slower]</span>
+          "That unlocks <strong>UN SDG Target 4.3</strong> in real life. Cutting prep costs <strong>70 to 95 percent</strong> puts merit-scholarship readiness into every district and every home—targeting <strong>35 percent outside-Dhaka</strong> and <strong>45 percent female reach</strong>, proved through <strong>+10-point unseen score gains</strong>."
+        </div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <div class="beat-head">
+        <div style="display:flex;align-items:center;gap:2.5mm"><span class="beat-time">2:45 – 3:00</span><span class="beat-title">4. Future Plan &amp; Closing Sting</span></div>
+        <span class="beat-meta">~32 words • Hard Stop ≤ 3:00</span>
+      </div>
+      <div class="beat-grid">
+        <div class="cue-box">
+          <b>Visual &amp; SFX Cues</b>
+          <strong>2:45–2:56:</strong> Fast roadmap sweep: <code>/m/:slug</code> Links → EWU &amp; KU Pilots → 15 B2B Batches / 35k Users → Digital SAT, Public &amp; NCTB.<br/><br/>
+          <strong>2:56–3:00:</strong> Clean closing card with Prep404 logo, <strong>AM26-0067</strong>, MIT License, and GitHub / Mockup URLs.
+        </div>
+        <div class="voice-box">
+          <span class="dir">[Punchy crescendo, confident smile]</span>
+          "We launch with zero-install diagnostics and EWU–Khulna University pilots, scale to <strong>35,000 learners and 15 B2B batches</strong> in Year 1, and expand onto Digital SAT and national tracks. <strong>Prep404—<em>Failure Not Found</em></strong>."
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="box-surface">
+        <div class="o" style="font-size:9.5pt;font-weight:800;color:var(--plum);margin-bottom:1.5mm">Recording &amp; Editing Checklist</div>
+        <ul class="clean">
+          <li><strong>Total Runtime Target:</strong> Keep final export between <code>2:48</code> and <code>2:56</code> so YouTube never hits the strict <code>3:00</code> ceiling.</li>
+          <li><strong>First 4 Seconds Hook:</strong> Use a crisp browser error chime + heartbeat under the black-screen <code>404</code> glitch frame to grab attention instantly.</li>
+          <li><strong>Banglish Authenticity:</strong> Deliver <em>"Speed constant holeo, direction ki same thakche?"</em> naturally like a helpful senior brother.</li>
+          <li><strong>Audio Normalization:</strong> Keep voice around <code>-14 LUFS</code> with subtle low background beat under <code>-26 dB</code> so every word stays crystal clear.</li>
+        </ul>
+      </div>
+      <div class="box-plum">
+        <div class="o" style="font-size:9.5pt;font-weight:800;color:var(--tangerine);margin-bottom:1.5mm">Rulebook Compliance (Sections 3.2, 3.3 &amp; 7.2)</div>
+        <ul class="clean">
+          <li><strong>Visibility (3.2):</strong> Upload as <strong>Public</strong> or <strong>Unlisted</strong> on YouTube and verify incognito playback before submitting on Dec 5.</li>
+          <li><strong>Exact Time Plan (3.3):</strong> Intro (<code>0:00–0:30</code>), How It Works &amp; Tech (<code>0:30–2:25</code>), UN SDG (<code>2:25–2:45</code>), Future Plan (<code>2:45–3:00</code>).</li>
+          <li><strong>AI Disclosure (7.2):</strong> Any fully AI-generated image/video/audio MUST carry a clear label/watermark and be listed in your GitHub <code>README.md</code>. Recording your own voice avoids needing an AI-voice disclaimer.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="page-footer"><span>Prep404 — Video Pitch Script | Team Parasites (AM26-0067) | Aethermind 2026</span><span class="page-num">02 / 02</span></div>
+</section>
+</body>
+</html>

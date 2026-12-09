@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bangla STEM Local VLM &amp; Segmentation Research Brief — Prep404 x EWU</title>
+<style>
+  @page {
+    size: 297mm 210mm;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: 'Segoe UI', 'Nirmala UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #E2E8F0;
+    color: #0F172A;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .bn {
+    font-family: 'Nirmala UI', 'Segoe UI', sans-serif;
+  }
+  .mono {
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+  }
+  .page {
+    width: 297mm;
+    height: 210mm;
+    background: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+    padding: 11mm 13mm 10mm 13mm;
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  /* Header bar */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #E2E8F0;
+    padding-bottom: 5px;
+    margin-bottom: 9px;
+    flex-shrink: 0;
+  }
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1D4ED8;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    padding: 2.5px 9px;
+    border-radius: 999px;
+  }
+  .top-meta {
+    font-size: 9.5px;
+    color: #64748B;
+    font-weight: 500;
+  }
+  h1.slide-title {
+    font-size: 21px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+    margin-bottom: 4px;
+  }
+  .slide-sub {
+    font-size: 11.5px;
+    color: #475569;
+    line-height: 1.38;
+    margin-bottom: 10px;
+  }
+  /* Hero Cover Page */
+  .page-hero {
+    background: linear-gradient(135deg, #0B132B 0%, #14224A 58%, #1E3A8A 100%);
+    color: #FFFFFF;
+    padding: 13mm 14mm 11mm 14mm;
+  }
+  .hero-badge {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #93C5FD;
+    background: rgba(59, 130, 246, 0.18);
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    padding: 3.5px 11px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .hero-title {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+    max-width: 92%;
+    margin-bottom: 7px;
+  }
+  .hero-sub {
+    font-size: 12px;
+    color: #CBD5E1;
+    line-height: 1.45;
+    max-width: 88%;
+    margin-bottom: 14px;
+  }
+  .hero-meta-row {
+    display: flex;
+    gap: 18px;
+    font-size: 10.5px;
+    color: #E2E8F0;
+    margin-bottom: 15px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+  }
+  .hero-meta-row span strong {
+    color: #93C5FD;
+    font-weight: 700;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  .kpi-card {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .kpi-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .kpi-val.accent-cyan { color: #38BDF8; }
+  .kpi-val.accent-emerald { color: #34D399; }
+  .kpi-val.accent-amber { color: #FBBF24; }
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #E2E8F0;
+    margin-top: 3px;
+  }
+  .kpi-detail {
+    font-size: 9px;
+    color: #94A3B8;
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  .pillars-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-top: auto;
+  }
+  .pillar {
+    background: rgba(15, 23, 42, 0.55);
+    border-left: 3px solid #38BDF8;
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .pillar.p2 { border-left-color: #34D399; }
+  .pillar.p3 { border-left-color: #FBBF24; }
+  .pillar-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 2px;
+  }
+  .pillar-desc {
+    font-size: 9px;
+    color: #CBD5E1;
+    line-height: 1.32;
+  }
+
+  /* Generic layouts */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    flex: 1;
+    min-height: 0;
+  }
+  .grid-2-uneven {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+  }
+  .card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 9px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-white {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 9px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0F172A;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-blue { background: #2563EB; }
+  .dot-red { background: #DC2626; }
+  .dot-green { background: #059669; }
+  .dot-amber { background: #D97706; }
+  .dot-purple { background: #7C3AED; }
+
+  /* Failure cards */
+  .fail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .fail-item {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-left: 3.5px solid #DC2626;
+    border-radius: 7px;
+    padding: 9px 11px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .fail-item.amber { border-left-color: #D97706; }
+  .fail-head {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 2px;
+  }
+  .fail-body {
+    font-size: 9.5px;
+    color: #334155;
+    line-height: 1.35;
+  }
+  .err-chip {
+    display: inline-block;
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+    border-radius: 4px;
+    padding: 0.5px 4.5px;
+    font-size: 9px;
+    font-weight: 600;
+  }
+  .ok-chip {
+    display: inline-block;
+    background: #ECFDF5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+    border-radius: 4px;
+    padding: 0.5px 4.5px;
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.2px;
+    line-height: 1.3;
+  }
+  th {
+    background: #0F172A;
+    color: #FFFFFF;
+    font-weight: 700;
+    text-align: left;
+    padding: 5.5px 7px;
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+  td {
+    padding: 5.5px 7px;
+    border-bottom: 1px solid #E2E8F0;
+    vertical-align: top;
+    color: #1E293B;
+  }
+  tr:nth-child(even) td {
+    background: #F8FAFC;
+  }
+  tr.highlight-row td {
+    background: #EFF6FF !important;
+    border-top: 1.5px solid #93C5FD;
+    border-bottom: 1.5px solid #93C5FD;
+  }
+  .badge-pro {
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 700;
+    color: #065F46;
+    background: #D1FAE5;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-right: 3px;
+  }
+  .badge-con {
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 700;
+    color: #991B1B;
+    background: #FEE2E2;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-right: 3px;
+  }
+  .badge-rec {
+    display: inline-block;
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #FFFFFF;
+    background: #1D4ED8;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    margin-left: 4px;
+  }
+
+  /* Lists */
+  ul.clean-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  ul.clean-list li {
+    font-size: 9.6px;
+    color: #334155;
+    line-height: 1.36;
+    padding-left: 12px;
+    position: relative;
+  }
+  ul.clean-list li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: #2563EB;
+    font-weight: 700;
+  }
+
+  /* Info banners */
+  .callout {
+    border-radius: 7px;
+    padding: 8px 11px;
+    font-size: 9.4px;
+    line-height: 1.36;
+  }
+  .callout-blue {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #1E3A8A;
+  }
+  .callout-amber {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #78350F;
+  }
+  .callout-green {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #064E3B;
+  }
+
+  /* Footer */
+  .page-footer {
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5px;
+    color: #64748B;
+    flex-shrink: 0;
+  }
+  .page-hero .page-footer {
+    border-top-color: rgba(255,255,255,0.14);
+    color: #94A3B8;
+  }
+
+  /* Layer pills for copyright */
+  .layer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+  .layer-card {
+    border-radius: 7px;
+    padding: 7px 9px;
+    border: 1px solid #E2E8F0;
+    background: #FFF1F2;
+    border-top: 3px solid #BE123C;
+  }
+  .layer-card.l2 { background: #FFFBEB; border-top-color: #D97706; }
+  .layer-card.l3 { background: #F0FDF4; border-top-color: #059669; }
+  .layer-num {
+    font-size: 8.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #9F1239;
+    margin-bottom: 2px;
+  }
+  .layer-card.l2 .layer-num { color: #B45309; }
+  .layer-card.l3 .layer-num { color: #047857; }
+  .layer-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 2px;
+  }
+  .layer-text {
+    font-size: 8.9px;
+    color: #334155;
+    line-height: 1.32;
+  }
+
+  /* Roadmap */
+  .roadmap {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .phase {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-top: 3px solid #1D4ED8;
+    border-radius: 7px;
+    padding: 7px 9px;
+  }
+  .phase.p2 { border-top-color: #0891B2; }
+  .phase.p3 { border-top-color: #7C3AED; }
+  .phase.p4 { border-top-color: #059669; }
+  .phase-wk {
+    font-size: 8.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #1D4ED8;
+  }
+  .phase.p2 .phase-wk { color: #0E7490; }
+  .phase.p3 .phase-wk { color: #6D28D9; }
+  .phase.p4 .phase-wk { color: #047857; }
+  .phase-t {
+    font-size: 10px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 2px 0;
+  }
+  .phase-d {
+    font-size: 8.8px;
+    color: #475569;
+    line-height: 1.3;
+  }
+
+  /* Question cards */
+  .q-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .q-box {
+    background: #FFFFFF;
+    border: 1px solid #BFDBFE;
+    border-left: 3.5px solid #1D4ED8;
+    border-radius: 7px;
+    padding: 7px 10px;
+  }
+  .q-num {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #1D4ED8;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .q-txt {
+    font-size: 9.4px;
+    color: #0F172A;
+    line-height: 1.34;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: HERO SLIDE + VERIFIED NUMBERS ==================== -->
+<section class="page page-hero">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+    <span class="hero-badge">Research Collaboration Brief &amp; Executive Slide Deck</span>
+    <span style="font-size:9.5px; color:#94A3B8; font-weight:600;">East West University (EWU) • Office Discussion Brief</span>
+  </div>
+
+  <div class="hero-title">Segmentation-Guided Local VLM Parsing &amp; Gemma 4 QLoRA Fine-Tuning for Dense Bangla STEM Documents</div>
+  <div class="hero-sub">
+    Eliminating token truncation, Bangla conjunct OCR drift, and layout fragmentation on dense scientific exam scans — bridging scalable Document AI engineering with publishable Computer Vision, Multimodal Learning &amp; Green AI research.
+  </div>
+
+  <div class="hero-meta-row">
+    <span><strong>Prepared by:</strong> Md. Rakibul Hasan (Prep404 Engineering &amp; R&amp;D)</span>
+    <span><strong>For:</strong> K. M. Safin Kamal, Dept. of CSE, EWU</span>
+    <span><strong>Research Fit:</strong> Computer Vision • Multimodal / Fusion AI • NLP • Green AI</span>
+  </div>
+
+  <div style="font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#93C5FD; margin-bottom:6px;">
+    Existing Verified System &amp; Corpus Snapshot (Already Built &amp; Audited)
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-val accent-cyan">2,239 Books</div>
+      <div class="kpi-label">149,914 VLM-Parsed Pages on Disk</div>
+      <div class="kpi-detail">148,785 assembled pages across 2,239 completed books + 1,129 in-flight pages • 1.39 GB structured JSON</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val accent-emerald">28,558 PDFs</div>
+      <div class="kpi-label">Indexed Catalog (46,586-Item Source)</div>
+      <div class="kpi-detail">133 root categories &amp; 8,501 subfolders spanning HSC Physics, Chemistry, Math, Biology, DU/BUET/Medical &amp; 8 Private Unis</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val accent-amber">32,812 Qs</div>
+      <div class="kpi-label">Structured &amp; Audited STEM Bank</div>
+      <div class="kpi-detail">30,770 active validated MCQs • 2,042 written/analytical • 2,061 sanitized JSON batches (0% corrupt, 0 broken options)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val accent-emerald">32,383 SFT</div>
+      <div class="kpi-label">Clean RAG &amp; Fine-Tuning Corpus Built</div>
+      <div class="kpi-detail">275,274 RAG chunks • 83,661 clean pages kept from 105,916 audited (9,100 deduped) • 30,142/1,239/1,002 book-level split</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val">97,107 Logs</div>
+      <div class="kpi-label">Multi-Model Production Telemetry</div>
+      <div class="kpi-detail">PaddleOCR-VL (65.5k pgs), Gemini Flash (19.4k), Qwen2.5-VL 3B/7B (12.2k) + 3,482 physical scans (~1.56 GB)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-val accent-cyan">1M+ Pages</div>
+      <div class="kpi-label">Target Scaling Horizon</div>
+      <div class="kpi-detail">Bangla textbooks &amp; question banks where frontier cloud APIs hit rate limits (41,028 cooldowns) and high cost</div>
+    </div>
+  </div>
+
+  <div class="pillars-bar">
+    <div class="pillar">
+      <div class="pillar-title">1. Image Segmentation (Core CV Bottleneck)</div>
+      <div class="pillar-desc">Question-instance &amp; diagram mask segmentation replaces blind full-page VLM inference, structurally eliminating truncation &amp; resolution loss.</div>
+    </div>
+    <div class="pillar p2">
+      <div class="pillar-title">2. Multimodal Learning (Gemma 4 E4B QLoRA)</div>
+      <div class="pillar-desc">QLoRA fine-tuning of compact local <strong>Gemma 4 E4B</strong> (256k multilingual vocab → lower Bangla token fertility) benchmarked against Qwen2.5-VL, PaddleOCR-VL &amp; Gemini.</div>
+    </div>
+    <div class="pillar p3">
+      <div class="pillar-title">3. Copyright-Clean Benchmark &amp; Green AI</div>
+      <div class="pillar-desc">Clean-room synthetic + print-and-scan Bangla STEM benchmark gives pixel-exact masks, full reproducibility, and low-energy local deployment.</div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>Prep404 × EWU Research Discussion Brief</span>
+    <span>Slide 1 / 6 — Executive Overview &amp; Verified Numbers</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2: CURRENT PIPELINE & FAILURE EVIDENCE ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <span class="tag-pill">Slide 2 • Problem Statement &amp; Live Failure Evidence</span>
+    <span class="top-meta">Grounded in 97,107 real logged pages across local &amp; cloud models</span>
+  </div>
+
+  <h1 class="slide-title">Current Local VLM Pipeline &amp; 4 Concrete Failure Modes on Dense Bangla Pages</h1>
+  <div class="slide-sub">
+    Moving from frontier cloud APIs to local <span class="mono">PaddleOCR-VL / Qwen2.5-VL</span> solved per-page API cost and rate limits, but exposed four scientific bottlenecks on dense Bangladeshi STEM scans.
+  </div>
+
+  <!-- Compact SVG of current pipeline -->
+  <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:7px 10px; margin-bottom:10px;">
+    <svg viewBox="0 0 980 76" width="100%" height="62" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+      </defs>
+      <!-- Box 1 -->
+      <rect x="4" y="10" width="150" height="56" rx="7" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+      <text x="79" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3A8A">Book Scanner &amp; PDFs</text>
+      <text x="79" y="45" text-anchor="middle" font-size="9.5" fill="#475569">3,482 physical scans (1.56 GB)</text>
+      <text x="79" y="58" text-anchor="middle" font-size="9" fill="#64748B">28,558 indexed PDFs</text>
+
+      <line x1="154" y1="38" x2="188" y2="38" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <!-- Box 2 -->
+      <rect x="192" y="4" width="215" height="31" rx="6" fill="#0F172A"/>
+      <text x="299" y="18" text-anchor="middle" font-size="10" font-weight="700" fill="#38BDF8">Local Self-Hosted VLM Node</text>
+      <text x="299" y="30" text-anchor="middle" font-size="8.8" fill="#CBD5E1">PaddleOCR-VL / Qwen2.5-VL Workers</text>
+
+      <rect x="192" y="41" width="215" height="31" rx="6" fill="#1E293B"/>
+      <text x="299" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="#34D399">Distributed Remote VLM Nodes</text>
+      <text x="299" y="67" text-anchor="middle" font-size="8.8" fill="#CBD5E1">Cloudflare Tunnel Fleet • Parallel Queues</text>
+
+      <line x1="407" y1="38" x2="443" y2="38" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <!-- Box 3 -->
+      <rect x="447" y="10" width="165" height="56" rx="7" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4,2"/>
+      <text x="529" y="29" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991B1B">Current Bottleneck</text>
+      <text x="529" y="44" text-anchor="middle" font-size="9.2" fill="#7F1D1D">22,098 truncations logged</text>
+      <text x="529" y="57" text-anchor="middle" font-size="9" fill="#991B1B">1,837 repetition loops</text>
+
+      <line x1="612" y1="38" x2="648" y2="38" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <!-- Box 4 -->
+      <rect x="652" y="10" width="150" height="56" rx="7" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5"/>
+      <text x="727" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Audit &amp; Sanitizer</text>
+      <text x="727" y="45" text-anchor="middle" font-size="9.3" fill="#047857">UUIDs • $LaTeX$ norm</text>
+      <text x="727" y="58" text-anchor="middle" font-size="9" fill="#047857">Options &amp; key sync</text>
+
+      <line x1="802" y1="38" x2="836" y2="38" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <!-- Box 5 -->
+      <rect x="840" y="10" width="136" height="56" rx="7" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+      <text x="908" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">Structured Corpus</text>
+      <text x="908" y="45" text-anchor="middle" font-size="9.5" fill="#334155">2,239 books • 149.9k pgs</text>
+      <text x="908" y="58" text-anchor="middle" font-size="9" fill="#475569">32,812 audited questions</text>
+    </svg>
+  </div>
+
+  <div class="grid-2-uneven">
+    <div class="fail-list">
+      <div class="fail-item">
+        <div class="fail-head">1. Output Token Truncation &amp; Repetition Loops on Dense Pages</div>
+        <div class="fail-body">
+          Bangla Unicode has <strong>2–4× higher BPE token fertility</strong> than English. Across 65,473 logged PaddleOCR-VL pages, dense STEM layouts triggered <strong>22,098 truncations</strong> and <strong>1,837 repetition loops</strong> (~35% hard-page failure), forcing slow slicing &amp; escalation.
+        </div>
+      </div>
+      <div class="fail-item">
+        <div class="fail-head">2. Zero-Shot Bangla Conjunct (<span class="bn">যুক্তবর্ণ</span>) &amp; STEM OCR Drift</div>
+        <div class="fail-body">
+          Off-the-shelf local VLMs misread visually similar Bangla compound glyphs in low-contrast print:
+          <span class="ok-chip bn">সুষম পাইপ</span> → <span class="err-chip bn">সূম পাইপ</span>,
+          <span class="ok-chip bn">দুই ব্যক্তি</span> → <span class="err-chip bn">দুই বাকি</span>,
+          <span class="ok-chip bn">ভাগ হবে</span> → <span class="err-chip bn">ভাঁজ হবে</span> — distorting physics semantics completely.
+        </div>
+      </div>
+      <div class="fail-item amber">
+        <div class="fail-head">3. Multi-Column Layouts &amp; Embedded Scientific Diagrams</div>
+        <div class="fail-body">
+          Two-column spreads, shared passage stems (<span class="bn">উদ্দীপক</span>), and physics/geometry figures currently rely on crude top/bottom image slicing or manual bounding-box cropping (<span class="mono">process_figures.py</span> → TikZ/SVG).
+        </div>
+      </div>
+      <div class="fail-item amber">
+        <div class="fail-head">4. STEM Math Derivation vs. Answer-Key Contradictions</div>
+        <div class="fail-body">
+          Zero-shot local VLMs frequently compute one numerical answer in the solution while printing a conflicting official option key — showing weak domain-grounded Bangla STEM reasoning.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot dot-red"></span>Real Sample Trace: <span class="mono" style="font-size:10px; color:#475569;">p49_left_gpu_response.txt</span></div>
+      <div style="background:#0F172A; color:#E2E8F0; border-radius:7px; padding:9px 10px; font-size:8.7px; line-height:1.42; flex:1; overflow:hidden;">
+        <div style="color:#94A3B8; margin-bottom:4px; font-weight:700;">// Observed Zero-Shot Qwen2.5-VL-7B Output (Engineering Physics)</div>
+        <div><span style="color:#FBBF24;">Q1 [Answer Contradiction]:</span></div>
+        <div style="padding-left:8px; color:#CBD5E1;">Official Key printed: <span style="color:#F87171;">(d) <span class="bn">কোন সঠিক উত্তর নেই</span></span></div>
+        <div style="padding-left:8px; color:#CBD5E1; margin-bottom:6px;">Model's own derivation: <span style="color:#34D399;">P = 20 kg, Q = 40 kg → (a)</span></div>
+
+        <div><span style="color:#FBBF24;">Q2 [Bangla OCR Drift + Math Mismatch]:</span></div>
+        <div style="padding-left:8px; color:#CBD5E1;" class="bn">"16 মিটার... একটি <span style="color:#F87171; font-weight:700;">সূম পাইপ</span> A ও B <span style="color:#F87171; font-weight:700;">দুই বাকি</span> বহন করছে... কিভাবে <span style="color:#F87171; font-weight:700;">ভাঁজ হবে</span>?"</div>
+        <div style="padding-left:8px; color:#94A3B8; margin-bottom:6px;">Derives P = 43.33 kg, Q = 21.67 kg, yet selects <span style="color:#F87171;">(b) 30 kg &amp; 35 kg</span>.</div>
+
+        <div><span style="color:#FBBF24;">Q3 [Severe Garbling + Hard Truncation @ Line 100]:</span></div>
+        <div style="padding-left:8px; color:#CBD5E1;" class="bn">"...কত দূরত্বে <span style="color:#F87171; font-weight:700;">পৃথু একটি মার্ট অবলম্বন হাপলে বান্ধাটি</span> সুস্থিত থাকবে?"</div>
+        <div style="padding-left:8px; color:#F87171; font-weight:700; margin-top:4px;">### Source Citation: [EOF — TRUNCATED MID-PAGE]</div>
+      </div>
+      <div class="callout callout-blue" style="margin-top:8px;">
+        <strong>Key Research Insight:</strong> Raising <span class="mono">max_tokens</span> alone does <em>not</em> fix visual resolution loss or Bangla conjunct drift. We need <strong>CV Segmentation + Gemma 4 E4B QLoRA Fine-Tuning</strong>.
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>Prep404 × EWU Research Discussion Brief</span>
+    <span>Slide 2 / 6 — Current Pipeline &amp; Failure Modes</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3: PROPOSED 2-STAGE ARCHITECTURE & EMPIRICAL TELEMETRY ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <span class="tag-pill">Slide 3 • Proposed Research Architecture &amp; Real Multi-Model Telemetry</span>
+    <span class="top-meta">Directly uniting CV Segmentation + Gemma 4 E4B QLoRA + 97,107-Page Production Logs</span>
+  </div>
+
+  <h1 class="slide-title">Two-Stage Research Architecture: CV Segmentation + Fine-Tuned Gemma 4 E4B (QLoRA)</h1>
+  <div class="slide-sub">
+    Structurally decouple <strong>page-level geometry/layout understanding (CV Segmentation)</strong> from <strong>semantic Bangla STEM reading &amp; LaTeX generation (Gemma 4 E4B QLoRA)</strong>.
+  </div>
+
+  <!-- Proposed Architecture SVG -->
+  <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+    <svg viewBox="0 0 980 95" width="100%" height="76" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+      </defs>
+      <!-- Input -->
+      <rect x="4" y="14" width="130" height="66" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+      <text x="69" y="36" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F172A">Dense Bangla</text>
+      <text x="69" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F172A">STEM Page Scan</text>
+      <text x="69" y="66" text-anchor="middle" font-size="8.8" fill="#64748B">8–15 Qs + Diagrams</text>
+
+      <line x1="134" y1="47" x2="164" y2="47" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arr2)"/>
+
+      <!-- Stage 1 -->
+      <rect x="164" y="6" width="246" height="82" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+      <text x="287" y="23" text-anchor="middle" font-size="9.2" font-weight="800" fill="#1D4ED8">STAGE 1: LAYOUT &amp; QUESTION SEGMENTATION</text>
+      <text x="287" y="39" text-anchor="middle" font-size="9.4" fill="#1E293B">DocLayout-YOLO / Mask R-CNN / SegFormer</text>
+      <rect x="176" y="48" width="106" height="30" rx="5" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="229" y="61" text-anchor="middle" font-size="8.8" font-weight="700" fill="#1E3A8A">Question Crops</text>
+      <text x="229" y="72" text-anchor="middle" font-size="8.2" fill="#475569">1–2 Qs + Reading Order</text>
+      <rect x="292" y="48" width="106" height="30" rx="5" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="345" y="61" text-anchor="middle" font-size="8.8" font-weight="700" fill="#1E3A8A">Diagram Masks</text>
+      <text x="345" y="72" text-anchor="middle" font-size="8.2" fill="#475569">Clean Crop / SVG / TikZ</text>
+
+      <line x1="410" y1="47" x2="438" y2="47" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arr2)"/>
+
+      <!-- Stage 2 -->
+      <rect x="442" y="6" width="256" height="82" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+      <text x="570" y="23" text-anchor="middle" font-size="10" font-weight="800" fill="#047857">STAGE 2: FINE-TUNED COMPACT VLM</text>
+      <text x="570" y="39" text-anchor="middle" font-size="9.5" fill="#1E293B">Gemma 4 E4B (QLoRA) vs. Qwen2.5-VL</text>
+      <rect x="454" y="48" width="232" height="30" rx="5" fill="#FFFFFF" stroke="#6EE7B7"/>
+      <text x="570" y="61" text-anchor="middle" font-size="8.8" font-weight="700" fill="#065F46">Bounded Output (&lt;600 tokens/crop → ~0% Truncation)</text>
+      <text x="570" y="72" text-anchor="middle" font-size="8.2" fill="#475569">256k Vocab Bangla Conjuncts + Clean $LaTeX$ + JSON</text>
+
+      <line x1="698" y1="47" x2="730" y2="47" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arr2)"/>
+
+      <!-- Stage 3 -->
+      <rect x="734" y="12" width="242" height="70" rx="8" fill="#0F172A"/>
+      <text x="855" y="32" text-anchor="middle" font-size="10" font-weight="800" fill="#FBBF24">VERIFICATION &amp; BENCHMARKING</text>
+      <text x="855" y="48" text-anchor="middle" font-size="9.2" fill="#E2E8F0">• Schema &amp; LaTeX Compiler Check</text>
+      <text x="855" y="61" text-anchor="middle" font-size="9.2" fill="#E2E8F0">• Answer-Key Consistency Verifier</text>
+      <text x="855" y="74" text-anchor="middle" font-size="9.2" fill="#34D399">• Accuracy vs. Cost/Energy Curves</text>
+    </svg>
+  </div>
+
+  <div class="grid-2-uneven">
+    <div class="card-white">
+      <div class="card-title"><span class="dot dot-blue"></span>Empirical Pre-Study Telemetry (97,107 Real Pages Logged) &amp; Ablation Plan</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Model / Configuration</th>
+            <th>Real Pages</th>
+            <th>Median Speed</th>
+            <th>Observed Failure / Bottleneck</th>
+            <th>Role in Study</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>B1. Cloud API</strong><br><span style="color:#64748B;">Gemini 3.1/3.5 Flash-Lite</span></td>
+            <td><strong>19,413</strong></td>
+            <td><strong>4.2–4.3s/pg</strong></td>
+            <td><strong>41,028 rate-limit cooldowns</strong> + cloud $ at 1M scale</td>
+            <td>Upper-Bound Ref</td>
+          </tr>
+          <tr>
+            <td><strong>B2. Fast Local OCR-VLM</strong><br><span style="color:#64748B;">PaddleOCR-VL-1.6 (1.8GB)</span></td>
+            <td><strong>65,473</strong></td>
+            <td><strong>11.1–13.1s/pg</strong></td>
+            <td><strong>22,098 truncations</strong> + <strong>1,837 loops</strong> (~35% fail)</td>
+            <td>Fast Local Baseline</td>
+          </tr>
+          <tr>
+            <td><strong>B3. Local Zero-Shot VLM</strong><br><span style="color:#64748B;">Qwen2.5-VL-3B / 7B</span></td>
+            <td><strong>5,213 / 6,991</strong></td>
+            <td><strong>65s / 168s/pg</strong><br><span style="color:#64748B;">(dense/sliced)</span></td>
+            <td>Slow on dense pages + Bangla conjunct drift</td>
+            <td>Zero-Shot Baseline</td>
+          </tr>
+          <tr>
+            <td><strong>E1. Seg + Zero-Shot VLM</strong><br><span style="color:#64748B;">Stage 1 CV Seg ablation</span></td>
+            <td>Planned</td>
+            <td>~0% Trunc.</td>
+            <td>Higher DPI/crop; isolates segmentation gain</td>
+            <td>Stage-1 Ablation</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>E2. Proposed: Seg + QLoRA</strong><br><span style="color:#1D4ED8;"><strong>Gemma 4 E4B</strong> (vs. Qwen-3B)</span></td>
+            <td><strong>Target Model</strong></td>
+            <td><strong>Fast Local</strong><br><span style="color:#1D4ED8;">(~0% Trunc.)</span></td>
+            <td><strong>256k vocab (low Bangla fertility) + Near-Cloud Accuracy</strong></td>
+            <td><strong>Primary Model</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout callout-blue" style="margin-top:auto;">
+        <strong>Core Quantitative Metrics:</strong> Truncation / Question Recall (%) • Bangla CER &amp; Conjunct WER • LaTeX CDM / Edit Distance • Segmentation mAP / IoU • Throughput (pages/hr) &amp; Cost/Energy ($/10k pages).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot dot-green"></span>3 Publishable Research Contributions</div>
+      <ul class="clean-list" style="margin-bottom:8px;">
+        <li><strong>Method Contribution:</strong> First systematic study proving how <em>segmentation-guided adaptive chunking</em> eliminates output token truncation on high-fertility non-Latin STEM documents while preserving shared passage/stem context.</li>
+        <li><strong>Dataset / Benchmark Contribution:</strong> Release of a <strong>clean-room Bangla STEM Document Parsing Benchmark</strong> (page scans, question/diagram segmentation masks, verified Bangla Unicode + LaTeX + structured JSON ground truth).</li>
+        <li><strong>Efficiency (Green AI) Contribution:</strong> Quantifying the <strong>Accuracy-vs-Cost/Energy Pareto Frontier</strong> showing a QLoRA fine-tuned compact <strong>Gemma 4 E4B</strong> + segmentation matches or approaches frontier cloud APIs at a fraction of inference cost &amp; energy.</li>
+      </ul>
+      <div class="callout callout-green" style="margin-top:auto;">
+        <strong>Target Venues to Discuss with Sir:</strong> ICDAR, WACV, CVPR/ICCV Document AI Workshops, ACL/EMNLP Findings, or Q1 Journals (IEEE Access / Pattern Recognition Letters / IJDAR).
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>Prep404 × EWU Research Discussion Brief</span>
+    <span>Slide 3 / 6 — Proposed Architecture &amp; Real Telemetry</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4: TECHNICAL PROS & CONS ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <span class="tag-pill">Brief 4 • Technical Trade-Offs (Pros &amp; Cons)</span>
+    <span class="top-meta">Comparing parsing architectures &amp; why Gemma 4 E4B QLoRA fits scale + publication</span>
+  </div>
+
+  <h1 class="slide-title">Architecture &amp; Model Strategy: Pros &amp; Cons Analysis</h1>
+  <div class="slide-sub">
+    Summary of engineering and research trade-offs grounded in 97,107 real logged pages across cloud APIs, fast OCR-VLMs, zero-shot local VLMs, and our proposed segmentation-guided Gemma 4 E4B QLoRA pipeline.
+  </div>
+
+  <div style="margin-bottom:10px;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:19%;">Approach</th>
+          <th style="width:31%;">Pros (Advantages)</th>
+          <th style="width:33%;">Cons (Limitations &amp; Risks)</th>
+          <th style="width:17%;">Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Frontier Cloud VLMs</strong><br><span style="color:#64748B;">Gemini Flash / GPT-4o</span></td>
+          <td>
+            <span class="badge-pro">PRO</span> Fast (4.2–4.3s/pg median) &amp; strong zero-shot Bangla/LaTeX.<br>
+            <span class="badge-pro">PRO</span> Minimal engineering setup; handles noisy scans well.
+          </td>
+          <td>
+            <span class="badge-con">CON</span> <strong>41,028 rate-limit cooldowns</strong> logged across 19.4k pages.<br>
+            <span class="badge-con">CON</span> Prohibitive cost at 150k–1M+ dense pages &amp; vendor lock-in.<br>
+            <span class="badge-con">CON</span> Low research novelty (black-box API wrapper).
+          </td>
+          <td><strong>Upper-Bound Baseline (B1)</strong> in paper benchmarks only.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Fast Local OCR-VLM</strong><br><span style="color:#64748B;">PaddleOCR-VL-1.6 (1.8GB)</span></td>
+          <td>
+            <span class="badge-pro">PRO</span> Fast local throughput (11.1–13.1s/pg median) at zero API cost.<br>
+            <span class="badge-pro">PRO</span> Already processed 65,473 logged pages in production.
+          </td>
+          <td>
+            <span class="badge-con">CON</span> <strong>22,098 truncations + 1,837 repetition loops</strong> (~35% fail rate).<br>
+            <span class="badge-con">CON</span> Weak Bangla conjunct + inline LaTeX fidelity; blind to diagrams.
+          </td>
+          <td><strong>Fast Local Baseline (B2)</strong> proving raw OCR-VLM limits.</td>
+        </tr>
+        <tr>
+          <td><strong>3. Zero-Shot Local VLM</strong><br><span style="color:#64748B;">Qwen2.5-VL-3B / 7B</span></td>
+          <td>
+            <span class="badge-pro">PRO</span> Zero API cost; flexible JSON + LaTeX output on self-hosted nodes.<br>
+            <span class="badge-pro">PRO</span> Higher extraction density (2.1k–3.5k chars/pg) on hard pages.
+          </td>
+          <td>
+            <span class="badge-con">CON</span> Very slow on dense/sliced pages (<strong>65s–168s/pg</strong> median).<br>
+            <span class="badge-con">CON</span> Bangla conjunct OCR drift &amp; answer-key contradictions.<br>
+            <span class="badge-con">CON</span> Full-page vision encoder downscales small math subscripts.
+          </td>
+          <td><strong>Zero-Shot Baseline (B3)</strong> showing why raw VLM fails.</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>4. Segmentation + Gemma 4 E4B QLoRA</strong> <span class="badge-rec">Proposed</span><br><span style="color:#1D4ED8;">Layout Seg + Compact QLoRA VLM</span></td>
+          <td>
+            <span class="badge-pro">PRO</span> Structurally eliminates token truncation (1–2 Qs per call).<br>
+            <span class="badge-pro">PRO</span> 256k vocab cuts Bangla token fertility → faster, greener decoding.<br>
+            <span class="badge-pro">PRO</span> Isolates diagrams for clean cropping / SVG / TikZ.<br>
+            <span class="badge-pro">PRO</span> High research novelty matching CV + Multimodal + Green AI.
+          </td>
+          <td>
+            <span class="badge-con">CON</span> Requires clean annotated dataset for segmentation &amp; QLoRA.<br>
+            <span class="badge-con">CON</span> Needs reading-order &amp; shared-stimulus (<span class="bn">উদ্দীপক</span>) linking.<br>
+            <span class="badge-con">CON</span> Slightly more complex two-stage orchestration.
+          </td>
+          <td><strong>Primary Research Contribution</strong> &amp; long-term engine.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2" style="flex:0 0 auto;">
+    <div class="card">
+      <div class="card-title"><span class="dot dot-purple"></span>Why Gemma 4 E4B QLoRA (vs. Qwen2.5-VL 3B/7B)</div>
+      <ul class="clean-list">
+        <li><strong>Gemma 4 E4B (4-bit QLoRA — Primary Target):</strong> Compact edge-native multimodal VLM with a <strong>256k multilingual SentencePiece vocabulary</strong>, giving much lower Bangla token fertility than Qwen/Llama — directly speeding up decoding, cutting truncation risk, and reducing energy/cost per 10k pages.</li>
+        <li><strong>Cross-Architecture Ablation (vs. Qwen2.5-VL-3B / 7B):</strong> Comparing QLoRA-tuned <strong>Gemma 4 E4B</strong> against zero-shot &amp; tuned <strong>Qwen2.5-VL-3B/7B</strong> and <strong>PaddleOCR-VL-1.6</strong> delivers a rigorous multi-family efficiency benchmark for the paper.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-amber"></span>Key Engineering Risk to Watch in Stage 1</div>
+      <ul class="clean-list">
+        <li><strong>Shared-Context Questions ("Stimulus / <span class="bn">উদ্দীপক</span>"):</strong> Bangladeshi HSC &amp; admission exams frequently attach 1 paragraph or 1 figure to Questions 14 &amp; 15 together.</li>
+        <li><strong>Solution:</strong> Train the segmentation model with a dedicated <span class="mono">shared_stimulus</span> class + spatial parent-child linking so each cropped question carries its linked diagram/stem into Stage 2.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>Prep404 × EWU Research Discussion Brief</span>
+    <span>Brief 4 / 6 — Technical Pros &amp; Cons</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 5: COPYRIGHT, ETHICS & DATASET RELEASE PROS & CONS ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <span class="tag-pill">Brief 5 • Copyright, Data Ethics &amp; Dataset Release Strategy</span>
+    <span class="top-meta">Addressing Udvash / Textbook copyright &amp; publication reproducibility</span>
+  </div>
+
+  <h1 class="slide-title">Copyright Analysis &amp; Dataset Release Options: Pros &amp; Cons</h1>
+  <div class="slide-sub">
+    Even when questions originate from public university exams (BUET/DU/KUET), commercial books (e.g., Udvash, ACS, HSC textbooks) carry <strong>three stacked copyright layers</strong>. Handling this proactively protects both the paper and Prep404.
+  </div>
+
+  <div class="layer-grid">
+    <div class="layer-card">
+      <div class="layer-num">Copyright Layer 1 • Publisher</div>
+      <div class="layer-title">Page Layout &amp; Compilation</div>
+      <div class="layer-text">Udvash / publishers own their typographical arrangement, page formatting, chapter organization, and branding. <strong>Raw scanned pages cannot be publicly redistributed.</strong></div>
+    </div>
+    <div class="layer-card l2">
+      <div class="layer-num">Copyright Layer 2 • Publisher/Authors</div>
+      <div class="layer-title">Solutions, Notes &amp; Redrawn Figures</div>
+      <div class="layer-text">Step-by-step Bangla explanations, shortcut tricks, and redrawn diagrams underneath past exam questions are 100% authored work. <strong>Cannot be copied verbatim into a new book/dataset.</strong></div>
+    </div>
+    <div class="layer-card l3">
+      <div class="layer-num">Copyright Layer 3 • Idea vs. Expression</div>
+      <div class="layer-title">What IS Free to Build On</div>
+      <div class="layer-text">Physics laws, math formulas, syllabus taxonomies, and exam archetypes are <strong>not copyrightable</strong>. Freshly authored / re-parameterized problems + original solutions + your own XeLaTeX layout are <strong>100% yours</strong>.</div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:9px;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%;">Dataset Strategy</th>
+          <th style="width:31%;">Pros (Advantages)</th>
+          <th style="width:33%;">Cons (Risks &amp; Trade-Offs)</th>
+          <th style="width:16%;">Risk &amp; Acceptability</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Option A: Private-Only Commercial Scans</strong><br><span style="color:#64748B;">(Evaluate internally, release no data)</span></td>
+          <td>
+            <span class="badge-pro">PRO</span> Zero extra dataset creation effort; reflects real book noise.<br>
+            <span class="badge-pro">PRO</span> Keeps Prep404's internal data moat completely private.
+          </td>
+          <td>
+            <span class="badge-con">CON</span> Reviewers often reject or penalize non-reproducible private-only benchmarks.<br>
+            <span class="badge-con">CON</span> Strict ethics checklists (ACL/CVPR) question unlicensed copyrighted training data.<br>
+            <span class="badge-con">CON</span> Cannot publicly release fine-tuned LoRA weights safely if trained on verbatim text.
+          </td>
+          <td><span class="err-chip">High Review Risk</span><br>Weak reproducibility</td>
+        </tr>
+        <tr>
+          <td><strong>Option B: 100% Clean-Room Synthetic + Print-and-Scan</strong><br><span style="color:#64748B;">(Original/re-parameterized Qs → XeLaTeX → Augraphy / Real Scanner)</span></td>
+          <td>
+            <span class="badge-pro">PRO</span> <strong>Zero copyright risk</strong> (CC-BY / Apache-2.0 open release).<br>
+            <span class="badge-pro">PRO</span> <strong>Free pixel-exact segmentation masks</strong> for questions, equations &amp; figures.<br>
+            <span class="badge-pro">PRO</span> Enables controlled density sweeps (4→16 Qs/pg) for truncation proofs.<br>
+            <span class="badge-pro">PRO</span> Physically printing &amp; scanning 200–300 pages yields genuine optics.
+          </td>
+          <td>
+            <span class="badge-con">CON</span> Upfront pipeline work to build XeLaTeX Bangla templates + original/re-parameterized STEM items.<br>
+            <span class="badge-con">CON</span> Reviewers may ask how synthetic-trained models generalize to authentic third-party print (mitigated by print-and-scan test set + open benchmarks).
+          </td>
+          <td><span class="ok-chip">Zero Legal Risk</span><br>Strong CV novelty</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>Option C: 2-Track Hybrid Strategy</strong> <span class="badge-rec">Recommended</span><br><span style="color:#1D4ED8;">Clean-Room Public Benchmark + Open OCR Baselines (Prep404 Stays Private)</span></td>
+          <td>
+            <span class="badge-pro">PRO</span> <strong>100% legally open &amp; reproducible</strong> (clean-room synthetic + print-and-scan Bangla STEM set + existing open benchmarks like DocLayNet/OmniDocBench).<br>
+            <span class="badge-pro">PRO</span> Safe to open-source both segmentation weights and Gemma 4 QLoRA weights.<br>
+            <span class="badge-pro">PRO</span> Protects Prep404's proprietary business data completely.<br>
+            <span class="badge-pro">PRO</span> Optionally report aggregate metrics on private internal validation without releasing any copyrighted scans.
+          </td>
+          <td>
+            <span class="badge-con">CON</span> Requires clear scoping with Sir on exact clean-room test set size (e.g., 300 vs. 1,000 pages) and whether to include official open board papers.
+          </td>
+          <td><span class="ok-chip">Optimal Balance</span><br>Best for Paper + Startup</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-amber">
+    <strong>Is it mandatory to reveal our private dataset?</strong> <strong>No</strong> — publishing raw private files is never mandatory, but honest disclosure of data sources and a <strong>reproducible public evaluation track</strong> dramatically increase acceptance odds at top CV/Document AI venues. <em>(Note: Practical academic publishing guidance, not formal legal advice.)</em>
+  </div>
+
+  <div class="page-footer">
+    <span>Prep404 × EWU Research Discussion Brief</span>
+    <span>Brief 5 / 6 — Copyright, Data Ethics &amp; Release Trade-Offs</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 6: COLLABORATION SCOPE, QUESTIONS & ROADMAP ==================== -->
+<section class="page">
+  <div class="top-bar">
+    <span class="tag-pill">Slide 6 • Collaboration Structure, Open Questions &amp; 12-Week Plan</span>
+    <span class="top-meta">Ready to align in-office and kick off immediately</span>
+  </div>
+
+  <h1 class="slide-title">Collaboration Alignment: What I Bring, What I Seek &amp; Next Steps</h1>
+  <div class="slide-sub">
+    Designed to minimize faculty overhead while maximizing scientific rigor, experimental depth, and publication speed.
+  </div>
+
+  <div class="grid-2" style="flex:0 0 auto; margin-bottom:10px;">
+    <div class="card" style="border-top:3px solid #059669;">
+      <div class="card-title"><span class="dot dot-green"></span>What I Bring to the Collaboration</div>
+      <ul class="clean-list">
+        <li><strong>Working Distributed VLM Pipeline:</strong> Operational self-hosted local + remote Ollama orchestration over Cloudflare Tunnels, automated JSON/LaTeX sanitization, and 97.6% truncated-batch recovery.</li>
+        <li><strong>Verified Large-Scale STEM Corpus &amp; 97k-Page Telemetry:</strong> 2,239 parsed books (149,914 pages), 32,812 audited questions (30,770 active MCQs across 2,061 JSON batches), 275,274 RAG chunks, 32,383 book-split SFT pairs, and 97,107 real multi-model log entries.</li>
+        <li><strong>Book-Scanning &amp; Data Generation Engineering:</strong> Custom scanning toolchain (<span class="mono">scanner_tools</span>) ready to produce print-and-scan clean-room test pages + XeLaTeX/TikZ generator scripts.</li>
+        <li><strong>Full Implementation Bandwidth:</strong> I will handle data generation, annotation tooling, Gemma 4 E4B QLoRA training, ablation scripts, and LaTeX manuscript drafting.</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:3px solid #1D4ED8;">
+      <div class="card-title"><span class="dot dot-blue"></span>What I Seek From Sir (K. M. Safin Kamal)</div>
+      <ul class="clean-list">
+        <li><strong>Research Framing &amp; Novelty Sharpening:</strong> Guiding whether the lead contribution should emphasize segmentation-guided chunking, multimodal Gemma 4 QLoRA efficiency (Green AI), or the clean-room benchmark.</li>
+        <li><strong>CV Segmentation Mentorship:</strong> Selecting the strongest segmentation backbone, loss design, and reading-order / shared-stimulus linking formulation.</li>
+        <li><strong>Evaluation &amp; Venue Guidance:</strong> Validating metrics (CER/WER, CDM/LaTeX, mAP/IoU, Truncation Rate, Cost/Energy), required baselines, and target conference/journal.</li>
+        <li><strong>Supervision &amp; Co-Authorship:</strong> Ongoing paper review, ethics/reproducibility sign-off, and optional lab compute/annotator alignment if relevant.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="font-size:10.5px; font-weight:800; color:#0F172A; margin-bottom:6px;">4 Discussion Questions for Today's Meeting</div>
+  <div class="q-grid" style="margin-bottom:8px;">
+    <div class="q-box">
+      <div class="q-num">Question 1 • Primary Paper Angle</div>
+      <div class="q-txt">Between (a) layout/question-instance segmentation + Gemma 4 E4B QLoRA architecture and (b) releasing a clean-room Bangla STEM parsing benchmark, which angle fits your target venue best?</div>
+    </div>
+    <div class="q-box">
+      <div class="q-num">Question 2 • Segmentation Architecture</div>
+      <div class="q-txt">Which document segmentation baseline (e.g., DocLayout-YOLO, Mask R-CNN, SegFormer, or SAM-assisted) do you recommend we benchmark first for dense two-column Bangla STEM pages?</div>
+    </div>
+    <div class="q-box">
+      <div class="q-num">Question 3 • Clean-Room Benchmark Size</div>
+      <div class="q-txt">To satisfy peer reviewers without touching copyrighted commercial books, how many synthetic + print-and-scan gold pages (e.g., 300 vs. 1,000 pages) should our public test set contain?</div>
+    </div>
+    <div class="q-box">
+      <div class="q-num">Question 4 • Collaboration Format</div>
+      <div class="q-txt">How would you prefer to structure this work — as an independent co-authored research paper, capstone/thesis track, or integrated with your lab group's ongoing CV/Multimodal work?</div>
+    </div>
+  </div>
+
+  <div style="font-size:10.5px; font-weight:800; color:#0F172A; margin-bottom:2px;">Proposed 12-Week Execution Roadmap</div>
+  <div class="roadmap">
+    <div class="phase">
+      <div class="phase-wk">Weeks 1 – 3</div>
+      <div class="phase-t">Clean-Room Data &amp; Masks</div>
+      <div class="phase-d">Build XeLaTeX Bangla STEM generator + TikZ diagrams, auto-export pixel masks, print &amp; scan 200–300 gold test pages.</div>
+    </div>
+    <div class="phase p2">
+      <div class="phase-wk">Weeks 4 – 6</div>
+      <div class="phase-t">Stage 1 Segmentation</div>
+      <div class="phase-d">Train &amp; evaluate question/diagram segmentation + reading-order linking; verify truncation drops toward ~0%.</div>
+    </div>
+    <div class="phase p3">
+      <div class="phase-wk">Weeks 7 – 9</div>
+      <div class="phase-t">Stage 2 Gemma 4 QLoRA</div>
+      <div class="phase-d">QLoRA fine-tuning of <strong>Gemma 4 E4B</strong> (+ Qwen2.5-VL-3B comparison); full ablations against Gemini, PaddleOCR-VL &amp; zero-shot baselines.</div>
+    </div>
+    <div class="phase p4">
+      <div class="phase-wk">Weeks 10 – 12</div>
+      <div class="phase-t">Paper Draft &amp; Release</div>
+      <div class="phase-d">Error analysis, LaTeX manuscript drafting, clean benchmark + code packaging, and submission to target venue.</div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>Prep404 × EWU Research Discussion Brief • Md. Rakibul Hasan</span>
+    <span>Slide 6 / 6 — Collaboration Scope &amp; Roadmap</span>
+  </div>
+</section>
+
+</body>
+</html>

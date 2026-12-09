@@ -177,10 +177,13 @@ void main() {
       await tester.tap(find.text('Show Socratic hint'));
       await tester.pump();
       expect(find.text('Socratic Study Hint'), findsOneWidget);
-      expect(find.textContaining('AI-generated tutoring is not available'), findsOneWidget);
+      expect(find.text('L1'), findsOneWidget);
+      expect(find.text('L3'), findsOneWidget);
 
-      // Let stream tokens arrive
+      // Let stream tokens arrive. 'test_q_1' is not a server question, so the
+      // tutor falls back to the authored hint and labels it as offline.
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Offline hint'), findsOneWidget);
       expect(find.textContaining('Start by taking the logarithm'), findsOneWidget);
 
       // Tap Got it button to dismiss modal

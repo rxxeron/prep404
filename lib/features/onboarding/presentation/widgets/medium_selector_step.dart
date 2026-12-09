@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/animations/prep_rive.dart';
+import '../../../../core/animations/prep_lottie.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -61,11 +61,10 @@ class MediumSelectorStep extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const PrepRive(
-                        assetPath: 'assets/animations/prep404_mascot.riv',
-                        stateMachineName: 'CurriculumState',
-                        width: 64,
-                        height: 64,
+                      const PrepLottie(
+                        assetPath: 'assets/animations/streak_fire.json',
+                        size: 64,
+                        loop: false,
                       ),
                     ],
                   ),

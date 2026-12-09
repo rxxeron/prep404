@@ -1,17 +1,50 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../../../core/routing/app_router.dart';
+import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_state_views.dart';
 import '../../../ai_tutor/services/ai_socratic_tutor.dart';
 import '../../../practice/presentation/widgets/dynamic_practice_view.dart';
 
-/// Clean, categorized chapter and topic directory for subject-wise practice
+/// Loads the chapter directory for a subject slug or id. Returns null on failure.
+typedef SubjectChaptersLoader = Future<Map<String, dynamic>?> Function(
+    String subjectSlugOrId);
+
+/// One chapter (academic_topics) or topic (academic_subtopics) node with a
+/// live count of active, approved questions from the exam service.
+class QuestionBankNode {
+  final String id;
+  final String name;
+  final int questionCount;
+  final List<QuestionBankNode> topics;
+
+  const QuestionBankNode({
+    required this.id,
+    required this.name,
+    required this.questionCount,
+    this.topics = const [],
+  });
+
+  factory QuestionBankNode.fromJson(Map<String, dynamic> json) {
+    return QuestionBankNode(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      questionCount: (json['questionCount'] as num?)?.toInt() ?? 0,
+      topics: (json['topics'] as List? ?? const [])
+          .whereType<Map>()
+          .map((t) => QuestionBankNode.fromJson(Map<String, dynamic>.from(t)))
+          .toList(),
+    );
+  }
+}
+
+/// Structured question bank directory: subject -> chapter -> topic, with real
+/// question counts from `GET /api/v1/curriculum/subjects/:subjectId/chapters`.
 class SubjectChapterDirectoryScreen extends StatefulWidget {
   final String subjectTitle;
   final String subjectSlug;
   final IconData icon;
   final Color themeColor;
+  final SubjectChaptersLoader? chaptersLoader;
 
   const SubjectChapterDirectoryScreen({
     super.key,
@@ -19,6 +52,7 @@ class SubjectChapterDirectoryScreen extends StatefulWidget {
     required this.subjectSlug,
     required this.icon,
     required this.themeColor,
+    this.chaptersLoader,
   });
 
   @override
@@ -31,274 +65,99 @@ class _SubjectChapterDirectoryScreenState
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
+  bool _isLoading = true;
+  bool _loadFailed = false;
+  String? _subjectId;
+  List<QuestionBankNode> _chapters = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadChapters();
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  List<Map<String, dynamic>> _getChapters() {
-    final slug = widget.subjectSlug.toLowerCase();
-    final title = widget.subjectTitle.toLowerCase();
-    if (slug.contains('higher') || title.contains('higher')) {
-      return [
-        {
-          'title': 'Differential & Integral Calculus',
-          'questionCount': 180,
-          'topics': [
-            'Limits & Continuity',
-            'Differentiation & Tangents',
-            'Definite & Indefinite Integrals',
-            'Applications & Area Under Curves',
-          ],
-        },
-        {
-          'title': 'Vectors & Coordinate Geometry',
-          'questionCount': 160,
-          'topics': [
-            'Vectors: Dot & Cross Product',
-            'Straight Lines & Slope Form',
-            'Circle Equations & Tangents',
-            'Conics: Parabola, Ellipse, Hyperbola',
-          ],
-        },
-        {
-          'title': 'Algebra, Matrices & Trigonometry',
-          'questionCount': 150,
-          'topics': [
-            'Matrices & Determinants (Cramer\'s Rule)',
-            'Quadratic Equations & Roots',
-            'Trigonometric Functions & Identities',
-            'Complex Numbers & Polar Form',
-          ],
-        },
-      ];
-    } else if (slug.contains('math') || title.contains('math')) {
-      return [
-        {
-          'title': 'Algebra & Quantitative Reasoning',
-          'questionCount': 220,
-          'topics': [
-            'Linear & Quadratic Equations',
-            'Exponents & Logarithms',
-            'Arithmetic & Geometric Progressions',
-            'Permutation & Combination',
-          ],
-        },
-        {
-          'title': 'Geometry & Mensuration',
-          'questionCount': 150,
-          'topics': [
-            'Triangles & Polygons',
-            'Circles, Chords & Tangents',
-            '3D Shapes & Solid Mensuration',
-          ],
-        },
-        {
-          'title': 'Commercial Arithmetic & Statistics',
-          'questionCount': 140,
-          'topics': [
-            'Ratio, Proportion & Percentages',
-            'Profit, Loss & Simple Interest',
-            'Data Interpretation & Probability',
-          ],
-        },
-      ];
-    } else if (slug.contains('phy') || title.contains('phy')) {
-      return [
-        {
-          'title': 'Mechanics & Dynamics',
-          'questionCount': 190,
-          'topics': [
-            'Kinematics & Projectile Motion',
-            'Newton\'s Laws & Momentum',
-            'Work, Power & Energy',
-            'Gravitation & Circular Motion',
-          ],
-        },
-        {
-          'title': 'Waves, Optics & Modern Physics',
-          'questionCount': 160,
-          'topics': [
-            'Simple Harmonic Motion (SHM)',
-            'Wave Motion & Sound Waves',
-            'Geometrical & Physical Optics',
-            'Atomic Structure & Photoelectric Effect',
-          ],
-        },
-        {
-          'title': 'Electricity & Magnetism',
-          'questionCount': 175,
-          'topics': [
-            'Electrostatics & Capacitance',
-            'Current Electricity & Ohm\'s Law',
-            'Magnetic Field & Biot-Savart Law',
-            'Electromagnetic Induction & AC',
-          ],
-        },
-      ];
-    } else if (slug.contains('chem') || title.contains('chem')) {
-      return [
-        {
-          'title': 'Physical Chemistry & Gas Laws',
-          'questionCount': 160,
-          'topics': [
-            'Ideal & Real Gas Laws (Van der Waals)',
-            'Chemical Equilibrium & Le Chatelier',
-            'Thermochemistry & Enthalpy',
-            'Electrochemistry & Nernst Equation',
-          ],
-        },
-        {
-          'title': 'Inorganic Chemistry & Periodic Table',
-          'questionCount': 140,
-          'topics': [
-            'Periodic Trends & Ionization Energy',
-            'Chemical Bonding & Hybridization',
-            'Coordination Compounds & Ligands',
-            's, p, d, f Block Elements',
-          ],
-        },
-        {
-          'title': 'Organic Chemistry & Reaction Mechanisms',
-          'questionCount': 210,
-          'topics': [
-            'IUPAC Nomenclature & Isomerism',
-            'Hydrocarbons (Alkanes, Alkenes, Alkynes)',
-            'Alcohols, Phenols & Carbonyls',
-            'Carboxylic Acids & Biomolecules',
-          ],
-        },
-      ];
-    } else if (slug.contains('bio') || title.contains('bio')) {
-      return [
-        {
-          'title': 'Cell Biology & Genetics',
-          'questionCount': 180,
-          'topics': [
-            'Cell Structure & Organelles',
-            'Cell Division (Mitosis & Meiosis)',
-            'DNA Replication & Protein Synthesis',
-            'Mendelian Inheritance & Mutations',
-          ],
-        },
-        {
-          'title': 'Plant & Human Physiology',
-          'questionCount': 190,
-          'topics': [
-            'Photosynthesis & Plant Respiration',
-            'Digestive & Circulatory Systems',
-            'Respiratory & Excretory Systems',
-            'Nervous System & Endocrine Hormones',
-          ],
-        },
-      ];
-    } else if (slug.contains('draw') ||
-        slug.contains('arch') ||
-        title.contains('draw') ||
-        title.contains('arch')) {
-      return [
-        {
-          'title': 'Freehand Sketching & Perspective',
-          'questionCount': 40,
-          'topics': [
-            '1-Point & 2-Point Perspective Guidelines',
-            'Light, Shadow & Texture Shading',
-            'Object Drawing & Still Life Proportions',
-            'Human Figure Scaling & Silhouette',
-          ],
-        },
-        {
-          'title': 'Architectural Composition & Space',
-          'questionCount': 38,
-          'topics': [
-            'Conceptual Memory & Environmental Scenes',
-            'Spatial Balance & Grid Layouts',
-            '2D to 3D Projection & Visual Logic',
-          ],
-        },
-      ];
-    } else {
-      return [
-        {
-          'title': 'Grammar & Sentence Syntax',
-          'questionCount': 240,
-          'topics': [
-            'Subject-Verb Agreement',
-            'Tenses & Conditionals',
-            'Prepositions & Phrasal Verbs',
-            'Sentence Correction (SAT Style)',
-          ],
-        },
-        {
-          'title': 'Vocabulary & Analogies',
-          'questionCount': 210,
-          'topics': [
-            'Contextual Vocabulary & Usage',
-            'Synonyms & Antonyms',
-            'Word Analogy & Logical Relationship',
-          ],
-        },
-        {
-          'title': 'Reading Comprehension',
-          'questionCount': 150,
-          'topics': [
-            'Critical Passage Reading',
-            'Main Idea & Inferences',
-            'Tone & Author Attitude',
-          ],
-        },
-      ];
+  Future<void> _loadChapters() async {
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
+    final loader =
+        widget.chaptersLoader ?? ExamRepository().fetchSubjectChapters;
+    Map<String, dynamic>? data;
+    try {
+      data = await loader(widget.subjectSlug);
+    } catch (_) {
+      data = null;
     }
+    if (!mounted) return;
+    if (data == null) {
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
+      return;
+    }
+    final subject = data['subject'];
+    setState(() {
+      _subjectId = subject is Map ? subject['id']?.toString() : null;
+      _chapters = (data!['chapters'] as List? ?? const [])
+          .whereType<Map>()
+          .map((c) => QuestionBankNode.fromJson(Map<String, dynamic>.from(c)))
+          .where((c) => c.id.isNotEmpty)
+          .toList();
+      _isLoading = false;
+    });
   }
 
-  void _startPractice(BuildContext context, String topicTitle) {
-    if (GoRouter.maybeOf(context) != null) {
-      context.push(
-        AppRoutes.practice,
-        extra: {
-          'title': '${widget.subjectTitle} • $topicTitle',
-          'subjectId': widget.subjectSlug,
-        },
-      );
-    } else {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => Scaffold(
-            appBar: AppBar(
-              title: Text(
-                '${widget.subjectTitle} • $topicTitle',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
+  void _startPractice(
+    BuildContext context, {
+    required String label,
+    required String chapterId,
+    String? topicId,
+  }) {
+    final subjectId = _subjectId ?? widget.subjectSlug;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(
+            title: Text(
+              '${widget.subjectTitle} • $label',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
-            body: DynamicPracticeView(
-              studyHintService: SocraticStudyHintService(),
-              initialSubjectId: widget.subjectSlug,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => Navigator.of(routeContext).pop(),
             ),
           ),
+          body: DynamicPracticeView(
+            studyHintService: SocraticStudyHintService(),
+            initialSubjectId: subjectId,
+            initialTopicId: chapterId,
+            initialSubtopicId: topicId,
+          ),
         ),
-      );
-    }
+      ),
+    );
+  }
+
+  List<QuestionBankNode> _filteredChapters() {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return _chapters;
+    return _chapters.where((ch) {
+      return ch.name.toLowerCase().contains(query) ||
+          ch.topics.any((t) => t.name.toLowerCase().contains(query));
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final allChapters = _getChapters();
-
-    final query = _searchQuery.trim().toLowerCase();
-    final filteredChapters = query.isEmpty
-        ? allChapters
-        : allChapters.where((ch) {
-            final chTitle = (ch['title'] as String).toLowerCase();
-            final topics = (ch['topics'] as List).cast<String>();
-            final hasMatchingTopic = topics.any((t) => t.toLowerCase().contains(query));
-            return chTitle.contains(query) || hasMatchingTopic;
-          }).toList();
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -320,12 +179,15 @@ class _SubjectChapterDirectoryScreenState
               child: Icon(widget.icon, color: widget.themeColor, size: 20),
             ),
             const SizedBox(width: 10),
-            Text(
-              widget.subjectTitle,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: colors.textPrimary,
+            Flexible(
+              child: Text(
+                widget.subjectTitle,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: colors.textPrimary,
+                ),
               ),
             ),
           ],
@@ -339,12 +201,14 @@ class _SubjectChapterDirectoryScreenState
             color: colors.surface,
             child: TextField(
               controller: _searchController,
+              enabled: !_isLoading && _chapters.isNotEmpty,
               onChanged: (val) => setState(() => _searchQuery = val),
               style: TextStyle(fontSize: 13, color: colors.textPrimary),
               decoration: InputDecoration(
-                hintText: 'Search chapters or topics (e.g. Calculus, Optics)...',
+                hintText: 'Search chapters or topics...',
                 hintStyle: TextStyle(fontSize: 13, color: colors.textMuted),
-                prefixIcon: Icon(Icons.search_rounded, size: 20, color: colors.textSecondary),
+                prefixIcon: Icon(Icons.search_rounded,
+                    size: 20, color: colors.textSecondary),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded, size: 18),
@@ -356,7 +220,8 @@ class _SubjectChapterDirectoryScreenState
                     : null,
                 filled: true,
                 fillColor: colors.inputFill,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: colors.border),
@@ -373,114 +238,171 @@ class _SubjectChapterDirectoryScreenState
             ),
           ),
           Divider(height: 1, color: colors.borderSubtle),
-
-          // Content Area
-          Expanded(
-            child: filteredChapters.isEmpty
-                ? PrepNoSearchResultsView(
-                    query: _searchQuery,
-                    onClearSearch: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: filteredChapters.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 14),
-                    itemBuilder: (context, index) {
-                      final ch = filteredChapters[index];
-                      final topics = (ch['topics'] as List).cast<String>();
-
-                      return Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: colors.surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: colors.border),
-                          boxShadow: colors.cardShadow,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    ch['title'] as String,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: colors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: widget.themeColor.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${ch['questionCount']} Questions',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: widget.themeColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Column(
-                              children: topics.map((t) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: InkWell(
-                                    onTap: () => _startPractice(context, t),
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: colors.background,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: colors.borderSubtle),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.check_circle_outline_rounded,
-                                              size: 16, color: widget.themeColor),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              t,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                                color: colors.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                          Icon(Icons.arrow_forward_ios_rounded,
-                                              size: 12, color: colors.textSecondary),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
+          Expanded(child: _buildContent(context, colors)),
         ],
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, AppColors colors) {
+    if (_isLoading) {
+      return const PrepLoadingStateView(message: 'Loading chapters...');
+    }
+    if (_loadFailed) {
+      return PrepErrorStateView(
+        title: 'Unable to load chapters',
+        message:
+            'We could not load the chapter directory for this subject. Check your connection and try again.',
+        onRetry: _loadChapters,
+      );
+    }
+    if (_chapters.isEmpty) {
+      return const PrepEmptyStateView(
+        icon: Icons.menu_book_outlined,
+        title: 'No chapters published yet',
+        subtitle:
+            'Chapters and topics for this subject will appear here once questions are added to the bank.',
+      );
+    }
+
+    final filteredChapters = _filteredChapters();
+    if (filteredChapters.isEmpty) {
+      return PrepNoSearchResultsView(
+        query: _searchQuery,
+        onClearSearch: () {
+          _searchController.clear();
+          setState(() => _searchQuery = '');
+        },
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadChapters,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: filteredChapters.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 14),
+        itemBuilder: (context, index) =>
+            _buildChapterCard(context, colors, filteredChapters[index]),
+      ),
+    );
+  }
+
+  Widget _countBadge(int count) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: widget.themeColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        '$count ${count == 1 ? 'Question' : 'Questions'}',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: widget.themeColor,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChapterCard(
+      BuildContext context, AppColors colors, QuestionBankNode ch) {
+    final chapterEnabled = ch.questionCount > 0;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: chapterEnabled
+                ? () =>
+                    _startPractice(context, label: ch.name, chapterId: ch.id)
+                : null,
+            borderRadius: BorderRadius.circular(10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ch.name,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                _countBadge(ch.questionCount),
+              ],
+            ),
+          ),
+          if (ch.topics.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final t in ch.topics) _buildTopicRow(context, colors, ch, t),
+          ] else if (chapterEnabled) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Tap the chapter to practice all of its questions.',
+              style: TextStyle(fontSize: 11, color: colors.textSecondary),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopicRow(BuildContext context, AppColors colors,
+      QuestionBankNode chapter, QuestionBankNode topic) {
+    final enabled = topic.questionCount > 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        onTap: enabled
+            ? () => _startPractice(context,
+                label: topic.name, chapterId: chapter.id, topicId: topic.id)
+            : null,
+        borderRadius: BorderRadius.circular(10),
+        child: Opacity(
+          opacity: enabled ? 1 : 0.5,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: colors.background,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colors.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_outline_rounded,
+                    size: 16, color: widget.themeColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    topic.name,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${topic.questionCount}',
+                  style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.arrow_forward_ios_rounded,
+                    size: 12, color: colors.textSecondary),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

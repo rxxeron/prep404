@@ -141,12 +141,17 @@ class AuthState {
   final String candidateName;
   final String candidatePhone;
 
+  /// Signed in through "Explore as Guest" (Supabase anonymous user or an
+  /// offline preview). Guests use the app but not account-only features.
+  final bool isGuest;
+
   const AuthState({
     this.isInitialized = false,
     this.isAuthenticated = false,
     this.token,
     this.candidateName = '',
     this.candidatePhone = '',
+    this.isGuest = false,
   });
 
   AuthState copyWith({
@@ -155,6 +160,7 @@ class AuthState {
     String? token,
     String? candidateName,
     String? candidatePhone,
+    bool? isGuest,
   }) {
     return AuthState(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -162,6 +168,7 @@ class AuthState {
       token: token ?? this.token,
       candidateName: candidateName ?? this.candidateName,
       candidatePhone: candidatePhone ?? this.candidatePhone,
+      isGuest: isGuest ?? this.isGuest,
     );
   }
 }
@@ -205,6 +212,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       token: isAuth ? accessToken : null,
       candidateName: name,
       candidatePhone: phone,
+      isGuest: isAuth && authUser.isAnonymous,
     );
   }
 
@@ -212,6 +220,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String token,
     required String name,
     required String phone,
+    bool isGuest = false,
   }) {
     _cache.write('auth_token', token);
     state = AuthState(
@@ -220,6 +229,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       token: token,
       candidateName: name,
       candidatePhone: phone,
+      isGuest: isGuest,
     );
   }
 

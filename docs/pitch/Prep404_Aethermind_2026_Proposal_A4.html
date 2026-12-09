@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prep404 — Aethermind 2026 Proposal (Team Parasites)</title>
+<style>
+  @font-face {
+    font-family: 'Outfit';
+    src: url('file:///d:/Prep404/Brand%20Identity/fonts/Outfit.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('file:///d:/Prep404/Brand%20Identity/fonts/PlusJakartaSans.ttf') format('truetype');
+    font-weight: 200 800;
+    font-style: normal;
+  }
+
+  :root {
+    --white: #FFFFFF;
+    --surface: #F8F8FA;
+    --line: #E4E4E7;
+    --line-dark: #D4D4D8;
+    --ink: #18181B;
+    --muted: #52525B;
+    --light-txt: #71717A;
+    --plum: #45204F;
+    --plum-soft: #643970;
+    --tangerine: #F28C28;
+    --tang-dark: #D97214;
+    --sdg-red: #C5192D;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html, body {
+    width: 210mm;
+    background: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+  }
+
+  code {
+    font-family: 'Outfit', monospace;
+    font-size: 8pt;
+    font-weight: 600;
+    color: var(--plum);
+    background: var(--surface);
+    padding: 0.15mm 1mm;
+    border-radius: 0.7mm;
+  }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    background: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Top Accent Strip */
+  .top-bar {
+    height: 3.5mm;
+    width: 100%;
+    background: var(--tangerine);
+    flex-shrink: 0;
+  }
+  .top-bar-cover {
+    height: 4.5mm;
+    width: 100%;
+    display: flex;
+    flex-shrink: 0;
+  }
+  .top-bar-cover .seg-plum { width: 35%; background: var(--plum); }
+  .top-bar-cover .seg-tang { width: 65%; background: var(--tangerine); }
+
+  /* Header & Footer */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6mm 14mm 3.5mm 14mm;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .kicker {
+    font-family: 'Outfit', sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--tangerine);
+  }
+  .header-logo {
+    height: 9mm;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .page-body {
+    flex: 1;
+    padding: 6mm 14mm 5mm 14mm;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .page-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3.5mm 14mm 5.5mm 14mm;
+    border-top: 1px solid var(--line);
+    font-size: 7.8pt;
+    color: var(--light-txt);
+    flex-shrink: 0;
+  }
+  .page-num {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    color: var(--plum);
+    font-size: 8.5pt;
+  }
+
+  /* Typography */
+  h1.title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 20pt;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--plum);
+    letter-spacing: -0.3px;
+  }
+  .subtitle {
+    margin-top: 2mm;
+    font-size: 9.8pt;
+    line-height: 1.42;
+    color: var(--muted);
+  }
+  .sec-label {
+    font-family: 'Outfit', sans-serif;
+    font-size: 8.8pt;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--plum);
+    margin-bottom: 2.8mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sec-label span.sub {
+    font-weight: 600;
+    color: var(--light-txt);
+    font-size: 7.8pt;
+    letter-spacing: 0.2px;
+    text-transform: none;
+  }
+  .accent { color: var(--tangerine); }
+  .plum { color: var(--plum); }
+
+  /* Flat Structural Containers */
+  .box-flat {
+    background: var(--white);
+    border: 1px solid var(--line);
+    padding: 4mm 4.5mm;
+  }
+  .box-surface {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 4mm 4.5mm;
+  }
+  .box-plum {
+    background: var(--plum);
+    color: var(--white);
+    padding: 4.5mm 5mm;
+  }
+  .box-tangerine {
+    background: var(--tangerine);
+    color: var(--plum);
+    padding: 4mm 4.5mm;
+  }
+  .left-rule-plum { border-left: 3px solid var(--plum); }
+  .left-rule-tang { border-left: 3px solid var(--tangerine); }
+  .top-rule-plum { border-top: 2.5px solid var(--plum); }
+  .top-rule-tang { border-top: 2.5px solid var(--tangerine); }
+
+  /* Lists */
+  ul.clean {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8mm;
+  }
+  ul.clean li {
+    font-size: 8.8pt;
+    line-height: 1.38;
+    color: var(--muted);
+    padding-left: 3.8mm;
+    position: relative;
+  }
+  ul.clean li::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--tangerine);
+    font-weight: 800;
+  }
+  ul.clean li strong { color: var(--ink); }
+  .box-plum ul.clean li strong { color: #FFFFFF; }
+
+  /* Tables */
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.4pt;
+  }
+  table.data-table th {
+    font-family: 'Outfit', sans-serif;
+    font-size: 8.2pt;
+    font-weight: 700;
+    text-align: left;
+    padding: 2.4mm 2.8mm;
+    background: var(--surface);
+    color: var(--plum);
+    border-top: 1.5px solid var(--plum);
+    border-bottom: 1px solid var(--line-dark);
+  }
+  table.data-table th.hl {
+    background: var(--plum);
+    color: var(--white);
+  }
+  table.data-table td {
+    padding: 2.3mm 2.8mm;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    vertical-align: top;
+    line-height: 1.32;
+  }
+  table.data-table td.bold { color: var(--ink); font-weight: 700; }
+  table.data-table td.hl-col {
+    background: var(--surface);
+    color: var(--plum);
+    font-weight: 700;
+  }
+
+  /* Compact table variant */
+  table.data-table.compact th { padding: 1.8mm 2.4mm; font-size: 7.9pt; }
+  table.data-table.compact td { padding: 1.65mm 2.4mm; font-size: 8pt; line-height: 1.26; }
+
+  /* Grid helpers */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; }
+  .gap-sm { margin-top: 3.5mm; }
+  .gap-md { margin-top: 5mm; }
+  .gap-lg { margin-top: 6.5mm; }
+
+  /* ==================== PAGE 1: COVER ==================== */
+  .cover-top-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 3.5mm;
+    border-bottom: 1px solid var(--line);
+    font-family: 'Outfit', sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .cover-logo {
+    width: 66mm;
+    height: auto;
+    margin-top: 5mm;
+    margin-bottom: 3.5mm;
+    margin-left: -2mm;
+    display: block;
+  }
+  .cover-h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 24pt;
+    font-weight: 800;
+    line-height: 1.13;
+    color: var(--plum);
+    letter-spacing: -0.5px;
+  }
+  .cover-lead {
+    margin-top: 3.2mm;
+    font-size: 9.8pt;
+    line-height: 1.46;
+    color: var(--muted);
+  }
+  .cover-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1.5px solid var(--plum);
+    border-bottom: 1px solid var(--line-dark);
+    margin-top: 5.5mm;
+    padding: 3.8mm 0;
+  }
+  .cstat {
+    padding: 0 3.5mm;
+    border-right: 1px solid var(--line);
+  }
+  .cstat:first-child { padding-left: 0; }
+  .cstat:last-child { border-right: none; padding-right: 0; }
+  .cstat .val {
+    font-family: 'Outfit', sans-serif;
+    font-size: 20pt;
+    font-weight: 800;
+    color: var(--tangerine);
+    line-height: 1.05;
+  }
+  .cstat .lbl {
+    font-family: 'Outfit', sans-serif;
+    font-size: 8.8pt;
+    font-weight: 700;
+    color: var(--plum);
+    margin-top: 1.5mm;
+  }
+  .cstat .sub {
+    font-size: 7.7pt;
+    color: var(--muted);
+    margin-top: 1mm;
+    line-height: 1.3;
+  }
+
+  /* ==================== LEAN CANVAS GRID (PAGE 5) ==================== */
+  .lc-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: 1fr 1fr auto;
+    border: 1px solid var(--line-dark);
+  }
+  .lc-cell {
+    padding: 2.5mm 3mm;
+    border-right: 1px solid var(--line-dark);
+    border-bottom: 1px solid var(--line-dark);
+    display: flex;
+    flex-direction: column;
+  }
+  .lc-cell:nth-child(5), .lc-cell:nth-child(7), .lc-cell:nth-child(9) { border-right: none; }
+  .lc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2mm;
+    padding-bottom: 1.5mm;
+    margin-bottom: 2mm;
+    border-bottom: 1px solid var(--line);
+    font-family: 'Outfit', sans-serif;
+    font-size: 7.3pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--plum);
+    letter-spacing: -0.1px;
+  }
+  .lc-head span.n { color: var(--tangerine); }
+  .lc-ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4mm;
+  }
+  .lc-ul li {
+    font-size: 7.6pt;
+    line-height: 1.3;
+    color: var(--muted);
+    padding-left: 3mm;
+    position: relative;
+  }
+  .lc-ul li::before {
+    content: "–";
+    position: absolute;
+    left: 0;
+    color: var(--tangerine);
+    font-weight: 800;
+  }
+  .lc-ul li strong { color: var(--ink); }
+  .lc-sub {
+    margin-top: auto;
+    padding-top: 2mm;
+    border-top: 1px dashed var(--line);
+    font-size: 7.4pt;
+    line-height: 1.28;
+    color: var(--muted);
+  }
+  .lc-sub b {
+    display: block;
+    font-family: 'Outfit', sans-serif;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    color: var(--plum);
+    margin-bottom: 0.6mm;
+  }
+  .lc-prob { grid-column: 1; grid-row: 1 / 3; }
+  .lc-sol  { grid-column: 2; grid-row: 1; }
+  .lc-met  { grid-column: 2; grid-row: 2; }
+  .lc-uvp  { grid-column: 3; grid-row: 1 / 3; background: var(--surface); border-top: 2.5px solid var(--tangerine); }
+  .lc-unf  { grid-column: 4; grid-row: 1; }
+  .lc-chn  { grid-column: 4; grid-row: 2; }
+  .lc-seg  { grid-column: 5; grid-row: 1 / 3; border-right: none; }
+  .lc-cost { grid-column: 1 / 3; grid-row: 3; border-bottom: none; }
+  .lc-rev  { grid-column: 3 / 6; grid-row: 3; border-right: none; border-bottom: none; }
+
+  /* v2 additions */
+  @font-face { font-family:'Taka'; src:local('Nirmala UI'); unicode-range:U+09F3; size-adjust:92%; }
+  html, body { font-family:'Taka','Plus Jakarta Sans',sans-serif; }
+  .o { font-family:'Taka','Outfit',sans-serif; }
+  h1.title, .cover-h1, .sec-label, .kicker, .cstat .val, .cstat .lbl, .lc-head, .page-num, table.data-table th { font-family:'Taka','Outfit',sans-serif !important; }
+  .page-body { justify-content:space-between; gap:3.4mm; }
+  .sec-label { margin-bottom:2mm; }
+  .p { font-size:8.65pt; line-height:1.4; color:var(--muted); }
+  .p strong { color:var(--ink); }
+  .h { font-family:'Taka','Outfit',sans-serif; font-size:10.5pt; font-weight:800; color:var(--plum); margin-bottom:1.1mm; }
+  .note { font-size:7.6pt; line-height:1.35; color:var(--light-txt); }
+  .tag { font-family:'Taka','Outfit',sans-serif; font-size:8.1pt; font-weight:700; color:var(--tang-dark); }
+  .big { font-family:'Taka','Outfit',sans-serif; font-size:15.5pt; font-weight:800; color:var(--plum); line-height:1.1; }
+  .row { display:flex; justify-content:space-between; align-items:baseline; gap:4mm; }
+  .bar { display:grid; grid-template-columns:27mm 1fr 14mm; align-items:center; gap:2mm; font-size:8pt; color:var(--muted); }
+  .bar i { display:block; height:3.7mm; background:var(--plum); }
+  .bar b { color:var(--ink); }
+  .box-flat, .box-surface, .box-plum { padding:3.1mm 4mm; }
+  .num { text-align:right !important; }
+  table.data-table.compact td { padding:1.35mm 2mm; } table.data-table.compact th { padding:1.55mm 2mm; }
+  .lc-ul li { font-size:7.45pt; line-height:1.28; } .lc-sub { font-size:7.35pt; } .lc-sub b { font-size:7.2pt; }
+  .phone { border:1.5px solid var(--plum); border-radius:2.5mm; padding:2.4mm; height:53mm; font-size:7.45pt; line-height:1.3; color:var(--muted); background:#fff; }
+  .phone .t { font-family:'Outfit'; font-weight:800; color:var(--plum); font-size:7.8pt; border-bottom:1px solid var(--line); padding-bottom:1mm; margin-bottom:1.4mm; display:flex; justify-content:space-between;}
+  .opt { border:1px solid var(--line-dark); padding:.55mm 1.5mm; margin-top:.8mm; color:var(--ink); }
+  .sel { border-color:var(--tangerine); background:#FEF3E6; }
+  .arch { display:grid; grid-template-columns:1fr 5mm 1fr 5mm 1.4fr 5mm 1.25fr; align-items:center; }
+  .arch .ar { text-align:center; color:var(--tangerine); font-weight:800; }
+  .node { border:1.2px solid var(--plum); padding:1.8mm 2mm; text-align:center; font-size:7.5pt; line-height:1.28; color:var(--muted); background:#fff; }
+  .node b { display:block; font-family:'Outfit'; font-size:8.3pt; color:var(--plum); }
+  .node.d { background:var(--plum); color:#E4E4E7; } .node.d b { color:#fff; }
+  .stack { display:flex; flex-direction:column; gap:1.4mm; }
+</style>
+</head>
+<body>
+
+<section class="page"><div class="top-bar-cover"><div class="seg-plum"></div><div class="seg-tang"></div></div>
+<div class="page-body" style="padding-top:8.5mm">
+<div class="cover-top-meta"><span style="color:var(--muted)">Aethermind 2026 &nbsp;•&nbsp; National Innovation Challenge</span><span class="plum">2.6 Education (Edtech) &nbsp;•&nbsp; <span class="accent">SDG Target 4.3</span></span></div>
+<img class="cover-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" style="margin:0 0 0 -2mm" alt="Prep404"/>
+<div><h1 class="cover-h1">University-exact mock exams &amp; Bhaiya AI mentorship for <span class="accent">Bangladeshi</span> admission candidates</h1>
+<p class="cover-lead"><strong>Prep404</strong> (<em>Failure Not Found</em>) is an admission and competitive exam platform built for physical test fidelity across current and upcoming student generations. We start with <strong>Bangladesh's 8 selective private universities</strong> (BRACU, NSU, EWU, AUST, IUB, AIUB, UIU, UAP)—serving <strong>HSC 2022–2026 batches</strong> (up to 4-year gap eligibility), <strong>upcoming HSC 2027+ early starters</strong>, and <strong>O/A-Level</strong> applicants across three annual intakes before expanding into Digital SAT and public admissions.</p></div>
+<div class="cover-stats" style="margin-top:0">
+<div class="cstat"><div class="val">40–80%</div><div class="lbl">Selective rejection rate</div><div class="sub">Estimated rejections across NSU, IUB, UIU, BRACU &amp; EWU [1][2].</div></div>
+<div class="cstat"><div class="val">~70,000</div><div class="lbl">8-uni annual applicants</div><div class="sub">Unique candidates across 3 intakes/yr (HSC 2022–2027 &amp; A-Levels).</div></div>
+<div class="cstat"><div class="val">৳3k–30k</div><div class="lbl">Coaching cost range</div><div class="sub">Online/mock batches (৳3k–5k) to full Dhaka offline + living (৳12k–30k) [6].</div></div>
+<div class="cstat"><div class="val">৳1,499</div><div class="lbl">Pro Season Pass</div><div class="sub">4 months (~70–95% below coaching); Free ৳0, Monthly ৳399 &amp; B2B ৳5,999.</div></div>
+</div>
+<div class="grid-3">
+<div class="box-surface top-rule-tang"><div class="h">Simulate</div><p class="p">Faculty-exact timed mocks with KaTeX math, AI essay rubric kits, offline queue, and A4 QR packs.</p></div>
+<div class="box-surface top-rule-plum"><div class="h">Bhaiya AI Mentor</div><p class="p">Hint-first, step-by-step guidance in Bangla, Banglish, or English—never leaking raw answers upfront.</p></div>
+<div class="box-surface top-rule-plum"><div class="h">Master &amp; Compete</div><p class="p">FSRS Mistake Vault with 15-question adaptive drills, Daily Live leaderboards, and 1v1 PvP sprints.</p></div>
+</div>
+<div class="grid-2">
+<div class="box-surface left-rule-plum"><div class="sec-label"><span>Where the judging criteria are answered</span><span class="sub"></span></div>
+<table class="data-table compact"><thead><tr><th style="width:76%">Criterion</th><th class="num" style="width:24%">Page</th></tr></thead><tbody><tr><td class="bold">Problem and solution fit (30%)</td><td class="num">2, 3</td></tr><tr><td class="bold">Market research and audience (25%)</td><td class="num">4</td></tr><tr><td class="bold">Business model and scalability (20%)</td><td class="num">5, 6</td></tr><tr><td class="bold">Technical feasibility and mockup (15%)</td><td class="num">3, 7</td></tr><tr><td class="bold">UN SDG alignment &amp; references (10%)</td><td class="num">7</td></tr></tbody></table></div>
+<div class="box-plum"><div class="tag" style="color:var(--tangerine)">COMMITMENTS</div><div class="o" style="font-size:11.6pt;font-weight:700;margin:1mm 0 2mm">SDG Target 4.3: merit waivers &amp; equal access</div>
+<p style="font-size:8.3pt;line-height:1.42;color:#E4E4E7">Competition code will be built fresh in a public <strong>MIT License</strong> repo inside the official window: <strong>Dec 11, 12:00 PM to Dec 20, 11:59 PM</strong>. Every coding member will commit from their own GitHub account on ≥8 of 10 days, with all AI tools, models, and libraries disclosed in the README.</p></div></div>
+<div style="border-top:1.5px solid var(--plum);padding-top:3.5mm"><div class="row" style="margin-bottom:3mm"><span class="o plum" style="font-size:11.5pt;font-weight:800">Team Parasites <span style="font-weight:600;font-size:8.5pt;color:var(--muted)">(Undergraduate STEM Team)</span></span><span class="o plum" style="font-size:9.2pt;font-weight:800">TEAM CODE: <span class="accent">AM26-0067</span></span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:3mm 8mm"><div style="border-left:2.5px solid var(--tangerine);padding-left:3.2mm"><div class="o" style="font-size:10pt;font-weight:700">Md Rakibul Hasan <span class="tag">Team Leader</span></div><div style="font-size:8.2pt;color:var(--muted)">East West University</div></div><div style="border-left:2.5px solid var(--line-dark);padding-left:3.2mm"><div class="o" style="font-size:10pt;font-weight:700">Majedul Islam Refat</div><div style="font-size:8.2pt;color:var(--muted)">East West University</div></div><div style="border-left:2.5px solid var(--line-dark);padding-left:3.2mm"><div class="o" style="font-size:10pt;font-weight:700">Md Naseh Areeb</div><div style="font-size:8.2pt;color:var(--muted)">East West University</div></div><div style="border-left:2.5px solid var(--line-dark);padding-left:3.2mm"><div class="o" style="font-size:10pt;font-weight:700">Refat Islam Prome</div><div style="font-size:8.2pt;color:var(--muted)">Khulna University</div></div></div></div>
+</div><div class="page-footer"><span>Prep404 — Proposal &nbsp;|&nbsp; Team Parasites (AM26-0067) &nbsp;|&nbsp; Aethermind 2026 (BUCC)</span><span class="page-num">01 / 07</span></div></section>
+
+<section class="page"><div class="top-bar"></div>
+<div class="page-header"><span class="kicker">SECTION 01 &nbsp;•&nbsp; Problem Statement &amp; Bangladesh Context</span><img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/></div>
+<div class="page-body">
+<div><h1 class="title">50–80% selective rejections, <span class="accent">incompatible tests</span>, and blind prep</h1>
+<p class="subtitle">Top private universities reject ~40–80% of test-takers [1][2] across three annual intakes, each enforcing distinct faculty blueprints, essay filters, and <strong>0.00 negative marking</strong>—yet students rely on generic banks or costly Dhaka coaching.</p></div>
+<div><div class="sec-label"><span>Why one generic mock fails across target universities</span><span class="sub">Official test blueprints &amp; selectivity [1][2][4]</span></div>
+<table class="data-table compact"><thead><tr><th style="width:18%">University</th><th style="width:26%">MCQ + Written Structure</th><th style="width:13%">Duration</th><th style="width:43%">Key Blueprint, Cutoff &amp; Selectivity Signal</th></tr></thead><tbody>
+<tr><td class="bold">BRACU [2][4]</td><td>55 MCQs + 2 Essays</td><td>70m + 40m</td><td><strong>0.00 neg.</strong> Modular sections (English A, Math C, CSE D, Bio/Chem E); sectional pass &amp; interview; ~55% est. rejection.</td></tr>
+<tr><td class="bold">NSU [1][2][4]</td><td>90–110 MCQs + 1 Essay</td><td>110–130m</td><td><strong>0.00 neg.</strong> Strict per-section timers (25m/55m/20m/20m); 7k–8k+ sit/intake (~22k+/yr); ~75% est. rejection.</td></tr>
+<tr><td class="bold">EWU [2][4]</td><td>115Q (FSE) / 90Q (FBS)</td><td>140m / 110m</td><td><strong>0.00 neg.</strong> Admission test carries 75% weight; Engineering vs Business tracks split; ~50% est. rejection.</td></tr>
+<tr><td class="bold">AUST / IUB [2][4]</td><td>56Q (AUST) / 175Q (IUB)</td><td>120m / 210m</td><td><strong>0.00 neg.</strong> AUST splits Math/Phys/Chem; IUB adds SETS Engineering &amp; essay; IUB ~80% est. rejection.</td></tr>
+<tr><td class="bold">AIUB / UIU / UAP</td><td>25–64 MCQs (+ Essay)</td><td>30–100m</td><td><strong>0.00 neg.</strong> Faculty-specific tracks (AIUB FST vs BBA; UIU SoSE vs B.Pharm); UIU ~75%, AIUB ~40% est. rej. [2].</td></tr>
+</tbody></table>
+<p class="note" style="margin-top:1mm">Private universities do not publish single aggregate rejection circulars; selectivity reflects NSU turnout [1], UGC enrollment [3], and EduRank estimates [2].</p></div>
+<div><div class="sec-label"><span>Three root problems we address</span><span class="sub"></span></div><div class="stack" style="gap:2.5mm">
+<div class="box-flat left-rule-plum"><div class="row"><div class="h">1. Multi-batch gap-year &amp; Dhaka coaching barrier</div><div class="tag">Cost &amp; Eligibility</div></div><p class="p">Private universities accept up to a <strong>4-year gap (HSC 2022–2026)</strong> plus incoming 2027+ batches. Gap-year repeaters, outside-Dhaka students, and women studying from home struggle to afford <strong>৳12,000–30,000</strong> Dhaka offline coaching (or even ৳3,000–5,000 online mock batches)—missing seats and <strong>up to 100% merit tuition waivers</strong> tied to top test ranks [4].</p></div>
+<div class="box-flat left-rule-plum"><div class="row"><div class="h">2. Blueprint blindness, essay traps &amp; sectional failure</div><div class="tag">Exam Fidelity</div></div><p class="p">Applying to BRACU, NSU, and EWU means three incompatible timer and section layouts plus make-or-break English essays. Failing a single mandatory section wastes a ৳800–2,000 application fee and delays university entry by a 4-month semester.</p></div>
+<div class="box-flat left-rule-plum"><div class="row"><div class="h">3. Raw scores &amp; generic AI never build mastery</div><div class="tag">Diagnosis &amp; Retention</div></div><p class="p">Mark sheets never explain <em>why</em> a student fell for a distractor. Generic AI chatbots spoil answers immediately, while missed topics are never systematically re-tested under spaced repetition before exam day.</p></div>
+</div></div>
+<div class="box-surface left-rule-tang"><p class="p"><strong>Where the real competition sits:</strong> While 38.2% of 240,406 seats across all 103 active private universities went vacant (UGC 50th Report [3]), selective campuses are heavily oversubscribed: <strong>NSU alone draws 7,000–8,000+ applicants per intake (21k–24k+ sits/yr)</strong> [1] against 23,113 total 4-year enrollment [3].</p></div>
+<div class="box-flat top-rule-plum"><p class="p"><strong>Actionable root cause:</strong> Candidates lack an affordable, copyright-clean simulator built strictly to each university's faculty blueprint and essay rubric, paired with step-by-step Banglish AI tutoring and spaced re-testing.</p></div>
+</div><div class="page-footer"><span>Prep404 — Proposal &nbsp;|&nbsp; Team Parasites (AM26-0067) &nbsp;|&nbsp; Aethermind 2026 (BUCC)</span><span class="page-num">02 / 07</span></div></section>
+
+<section class="page"><div class="top-bar"></div>
+<div class="page-header"><span class="kicker">SECTION 02 &nbsp;•&nbsp; Solution &amp; Core User Experience</span><img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/></div>
+<div class="page-body">
+<div><h1 class="title">One mastery loop: <span class="accent">simulate, understand, drill, compete</span></h1><p class="subtitle">Built around Prep404's core pedagogical tenets: zero passive feeds, 100% exam-realistic practice and measurable mastery.</p></div>
+<div><div class="sec-label"><span>Core user flow</span><span class="sub">Illustrative wireframes, sample content</span></div>
+<div class="grid-4">
+<div><div class="phone"><div class="t"><span>1 Simulate</span><span>BRACU • 70:00</span></div>Sec D: A body moves in a circle at constant speed. Which is true?<div class="opt sel">A. Accel. is zero (Picked)</div><div class="opt">B. Accel. is to the centre</div><div class="opt">C. Velocity is constant</div><div class="opt">D. Net force is zero</div><div style="margin-top:1.3mm;color:var(--sdg-red);font-weight:700">Wrong • Ask Bhaiya AI →</div></div><p class="note">Blueprint-exact KaTeX runner, essay kits, or A4 QR PDF pack.</p></div>
+<div><div class="phone"><div class="t"><span>2 Mentor</span><span>Bhaiya AI</span></div><strong>Hint 1 (Banglish):</strong><br/>Speed constant holeo direction ki same thakche? Velocity vector kina chinta koro—formula diye try koro!<div class="opt">Need Hint 2</div><div class="opt">Show Official Solution</div><div class="opt">Switch: বাংলা / EN</div></div><p class="note">Bhaiya AI tutor: guides step-by-step without spoiling the answer.</p></div>
+<div><div class="phone"><div class="t"><span>3 Drill</span><span>Vault (Due 4)</span></div><div class="opt sel">Circular Motion<br/>Deficit: 6 • Due today</div><div class="opt">Trigonometric Limits<br/>Deficit: 4 • Due in 2d</div><div class="opt">Cloze Grammar<br/>Deficit: 2 • Due in 4d</div><div style="margin-top:1.3mm">Tap for 15Q adaptive topic re-test.</div></div><p class="note">FSRS Mistake Vault ranks deficits and serves fresh topic drills.</p></div>
+<div><div class="phone"><div class="t"><span>4 Compete</span><span>Live &amp; PvP</span></div><strong>Daily Rank: #14 / 420</strong><br/>Target: BRACU CSE<div class="opt sel">⚡ 1v1 Sprint (45s/Q)<br/>vs Rafiq (EWU) — 4:3</div><div class="opt">🔥 Study Streak: 7 Days</div><div class="opt">Sigma League • 5,420 XP</div></div><p class="note">Daily campus rankings and 45s/question WebSocket PvP sprints.</p></div>
+</div></div>
+<div class="stack" style="gap:2.5mm"><div class="sec-label"><span>Core system pillars</span><span class="sub"></span></div>
+<div class="box-flat left-rule-plum"><div class="row"><div class="h">A. Blueprint Exam Engine, Essay Rubric Kits &amp; A4 QR Packs</div><div class="tag">Problems 1, 2</div></div><p class="p">Timed digital mocks mirror all <strong>8 universities'</strong> exact section quotas, KaTeX math, and <code>0.00</code> marking using <strong>original syllabus-aligned items</strong> (zero scraped coaching sheets). Candidates or partner batches can export an <strong>A4 PDF Pack (<code>P404-XXXXXX</code>)</strong>, scan its QR code to load the key, and sync mistakes to the Vault. Essays run in timed tracks with <strong>automated AI Rubric Evaluation</strong> (+ optional ৳299 human mentor review pack).</p></div>
+<div class="box-flat left-rule-tang"><div class="row"><div class="h">B. Bhaiya AI: Bilingual Hint-First Mentor (Hybrid GPU + API Fallback)</div><div class="tag">Problem 3</div></div><p class="p">Auto-detects <strong>Bangla, Banglish, or English</strong> and gives progressive hints grounded in the active question, official rationale, and target campus strategy—never spoiling raw answers upfront. Routes across a self-hosted <strong>Ollama GPU node</strong> with commercial API overflow and deterministic written-solution fallback (free tier capped at 2 hints/day).</p></div>
+<div class="box-flat left-rule-plum"><div class="row"><div class="h">C. FSRS Mistake Vault, Adaptive Drills &amp; Live PvP Arena</div><div class="tag">Problems 2, 3</div></div><p class="p">Wrong and skipped items across mocks, QR packs, and 45s/Q 1v1 duels enter the <strong>Mistake Vault</strong>, ranked by deficit impact (<code>wrong × 2 + skipped</code>) and scheduled via <strong>FSRS</strong> (<code>Again / Hard / Good / Easy</code>) with 15-question adaptive topic re-tests and Redis ZSET daily leaderboards.</p></div>
+</div>
+<div class="grid-2"><div class="box-surface"><div class="h">10-day competition scope boundary</div><p class="p">Focuses on the core Web/PWA + Fastify API loop: blueprint exam runner, QR pack logger, Bhaiya AI hint-first mentor, and FSRS Mistake Vault. Automated essay grading and paid checkout stay outside the 10-day build.</p></div>
+<div class="box-surface"><div class="h">Offline &amp; accuracy boundary</div><p class="p">Cached mocks, local draft recovery, and printable A4 PDFs work offline; syncing, live rankings, and new Bhaiya AI turns require internet. AI never alters official exam scores.</p></div></div>
+<div class="box-plum"><p style="font-size:8.65pt;line-height:1.4;color:#E4E4E7"><strong style="color:#fff">Round 1 static mockup:</strong> demonstrates this exact 4-step mastery flow (Blueprint Mock → Bhaiya AI mentor → FSRS Vault → Live Rank/PvP) with sample data only. Mockup, 3-minute pitch video, and MIT repo links will be submitted via the official form.</p></div>
+</div><div class="page-footer"><span>Prep404 — Proposal &nbsp;|&nbsp; Team Parasites (AM26-0067) &nbsp;|&nbsp; Aethermind 2026 (BUCC)</span><span class="page-num">03 / 07</span></div></section>
+
+<section class="page"><div class="top-bar"></div>
+<div class="page-header"><span class="kicker">SECTION 03 &nbsp;•&nbsp; Market Research &amp; Target Audience</span><img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/></div>
+<div class="page-body">
+<div><h1 class="title">Bottom-up SAM: <span class="accent">~70,000 annual applicants</span> across 8 selective campuses</h1>
+<p class="subtitle">Instead of inflating market size with all 103 private universities, we size SAM directly on unique applicants competing for our 8 target campuses across 3 intakes/yr.</p></div>
+<div><div class="sec-label"><span>Annual active market size (bottom-up)</span><span class="sub">Modeled at ৳1,439 blended B2C pass + ৳5,999 B2B2C batches</span></div>
+<table class="data-table compact"><thead><tr><th style="width:14%">Layer</th><th style="width:54%">How it is calculated (transparent derivation)</th><th class="num" style="width:18%">Active Volume</th><th class="num" style="width:14%">Value</th></tr></thead><tbody>
+<tr><td class="bold">TAM</td><td>646,685 HSC 2026 passers [5] + ~153k active 4-yr gap repeaters, O/A-Level &amp; early HSC 2027+ prep across private, public &amp; SAT</td><td class="num">~800,000 / yr</td><td class="num">৳115.1 Cr</td></tr>
+<tr><td class="bold">SAM</td><td>8 target selective private unis: ~28k–32k annual seats implied by UGC data [3] ÷ ~45% avg. seat-to-applicant yield across 40–80% rejections [1][2]</td><td class="num">~70,000 / yr</td><td class="num">৳10.1 Cr</td></tr>
+<tr><td class="bold">SOM, Year 1</td><td>35,000 B2C registered (HSC 2022–2027 &amp; A-Levels) × 4% paid (2.0% of SAM) + 15 B2B2C coaching/college batches (Mos 4–12)</td><td class="num">1,400 paid + 15 B2B</td><td class="num">৳21.05 L</td></tr>
+</tbody></table>
+<p class="note" style="margin-top:1mm">Note: HSC 2025 had 726,960 passers [5]. Private universities run 3 intakes/yr with up to a 4-year gap, creating recurring year-round inflow. Page 6 details blended B2C (৳1,439) + B2B2C (৳5,999) economics.</p></div>
+<div><div class="sec-label"><span>Customer segments &amp; phased horizon</span><span class="sub">Priority order</span></div>
+<table class="data-table compact"><thead><tr><th style="width:27%">Segment</th><th style="width:43%">Need solved</th><th style="width:30%">Primary acquisition hook</th></tr></thead><tbody>
+<tr><td class="bold">1. Recent HSC (2025–2026) &amp; O/A-Levels</td><td>Exact blueprints for BRACU, NSU, EWU, AUST, IUB, AIUB, UIU, UAP + merit waivers</td><td>Free daily live test + public web diagnostic</td></tr>
+<tr><td class="bold">2. 4-Yr Gap &amp; Outside-Dhaka (HSC 2022–2024)</td><td>Check batch eligibility across 8 portals; prep at home without ৳3k–30k coaching</td><td>Batch eligibility + Bhaiya AI (BN/Banglish)</td></tr>
+<tr><td class="bold">3. District Colleges &amp; Batches (B2B2C, Mos 4+)</td><td>Replace manual OMR printing/grading with instant QR scan &amp; cohort analytics</td><td>Prep404 OMR Studio (৳5,999/batch)</td></tr>
+<tr><td class="bold">4. Phase 2+: HSC 2027+, SAT &amp; Public</td><td>Early readiness, Digital SAT &amp; DU/BUET/Medical (−0.25) once Phase 1 gates clear</td><td>Validated Phase 1 mastery loop</td></tr>
+</tbody></table></div>
+<div><div class="sec-label"><span>Alternatives we must beat</span><span class="sub">Category benchmarks checked Nov 2026 [6]</span></div>
+<table class="data-table compact"><thead><tr><th style="width:21%">What candidates need</th><th style="width:19%">Offline Coaching Chains</th><th style="width:20%">Legacy Video EdTech</th><th style="width:18%">MCQ Banks &amp; Generic LLMs</th><th class="hl" style="width:22%">Prep404</th></tr></thead><tbody>
+<tr><td class="bold">8-Uni faculty blueprints</td><td>High cost (৳3k–30k), Dhaka-locked</td><td>Public/HSC focus; weak private-uni parity</td><td>Unstructured bank / no timer</td><td class="hl-col">Exact section timers &amp; 0.00 neg</td></tr>
+<tr><td class="bold">Bilingual Bhaiya AI</td><td>Fixed batch hours</td><td>Recorded/batch Q&amp;A</td><td>Spoils answers upfront</td><td class="hl-col">Hint-first mentor (BN/Banglish/EN)</td></tr>
+<tr><td class="bold">Weak-topic retention</td><td>Manual review</td><td>Static scorecards</td><td>No persistent FSRS vault</td><td class="hl-col">FSRS Vault + 15Q adaptive drills</td></tr>
+<tr><td class="bold">Paper + digital bridge</td><td>Paper-only in centre</td><td>Screen-only mocks</td><td>Screen-only</td><td class="hl-col">Digital + A4 QR packs (B2C &amp; B2B)</td></tr>
+<tr><td class="bold">Essay &amp; scalability</td><td>In-person teacher feedback</td><td>Large HSC distribution</td><td>Large question bank / broad AI</td><td class="hl-col">AI rubric grader + opt. ৳299 TA pack</td></tr>
+</tbody></table></div>
+<div class="box-surface left-rule-tang"><div class="sec-label"><span>Planning assumptions &amp; live post-launch validation gates</span><span class="sub">No pre-survey assumed; validated in live funnel [6]</span></div>
+<p class="p">Because no primary student survey has been run yet, coaching spend (৳3k–30k), 4% paid conversion, ৳280 CAC, and 15 B2B2C batches are documented planning estimates [6]. Day-1 launch instruments the zero-install <code>/m/:slug</code> funnel with A/B price tests (৳1,299 vs ৳1,499) and drop-off telemetry. <strong>Kill/Pivot Gate:</strong> If 30-day Cohort 1 conversion &lt; 2.5% or paid CAC &gt; ৳320, pause paid ads and shift focus to B2B2C batch distribution.</p></div>
+</div><div class="page-footer"><span>Prep404 — Proposal &nbsp;|&nbsp; Team Parasites (AM26-0067) &nbsp;|&nbsp; Aethermind 2026 (BUCC)</span><span class="page-num">04 / 07</span></div></section>
+
+<section class="page"><div class="top-bar"></div>
+<div class="page-header"><span class="kicker">SECTION 04 &nbsp;•&nbsp; Lean Canvas &amp; Go-To-Market</span><img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/></div>
+<div class="page-body" style="gap:2.4mm;padding-top:4.8mm;padding-bottom:4mm">
+<div><h1 class="title">Lean Canvas &amp; <span class="accent">go-to-market</span></h1><p class="subtitle">Zero-install diagnostics, B2B2C coaching/college OMR batches (Mos 4–12), and hybrid GPU + API economics.</p></div>
+<div class="lc-grid" style="height:auto">
+<div class="lc-cell lc-prob" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Problem</span><span class="n">1</span></div><ul class="lc-ul"><li><strong>50–80% rejections:</strong> 8 private unis enforce distinct sections, essays &amp; 0.00 neg rules.</li><li><strong>Cost &amp; Dhaka lock-in:</strong> Coaching runs ৳3k–30k across Dhaka &amp; online bundles.</li><li><strong>No retention loop:</strong> Static scores hide misconception patterns; mistakes repeat.</li></ul><div class="lc-sub"><b>Existing alternatives</b>Offline coaching chains, legacy video EdTech, MCQ banks &amp; generic AI.</div></div>
+<div class="lc-cell lc-sol" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Solution</span><span class="n">4</span></div><ul class="lc-ul"><li>8-uni blueprint runner + KaTeX + <strong>AI Essay Rubric</strong>.</li><li>Printable <strong>A4 QR packs</strong> + mobile batch grader.</li><li>Bhaiya AI hint-first mentor (BN/Banglish/EN).</li><li>FSRS Mistake Vault + 15Q drills &amp; 1v1 PvP.</li></ul></div>
+<div class="lc-cell lc-met" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Key Metrics</span><span class="n">8</span></div><ul class="lc-ul"><li>Mock-to-Vault completion rate.</li><li>+30d accuracy on unseen items.</li><li>B2C paid conv (≥2.5%).</li><li>B2B2C batches &amp; zero-CAC upgrades.</li><li>Outside-Dhaka &amp; waiver share.</li></ul></div>
+<div class="lc-cell lc-uvp" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Unique Value Prop</span><span class="n">3</span></div><ul class="lc-ul"><li><strong>Train on the exact blueprint, fix why you missed, and qualify for merit waivers.</strong></li><li>24/7 Bhaiya AI mentor in Bangla, Banglish, or English.</li><li>~70–95% cheaper than coaching (৳0 / ৳399–৳1,499).</li></ul><div class="lc-sub"><b>High-level concept</b>Exam-exact admission simulator + AI mentor &amp; B2B2C OMR QR engine.</div></div>
+<div class="lc-cell lc-unf" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Unfair Advantage</span><span class="n">9</span></div><ul class="lc-ul"><li><strong>Hybrid GPU + API router:</strong> low marginal AI cost with cloud SLA.</li><li>A4 QR offline-to-cloud OMR loop (B2B2C moat).</li><li>Founding access at EWU &amp; KU.</li></ul></div>
+<div class="lc-cell lc-chn" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Channels</span><span class="n">5</span></div><ul class="lc-ul"><li>Zero-install <code>/m/:slug</code> links in FB/WhatsApp groups.</li><li>District coaching &amp; college B2B2C pilots (Mos 4–12).</li><li>Ambassadors across 8 campuses.</li><li>Shareable rank &amp; 1v1 PvP cards.</li></ul></div>
+<div class="lc-cell lc-seg" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Customer Segments</span><span class="n">2</span></div><ul class="lc-ul"><li><strong>B2C Beachhead:</strong> HSC 2022–2026 (4-yr gap) &amp; O/A-Levels for 8 private unis.</li><li><strong>B2B2C (Mos 4–12):</strong> District HSC colleges &amp; local coaching batches.</li><li>Outside-Dhaka &amp; HSC 2027+.</li><li><strong>Phase 2+:</strong> SAT, DU/BUET/Med.</li></ul><div class="lc-sub"><b>Early adopters</b>Multi-uni applicants &amp; batch teachers replacing manual OMR grading.</div></div>
+<div class="lc-cell lc-cost" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Cost Structure</span><span class="n">7</span></div><ul class="lc-ul"><li>12m Infra, DB, Redis, GPU &amp; free-AI baseline: ৳20k/mo (৳2.40 L/yr).</li><li>12m Lean QA, AI evals &amp; support: ৳25k/mo (৳3.00 L/yr; TA add-on self-funded).</li><li>Var: ৳106/B2C paid (AI ৳55, PDF/DB ৳25, 1.8% fee ৳26) + ৳300/B2B batch.</li><li>B2C CAC cap: ৳280/paid user (zero ad CAC on B2B2C upgrades).</li></ul></div>
+<div class="lc-cell lc-rev" style="padding:2.1mm 2.7mm"><div class="lc-head"><span>Revenue Streams</span><span class="n">6</span></div><ul class="lc-ul"><li><strong>Sprint Monthly (৳399/mo):</strong> 1 uni, FSRS Vault, 30 Bhaiya AI turns/day &amp; PvP.</li><li><strong>Pro Season (৳1,499/4m):</strong> Up to 3 unis, Unlimited AI, AI Essay Rubric &amp; QR packs.</li><li><strong>Varsity Elite (৳2,499/4m):</strong> All 8 unis, Deep AI Critique, PDFs (+ opt. ৳299 TA).</li><li><strong>B2B2C Studio (৳5,999/batch, Mos 4–12):</strong> 60–75 seats, QR grading; Yr 2+ SAT/Public.</li></ul></div>
+</div>
+<div><div class="sec-label" style="margin-bottom:1.4mm"><span>How we will acquire users</span><span class="sub">B2C CAC ≤৳280 • B2B2C Zero-CAC Flywheel</span></div>
+<div class="grid-3">
+<div class="box-surface top-rule-tang" style="padding:2.6mm 3.4mm"><div class="h">1. Zero-install diagnostics</div><p class="p" style="font-size:8.2pt;line-height:1.34">Share 15-min BRACU/NSU diagnostic links (<code>/m/:slug</code>) in admission FB/Telegram groups—candidates test immediately in browser.</p></div>
+<div class="box-surface top-rule-plum" style="padding:2.6mm 3.4mm"><div class="h">2. Campus &amp; B2B2C pilots</div><p class="p" style="font-size:8.2pt;line-height:1.34">Founders at EWU &amp; KU run campus mocks (Mos 1–3) then license A4 QR packs to district coaching/colleges (Mos 4–12) at ৳0 ad CAC.</p></div>
+<div class="box-surface top-rule-plum" style="padding:2.6mm 3.4mm"><div class="h">3. Streak &amp; PvP referrals</div><p class="p" style="font-size:8.2pt;line-height:1.34">1v1 room PIN invites and shareable waiver cards drive organic growth. <strong>Rule:</strong> halt any ad channel with CAC &gt; ৳320.</p></div>
+</div></div>
+<div class="box-flat left-rule-tang" style="padding:2.5mm 3.5mm"><p class="p" style="font-size:8.2pt;line-height:1.34"><strong>Content IP &amp; privacy policy:</strong> All banks are originally authored against public syllabi and circulars—never copied from coaching sheets. Analytics require consent with one-tap opt-out deletion.</p></div>
+</div><div class="page-footer"><span>Prep404 — Proposal &nbsp;|&nbsp; Team Parasites (AM26-0067) &nbsp;|&nbsp; Aethermind 2026 (BUCC)</span><span class="page-num">05 / 07</span></div></section>
+
+<section class="page"><div class="top-bar"></div>
+<div class="page-header"><span class="kicker">SECTION 05 &nbsp;•&nbsp; Business Model &amp; Scalability</span><img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/></div>
+<div class="page-body" style="gap:2.3mm;padding-top:4.8mm;padding-bottom:4mm">
+<div><h1 class="title" style="font-size:19pt">Break-even at <span class="accent">432 B2C paid users</span> (1.23%) via B2C + B2B2C</h1><p class="subtitle" style="margin-top:1.2mm">AI essay rubric grading replaces ৳3.00 L/yr in fixed TA labor (92.6% B2C gross margin), while 15 B2B2C coaching/college batches (Mos 4–12) cut net break-even to 432 B2C users.</p></div>
+<div class="grid-4" style="gap:3mm">
+<div class="box-flat top-rule-plum" style="padding:2.4mm 2.8mm"><div class="tag" style="font-size:7.3pt">TRY &amp; VERIFY</div><div class="h">Free Diagnostic</div><div class="big" style="margin-bottom:1.1mm">৳0</div><ul class="clean" style="gap:.7mm"><li style="font-size:7.6pt;">1 live mock/day + 8-uni check</li><li style="font-size:7.6pt;">Sample drills &amp; Sigma leagues</li><li style="font-size:7.6pt;">2 Bhaiya AI hints/day (15/mo cap)</li></ul></div>
+<div class="box-flat top-rule-plum" style="padding:2.4mm 2.8mm"><div class="tag" style="font-size:7.3pt">SPRINT • 1 UNI</div><div class="h">Sprint Monthly</div><div class="big" style="margin-bottom:1.1mm">৳399 <span style="font-size:7.6pt;font-weight:500">/ month</span></div><ul class="clean" style="gap:.7mm"><li style="font-size:7.6pt;">Original blueprint bank for <strong>1 uni</strong></li><li style="font-size:7.6pt;">FSRS Vault + 15Q topic drills</li><li style="font-size:7.6pt;">Bhaiya AI (30/day) &amp; 1v1 PvP</li></ul></div>
+<div class="box-plum" style="padding:2.4mm 2.8mm"><div class="tag" style="font-size:7.3pt">MAIN • 3 UNIS</div><div class="h" style="color:#fff">Pro Season</div><div class="big" style="color:var(--tangerine);margin-bottom:1.1mm">৳1,499 <span style="font-size:7.6pt;font-weight:500">/ 4 months</span></div><ul class="clean" style="gap:.7mm"><li style="font-size:7.6pt;color:#fff">Full blueprints for <strong>up to 3 unis</strong></li><li style="font-size:7.6pt;color:#fff"><strong>Unlimited Bhaiya AI</strong> + AI Essay Rubric</li><li style="font-size:7.6pt;color:#fff">A4 QR packs + FSRS Mistake Vault</li></ul></div>
+<div class="box-flat top-rule-plum" style="padding:2.4mm 2.8mm"><div class="tag" style="font-size:7.3pt">ALL 8 + PRIORITY</div><div class="h">Varsity Elite</div><div class="big" style="margin-bottom:1.1mm">৳2,499 <span style="font-size:7.6pt;font-weight:500">/ 4 months</span></div><ul class="clean" style="gap:.7mm"><li style="font-size:7.6pt;"><strong>All 8 unis</strong> &amp; Deep AI Critique</li><li style="font-size:7.6pt;">Full offline PDFs + Waiver Gauge</li><li style="font-size:7.6pt;">Priority queue (+ opt. ৳299 TA pack)</li></ul></div>
+</div>
+<div class="grid-2">
+<div><div class="sec-label"><span>Unit economics per B2C paid user</span><span class="sub">4% conv • AI-automated</span></div>
+<table class="data-table compact"><thead><tr><th style="width:74%">Item</th><th class="num" style="width:26%">৳</th></tr></thead><tbody>
+<tr><td class="bold">Blended B2C (55% Season, 15% Elite, 30% Monthly 2m)</td><td class="num">1,439</td></tr>
+<tr><td class="bold">Paid AI &amp; AI Essay Rubric compute buffer</td><td class="num">−55</td></tr>
+<tr><td class="bold">Marginal PDF/DB &amp; QR sync cost</td><td class="num">−25</td></tr>
+<tr><td class="bold">Payment fee (1.8% bKash/Nagad)</td><td class="num">−26</td></tr>
+<tr><td class="bold">Gross profit (92.6% margin)</td><td class="num">1,333</td></tr>
+<tr><td class="bold">Blended acquisition (CAC)</td><td class="num">−280</td></tr>
+<tr><td class="bold">Contribution per B2C paid user</td><td class="num">1,053</td></tr>
+</tbody></table>
+<div class="box-surface left-rule-tang" style="margin-top:1.5mm;padding:2mm 2.8mm"><p class="p" style="font-size:7.6pt;line-height:1.3"><strong>B2B2C Studio (Mos 4–12): ৳5,999/batch</strong> (60–75 seats, QR grading &amp; heatmap; ~৳300 var = <strong>৳5,699 net</strong>) + zero-CAC upsells. Opt. Human TA (৳299/3 essays): ~40% margin.</p></div></div>
+<div><div class="sec-label"><span>Year 1, base case (12 months)</span><span class="sub">35k B2C + 15 B2B batches</span></div>
+<table class="data-table compact"><thead><tr><th style="width:68%">Item</th><th class="num" style="width:32%">৳ lakh</th></tr></thead><tbody>
+<tr><td class="bold">1,400 B2C paid × ৳1,439 (4% of 35k)</td><td class="num">20.15</td></tr>
+<tr><td class="bold">15 B2B2C batches (Mos 4–12) × ৳5,999</td><td class="num">+0.90</td></tr>
+<tr><td class="bold">Direct variable (B2C ৳106 + B2B ৳300)</td><td class="num">−1.53</td></tr>
+<tr><td class="bold">B2C acquisition (1,400 × ৳280 conservative)</td><td class="num">−3.92</td></tr>
+<tr><td class="bold">12m Cloud/DB/Redis/GPU &amp; free-AI (৳20k/mo)</td><td class="num">−2.40</td></tr>
+<tr><td class="bold">12m Lean QA, AI evals &amp; support (৳25k/mo)</td><td class="num">−3.00</td></tr>
+<tr><td class="bold">Operating surplus</td><td class="num">+10.20</td></tr>
+</tbody></table>
+<div class="box-surface" style="margin-top:1.5mm;padding:2mm 2.8mm"><p class="p" style="font-size:7.6pt;line-height:1.3"><strong>Break-even:</strong> (৳5.40 L fixed − ৳0.85 L B2B net) ÷ ৳1,053 = <strong>432 B2C paid</strong> (1.23% of 35k; or 513 standalone with 0 B2B). Excludes founder salaries &amp; tax.</p></div></div></div>
+<div class="box-flat" style="padding:2.6mm 3.6mm"><div class="sec-label" style="margin-bottom:1.4mm"><span>Sensitivity: Year 1 surplus by B2C free-to-paid conversion</span><span class="sub">35k B2C + 15 B2B (৳0.85 L net); ৳5.40 L fixed; BE: 432 paid</span></div>
+<div class="stack" style="gap:1.1mm"><div style="display:grid;grid-template-columns:52mm 1fr 20mm;align-items:center;font-size:7.9pt"><span><b>1%</b> &nbsp;350 paid (below BE)</span><div style="position:relative;height:3.9mm;background:var(--surface)"><i style="position:absolute;left:0%;width:7.78%;height:100%;background:var(--sdg-red)"></i><i style="position:absolute;left:7.78%;height:100%;border-left:1.5px solid var(--ink)"></i></div><b class="num">−৳0.86 L</b></div><div style="display:grid;grid-template-columns:52mm 1fr 20mm;align-items:center;font-size:7.9pt"><span><b>2%</b> &nbsp;700 paid (profitable)</span><div style="position:relative;height:3.9mm;background:var(--surface)"><i style="position:absolute;left:7.78%;width:25.59%;height:100%;background:var(--plum-soft)"></i><i style="position:absolute;left:7.78%;height:100%;border-left:1.5px solid var(--ink)"></i></div><b class="num">+৳2.83 L</b></div><div style="display:grid;grid-template-columns:52mm 1fr 20mm;align-items:center;font-size:7.9pt"><span><b>3%</b> &nbsp;1,050 paid</span><div style="position:relative;height:3.9mm;background:var(--surface)"><i style="position:absolute;left:7.78%;width:58.86%;height:100%;background:var(--tangerine)"></i><i style="position:absolute;left:7.78%;height:100%;border-left:1.5px solid var(--ink)"></i></div><b class="num">+৳6.51 L</b></div><div style="display:grid;grid-template-columns:52mm 1fr 20mm;align-items:center;font-size:7.9pt"><span><b>4% base</b> &nbsp;1,400 paid</span><div style="position:relative;height:3.9mm;background:var(--surface)"><i style="position:absolute;left:7.78%;width:92.22%;height:100%;background:var(--plum)"></i><i style="position:absolute;left:7.78%;height:100%;border-left:1.5px solid var(--ink)"></i></div><b class="num">+৳10.20 L</b></div></div>
+<div style="display:grid;grid-template-columns:52mm 1fr 20mm;font-size:6.9pt;color:var(--light-txt);margin-top:.5mm"><span></span><div style="position:relative;height:2.8mm"><span style="position:absolute;left:5.5%">↑ Break-even (৳0)</span><span style="position:absolute;right:0">+৳10.20 L</span></div><span></span></div>
+<p class="note" style="margin-top:.4mm">Profitable from <strong>1.23% conv (432 paid)</strong> with 15 B2B batches (1.47% standalone). At 5% (1,750 paid), surplus hits +৳13.88 L; at ৳400 CAC, BE is 490 paid (1.40%).</p></div>
+<div><div class="sec-label" style="margin-bottom:1.4mm"><span>Path to scale across Bangladesh (Prep404 Phased Horizon)</span><span class="sub">Advance only when gate is met</span></div>
+<div class="grid-3">
+<div class="box-surface top-rule-tang" style="padding:2.5mm 3.2mm"><div class="h" style="margin-bottom:.7mm">Phase 1: Mos 1–6</div><p class="p" style="font-size:8.1pt;line-height:1.33">8 private unis (Spring/Summer); 20k B2C + initial B2B2C batches (Mos 4–6). <strong>Gate:</strong> ≥2.5% conv &amp; CAC ≤ ৳280.</p></div>
+<div class="box-surface top-rule-plum" style="padding:2.5mm 3.2mm"><div class="h" style="margin-bottom:.7mm">Phase 2: Mos 7–12</div><p class="p" style="font-size:8.1pt;line-height:1.33">Fall intake + Digital SAT &amp; Public tracks (−0.25); scale to 35k B2C &amp; 15 B2B batches. <strong>Gate:</strong> +10% score gain.</p></div>
+<div class="box-surface top-rule-plum" style="padding:2.5mm 3.2mm"><div class="h" style="margin-bottom:.7mm">Phase 3: Year 2+</div><p class="p" style="font-size:8.1pt;line-height:1.33">NCTB SSC/HSC, O/A-Levels, freshman uni survival &amp; BCS tracks to compound multi-year LTV.</p></div></div>
+</div>
+</div><div class="page-footer"><span>Prep404 — Proposal &nbsp;|&nbsp; Team Parasites (AM26-0067) &nbsp;|&nbsp; Aethermind 2026 (BUCC)</span><span class="page-num">06 / 07</span></div></section>
+
+<section class="page"><div class="top-bar"></div>
+<div class="page-header"><span class="kicker">SECTION 06 &nbsp;•&nbsp; Technical Plan, UN SDG 4.3 &amp; References</span><img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404"/></div>
+<div class="page-body" style="gap:2.1mm;padding-top:4.2mm;padding-bottom:3.8mm">
+<div><h1 class="title" style="font-size:18.5pt">A realistic <span class="accent">10-day build</span>, verifiable SDG 4.3 impact &amp; sources</h1></div>
+<div class="box-flat" style="padding:2.2mm 3.2mm"><div class="sec-label" style="margin-bottom:1.2mm"><span>Planned competition architecture</span><span class="sub">Fresh MIT repo built Dec 11–20; 4 workstreams (lead + backup)</span></div>
+<div class="arch"><div class="node"><b>Web App / PWA</b>KaTeX exam runner<br/>Offline draft queue<br/>A4 QR pack &amp; scanner</div><div class="ar">→</div>
+<div class="node d"><b>Fastify API Gateway</b>Zod + JWT auth<br/>REST scoring + WS PvP<br/>Idempotent submits</div><div class="ar">→</div>
+<div class="stack"><div class="node"><b>Bhaiya AI Router</b>BN/Banglish/EN detect<br/>Hint-first + non-spoiler</div><div class="node"><b>FSRS Vault Engine</b>Deficit ranker<br/>Adaptive 15Q drills</div></div><div class="ar">→</div>
+<div class="stack"><div class="node"><b>Ollama + API Fallback</b>Open-weight GPU node<br/>Cloud overflow + text key</div><div class="node"><b>PostgreSQL + Redis</b>Snapshots, Vault (RLS)<br/>ZSET live leaderboards</div></div></div></div>
+<div><div class="sec-label" style="margin-bottom:1.2mm"><span>Build window</span><span class="sub">Dec 11, 12:00 PM to Dec 20, 11:59 PM (≥8/10 commit days/dev)</span></div>
+<div class="grid-3" style="gap:1.8mm">
+<div class="box-flat top-rule-plum" style="padding:1.5mm 2mm"><div class="tag" style="font-size:7.6pt">Dec 11 (from noon)–12</div><div class="h" style="font-size:8.4pt;margin:.2mm 0">Foundations</div><div style="font-size:7.3pt;line-height:1.24;color:var(--muted)">PostgreSQL RLS schema, 8-uni blueprint JSON, Fastify API &amp; README AI disclosure.</div></div>
+<div class="box-flat top-rule-plum" style="padding:1.5mm 2mm"><div class="tag" style="font-size:7.6pt">Dec 13–14</div><div class="h" style="font-size:8.4pt;margin:.2mm 0">Blueprint Exam Runner</div><div style="font-size:7.3pt;line-height:1.24;color:var(--muted)">KaTeX runner, 0.00 neg &amp; sectional timers, idempotent scoring, offline draft queue.</div></div>
+<div class="box-flat top-rule-plum" style="padding:1.5mm 2mm"><div class="tag" style="font-size:7.6pt">Dec 15–16</div><div class="h" style="font-size:8.4pt;margin:.2mm 0">Bhaiya AI Mentor</div><div style="font-size:7.3pt;line-height:1.24;color:var(--muted)">BN/Banglish/EN detector, hint-first guard, Ollama + API overflow &amp; static fallback.</div></div>
+<div class="box-flat top-rule-plum" style="padding:1.5mm 2mm"><div class="tag" style="font-size:7.6pt">Dec 17–18</div><div class="h" style="font-size:8.4pt;margin:.2mm 0">Vault, QR &amp; Ranks</div><div style="font-size:7.3pt;line-height:1.24;color:var(--muted)">FSRS Mistake Vault, 15Q re-tests, A4 QR packs + scanner, Redis ZSET ranks.</div></div>
+<div class="box-flat top-rule-plum" style="padding:1.5mm 2mm"><div class="tag" style="font-size:7.6pt">Dec 19–20</div><div class="h" style="font-size:8.4pt;margin:.2mm 0">Test &amp; Hardening</div><div style="font-size:7.3pt;line-height:1.24;color:var(--muted)">Modular 1v1 PvP polish, 100-user load test, a11y audit, E2E verification.</div></div>
+<div class="box-flat top-rule-plum" style="padding:1.5mm 2mm"><div class="tag" style="font-size:7.6pt">Dec 21, Demo Day</div><div class="h" style="font-size:8.4pt;margin:.2mm 0">Polish Only</div><div style="font-size:7.3pt;line-height:1.24;color:var(--muted)">10:00 AM–12:30 PM onsite integration; 2:00 PM code freeze.</div></div>
+</div></div>
+<div class="grid-2"><div><div class="sec-label" style="margin-bottom:1.1mm"><span>Acceptance tests</span><span class="sub"></span></div>
+<table class="data-table compact"><thead><tr><th style="width:24%">Area</th><th style="width:76%">Target by Dec 20</th></tr></thead><tbody>
+<tr><td class="bold">Scoring</td><td>100% match with 8-uni rules (0.00 neg + sectional cutoffs)</td></tr>
+<tr><td class="bold">Bhaiya AI</td><td>≥85% non-spoiler &amp; language-match pass on 60-item golden eval set</td></tr>
+<tr><td class="bold">QR &amp; Speed</td><td>100% A4 QR sync; 95% API &lt;300ms @ 100 VU (excl. AI stream)</td></tr>
+<tr><td class="bold">Security</td><td>Zero answer keys leaked in network payloads pre-submission</td></tr>
+</tbody></table></div>
+<div><div class="sec-label" style="margin-bottom:1.1mm"><span>Risks and fallbacks</span><span class="sub"></span></div>
+<table class="data-table compact"><thead><tr><th style="width:32%">Risk</th><th style="width:68%">Response</th></tr></thead><tbody>
+<tr><td class="bold">GPU spike / outage</td><td>Cloud API overflow cap + reviewed written-solution fallback</td></tr>
+<tr><td class="bold">Network drop</td><td>Local draft queue + idempotency key prevents lost submits</td></tr>
+<tr><td class="bold">Scope / IP risk</td><td>Core loop ships first (PvP modular); 100% original syllabus items</td></tr>
+<tr><td class="bold">Student privacy</td><td>Consent-first analytics, minimum PII, zero third-party sharing</td></tr>
+</tbody></table></div></div>
+<div class="box-flat top-rule-plum" style="padding:2mm 3mm"><div style="display:flex;gap:2.5mm;align-items:center;margin-bottom:1.2mm"><div class="o" style="width:8mm;height:8mm;background:var(--sdg-red);color:#fff;font-size:11.5pt;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div><div><div class="h" style="margin:0;font-size:9.4pt">SDG Target 4.3: affordable prep &amp; merit tuition waivers for tertiary access</div><div class="note" style="font-size:7.2pt">Replacing ৳3k–30k coaching with ৳0/৳1,499 blueprint prep helps outside-Dhaka &amp; female aspirants unlock up to 100% merit tuition waivers [4].</div></div></div>
+<table class="data-table compact"><thead><tr><th style="width:17%">Measure</th><th style="width:33%">Target</th><th style="width:50%">How it will be proved</th></tr></thead><tbody>
+<tr><td class="bold">Affordability</td><td>≥70–95% below coaching + waivers</td><td>Pro Season (৳1,499) vs online/offline coaching (৳3k–30k) [6]; B2B2C batch access</td></tr>
+<tr><td class="bold">Reach &amp; Parity</td><td>≥35% outside Dhaka; ≥45% women</td><td>Consented onboarding EIIN/district &amp; female college outreach partnerships</td></tr>
+<tr><td class="bold">Learning Gain</td><td>+10 pp score gain (unseen mocks)</td><td>Cohort pre/post accuracy across strictly unseen sectional items (incl. churned)</td></tr>
+</tbody></table></div>
+<div class="box-surface" style="padding:1.8mm 2.8mm"><div class="sec-label" style="margin-bottom:.8mm;font-size:7.6pt"><span>References &amp; verified data sources</span><span class="sub" style="font-size:7pt">All external stats checked Nov 2026</span></div>
+<div style="font-size:6.85pt;line-height:1.28;color:var(--muted)">
+<strong>[1]</strong> <em>New Age</em> &amp; <em>The Daily Star</em> (2025–2026): NSU entry tests draw 7,000–8,000+ applicants per intake (~21k–24k+ sits/yr; Fall 2025 ~8k, Spring 2026 7k+, Fall 2026 ~7.5k). &nbsp;
+<strong>[2]</strong> <em>EduRank</em> (2026): Estimated institutional acceptance / implied rejection rates — IUB ~20% (~80% rej.), NSU &amp; UIU ~25% (~75% rej.), BRACU ~45% (~55% rej.), EWU ~50% (~50% rej.), AIUB ~60% (~40% rej.). &nbsp;
+<strong>[3]</strong> <em>The Daily Star</em>, <em>TBS</em> &amp; <em>The Daily Campus</em> (citing UGC 50th Annual Report): 358,414 enrolled across 103 active private unis (NSU 23,113; BRACU 17,325; EWU 12,220); 240,406 seats, 38.2% vacant (~148,571 filled). &nbsp;
+<strong>[4]</strong> Official university portals (<code>bracu.ac.bd</code>, <code>northsouth.edu</code>, <code>ewubd.edu</code>, <code>aust.edu</code>, IUB, AIUB, UIU, UAP): faculty blueprints, 0.00 neg rules, and up to 100% admission-merit tuition waivers. &nbsp;
+<strong>[5]</strong> <em>Dhaka Tribune</em> &amp; <em>Prothom Alo</em> (2025–2026): HSC 2026 passed 646,685 / 1,240,978 (52.12%); HSC 2025 passed 726,960 / 1,235,661 (58.83%). &nbsp;
+<strong>[6]</strong> Market &amp; category pricing benchmarks (Bangladesh online MCQ subscriptions, offline/hybrid coaching chains &amp; video EdTech portals, checked Nov 2026); coaching range (৳3k–30k), 4% conv, ৳280 CAC, and 15 B2B2C batches are team planning assumptions.
+</div></div>
+</div><div class="page-footer"><span>Prep404 — Proposal &nbsp;|&nbsp; Team Parasites (AM26-0067) &nbsp;|&nbsp; Aethermind 2026 (BUCC)</span><span class="page-num">07 / 07</span></div></section>
+</body>
+</html>

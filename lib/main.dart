@@ -11,6 +11,7 @@ import 'core/services/university_roadmap_service.dart';
 import 'core/services/fcm_service.dart';
 import 'core/models/user_profile.dart';
 import 'core/services/cache_service.dart';
+import 'core/services/guest_session_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/prep404_entry_splash.dart';
 import 'core/providers/app_providers.dart';
@@ -48,9 +49,7 @@ class Prep404App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ProviderScope(
-      child: _Prep404AppBody(initializeApp: initializeApp),
-    );
+    return _Prep404AppBody(initializeApp: initializeApp);
   }
 }
 
@@ -98,6 +97,7 @@ class RootFlowController extends ConsumerStatefulWidget {
 class _RootFlowControllerState extends ConsumerState<RootFlowController> {
   bool _isReady = false;
   bool _isAuthenticated = false;
+  bool _isGuest = false;
   UserProfile? _userProfile;
   String _candidateName = '';
   String _candidatePhone = '';
@@ -138,10 +138,28 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
 
   void _restoreSession() {
     final cache = CacheService();
+    final guestService = GuestSessionService();
+    if (guestService.isExpired &&
+        guestService.isGuestUser(SupabaseService().currentUser)) {
+      // Guest sessions last 24 hours; afterwards the learner starts fresh.
+      unawaited(SupabaseService().signOut());
+      cache.clearAccountData();
+    }
     final token = cache.read<String>('auth_token');
     final authUser = SupabaseService().currentUser;
     final accessToken = SupabaseService().currentAccessToken;
     _isAuthenticated = authUser != null && accessToken != null;
+    _isGuest = _isAuthenticated && guestService.isGuestUser(authUser);
+    if (authUser == null &&
+        guestService.isGuestActive &&
+        GuestSessionService.isLocalGuestToken(token)) {
+      // Offline guest preview: no server identity, profile lives in cache.
+      _isAuthenticated = true;
+      _isGuest = true;
+      _candidateName = GuestSessionService.guestName;
+      _userProfile = cache.loadProfile();
+      return;
+    }
     if (authUser != null && accessToken != null) {
       cache.write('auth_token', accessToken);
       _candidateName = authUser.userMetadata?['full_name'] as String? ??
@@ -174,6 +192,17 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
     } catch (_) {}
   }
 
+  /// Guests created without the auth service still need a learner row for
+  /// exam and practice records; the backend flags it `is_guest`.
+  Future<void> _ensureGuestProfileStored() async {
+    final profile = _userProfile;
+    if (profile == null) return;
+    try {
+      final remote = await SupabaseService().fetchUserProfile(profile.id);
+      if (remote == null) await ApiClient().submitOnboarding(profile);
+    } catch (_) {}
+  }
+
   void _syncWithRiverpod() {
     try {
       final container = ProviderScope.containerOf(context, listen: false);
@@ -183,6 +212,7 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
               token: token,
               name: _candidateName,
               phone: _candidatePhone,
+              isGuest: _isGuest,
             );
         container
             .read(supabaseSyncProvider.notifier)
@@ -263,12 +293,27 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
         onLanguageChanged: ref.read(appLanguageProvider.notifier).setLanguage,
         onAuthSuccess: (token, userJson) {
           CacheService().write('auth_token', token);
+          final isGuest = userJson['isGuest'] == true;
           setState(() {
             _isAuthenticated = true;
+            _isGuest = isGuest;
             _candidateName = userJson['name'] as String? ?? '';
             _candidatePhone = userJson['phone'] as String? ?? '';
+            if (isGuest) {
+              // Guests skip onboarding with default study targets.
+              _userProfile = GuestSessionService.defaultProfile(
+                  userJson['id'] as String? ?? 'guest');
+            }
           });
           _syncWithRiverpod();
+          if (isGuest) {
+            TelemetryService().logInfo('guest_session_started',
+                message: 'Guest explorer entered the app');
+            if (!GuestSessionService.isLocalGuestToken(token)) {
+              unawaited(_ensureGuestProfileStored());
+            }
+            return;
+          }
           TelemetryService().logInfo(
             'user_sign_in',
             message: 'Candidate authenticated successfully',

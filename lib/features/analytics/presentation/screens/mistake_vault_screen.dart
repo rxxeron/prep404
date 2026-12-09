@@ -5,6 +5,8 @@ import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../exam/presentation/screens/live_model_test_screen.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
+import '../widgets/fsrs_due_review_section.dart';
+import 'fsrs_review_session_screen.dart';
 
 class MistakeVaultScreen extends StatefulWidget {
   final String? userId;
@@ -70,7 +72,9 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
     setState(() {
       _totalMistakes = (summary['totalMistakes'] as num?)?.toInt() ?? 0;
       _totalSkipped = (summary['totalSkipped'] as num?)?.toInt() ?? 0;
-      _weakTopics = rawWeakTopics.map((t) => Map<String, dynamic>.from(t as Map)).toList();
+      _weakTopics = rawWeakTopics
+          .map((t) => Map<String, dynamic>.from(t as Map))
+          .toList();
       _mistakes = rawMistakes
           .map((q) => Question.fromJson(q as Map<String, dynamic>))
           .toList();
@@ -79,6 +83,14 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
           .toList();
       _isLoading = false;
     });
+  }
+
+  Future<void> _openDueReview(List<String> dueIds) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => FsrsReviewSessionScreen(questionIds: dueIds),
+      ),
+    );
   }
 
   Future<void> _launchAdaptiveReTest(Map<String, dynamic> topic) async {
@@ -166,111 +178,127 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+      body: Column(
+        children: [
+          // Local FSRS-4.5 spaced-repetition queue (independent of server data)
+          FsrsDueReviewSection(onStartReview: _openDueReview),
+          Expanded(child: _buildServerVaultBody(colors)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServerVaultBody(AppColors colors) {
+    return _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : _errorMessage != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.error_outline,
+                          size: 44, color: colors.dangerRed),
+                      const SizedBox(height: 12),
+                      Text(
+                        _errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 13, color: colors.textSecondary),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: _loadVaultData,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Try Again'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : Column(
+                children: [
+                  // Overview Summary Banner
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    color: colors.surface,
+                    child: Row(
                       children: [
-                        Icon(Icons.error_outline,
-                            size: 44, color: colors.dangerRed),
-                        const SizedBox(height: 12),
-                        Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 13, color: colors.textSecondary),
+                        Expanded(
+                          child: _buildMetricTile(
+                            title: 'Active Mistakes',
+                            value: '$_totalMistakes',
+                            icon: Icons.cancel_outlined,
+                            color: const Color(0xFFDC2626),
+                            bgColor: const Color(0xFFFEF2F2),
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: _loadVaultData,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Try Again'),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildMetricTile(
+                            title: 'Skipped Questions',
+                            value: '$_totalSkipped',
+                            icon: Icons.skip_next_outlined,
+                            color: const Color(0xFFD97706),
+                            bgColor: const Color(0xFFFFFBEB),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildMetricTile(
+                            title: 'Weak Topics',
+                            value: '${_weakTopics.length}',
+                            icon: Icons.trending_down_outlined,
+                            color: const Color(0xFF7C3AED),
+                            bgColor: const Color(0xFFF5F3FF),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                )
-              : Column(
-                  children: [
-                    // Overview Summary Banner
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      color: colors.surface,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _buildMetricTile(
-                              title: 'Active Mistakes',
-                              value: '$_totalMistakes',
-                              icon: Icons.cancel_outlined,
-                              color: const Color(0xFFDC2626),
-                              bgColor: const Color(0xFFFEF2F2),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildMetricTile(
-                              title: 'Skipped Questions',
-                              value: '$_totalSkipped',
-                              icon: Icons.skip_next_outlined,
-                              color: const Color(0xFFD97706),
-                              bgColor: const Color(0xFFFFFBEB),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildMetricTile(
-                              title: 'Weak Topics',
-                              value: '${_weakTopics.length}',
-                              icon: Icons.trending_down_outlined,
-                              color: const Color(0xFF7C3AED),
-                              bgColor: const Color(0xFFF5F3FF),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
 
-                    // Navigation Tabs
-                    Container(
-                      color: colors.surface,
-                      child: TabBar(
-                        controller: _tabController,
-                        indicatorColor: colors.tangerine,
-                        indicatorWeight: 3,
-                        labelColor: colors.tangerine,
-                        unselectedLabelColor: colors.textSecondary,
-                        labelStyle: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                        tabs: [
-                          Tab(text: 'Weak Topics (${_weakTopics.length})'),
-                          Tab(text: 'Mistakes ($_totalMistakes)'),
-                          Tab(text: 'Skipped ($_totalSkipped)'),
-                        ],
+                  // Navigation Tabs
+                  Container(
+                    color: colors.surface,
+                    child: TabBar(
+                      controller: _tabController,
+                      indicatorColor: colors.tangerine,
+                      indicatorWeight: 3,
+                      labelColor: colors.tangerine,
+                      unselectedLabelColor: colors.textSecondary,
+                      labelStyle: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
                       ),
+                      tabs: [
+                        Tab(text: 'Weak Topics (${_weakTopics.length})'),
+                        Tab(text: 'Mistakes ($_totalMistakes)'),
+                        Tab(text: 'Skipped ($_totalSkipped)'),
+                      ],
                     ),
-                    const Divider(height: 1),
+                  ),
+                  const Divider(height: 1),
 
-                    // Tab Views
-                    Expanded(
-                      child: TabBarView(
-                        controller: _tabController,
-                        children: [
-                          _buildWeakTopicsTab(colors),
-                          _buildQuestionsList(_mistakes, 'No mistakes recorded yet. Keep taking exams to track weak points!', colors),
-                          _buildQuestionsList(_skipped, 'No skipped questions found in your history.', colors),
-                        ],
-                      ),
+                  // Tab Views
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildWeakTopicsTab(colors),
+                        _buildQuestionsList(
+                            _mistakes,
+                            'No mistakes recorded yet. Keep taking exams to track weak points!',
+                            colors),
+                        _buildQuestionsList(
+                            _skipped,
+                            'No skipped questions found in your history.',
+                            colors),
+                      ],
                     ),
-                  ],
-                ),
-    );
+                  ),
+                ],
+              );
   }
 
   Widget _buildMetricTile({
@@ -372,9 +400,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
             color: colors.surfaceElevated,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: rank == 1
-                  ? const Color(0xFFFCA5A5)
-                  : colors.borderSubtle,
+              color: rank == 1 ? const Color(0xFFFCA5A5) : colors.borderSubtle,
               width: rank == 1 ? 1.6 : 1.0,
             ),
           ),
@@ -403,7 +429,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: rank == 1 ? Colors.white : colors.textSecondary,
+                            color:
+                                rank == 1 ? Colors.white : colors.textSecondary,
                           ),
                         ),
                       ),
@@ -419,7 +446,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                     ],
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(6),
@@ -452,7 +480,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(6),
@@ -468,7 +497,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(6),
@@ -497,7 +527,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.psychology, size: 16, color: Color(0xFFF97316)),
+                    const Icon(Icons.psychology,
+                        size: 16, color: Color(0xFFF97316)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -518,7 +549,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: isOptimizing ? null : () => _launchAdaptiveReTest(t),
+                  onPressed:
+                      isOptimizing ? null : () => _launchAdaptiveReTest(t),
                   icon: isOptimizing
                       ? const SizedBox(
                           width: 14,
@@ -568,7 +600,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.check_circle_outline, size: 48, color: colors.accentEmerald),
+              Icon(Icons.check_circle_outline,
+                  size: 48, color: colors.accentEmerald),
               const SizedBox(height: 10),
               Text(
                 emptyMessage,

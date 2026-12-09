@@ -387,6 +387,12 @@ class BattleController extends ChangeNotifier {
   void Function()? _onSocketAuthenticated;
   String get _currentUserId => SupabaseService().currentUser?.id ?? '';
 
+  String get _currentAvatarUrl {
+    final meta = SupabaseService().currentUser?.userMetadata;
+    final raw = meta?['avatar_url'] ?? meta?['picture'];
+    return raw is String ? raw.trim() : '';
+  }
+
   String get _wsUrl => AppConfig.wsBattleUrl;
   String get _apiBaseUrl => AppConfig.apiBaseUrl;
 
@@ -554,7 +560,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: _currentAvatarUrl,
       ),
     );
     notifyListeners();
@@ -580,7 +586,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: _currentAvatarUrl,
       ),
     );
     notifyListeners();
@@ -611,7 +617,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: _currentAvatarUrl,
       ),
     );
     notifyListeners();
@@ -636,7 +642,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: _currentAvatarUrl,
       ),
     );
     notifyListeners();
@@ -881,7 +887,7 @@ class BattleController extends ChangeNotifier {
               id: (opp['id'] ?? 'opp').toString(),
               name: (opp['name'] ?? 'Candidate').toString(),
               college: (opp['college'] ?? 'Candidate').toString(),
-              avatarUrl: 'https://i.pravatar.cc/150?u=opp',
+              avatarUrl: (opp['avatarUrl'] ?? opp['avatar_url'] ?? '').toString(),
             ),
           );
           notifyListeners();

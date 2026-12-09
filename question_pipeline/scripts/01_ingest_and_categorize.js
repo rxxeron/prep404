@@ -357,9 +357,9 @@ function extractQuestionsRecursively(data, initialCtx = {}) {
 
     console.log('\n=== STEP 2: RECURSIVELY PARSE ALL JSON FILES FROM ALL SOURCES ===');
     const jsonFiles = [
-      ...walkJsonFiles(path.resolve(__dirname, '../../datasets_for_ai/extracted_parsed_data')),
-      path.resolve(__dirname, '../../tools/datasets/fall_2023.json'),
-      path.resolve(__dirname, '../../tools/datasets/spring_2024.json'),
+      ...walkJsonFiles(path.resolve(__dirname, '../../Prep404_Datasets/datasets_for_ai/extracted_parsed_data')),
+      path.resolve(__dirname, '../../Prep404_Datasets/tools_datasets/fall_2023.json'),
+      path.resolve(__dirname, '../../Prep404_Datasets/tools_datasets/spring_2024.json'),
     ].filter(f =>
       fs.existsSync(f) &&
       !f.endsWith('pages.json') &&

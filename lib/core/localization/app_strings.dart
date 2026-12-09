@@ -54,6 +54,22 @@ class AppStrings {
   String get verifyOtpBtn => _text('Verify & Enter', 'যাচাই করে প্রবেশ করুন');
   String get demoLoginBtn =>
       _text('Explore as Guest (Preview)', 'অতিথি হিসেবে দেখুন (পূর্বরূপ)');
+  String get guestUpgradeTitle =>
+      _text('Create an account to continue', 'চালিয়ে যেতে অ্যাকাউন্ট তৈরি করুন');
+  String get guestUpgradeBody => _text(
+        'You are exploring Prep404 as a guest. Billing, account details and profile changes need a free account. Guest sessions end after 24 hours.',
+        'আপনি অতিথি হিসেবে Prep404 দেখছেন। পেমেন্ট, অ্যাকাউন্টের তথ্য ও প্রোফাইল পরিবর্তনের জন্য একটি ফ্রি অ্যাকাউন্ট লাগবে। অতিথি সেশন ২৪ ঘণ্টা পর শেষ হয়।',
+      );
+  String get guestLinkGoogle => _text(
+      'Keep my progress: continue with Google',
+      'অগ্রগতি রেখে Google দিয়ে চালিয়ে যান');
+  String get guestCreateAccount =>
+      _text('Sign out and create an account', 'সাইন আউট করে অ্যাকাউন্ট তৈরি করুন');
+  String get guestKeepExploring =>
+      _text('Keep exploring as guest', 'অতিথি হিসেবে দেখা চালিয়ে যান');
+  String get guestLinkFailed => _text(
+      'Google linking is unavailable right now. You can sign out and create an account instead.',
+      'এখন Google যুক্ত করা যাচ্ছে না। সাইন আউট করে অ্যাকাউন্ট তৈরি করতে পারেন।');
   String get invalidPhoneMsg => _text(
         'Please enter a valid 11-digit mobile number (e.g. 017XXXXXXXX)',
         'সঠিক ১১ সংখ্যার মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)',

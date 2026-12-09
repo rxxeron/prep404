@@ -174,6 +174,11 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       await for (final event in _repo.streamMessage(
         sessionId: _sessionId!,
         content: text,
+        // Opened from a question → Socratic tutor mode with that question.
+        mode: widget.contextType == 'question_help' ? 'socratic' : null,
+        hintLevel: (widget.contextPayload?['hintLevel'] as num?)?.toInt(),
+        questionContext:
+            widget.contextType == 'question_help' ? widget.contextPayload : null,
       )) {
         if (!mounted) return;
         final type = event['type']?.toString();

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/algorithms/fsrs.dart';
+import 'package:prep404/core/services/fsrs_storage_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('FSRSAlgorithm Unit Tests', () {
@@ -74,6 +76,52 @@ void main() {
       state = fsrs.review(state, FSRSRating.again, t1);
       expect(state.lapses, 1);
       expect(state.difficulty, inInclusiveRange(1.0, 10.0));
+    });
+
+    test('FSRSCardState serializes and deserializes cleanly via JSON', () {
+      final reviewedAt = DateTime.utc(2026, 12, 9, 10, 30);
+      final original = FSRSCardState(
+        stability: 4.75,
+        difficulty: 5.2,
+        lastReviewed: reviewedAt,
+        reps: 3,
+        lapses: 1,
+      );
+
+      final restored = FSRSCardState.fromJson(original.toJson());
+      expect(restored.stability, closeTo(original.stability, 0.0001));
+      expect(restored.difficulty, closeTo(original.difficulty, 0.0001));
+      expect(restored.lastReviewed.toUtc(), reviewedAt);
+      expect(restored.reps, 3);
+      expect(restored.lapses, 1);
+    });
+
+    test('FsrsStorageService persists card states per question ID in SharedPreferences', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
+      final storage1 = FsrsStorageService.testable(prefs: prefs);
+      await storage1.init();
+      expect(storage1.getCardState('q_42').reps, 0);
+
+      final t0 = DateTime.utc(2026, 12, 1);
+      final updated = fsrs.review(storage1.getCardState('q_42'), FSRSRating.good, t0);
+      await storage1.saveCardState('q_42', updated);
+
+      // Re-initialize a fresh service instance from the same SharedPreferences
+      final storage2 = FsrsStorageService.testable(prefs: prefs);
+      await storage2.init();
+      final loaded = storage2.getCardState('q_42');
+      expect(loaded.reps, 1);
+      expect(loaded.stability, closeTo(updated.stability, 0.0001));
+      expect(loaded.difficulty, closeTo(updated.difficulty, 0.0001));
+
+      // Second review should grow stability using the persisted state
+      final t1 = t0.add(Duration(days: fsrs.calculateNextInterval(loaded.stability)));
+      final updated2 = fsrs.review(loaded, FSRSRating.good, t1);
+      await storage2.saveCardState('q_42', updated2);
+      expect(storage2.getCardState('q_42').reps, 2);
+      expect(storage2.getCardState('q_42').stability, greaterThan(updated.stability));
     });
   });
 }

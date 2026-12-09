@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/services/cache_service.dart';
+import '../../../../core/services/guest_session_service.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/app_language_menu_button.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -45,6 +46,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isOtpSent = false;
   bool _isLoading = false;
   bool _authSuccessHandled = false;
+  bool _guestSignInInProgress = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   int _shakeTrigger = 0;
@@ -67,7 +69,9 @@ class _AuthScreenState extends State<AuthScreen> {
     _language = widget.language;
     if (SupabaseService().isInitialized) {
       _authSubscription = SupabaseService().authStateChanges.listen((state) {
-        if (state.event == AuthChangeEvent.signedIn && state.session != null) {
+        if (state.event == AuthChangeEvent.signedIn &&
+            state.session != null &&
+            !_guestSignInInProgress) {
           _completeAuthenticatedSignIn();
         }
       });
@@ -123,6 +127,30 @@ class _AuthScreenState extends State<AuthScreen> {
                 user?.email ?? _pendingEmail ?? _emailController.text.trim(),
           },
     );
+  }
+
+  /// "Explore as Guest": start a short-lived guest session and enter the app.
+  Future<void> _continueAsGuest() async {
+    if (_isLoading || _authSuccessHandled) return;
+    setState(() {
+      _isLoading = true;
+      _guestSignInInProgress = true;
+    });
+    try {
+      final guest = await GuestSessionService().start();
+      if (!mounted) return;
+      _completeAuthenticatedSignIn(
+        overrideToken: guest.token,
+        overrideUser: guest.toUserJson(),
+      );
+    } on GuestSessionException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError('Guest access could not be started. Please try again.');
+    } finally {
+      _guestSignInInProgress = false;
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   void _showError(String message) {
@@ -541,9 +569,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                           children: [
                                             // Interactive Prep404 Companion Mascot
                                             Center(
-                                              child: PrepRive(
-                                                width: 58,
-                                                height: 58,
+                                              child: PrepLottie(
+                                                assetPath:
+                                                    'assets/animations/streak_fire.json',
+                                                size: 58,
+                                                loop: false,
                                                 fallback: AnimatedContainer(
                                                   duration: const Duration(
                                                       milliseconds: 240),
@@ -862,6 +892,39 @@ class _AuthScreenState extends State<AuthScreen> {
                                                     fontWeight:
                                                         FontWeight.w600,
                                                   ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+
+                                          // Guest access: try the app without an account.
+                                          if (!_isOtpSent) ...[
+                                            const SizedBox(height: 4),
+                                            OutlinedButton.icon(
+                                              key: const Key(
+                                                  'auth_guest_button'),
+                                              onPressed: _isLoading
+                                                  ? null
+                                                  : _continueAsGuest,
+                                              icon: const Icon(
+                                                Icons.explore_outlined,
+                                                size: 18,
+                                              ),
+                                              label: Text(
+                                                strings.demoLoginBtn,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor:
+                                                    colors.primary,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 12),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
                                                 ),
                                               ),
                                             ),

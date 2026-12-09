@@ -1056,6 +1056,32 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
   - **Flutter Redirect & Lifecycle Auto-Refresh (`AppConfig.payBaseUrl`, `UpgradeScreen`, `SubscriptionScreen`, `AndroidManifest.xml`, `app_router.dart`)**: `UpgradeScreen` redirects to `${PAY_BASE_URL}/?plan=...` in the external browser and both screens auto-refresh `fetchMySubscription()` when returning to the foreground or deep-linking to `billing-return`.
   - **Admin Verification Studio (`prep404-admin` `/billing` & `prep404-billing-service`)**: Added `BillingVerificationTab` and staff endpoints (`GET /api/v1/management/billing/transactions`, `POST .../verify`, `POST .../reject`, `GET/PUT /api/v1/management/billing/settings`) with immutable `staff_audit_logs` entries.
 
+---
+
+## **Recent Updates (Dec 2026 — AI Reliability, Hybrid RAG, Security Hardening & Live `/docs`)**
+
+- **Socratic AI Mode & Multi-Provider Cloud LLM Fallback (`prep404-ai-service`)**:
+  - **Fleet Status Fix (`src/routes/ai_mentor.routes.ts`)**: Fixed `/api/v1/ai/fleet/status` online node counting (`Array.isArray(snap?.onlineNodes) ? snap.onlineNodes.length : ...`), adding `onlineCount` and `cloudFallbackReady` fields.
+  - **Multi-Provider Cloud LLM Fallback (`src/services/cloud_llm_fallback.service.ts`)**: Zero-dependency native `fetch` SSE fallback chain (`GEMINI_API_KEY` → `GROQ_API_KEY` → `OPENAI_API_KEY`) when all 14 active RTX A4000 Ollama lab nodes are offline or busy, preventing `503` failures during live evaluation.
+  - **Real Socratic AI Mode (`ai_mentor.routes.ts` & `ai.routes.ts`)**: Added `mode: 'mentor' | 'socratic'`, `hintLevel: 1 | 2 | 3` (**L1 Intuition → L2 Scaffolding → L3 Resolution**), and anti-sycophancy system prompt (`buildSocraticSystemPrompt`). Updated `POST /api/v1/ai/doubt-solver` to stream live Socratic hints via Ollama/Cloud LLM with graceful fallback to authored DB `questions.hints`.
+- **`pgvector` Hybrid RAG & A4000 QLoRA Pipeline (`prep404-ai-service`, `prep404-infra`, `tools/`, `remote_ai_service/`)**:
+  - **Hybrid RAG Migration (`20261209_pgvector_rag.sql`) & Service (`src/services/rag_retrieval.service.ts`)**: Added `public.rag_chunks` (`vector(768)` HNSW cosine index + generated `search_tsv` GIN FTS index + RLS + `prep404_api_role` grants) and fail-open hybrid vector + FTS top-3 curriculum retrieval wired into `ai_mentor.routes.ts`.
+  - **Batch Embedding & QLoRA Tooling**: Added `tools/embed_rag_chunks.py` (embeds `rag_chunks.jsonl` via Ollama `nomic-embed-text` or Gemini `text-embedding-004`), `remote_ai_service/run_qlora_a4000.py` (16 GB RTX A4000 Unsloth QLoRA trainer for `sft_train.jsonl`), and `remote_ai_service/Modelfile.prep404-socratic`.
+- **Custom FastMCP Servers (`tools/mcp/`)**:
+  - Added `tools/mcp/remote_gpu_mcp.py` (`remote_gpu_health_check`, `remote_code_generate`, `remote_parse_book_scan`), `tools/mcp/bookscan_pipeline_mcp.py` (`preprocess_scan_image` with OpenCV Laplacian blur gate + shadow removal + 2-page split, `extract_questions_latex`, `audit_and_sanitize_batch`, `shard_batch_pipeline`), and `tools/mcp/README.md`.
+- **Security Hardening, Analytics Fixes & Self-Hosted `n8n` Automation (`prep404-infra`, `prep404-analytics-notify-service`, `prep404-exam-service`)**:
+  - **Notification RLS (`20261209_notification_rls.sql`)**: Enabled RLS, revoked `PUBLIC`/`anon`/`authenticated`, granted `prep404_api_role` DML, and added strict `PERMISSIVE` + `RESTRICTIVE` owner-only policies on `user_device_tokens` and `user_inbox_notifications` (keeping `notification_events` backend-only).
+  - **Analytics & Notify Fixes**: Protected `/api/v1/telemetry/status` and `/api/v1/telemetry/flush` with `requireStaffRole` (`telemetry.routes.ts`); fixed `users.target_selections` → `users.target_universities` and removed the 200-user fallback in `notification.service.ts`; replaced hardcoded `rank: 1` with SQL `ROW_NUMBER()`/`COUNT()` window functions in `learner_analytics.routes.ts`.
+  - **Self-Hosted `n8n` Exam Webhook**: Added optional `n8n` service (`profiles: ["automation"]`) to `docker-compose.prod.yml`, importable workflow `microservices/prep404-infra/n8n/exam_submission_workflow.json`, and non-blocking `triggerN8nExamWebhook()` (3s timeout, fail-open) in `exam_session.routes.ts`.
+  - **Threat Model (`docs/ATTACK-CLASSES.md`)**: Documented code-verified security controls (PII redaction, SHA-256 atomic Redis Lua rate limits, exam answer-key stripping, Postgres RLS, append-only `staff_audit_logs`, staff-authenticated telemetry, WS rate limits).
+- **Flutter Persistence & Polish (`lib/`, `test/`)**:
+  - **Persistent FSRS Spaced Repetition (`lib/core/algorithms/fsrs.dart`, `lib/core/services/fsrs_storage_service.dart`, `dynamic_practice_view.dart`)**: Persisted per-question `FSRSCardState` in `SharedPreferences` and computed real intervals on Again/Hard/Good/Easy buttons (with unit tests in `test/unit/fsrs_test.dart`).
+  - **Cleanup**: Removed hardcoded `i.pravatar.cc` placeholders from `battle_controller.dart`, replaced missing `prep404_mascot.riv` references with `PrepLottie` (`streak_fire.json`) in `medium_selector_step.dart` and `auth_screen.dart`, and removed the duplicate nested `ProviderScope` in `lib/main.dart`.
+- **Live `/docs` & CloudCamp Submission Alignment (`docs/`, `prep404-landing`)**:
+  - Unlocked and updated `docs/docs.html` with verified platform metrics (**27,576 active unique MCQs / 29,545 total**, **40,243 BANBEIS records**, **14 active RTX A4000 nodes = 224 GB VRAM**, **7 Fastify 4 microservices**, **Next.js 16 / React 19 Admin Studio**) and synced to `microservices/prep404-landing/public/docs/index.html`.
+  - Added copy-paste-ready submission update guide and 8 verified production prompts in `docs/cloudcamp_submission_updates.md`.
+
+
 
 
 

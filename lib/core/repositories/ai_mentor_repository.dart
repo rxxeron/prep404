@@ -180,10 +180,35 @@ class AiMentorRepository {
         .toList();
   }
 
+  /// Request body for `POST /api/v1/ai/chat/sessions/:id/messages`.
+  ///
+  /// [mode] is `'mentor'` (server default) or `'socratic'`; Socratic mode uses
+  /// the tiered tutor prompt with [hintLevel] (1–3) and [questionContext]
+  /// (`questionText`, `options`, `solution`, ...). When [questionContext] is
+  /// omitted the server falls back to the session's `contextPayload`.
+  static Map<String, dynamic> buildMessageBody({
+    required String content,
+    String? mode,
+    int? hintLevel,
+    Map<String, dynamic>? questionContext,
+  }) {
+    assert(mode == null || mode == 'mentor' || mode == 'socratic');
+    return {
+      'content': content,
+      if (mode != null) 'mode': mode,
+      if (hintLevel != null) 'hintLevel': hintLevel.clamp(1, 3),
+      if (questionContext != null && questionContext.isNotEmpty)
+        'questionContext': questionContext,
+    };
+  }
+
   /// Streams SSE events (`meta`, `token`, `done`) from the least-busy Lab PC.
   Stream<Map<String, dynamic>> streamMessage({
     required String sessionId,
     required String content,
+    String? mode,
+    int? hintLevel,
+    Map<String, dynamic>? questionContext,
   }) async* {
     final client = http.Client();
     try {
@@ -198,7 +223,12 @@ class AiMentorRepository {
             ..._authHeaders(),
             'Accept': 'text/event-stream',
           });
-          req.body = jsonEncode({'content': content});
+          req.body = jsonEncode(buildMessageBody(
+            content: content,
+            mode: mode,
+            hintLevel: hintLevel,
+            questionContext: questionContext,
+          ));
 
           final res = await client.send(req).timeout(const Duration(seconds: 70));
           if (res.statusCode == 200) {

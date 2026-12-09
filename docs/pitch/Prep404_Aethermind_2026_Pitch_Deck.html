@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prep404 — Aethermind 2026 Official Pitch Deck &amp; Lean Canvas</title>
+<style>
+  @font-face {
+    font-family: 'Outfit';
+    src: url('file:///d:/Prep404/Brand%20Identity/fonts/Outfit.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('file:///d:/Prep404/Brand%20Identity/fonts/PlusJakartaSans.ttf') format('truetype');
+    font-weight: 200 800;
+    font-style: normal;
+  }
+
+  :root {
+    --tangerine: #F28C28;
+    --tangerine-deep: #EA580C;
+    --plum: #45204F;
+    --plum-mid: #542747;
+    --cream: #FFF2DF;
+    --cream-light: #FFF9F0;
+    --gold: #E8A04B;
+    --peach: #F7D9B5;
+    --peach-soft: #FDEBD3;
+    --dark-bg: #160D1A;
+    --dark-surface: #24142B;
+    --dark-elevated: #361C40;
+    --white: #FFFFFF;
+    --text-dark: #111827;
+    --text-sec: #4B5563;
+    --text-muted: #6B7280;
+    --border-light: #EBD2B4;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --info: #3B82F6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  @page {
+    size: 13.333in 7.5in;
+    margin: 0;
+  }
+
+  html, body {
+    width: 1280px;
+    background: #160D1A;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--plum);
+  }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .slide-light {
+    background: linear-gradient(180deg, #FFF9F0 0%, #FFF2DF 100%);
+    color: var(--plum);
+  }
+  .slide-dark {
+    background: radial-gradient(circle at 82% 18%, #361C40 0%, #24142B 42%, #160D1A 100%);
+    color: var(--cream);
+  }
+
+  .glow-orb {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .slide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 44px 12px 44px;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .eyebrow-light {
+    background: var(--peach);
+    color: var(--plum);
+  }
+  .eyebrow-dark {
+    background: rgba(242, 140, 40, 0.16);
+    color: var(--tangerine);
+    border: 1px solid rgba(242, 140, 40, 0.35);
+  }
+  .header-logo {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .slide-title-wrap {
+    padding: 0 44px 14px 44px;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+  .slide-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 29px;
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -0.4px;
+  }
+  .slide-subtitle {
+    margin-top: 5px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    opacity: 0.82;
+  }
+
+  .slide-body {
+    flex: 1;
+    padding: 0 44px 16px 44px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .slide-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 44px 14px 44px;
+    font-size: 11px;
+    font-weight: 600;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+  .slide-light .slide-footer {
+    border-top: 1px solid rgba(69, 32, 79, 0.1);
+    color: rgba(69, 32, 79, 0.65);
+  }
+  .slide-dark .slide-footer {
+    border-top: 1px solid rgba(255, 242, 223, 0.12);
+    color: rgba(255, 242, 223, 0.6);
+  }
+  .page-pill {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .slide-light .page-pill {
+    background: var(--plum);
+    color: var(--cream);
+  }
+  .slide-dark .page-pill {
+    background: var(--tangerine);
+    color: var(--plum);
+  }
+
+  .txt-tangerine { color: var(--tangerine); }
+  .txt-plum { color: var(--plum); }
+  .txt-cream { color: var(--cream); }
+  .txt-gold { color: var(--gold); }
+  .txt-success { color: var(--success); }
+  .txt-danger { color: var(--danger); }
+  .txt-info { color: var(--info); }
+
+  .card-white {
+    background: #FFFFFF;
+    border: 1.5px solid var(--border-light);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(69, 32, 79, 0.05);
+  }
+  .card-peach {
+    background: var(--peach-soft);
+    border: 1.5px solid var(--peach);
+    border-radius: 16px;
+  }
+  .card-plum {
+    background: linear-gradient(135deg, #2D1435 0%, #45204F 100%);
+    color: var(--cream);
+    border: 1.5px solid rgba(242, 140, 40, 0.35);
+    border-radius: 16px;
+  }
+  .card-dark {
+    background: rgba(36, 20, 43, 0.88);
+    border: 1.5px solid rgba(247, 217, 181, 0.16);
+    border-radius: 16px;
+    color: var(--cream);
+  }
+
+  /* ==================== SLIDE 1: COVER ==================== */
+  .cover-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 40px 56px 36px 56px;
+    z-index: 2;
+  }
+  .cover-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .event-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255, 242, 223, 0.08);
+    border: 1px solid rgba(242, 140, 40, 0.45);
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--cream);
+    text-transform: uppercase;
+  }
+  .dot-live {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tangerine);
+    box-shadow: 0 0 8px var(--tangerine);
+  }
+  .sdg-badge-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #6EE7B7;
+  }
+  .cover-center {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .cover-logo {
+    width: 440px;
+    height: auto;
+    display: block;
+    margin-bottom: 18px;
+    margin-left: -10px;
+  }
+  .cover-headline {
+    font-family: 'Outfit', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.22;
+    color: var(--cream);
+    margin-bottom: 14px;
+  }
+  .cover-desc {
+    font-size: 14.8px;
+    line-height: 1.55;
+    color: rgba(255, 242, 223, 0.82);
+    max-width: 630px;
+  }
+  .cover-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 22px;
+  }
+  .cover-pill {
+    padding: 7px 13px;
+    border-radius: 10px;
+    background: rgba(255, 242, 223, 0.07);
+    border: 1px solid rgba(255, 242, 223, 0.16);
+    font-size: 11.8px;
+    font-weight: 600;
+    color: var(--peach);
+  }
+  .cover-metrics-card {
+    background: rgba(36, 20, 43, 0.75);
+    border: 1.5px solid rgba(242, 140, 40, 0.35);
+    border-radius: 20px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .cover-metric-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 242, 223, 0.1);
+  }
+  .cover-metric-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  .cm-num {
+    font-family: 'Outfit', sans-serif;
+    font-size: 27px;
+    font-weight: 800;
+    color: var(--tangerine);
+    min-width: 104px;
+    line-height: 1;
+  }
+  .cm-label {
+    font-size: 12.4px;
+    line-height: 1.35;
+    color: rgba(255, 242, 223, 0.88);
+  }
+  .cm-label strong {
+    color: var(--cream);
+    display: block;
+    font-size: 13.4px;
+    margin-bottom: 2px;
+  }
+  .cover-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 242, 223, 0.14);
+    font-size: 12.5px;
+    color: rgba(255, 242, 223, 0.72);
+  }
+  .cover-bottom strong { color: var(--cream); }
+
+  /* ==================== SLIDE 2: PROBLEM ==================== */
+  .grid-2-prob {
+    display: grid;
+    grid-template-columns: 1.28fr 0.72fr;
+    gap: 22px;
+    flex: 1;
+    min-height: 0;
+  }
+  .prob-list { display: flex; flex-direction: column; gap: 13px; }
+  .prob-card {
+    padding: 16px 20px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    flex: 1;
+  }
+  .prob-num {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--plum);
+    color: var(--tangerine);
+    font-family: 'Outfit', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .prob-card h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--plum);
+    margin-bottom: 4px;
+  }
+  .prob-card p { font-size: 12.8px; line-height: 1.45; color: var(--text-sec); }
+  .stat-tag {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: #FEE2E2;
+    color: #B91C1C;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .prob-right { display: flex; flex-direction: column; gap: 14px; }
+  .gap-box { padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .gap-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--tangerine);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .bar-group { margin-bottom: 12px; }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: var(--cream);
+  }
+  .bar-track { height: 11px; background: rgba(255, 242, 223, 0.14); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .quote-box {
+    padding: 15px 18px;
+    background: var(--peach-soft);
+    border-left: 4px solid var(--tangerine);
+    border-radius: 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--plum);
+  }
+  .quote-box strong {
+    display: block;
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--tangerine-deep);
+    margin-bottom: 4px;
+  }
+
+  /* ==================== SLIDE 3: SOLUTION & FLOW ==================== */
+  .flow-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .flow-step {
+    background: var(--plum);
+    color: var(--cream);
+    border-radius: 14px;
+    padding: 12px 14px;
+    border-bottom: 3px solid var(--tangerine);
+  }
+  .flow-step-num {
+    font-family: 'Outfit', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--tangerine);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .flow-step h4 { font-family: 'Outfit', sans-serif; font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
+  .flow-step p { font-size: 11.4px; line-height: 1.35; color: rgba(255, 242, 223, 0.82); }
+  .pillars-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; flex: 1; min-height: 0; }
+  .pillar-card { padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+  .pillar-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .pillar-title { font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 800; color: var(--plum); }
+  .pillar-badge {
+    font-family: 'Outfit', sans-serif;
+    font-size: 10.2px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .pillar-card p { font-size: 12.4px; line-height: 1.44; color: var(--text-sec); }
+  .pillar-foot {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border-light);
+    font-size: 11.4px;
+    font-weight: 700;
+    color: var(--plum);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* ==================== SLIDE 4: MARKET & COMPETITION ==================== */
+  .grid-2-mkt { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 22px; flex: 1; min-height: 0; }
+  .mkt-left { display: flex; flex-direction: column; gap: 12px; }
+  .tam-card { padding: 16px 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .tam-tier { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 12px; }
+  .tam-pill {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    min-width: 56px;
+    text-align: center;
+  }
+  .tam-val { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 800; line-height: 1.1; }
+  .tam-desc { font-size: 11.8px; line-height: 1.35; color: var(--text-sec); }
+  .seg-card { padding: 14px 18px; }
+  .seg-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--plum);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 8px;
+  }
+  .seg-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+  .seg-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-light);
+    color: var(--plum);
+  }
+  .comp-card { padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+  .comp-title { font-family: 'Outfit', sans-serif; font-size: 15.5px; font-weight: 800; color: var(--plum); margin-bottom: 10px; }
+  table.comp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.comp-table th {
+    font-family: 'Outfit', sans-serif;
+    font-size: 11.4px;
+    font-weight: 700;
+    padding: 9px 7px;
+    text-align: center;
+    background: #F9F2E7;
+    color: var(--plum);
+    border-bottom: 2px solid var(--border-light);
+  }
+  table.comp-table th:first-child { text-align: left; padding-left: 10px; border-top-left-radius: 8px; }
+  table.comp-table th.hl-col { background: var(--plum); color: var(--tangerine); border-top-right-radius: 8px; }
+  table.comp-table td {
+    padding: 9px 7px;
+    text-align: center;
+    border-bottom: 1px solid #F1E4D1;
+    color: var(--text-sec);
+    font-weight: 600;
+  }
+  table.comp-table td:first-child { text-align: left; padding-left: 10px; color: var(--plum); font-weight: 700; }
+  table.comp-table td.hl-cell { background: rgba(242, 140, 40, 0.12); color: var(--plum); font-weight: 800; }
+  .chk-yes { color: #059669; font-weight: 800; }
+  .chk-part { color: #D97706; font-weight: 700; }
+  .chk-no { color: #DC2626; font-weight: 700; }
+  .comp-takeaway {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--plum);
+    color: var(--cream);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* ==================== SLIDE 5: LEAN CANVAS ==================== */
+  .canvas-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    grid-template-rows: 1fr 1fr 0.62fr;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }
+  .lc-cell {
+    background: #FFFFFF;
+    border: 1.5px solid var(--border-light);
+    border-radius: 12px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .lc-cell.lc-accent {
+    background: linear-gradient(180deg, #45204F 0%, #2D1435 100%);
+    border-color: var(--tangerine);
+    color: var(--cream);
+  }
+  .lc-cell.lc-tint { background: var(--peach-soft); border-color: var(--gold); }
+  .lc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(69, 32, 79, 0.12);
+  }
+  .lc-accent .lc-head { border-bottom-color: rgba(255, 242, 223, 0.2); }
+  .lc-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--plum);
+  }
+  .lc-accent .lc-title { color: var(--tangerine); }
+  .lc-num {
+    font-family: 'Outfit', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: var(--peach);
+    color: var(--plum);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lc-accent .lc-num { background: var(--tangerine); color: var(--plum); }
+  .lc-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 10.9px;
+    line-height: 1.32;
+    color: var(--text-sec);
+  }
+  .lc-accent .lc-list { color: rgba(255, 242, 223, 0.9); }
+  .lc-list li { padding-left: 11px; position: relative; }
+  .lc-list li::before { content: "•"; position: absolute; left: 0; color: var(--tangerine); font-weight: 800; }
+  .lc-subhead {
+    margin-top: 6px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--tangerine-deep);
+    text-transform: uppercase;
+  }
+  .lc-accent .lc-subhead { color: var(--gold); }
+  .lc-problem   { grid-column: 1 / 3; grid-row: 1 / 3; }
+  .lc-solution  { grid-column: 3 / 5; grid-row: 1 / 2; }
+  .lc-metrics   { grid-column: 3 / 5; grid-row: 2 / 3; }
+  .lc-uvp       { grid-column: 5 / 7; grid-row: 1 / 3; }
+  .lc-unfair    { grid-column: 7 / 9; grid-row: 1 / 2; }
+  .lc-channels  { grid-column: 7 / 9; grid-row: 2 / 3; }
+  .lc-segments  { grid-column: 9 / 11; grid-row: 1 / 3; }
+  .lc-costs     { grid-column: 1 / 6; grid-row: 3 / 4; }
+  .lc-revenue   { grid-column: 6 / 11; grid-row: 3 / 4; }
+  .lc-bottom-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-size: 10.9px; line-height: 1.32; }
+  .lc-bottom-item strong { display: block; color: var(--plum); font-size: 11.2px; margin-bottom: 2px; }
+
+  /* ==================== SLIDE 6: BUSINESS MODEL & SCALE ==================== */
+  .pricing-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  .price-card { padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+  .price-card.featured {
+    background: linear-gradient(135deg, #2D1435 0%, #45204F 100%);
+    color: var(--cream);
+    border: 2px solid var(--tangerine);
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(69, 32, 79, 0.18);
+  }
+  .price-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .price-name { font-family: 'Outfit', sans-serif; font-size: 15.5px; font-weight: 800; }
+  .price-tag {
+    font-family: 'Outfit', sans-serif;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .price-amount { font-family: 'Outfit', sans-serif; font-size: 26px; font-weight: 800; line-height: 1.1; margin-bottom: 6px; }
+  .price-amount span { font-size: 12px; font-weight: 600; opacity: 0.78; }
+  .price-ul { list-style: none; font-size: 11.8px; line-height: 1.45; display: flex; flex-direction: column; gap: 3px; }
+  .bm-bottom { display: grid; grid-template-columns: 1fr 1.12fr; gap: 16px; flex: 1; min-height: 0; }
+  .unit-card { padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sec-h {
+    font-family: 'Outfit', sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--plum);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kpi-grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .kpi-mini { background: #FFF9F0; border: 1px solid var(--border-light); border-radius: 12px; padding: 10px 12px; }
+  .kpi-mini .k-val { font-family: 'Outfit', sans-serif; font-size: 21px; font-weight: 800; color: var(--plum); line-height: 1.1; }
+  .kpi-mini .k-lbl { font-size: 11px; font-weight: 600; color: var(--text-sec); margin-top: 2px; }
+  .scale-card { padding: 16px 18px; display: flex; flex-direction: column; justify-content: flex-start; }
+  .phase-list { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
+  .phase-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: #FFF9F0;
+    border: 1px solid var(--border-light);
+  }
+  .phase-badge {
+    font-family: 'Outfit', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--plum);
+    color: var(--tangerine);
+    white-space: nowrap;
+  }
+  .phase-item h5 { font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 700; color: var(--plum); margin-bottom: 2px; }
+  .phase-item p { font-size: 11.4px; color: var(--text-sec); line-height: 1.35; }
+
+  /* ==================== SLIDE 7: TECH + 10-DAY PLAN + SDG ==================== */
+  .tech-top { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 18px; flex: 1; min-height: 0; margin-bottom: 14px; }
+  .arch-card { padding: 16px 18px; display: flex; flex-direction: column; justify-content: flex-start; }
+  .arch-card svg { margin: auto 0; }
+  .dark-h {
+    font-family: 'Outfit', sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--tangerine);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sprint-card { padding: 16px 18px; display: flex; flex-direction: column; justify-content: flex-start; }
+  .sprint-list { display: flex; flex-direction: column; gap: 9px; flex: 1; justify-content: space-between; }
+  .sprint-row {
+    display: grid;
+    grid-template-columns: 102px 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 242, 223, 0.06);
+    border: 1px solid rgba(255, 242, 223, 0.1);
+    font-size: 11.4px;
+  }
+  .sprint-day { font-family: 'Outfit', sans-serif; font-weight: 800; color: var(--tangerine); font-size: 11.4px; }
+  .sprint-desc { color: rgba(255, 242, 223, 0.9); line-height: 1.32; }
+  .sprint-desc strong { color: #FFFFFF; }
+  .sdg-banner {
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.16) 0%, rgba(36, 20, 43, 0.92) 55%, rgba(242, 140, 40, 0.16) 100%);
+    border: 1.5px solid rgba(16, 185, 129, 0.45);
+    border-radius: 16px;
+    padding: 13px 20px;
+    display: grid;
+    grid-template-columns: 1.2fr 1.8fr;
+    gap: 18px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .sdg-left { display: flex; align-items: center; gap: 14px; }
+  .sdg-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    background: #C5192D;
+    color: #FFFFFF;
+    font-family: 'Outfit', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+  }
+  .sdg-icon span:first-child { font-size: 22px; font-weight: 900; line-height: 1; }
+  .sdg-icon span:last-child { font-size: 8.5px; font-weight: 700; letter-spacing: 0.6px; }
+  .sdg-left h4 { font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 800; color: #6EE7B7; margin-bottom: 3px; }
+  .sdg-left p { font-size: 11px; line-height: 1.35; color: rgba(255, 242, 223, 0.88); }
+  .sdg-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .sdg-kpi { background: rgba(22, 13, 26, 0.65); border: 1px solid rgba(255, 242, 223, 0.14); border-radius: 12px; padding: 10px 12px; }
+  .sdg-kpi .sk-v { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 800; color: var(--tangerine); line-height: 1.1; }
+  .sdg-kpi .sk-l { font-size: 10.6px; color: rgba(255, 242, 223, 0.85); margin-top: 3px; line-height: 1.3; }
+</style>
+</head>
+<body>
+
+<!-- ==================== SLIDE 1: COVER ==================== -->
+<section class="slide slide-dark">
+  <div class="glow-orb" style="width:460px;height:460px;right:-100px;top:-120px;background:radial-gradient(circle, rgba(242,140,40,0.22) 0%, rgba(242,140,40,0) 70%);"></div>
+  <div class="glow-orb" style="width:420px;height:420px;left:-140px;bottom:-140px;background:radial-gradient(circle, rgba(232,160,75,0.16) 0%, rgba(232,160,75,0) 70%);"></div>
+
+  <div class="cover-wrap">
+    <div class="cover-top">
+      <div class="event-badge">
+        <span class="dot-live"></span>
+        Aethermind 2026 &nbsp;•&nbsp; National Innovation Challenge (BUCC)
+      </div>
+      <div class="sdg-badge-top">
+        Category 2.6: Edtech &nbsp;|&nbsp; UN SDG 4 (4.3, 4.4, 4.5) &amp; SDG 10.2
+      </div>
+    </div>
+
+    <div class="cover-center">
+      <div>
+        <img class="cover-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_light_text.png" alt="Prep404 — Failure Not Found" />
+        <h1 class="cover-headline">
+          AI-Powered Adaptive Admission &amp; Exam Readiness Platform for <span class="txt-tangerine">Bangladesh</span>
+        </h1>
+        <p class="cover-desc">
+          Democratizing university admission preparation across all 64 districts with high-fidelity digital exams, offline Printable A4 OMR + QR grading, universal FSRS Mistake Vault, and our multilingual “Prep404 Bhaiya” Socratic AI Mentor — at less than 1/15th the cost of Dhaka coaching.
+        </p>
+        <div class="cover-pills">
+          <span class="cover-pill">Printable OMR PDF + QR Scanner</span>
+          <span class="cover-pill">Bhaiya Socratic AI (Bangla/EN)</span>
+          <span class="cover-pill">Universal FSRS Mistake Vault</span>
+          <span class="cover-pill">1v1 PvP &amp; Live Ranks</span>
+          <span class="cover-pill">4-Board Parity</span>
+        </div>
+      </div>
+
+      <div class="cover-metrics-card">
+        <div class="cover-metric-row">
+          <div class="cm-num">1.45M+</div>
+          <div class="cm-label">
+            <strong>Annual Admission Aspirants</strong>
+            HSC, Alim &amp; O/A-Level candidates competing for &lt;80,000 public university seats.
+          </div>
+        </div>
+        <div class="cover-metric-row">
+          <div class="cm-num">90%+</div>
+          <div class="cm-label">
+            <strong>Cost Reduction vs. Coaching</strong>
+            ৳1,499/season Pro Pass vs. ৳25,000+ tuition &amp; Dhaka relocation costs.
+          </div>
+        </div>
+        <div class="cover-metric-row">
+          <div class="cm-num">39,223</div>
+          <div class="cm-label">
+            <strong>BANBEIS Institutions Indexed</strong>
+            Nationwide curriculum mapping across BUET, DU, Medical, GST &amp; Private Varsities.
+          </div>
+        </div>
+        <div class="cover-metric-row">
+          <div class="cm-num">10 Days</div>
+          <div class="cm-label">
+            <strong>Compliant MVP Build Sprint</strong>
+            Static Round 1 mockup now; modular backend, DB &amp; AI built Dec 11–20, 2026.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-bottom">
+      <div><strong>Round 1 Preliminary Submission</strong> &nbsp;•&nbsp; Lean Canvas &amp; Pitch Deck (7 Slides)</div>
+      <div><strong>Team FourZeroFour</strong> &nbsp;•&nbsp; Open-Source (MIT) &nbsp;•&nbsp; December 5, 2026</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 2: PROBLEM ==================== -->
+<section class="slide slide-light">
+  <div class="slide-header">
+    <span class="eyebrow eyebrow-light">01 &nbsp;•&nbsp; Problem Statement &amp; Bangladesh Reality (30%)</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404" />
+  </div>
+
+  <div class="slide-title-wrap">
+    <h2 class="slide-title">1.45M+ HSC Graduates Face an Unfair, <span class="txt-tangerine">Dhaka-Locked</span> Admission Bottleneck</h2>
+    <p class="slide-subtitle">Traditional coaching excludes rural talent by price and geography, while passive video apps fail to train real exam temperament.</p>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2-prob">
+      <div class="prob-list">
+        <div class="card-white prob-card">
+          <div class="prob-num">01</div>
+          <div>
+            <h3>Geographic, Connectivity &amp; Financial Exclusion Across 64 Districts</h3>
+            <p>Quality admission coaching is concentrated in Dhaka (Farmgate/Nilkhet). Tuition (৳18,000–৳35,000) plus 4 months of hostel &amp; food (৳40,000–৳60,000) locks out rural families—and unstable district internet breaks online-only test portals.</p>
+            <span class="stat-tag">৳60,000–৳95,000 Total Season Cost in Dhaka</span>
+          </div>
+        </div>
+
+        <div class="card-white prob-card">
+          <div class="prob-num">02</div>
+          <div>
+            <h3>Passive Video Learning Fails Under Real Exam Pressure</h3>
+            <p>Existing EdTech apps focus on recorded lectures and flat quizzes. Students rarely practice real <strong>paper OMR bubbling</strong>, university-specific marking rules (<strong>-0.25 penalty</strong> for DU/BUET/Medical vs. <strong>0.00</strong> for private varsities), or crisp Bengali + KaTeX math stems.</p>
+            <span class="stat-tag">High Drop-Off Between Practice &amp; Timed Admission Scores</span>
+          </div>
+        </div>
+
+        <div class="card-white prob-card">
+          <div class="prob-num">03</div>
+          <div>
+            <h3>Zero Diagnostic Loop or Accessible Conceptual Mentorship</h3>
+            <p>Paper model tests return only a raw score days later. Students never track recurring weak topics, forget solved concepts without spaced repetition, and lack a Bangla/Banglish mentor for instant Socratic guidance.</p>
+            <span class="stat-tag">Repeated Mistakes Across Engineering, Medical, GST &amp; Private Tracks</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="prob-right">
+        <div class="card-plum gap-box">
+          <div>
+            <div class="gap-title">Admission Prep Cost Gap (Per Season)</div>
+
+            <div class="bar-group">
+              <div class="bar-meta"><span>Dhaka Coaching + Relocation</span><span class="txt-danger">৳75,000+</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--danger);"></div></div>
+            </div>
+
+            <div class="bar-group">
+              <div class="bar-meta"><span>Offline Coaching Tuition Only</span><span class="txt-gold">৳25,000</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:38%;background:var(--warning);"></div></div>
+            </div>
+
+            <div class="bar-group">
+              <div class="bar-meta"><span>Video-Only EdTech Courses</span><span class="txt-cream">৳5,500</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:16%;background:#9CA3AF;"></div></div>
+            </div>
+
+            <div class="bar-group" style="margin-bottom:0;">
+              <div class="bar-meta"><span>Prep404 Pro Season Pass</span><span class="txt-success">৳1,499 (90%+ Savings)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:6%;background:var(--success);"></div></div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,242,223,0.14);">
+            <div style="font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:6px;">The Root Cause</div>
+            <p style="font-size:12.2px;line-height:1.45;color:rgba(255,242,223,0.88);">
+              Students don't lack static lectures—they lack an <strong>affordable, offline-resilient testing &amp; Socratic AI diagnostic engine</strong> that turns every mistake into measurable mastery.
+            </p>
+          </div>
+        </div>
+
+        <div class="quote-box">
+          <strong>4-Board &amp; Multi-Varsity Coverage</strong>
+          Bangla Medium, English Version, O/A-Level &amp; Madrasah (Alim) • BUET/CKRUET, Medical, DU/GST &amp; BRACU, NSU, IBA, AUST, EWU.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Prep404 — Aethermind 2026 National Innovation Challenge</span>
+    <span class="page-pill">02 / 07</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 3: SOLUTION & USER FLOW ==================== -->
+<section class="slide slide-light">
+  <div class="slide-header">
+    <span class="eyebrow eyebrow-light">02 &nbsp;•&nbsp; Proposed Solution &amp; Core User Flow (30%)</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404" />
+  </div>
+
+  <div class="slide-title-wrap">
+    <h2 class="slide-title">Physical-Exam Rigor Meets <span class="txt-tangerine">Bhaiya Socratic AI</span> &amp; Offline OMR Equity</h2>
+    <p class="slide-subtitle">Zero doom-scrolling or passive feeds — every minute inside Prep404 builds speed, accuracy, and long-term conceptual retention.</p>
+  </div>
+
+  <div class="slide-body">
+    <div class="flow-strip">
+      <div class="flow-step">
+        <div class="flow-step-num">Step 01 • Profile</div>
+        <h4>4-Board Onboarding</h4>
+        <p>Select Bangla/English/Alim medium, target units (BUET/DU/BRACU) &amp; BANBEIS school.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-num">Step 02 • Simulate</div>
+        <h4>Digital or Print OMR</h4>
+        <p>Take timed KaTeX digital exams OR print A4 OMR packs &amp; scan QR (<strong>P404-XXXXXX</strong>) offline.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-num">Step 03 • Diagnose</div>
+        <h4>Vault &amp; Ask Bhaiya</h4>
+        <p>Mistakes auto-log to FSRS Vault; Bhaiya AI gives Bangla/EN Socratic LaTeX hints.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-num">Step 04 • Compete</div>
+        <h4>Trail, PvP &amp; Ranks</h4>
+        <p>Climb sinusoidal roadmap milestones, live 1v1 PvP duels &amp; National/Varsity Ranks tab.</p>
+      </div>
+    </div>
+
+    <div class="pillars-grid">
+      <div class="card-white pillar-card">
+        <div>
+          <div class="pillar-top">
+            <div class="pillar-title">1. Digital Exam + Printable OMR &amp; QR Scanner</div>
+            <span class="pillar-badge" style="background:#FFF3E6;color:var(--tangerine-deep);">Offline-First</span>
+          </div>
+          <p>Clean vertical digital runner (All | Answered | Left, KaTeX math, exact varsity penalties: <strong>-0.25</strong> or <strong>0.00</strong>, SQLite offline queue) <strong>plus</strong> Printable A4 OMR PDF packs with vector QR codes (<strong>P404-XXXXXX</strong>) for instant camera grading on paper.</p>
+        </div>
+        <div class="pillar-foot">
+          <span>✓ Real Paper OMR Practice</span>
+          <span>✓ Idempotent Submit</span>
+          <span>✓ Zero Data Loss</span>
+        </div>
+      </div>
+
+      <div class="card-white pillar-card">
+        <div>
+          <div class="pillar-top">
+            <div class="pillar-title">2. “Prep404 Bhaiya” Multilingual Socratic AI</div>
+            <span class="pillar-badge" style="background:#DBEAFE;color:#1D4ED8;">Beyond Wrappers</span>
+          </div>
+          <p>Persistent <strong>Ask Bhaiya</strong> mentor mirroring <strong>Bangla, Banglish &amp; English</strong> with native Markdown + KaTeX math. Grounds hints in NCTB syllabus &amp; chosen distractors, powered by a multi-node <strong>AI Fleet Balancer</strong> with circuit-breaker failover.</p>
+        </div>
+        <div class="pillar-foot">
+          <span>✓ Distractor Error Analysis</span>
+          <span>✓ Dynamic Fleet Routing</span>
+          <span>✓ Persistent History</span>
+        </div>
+      </div>
+
+      <div class="card-white pillar-card">
+        <div>
+          <div class="pillar-top">
+            <div class="pillar-title">3. Universal FSRS Mistake Vault &amp; Analytics</div>
+            <span class="pillar-badge" style="background:#D1FAE5;color:#047857;">Spaced Repetition</span>
+          </div>
+          <p>Automatically captures every missed or skipped item across all exam modes, ranks weak topics by deficit impact (<code>2 × wrong + skipped</code>), tracks FSRS memory stability decay, and launches 1-tap adaptive 15-question re-tests.</p>
+        </div>
+        <div class="pillar-foot">
+          <span>✓ Universal Error Ledger</span>
+          <span>✓ Memory Decay Bars</span>
+          <span>✓ Varsity Readiness</span>
+        </div>
+      </div>
+
+      <div class="card-white pillar-card">
+        <div>
+          <div class="pillar-top">
+            <div class="pillar-title">4. 1v1 PvP Arena, Live Ranks &amp; Hiking Trail</div>
+            <span class="pillar-badge" style="background:#F3E8FF;color:var(--plum);">Active Retention</span>
+          </div>
+          <p>Real-time WebSocket 2–8 player 6-digit PIN duels (15s/question), dedicated <strong>Ranks</strong> tab (University Today &amp; National Overall via Redis Lua atomic rank), sinusoidal syllabus hiking trail, and 7 Greek Leagues (Alpha → Omega).</p>
+        </div>
+        <div class="pillar-foot">
+          <span>✓ Dedicated Ranks Tab</span>
+          <span>✓ Study Streak Shields</span>
+          <span>✓ Zero Passive XP</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Prep404 — Aethermind 2026 National Innovation Challenge</span>
+    <span class="page-pill">03 / 07</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 4: MARKET RESEARCH & COMPETITION ==================== -->
+<section class="slide slide-light">
+  <div class="slide-header">
+    <span class="eyebrow eyebrow-light">03 &nbsp;•&nbsp; Market Research, Target Audience &amp; Positioning (25%)</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404" />
+  </div>
+
+  <div class="slide-title-wrap">
+    <h2 class="slide-title">A Recurring <span class="txt-tangerine">৳2,900+ Cr</span> Annual Market Underserved in Diagnostic Testing</h2>
+    <p class="slide-subtitle">Every year, a fresh cohort of 1.45M+ Bangladeshi students enters the high-stakes university admission cycle.</p>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2-mkt">
+      <div class="mkt-left">
+        <div class="card-white tam-card">
+          <div class="comp-title" style="margin-bottom:6px;">Bangladesh Admission Market Sizing</div>
+
+          <div class="tam-tier" style="background:#F9F2E7;">
+            <span class="tam-pill" style="background:var(--plum);color:var(--cream);">TAM</span>
+            <div>
+              <div class="tam-val txt-plum">1.45M+ Students / Yr</div>
+              <div class="tam-desc">All HSC, Alim &amp; O/A-Level candidates across Bangladesh (~৳2,900 Cr / $240M+ annual coaching, guidebooks &amp; model test spend).</div>
+            </div>
+          </div>
+
+          <div class="tam-tier" style="background:var(--peach-soft);">
+            <span class="tam-pill" style="background:var(--tangerine);color:var(--plum);">SAM</span>
+            <div>
+              <div class="tam-val txt-plum">650,000 Digital Aspirants</div>
+              <div class="tam-desc">Smartphone-active candidates targeting Engineering, Medical, DU/GST &amp; Private Universities (~৳97 Cr serviceable software market).</div>
+            </div>
+          </div>
+
+          <div class="tam-tier" style="background:#ECFDF5;border:1px solid #A7F3D0;">
+            <span class="tam-pill" style="background:var(--success);color:#FFFFFF;">SOM</span>
+            <div>
+              <div class="tam-val" style="color:#065F46;">35,000 Active • 8,000 Paid</div>
+              <div class="tam-desc">Year 1–2 realistic capture (~1.2% of SAM) generating <strong>৳1.2–1.6 Cr ARR</strong> via seasonal passes &amp; private varsity tracks.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-peach seg-card">
+          <div class="seg-title">Primary Validated Customer Segments</div>
+          <div class="seg-pills">
+            <span class="seg-pill">District HSC Science / GST (64 Districts)</span>
+            <span class="seg-pill">Private Varsity (BRACU, NSU, IBA, EWU)</span>
+            <span class="seg-pill">Medical &amp; Engineering Aspirants</span>
+            <span class="seg-pill">Second-Timer &amp; Alim Candidates</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-white comp-card">
+        <div>
+          <div class="comp-title">Competitive Differentiation Matrix</div>
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Evaluation Criteria</th>
+                <th>Offline Coaching<br/><span style="font-weight:500;font-size:10px;">(Udvash / Retina)</span></th>
+                <th>Video EdTech<br/><span style="font-weight:500;font-size:10px;">(10MS / Shikho)</span></th>
+                <th>Basic Quiz<br/><span style="font-weight:500;font-size:10px;">Apps / PDFs</span></th>
+                <th class="hl-col">Prep404</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Season Affordability</td>
+                <td><span class="chk-no">৳20k–35k+</span></td>
+                <td><span class="chk-part">৳4k–8k</span></td>
+                <td><span class="chk-yes">Free / Low</span></td>
+                <td class="hl-cell"><span class="chk-yes">৳1,499</span></td>
+              </tr>
+              <tr>
+                <td>Printable OMR + QR Scan</td>
+                <td><span class="chk-part">Center Only</span></td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td class="hl-cell"><span class="chk-yes">✓ A4 PDF + QR</span></td>
+              </tr>
+              <tr>
+                <td>Bhaiya Socratic AI Mentor</td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td><span class="chk-part">◐ Basic Chat</span></td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td class="hl-cell"><span class="chk-yes">✓ Bangla/EN AI</span></td>
+              </tr>
+              <tr>
+                <td>Universal FSRS Vault</td>
+                <td><span class="chk-no">✕ Manual</span></td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td class="hl-cell"><span class="chk-yes">✓ Auto-Decay</span></td>
+              </tr>
+              <tr>
+                <td>Live 1v1 PvP &amp; Ranks</td>
+                <td><span class="chk-no">✕ Delayed</span></td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td><span class="chk-no">✕ None</span></td>
+                <td class="hl-cell"><span class="chk-yes">✓ WS + Redis</span></td>
+              </tr>
+              <tr>
+                <td>4 Boards + Public/Private</td>
+                <td><span class="chk-part">◐ Siloed</span></td>
+                <td><span class="chk-part">◐ Mostly HSC</span></td>
+                <td><span class="chk-part">◐ Fragmented</span></td>
+                <td class="hl-cell"><span class="chk-yes">✓ Unified</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="comp-takeaway">
+          <strong class="txt-tangerine">Strategic White Space:</strong> Offline coaching owns paper OMR rigor but fails on access &amp; cost. Video EdTech owns lectures but fails on testing. <strong>Prep404 bridges physical OMR + Socratic AI + FSRS nationwide.</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Prep404 — Aethermind 2026 National Innovation Challenge</span>
+    <span class="page-pill">04 / 07</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 5: LEAN CANVAS ==================== -->
+<section class="slide slide-light">
+  <div class="slide-header">
+    <span class="eyebrow eyebrow-light">04 &nbsp;•&nbsp; Official Lean Canvas (9-Block Business Blueprint)</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404" />
+  </div>
+
+  <div class="slide-title-wrap" style="padding-bottom:10px;">
+    <h2 class="slide-title" style="font-size:26px;">Prep404 Lean Canvas — <span class="txt-tangerine">Social Good</span> with a Sustainable Engine</h2>
+  </div>
+
+  <div class="slide-body" style="padding-bottom:12px;">
+    <div class="canvas-grid">
+      <div class="lc-cell lc-problem">
+        <div class="lc-head"><span class="lc-title">Problem</span><span class="lc-num">1</span></div>
+        <ul class="lc-list">
+          <li><strong>Cost &amp; Access Barrier:</strong> Dhaka coaching + living costs ৳60k–95k/season, excluding rural students.</li>
+          <li><strong>No Exam Rigor Online:</strong> Video apps lack printable OMR practice, varsity penalty rules &amp; KaTeX math.</li>
+          <li><strong>Repeated Mistakes:</strong> No spaced-repetition error vault or Bangla/Banglish Socratic doubt mentor.</li>
+        </ul>
+        <div class="lc-subhead">Existing Alternatives</div>
+        <ul class="lc-list" style="margin-top:3px;">
+          <li>Offline coaching (Udvash/Retina), printed guidebooks, passive YouTube/video courses.</li>
+        </ul>
+      </div>
+
+      <div class="lc-cell lc-solution">
+        <div class="lc-head"><span class="lc-title">Solution</span><span class="lc-num">4</span></div>
+        <ul class="lc-list">
+          <li><strong>Digital + Print OMR:</strong> Timed KaTeX exams + A4 OMR PDF &amp; QR scanner.</li>
+          <li><strong>Bhaiya Socratic AI:</strong> Bangla/EN distractor-aware hints via AI Fleet Balancer.</li>
+          <li><strong>Universal FSRS Vault:</strong> Auto-ranked weak topics + 1-tap re-tests.</li>
+          <li><strong>1v1 PvP &amp; Ranks:</strong> Live PIN duels &amp; National/Varsity leaderboards.</li>
+        </ul>
+      </div>
+
+      <div class="lc-cell lc-metrics">
+        <div class="lc-head"><span class="lc-title">Key Metrics</span><span class="lc-num">8</span></div>
+        <ul class="lc-list">
+          <li>Weekly Active Exam Takers (WAET)</li>
+          <li>Printable OMR Packs Scanned / Mo</li>
+          <li>Free → Paid Season Pass Conversion %</li>
+          <li>Avg Net Accuracy Gain (+% over 30d)</li>
+        </ul>
+      </div>
+
+      <div class="lc-cell lc-uvp lc-accent">
+        <div class="lc-head"><span class="lc-title">Unique Value Prop</span><span class="lc-num">3</span></div>
+        <div style="font-family:'Outfit',sans-serif;font-size:15px;font-weight:800;color:#FFF2DF;line-height:1.25;margin-bottom:8px;">
+          “Failure Not Found” — Offline-Ready OMR Exam Rigor &amp; Bhaiya Socratic AI Mastery at 1/15th Coaching Cost.
+        </div>
+        <ul class="lc-list">
+          <li>Bridges paper OMR &amp; digital AI diagnostics via QR packs.</li>
+          <li>Full 4-board parity: Bangla, English Version, O/A-Level &amp; Alim.</li>
+          <li>Zero distraction feeds; 100% focused on exam velocity.</li>
+        </ul>
+        <div class="lc-subhead" style="margin-top:auto;">High-Level Concept</div>
+        <div style="font-size:11.2px;color:var(--peach);margin-top:2px;">“Duolingo’s habit science + Udvash’s OMR rigor + Bhaiya Socratic AI.”</div>
+      </div>
+
+      <div class="lc-cell lc-unfair">
+        <div class="lc-head"><span class="lc-title">Unfair Advantage</span><span class="lc-num">9</span></div>
+        <ul class="lc-list">
+          <li><strong>39,223 BANBEIS</strong> institution graph for hyper-local college ranks.</li>
+          <li>Printable A4 OMR + QR offline-to-cloud diagnostic loop.</li>
+          <li>Self-hosted/routed AI Fleet Balancer cutting inference cost &gt;70%.</li>
+        </ul>
+      </div>
+
+      <div class="lc-cell lc-channels">
+        <div class="lc-head"><span class="lc-title">Channels</span><span class="lc-num">5</span></div>
+        <ul class="lc-list">
+          <li>Free Daily National Live Model Tests (organic acquisition).</li>
+          <li>Viral 1v1 PvP 6-digit PIN duels &amp; shareable scorecards.</li>
+          <li>College Campus Ambassadors &amp; Printable OMR study packs.</li>
+        </ul>
+      </div>
+
+      <div class="lc-cell lc-segments">
+        <div class="lc-head"><span class="lc-title">Customer Segments</span><span class="lc-num">2</span></div>
+        <ul class="lc-list">
+          <li><strong>HSC / Alim Aspirants:</strong> Engineering, Medical, DU &amp; GST clusters.</li>
+          <li><strong>Private Varsity Applicants:</strong> BRACU, NSU, IBA, EWU, AUST.</li>
+          <li><strong>Second-Timers:</strong> Retakers needing targeted weak-topic drills.</li>
+        </ul>
+        <div class="lc-subhead">Early Adopters</div>
+        <ul class="lc-list" style="margin-top:3px;">
+          <li>District-level HSC Science/GST &amp; Dhaka private varsity candidates with Android phones.</li>
+        </ul>
+      </div>
+
+      <div class="lc-cell lc-costs lc-tint">
+        <div class="lc-head"><span class="lc-title">Cost Structure</span><span class="lc-num">7</span></div>
+        <div class="lc-bottom-row">
+          <div class="lc-bottom-item"><strong>Cloud &amp; Realtime Infra</strong>PostgreSQL (Supabase), Redis &amp; Gateway/Fastify hosting (~৳45k/mo at 10k users).</div>
+          <div class="lc-bottom-item"><strong>AI Fleet &amp; Caching</strong>Load-balanced GPU/LLM fleet + cached hints (~৳35/paid user/mo).</div>
+          <div class="lc-bottom-item"><strong>Content &amp; Acquisition</strong>Academic QA moderators, campus ambassadors &amp; bKash 1.5% fee.</div>
+        </div>
+      </div>
+
+      <div class="lc-cell lc-revenue lc-tint">
+        <div class="lc-head"><span class="lc-title">Revenue Streams</span><span class="lc-num">6</span></div>
+        <div class="lc-bottom-row">
+          <div class="lc-bottom-item"><strong>Prep404 Pro Pass</strong>৳499/mo or <strong>৳1,499/season</strong> (unlimited exams, Print OMR, Bhaiya AI, Vault, PvP).</div>
+          <div class="lc-bottom-item"><strong>Varsity Elite Pass</strong>৳999/mo or <strong>৳2,499/season</strong> (BRACU/NSU/IBA mocks &amp; offline PDF packs).</div>
+          <div class="lc-bottom-item"><strong>B2B Institutional SaaS</strong>White-label Printable OMR &amp; analytics licenses for district colleges (Year 2).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Prep404 — Aethermind 2026 National Innovation Challenge</span>
+    <span class="page-pill">05 / 07</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 6: BUSINESS MODEL, UNIT ECONOMICS & SCALE ==================== -->
+<section class="slide slide-light">
+  <div class="slide-header">
+    <span class="eyebrow eyebrow-light">05 &nbsp;•&nbsp; Business Model, Unit Economics &amp; National Scale (20%)</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_transparent.png" alt="Prep404" />
+  </div>
+
+  <div class="slide-title-wrap">
+    <h2 class="slide-title">Localized <span class="txt-tangerine">bKash/Nagad</span> Freemium Model with 84% Gross Margin</h2>
+    <p class="slide-subtitle">Designed for Bangladeshi student purchasing power — high-volume seasonal passes with strong viral organic acquisition.</p>
+  </div>
+
+  <div class="slide-body">
+    <div class="pricing-row">
+      <div class="card-white price-card">
+        <div>
+          <div class="price-head">
+            <span class="price-name txt-plum">Free Starter</span>
+            <span class="price-tag" style="background:#F3F4F6;color:var(--text-sec);">Acquisition</span>
+          </div>
+          <div class="price-amount txt-plum">৳0 <span>/ forever</span></div>
+          <ul class="price-ul" style="color:var(--text-sec);">
+            <li>✓ 1 Daily Live National Model Test</li>
+            <li>✓ Core Chapter Question Bank Access</li>
+            <li>✓ University Today &amp; National Ranks</li>
+            <li>✓ Basic Study Streak &amp; Analytics</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="price-card featured">
+        <div>
+          <div class="price-head">
+            <span class="price-name txt-cream">Prep404 Pro Pass</span>
+            <span class="price-tag" style="background:var(--tangerine);color:var(--plum);">Most Popular • Save 40%</span>
+          </div>
+          <div class="price-amount txt-tangerine">৳1,499 <span style="color:var(--peach);">/ season &nbsp;(or ৳499/mo)</span></div>
+          <ul class="price-ul" style="color:rgba(255,242,223,0.92);">
+            <li>✓ Unlimited Digital &amp; Printable OMR Packs</li>
+            <li>✓ Full Step-by-Step KaTeX Solutions</li>
+            <li>✓ Bhaiya Socratic AI &amp; FSRS Mistake Vault</li>
+            <li>✓ Unlimited 1v1 PvP Arena &amp; Streak Shields</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-white price-card">
+        <div>
+          <div class="price-head">
+            <span class="price-name txt-plum">Varsity Elite Pass</span>
+            <span class="price-tag" style="background:#FFF3E6;color:var(--tangerine-deep);">High-Margin</span>
+          </div>
+          <div class="price-amount txt-plum">৳2,499 <span>/ season &nbsp;(or ৳999/mo)</span></div>
+          <ul class="price-ul" style="color:var(--text-sec);">
+            <li>✓ Everything in Prep404 Pro Pass</li>
+            <li>✓ Specialized BRACU, NSU, IBA, EWU Mocks</li>
+            <li>✓ Unlimited Offline A4 OMR PDF Archives</li>
+            <li>✓ Priority Doubt Resolution &amp; Zero Ads</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="bm-bottom">
+      <div class="card-white unit-card">
+        <div>
+          <div class="sec-h">
+            <span>Unit Economics (Per Paid Season User)</span>
+            <span style="font-size:11px;color:var(--success);background:#D1FAE5;padding:3px 9px;border-radius:999px;">bKash / Nagad Ready</span>
+          </div>
+          <div class="kpi-grid-4">
+            <div class="kpi-mini">
+              <div class="k-val">৳1,650</div>
+              <div class="k-lbl">Blended Season ARPU (4-mo cycle)</div>
+            </div>
+            <div class="kpi-mini">
+              <div class="k-val txt-success">~84%</div>
+              <div class="k-lbl">Gross Margin (COGS ~৳260/season)</div>
+            </div>
+            <div class="kpi-mini">
+              <div class="k-val txt-tangerine">~৳180</div>
+              <div class="k-lbl">Blended CAC (Viral PvP + Live Tests)</div>
+            </div>
+            <div class="kpi-mini">
+              <div class="k-val">9.2×</div>
+              <div class="k-lbl">LTV : CAC Ratio (1.2× avg repeat)</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-size:11.6px;color:var(--text-sec);line-height:1.4;border-top:1px dashed var(--border-light);padding-top:8px;">
+          <strong class="txt-plum">Cost Control:</strong> Dynamic AI Fleet Balancer distributes load across cost-efficient nodes + caches verified chapter hints, capping AI cost under <strong>৳35/user/month</strong>.
+        </div>
+      </div>
+
+      <div class="card-white scale-card">
+        <div class="sec-h">
+          <span>3-Phase National Scalability Roadmap</span>
+          <span style="font-size:11px;color:var(--plum);background:var(--peach);padding:3px 9px;border-radius:999px;">64 Districts</span>
+        </div>
+        <div class="phase-list">
+          <div class="phase-item">
+            <span class="phase-badge">Months 1–4</span>
+            <div>
+              <h5>Metro &amp; Private Varsity Launch (Dhaka, Ctg, Sylhet)</h5>
+              <p>Target 5,000 active learners via BRACU/NSU/IBA &amp; DU/BUET free daily live model tests and campus ambassador clubs.</p>
+            </div>
+          </div>
+          <div class="phase-item">
+            <span class="phase-badge">Months 5–12</span>
+            <div>
+              <h5>64-District Expansion via BANBEIS + Printable OMR</h5>
+              <p>Activate college-vs-college leaderboards across 39,223 BANBEIS institutions + rural Printable OMR QR packs; scale to 35,000+ users.</p>
+            </div>
+          </div>
+          <div class="phase-item">
+            <span class="phase-badge">Year 2+</span>
+            <div>
+              <h5>B2B College OMR SaaS &amp; Vertical Expansion</h5>
+              <p>License Printable OMR + QR grading &amp; analytics to district colleges; expand into HSC Board Prep, BCS, and SAT/IELTS.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Prep404 — Aethermind 2026 National Innovation Challenge</span>
+    <span class="page-pill">06 / 07</span>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 7: TECH ARCHITECTURE, 10-DAY PLAN & UN SDG ==================== -->
+<section class="slide slide-dark">
+  <div class="glow-orb" style="width:400px;height:400px;right:-100px;bottom:-120px;background:radial-gradient(circle, rgba(16,185,129,0.16) 0%, rgba(16,185,129,0) 70%);"></div>
+
+  <div class="slide-header">
+    <span class="eyebrow eyebrow-dark">06 &nbsp;•&nbsp; Technical Feasibility (15%) &amp; UN SDG Impact (10%)</span>
+    <img class="header-logo" src="file:///d:/Prep404/Brand%20Identity/final_confirmed_logo/prep404_horizontal_light_text.png" alt="Prep404" />
+  </div>
+
+  <div class="slide-title-wrap" style="padding-bottom:10px;">
+    <h2 class="slide-title" style="font-size:27px;">Modular <span class="txt-tangerine">10-Day Architecture</span> Built for Measurable <span style="color:#6EE7B7;">UN SDG 4 &amp; 10</span> Impact</h2>
+  </div>
+
+  <div class="slide-body" style="padding-bottom:12px;">
+    <div class="tech-top">
+      <div class="card-dark arch-card">
+        <div class="dark-h">
+          <span>Proposed Modular Architecture</span>
+          <span style="font-size:10.5px;color:#6EE7B7;font-weight:700;">Open-Source (MIT) • Resilient Stack</span>
+        </div>
+
+        <svg viewBox="0 0 600 248" width="100%" height="236" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#F28C28" />
+            </marker>
+            <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
+            </marker>
+          </defs>
+
+          <rect x="8" y="14" width="150" height="220" rx="14" fill="#2D1435" stroke="#F28C28" stroke-width="1.6"/>
+          <text x="83" y="38" fill="#F28C28" font-family="Outfit, sans-serif" font-size="11.5" font-weight="800" text-anchor="middle">CLIENT LAYER</text>
+          <rect x="20" y="50" width="126" height="48" rx="9" fill="#160D1A" stroke="rgba(255,242,223,0.2)"/>
+          <text x="83" y="71" fill="#FFF2DF" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">Flutter / Web App</text>
+          <text x="83" y="87" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.2" text-anchor="middle">KaTeX • Print OMR • QR</text>
+
+          <rect x="20" y="108" width="126" height="48" rx="9" fill="#160D1A" stroke="rgba(255,242,223,0.2)"/>
+          <text x="83" y="129" fill="#FFF2DF" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">Ask Bhaiya &amp; PvP</text>
+          <text x="83" y="145" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.2" text-anchor="middle">SSE Chat • WS Live HUD</text>
+
+          <rect x="20" y="166" width="126" height="54" rx="9" fill="rgba(242,140,40,0.14)" stroke="#F28C28" stroke-dasharray="3 2"/>
+          <text x="83" y="187" fill="#F28C28" font-family="Outfit, sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">ROUND 1 MOCKUP</text>
+          <text x="83" y="203" fill="#FFF2DF" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" text-anchor="middle">Static Deployed UI</text>
+          <text x="83" y="214" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="8.8" text-anchor="middle">(Zero Backend Pre-Dec 11)</text>
+
+          <rect x="198" y="14" width="186" height="220" rx="14" fill="#2D1435" stroke="rgba(255,242,223,0.28)" stroke-width="1.4"/>
+          <text x="291" y="38" fill="#E8A04B" font-family="Outfit, sans-serif" font-size="11.2" font-weight="800" text-anchor="middle">GATEWAY &amp; SERVICES</text>
+
+          <rect x="210" y="50" width="162" height="48" rx="9" fill="#160D1A" stroke="rgba(255,242,223,0.2)"/>
+          <text x="291" y="71" fill="#FFF2DF" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">Exam &amp; OMR Service</text>
+          <text x="291" y="87" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.2" text-anchor="middle">Fastify • QR Packs • FSRS</text>
+
+          <rect x="210" y="108" width="162" height="52" rx="9" fill="#160D1A" stroke="#10B981" stroke-width="1.3"/>
+          <text x="291" y="129" fill="#6EE7B7" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">Bhaiya AI + Fleet</text>
+          <text x="291" y="144" fill="#FFF2DF" font-family="Plus Jakarta Sans, sans-serif" font-size="9.1" text-anchor="middle">Socratic RAG • Bangla/EN</text>
+          <text x="291" y="155" fill="#A7F3D0" font-family="Plus Jakarta Sans, sans-serif" font-size="8.8" text-anchor="middle">Multi-Node Failover</text>
+
+          <rect x="210" y="170" width="162" height="50" rx="9" fill="#160D1A" stroke="rgba(255,242,223,0.2)"/>
+          <text x="291" y="191" fill="#FFF2DF" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">Battle WS &amp; Ranks</text>
+          <text x="291" y="207" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.2" text-anchor="middle">6-Digit PIN • Lua Atomic</text>
+
+          <rect x="424" y="14" width="168" height="220" rx="14" fill="#2D1435" stroke="rgba(255,242,223,0.28)" stroke-width="1.4"/>
+          <text x="508" y="38" fill="#E8A04B" font-family="Outfit, sans-serif" font-size="11.5" font-weight="800" text-anchor="middle">DATA &amp; INFRA</text>
+
+          <rect x="436" y="50" width="144" height="52" rx="9" fill="#160D1A" stroke="rgba(255,242,223,0.2)"/>
+          <text x="508" y="71" fill="#FFF2DF" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">PostgreSQL (Supabase)</text>
+          <text x="508" y="87" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.1" text-anchor="middle">OMR Sets, Vault, RLS</text>
+
+          <rect x="436" y="112" width="144" height="48" rx="9" fill="#160D1A" stroke="rgba(255,242,223,0.2)"/>
+          <text x="508" y="133" fill="#FFF2DF" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">Redis Cache</text>
+          <text x="508" y="149" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.1" text-anchor="middle">ZSET Ranks &amp; Locks</text>
+
+          <rect x="436" y="170" width="144" height="50" rx="9" fill="#160D1A" stroke="rgba(255,242,223,0.2)"/>
+          <text x="508" y="191" fill="#FFF2DF" font-family="Outfit, sans-serif" font-size="11.2" font-weight="700" text-anchor="middle">AI Fleet + Syllabus</text>
+          <text x="508" y="207" fill="#F7D9B5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.1" text-anchor="middle">Grounded LaTeX Hints</text>
+
+          <line x1="158" y1="74" x2="196" y2="74" stroke="#F28C28" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="158" y1="132" x2="196" y2="190" stroke="#F28C28" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="384" y1="74" x2="422" y2="74" stroke="#F28C28" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="384" y1="134" x2="422" y2="192" stroke="#10B981" stroke-width="2" marker-end="url(#arrG)"/>
+          <line x1="384" y1="194" x2="422" y2="136" stroke="#F28C28" stroke-width="2" marker-end="url(#arr)"/>
+        </svg>
+      </div>
+
+      <div class="card-dark sprint-card">
+        <div class="dark-h">
+          <span>10-Day Build Plan (Dec 11 – Dec 20)</span>
+          <span style="font-size:10.5px;color:var(--peach);font-weight:700;">Rule 5.2 &amp; 5.3 Compliant</span>
+        </div>
+
+        <div class="sprint-list">
+          <div class="sprint-row" style="border-color:rgba(242,140,40,0.45);background:rgba(242,140,40,0.12);">
+            <span class="sprint-day">Pre-Dec 11</span>
+            <div class="sprint-desc"><strong>Round 1 Static Mockup Only:</strong> Deployed UI prototype &amp; docs in fresh public repo. Zero backend, DB, or AI code.</div>
+          </div>
+          <div class="sprint-row">
+            <span class="sprint-day">Days 1–3</span>
+            <div class="sprint-desc"><strong>Core Schema &amp; Digital Exam:</strong> Supabase Auth/RLS, PostgreSQL schema, Fastify API, varsity penalties &amp; KaTeX runner.</div>
+          </div>
+          <div class="sprint-row">
+            <span class="sprint-day">Days 4–6</span>
+            <div class="sprint-desc"><strong>Print OMR + Bhaiya AI + FSRS:</strong> A4 OMR PDF/QR packs (P404-XXXXXX), Universal Mistake Vault &amp; Socratic AI Fleet.</div>
+          </div>
+          <div class="sprint-row">
+            <span class="sprint-day">Days 7–8</span>
+            <div class="sprint-desc"><strong>1v1 PvP &amp; Live Ranks:</strong> WebSocket PIN duels (15s sync), Redis Lua National/Varsity Ranks &amp; hiking trail.</div>
+          </div>
+          <div class="sprint-row">
+            <span class="sprint-day">Days 9–10</span>
+            <div class="sprint-desc"><strong>QA, Telemetry &amp; Deploy:</strong> Offline queue tests, Bangla/KaTeX audit, README AI disclosures (commits ≥8/10 days).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sdg-banner">
+      <div class="sdg-left">
+        <div class="sdg-icon">
+          <span>4</span>
+          <span>QUALITY ED</span>
+        </div>
+        <div>
+          <h4>UN SDG 4 (Targets 4.3, 4.4, 4.5) &amp; SDG 10 (10.2)</h4>
+          <p><strong>4.3 &amp; 4.5:</strong> Affordable tertiary access &amp; 4-board/rural equity via Printable OMR.<br/><strong>4.4 &amp; 10.2:</strong> Analytical mastery &amp; urban–rural inclusion across 64 districts.</p>
+        </div>
+      </div>
+
+      <div class="sdg-kpis">
+        <div class="sdg-kpi">
+          <div class="sk-v">90%+</div>
+          <div class="sk-l"><strong>Cost Reduction</strong> vs. Dhaka coaching (৳1,499 vs. ৳25,000+ tuition)</div>
+        </div>
+        <div class="sdg-kpi">
+          <div class="sk-v">≥40%</div>
+          <div class="sk-l"><strong>Non-Dhaka Learner Share</strong> via BANBEIS EIIN &amp; Printable OMR packs</div>
+        </div>
+        <div class="sdg-kpi">
+          <div class="sk-v">+22%</div>
+          <div class="sk-l"><strong>Target Accuracy Lift</strong> over 30 days via FSRS Vault &amp; Bhaiya Socratic AI</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Prep404 — Aethermind 2026 National Innovation Challenge • Open-Source (MIT) • Team FourZeroFour</span>
+    <span class="page-pill">07 / 07</span>
+  </div>
+</section>
+
+</body>
+</html>

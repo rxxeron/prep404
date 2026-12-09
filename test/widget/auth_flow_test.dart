@@ -88,5 +88,42 @@ void main() {
       await tester.pump();
       expect(authenticated, isTrue);
     });
+    testWidgets('Explore as Guest enters the app with a guest session',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      String? receivedToken;
+      Map<String, dynamic>? receivedUser;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AuthScreen(
+            onAuthSuccess: (token, user) {
+              receivedToken = token;
+              receivedUser = user;
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final guestButton = find.byKey(const Key('auth_guest_button'));
+      expect(guestButton, findsOneWidget);
+      expect(find.text('Explore as Guest (Preview)'), findsOneWidget);
+
+      await tester.ensureVisible(guestButton);
+      await tester.tap(guestButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Without a configured Supabase project the app falls back to an
+      // offline guest preview so the demo still opens.
+      expect(receivedUser, isNotNull);
+      expect(receivedUser!['isGuest'], isTrue);
+      expect(receivedUser!['name'], 'Guest Explorer');
+      expect(receivedToken, startsWith('guest-'));
+    });
   });
 }

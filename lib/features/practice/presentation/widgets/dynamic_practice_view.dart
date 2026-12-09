@@ -6,8 +6,10 @@ import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/algorithms/fsrs.dart';
 import '../../../../core/services/api_client.dart';
 import '../../../../core/services/cache_service.dart';
+import '../../../../core/services/fsrs_storage_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../../../ai_tutor/presentation/widgets/socratic_tutor_sheet.dart';
 import '../../../ai_tutor/services/ai_socratic_tutor.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 
@@ -18,12 +20,16 @@ class DynamicPracticeView extends StatefulWidget {
   final String? initialSubjectId;
   final String? initialTopicId;
 
+  /// Optional sub-topic (academic_subtopics) filter within [initialTopicId].
+  final String? initialSubtopicId;
+
   const DynamicPracticeView({
     super.key,
     required this.studyHintService,
     this.apiClient,
     this.initialSubjectId,
     this.initialTopicId,
+    this.initialSubtopicId,
   });
 
   @override
@@ -34,6 +40,12 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
   final ExamRepository _repository = ExamRepository();
   late final ApiClient _api;
   final FSRSAlgorithm _fsrs = const FSRSAlgorithm();
+  final FsrsStorageService _fsrsStorage = FsrsStorageService();
+
+  /// Card state captured just before a wrong answer was auto-recorded as
+  /// "Again", so a manual rating on the same question replaces (rather than
+  /// stacks on top of) that automatic review.
+  final Map<String, FSRSCardState> _preMistakeStates = {};
 
   List<Question> _questions = [];
   int _currentIndex = 0;
@@ -58,8 +70,16 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
     super.initState();
     _api = widget.apiClient ?? ApiClient();
     _activeSubject = widget.initialSubjectId ?? 'all';
+    unawaited(_initFsrsStorage());
     _loadSubjectFilters();
     _loadQuestions();
+  }
+
+  Future<void> _initFsrsStorage() async {
+    try {
+      await _fsrsStorage.ensureInitialized();
+      if (mounted) setState(() {});
+    } catch (_) {}
   }
 
   Future<void> _loadSubjectFilters() async {
@@ -89,15 +109,25 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
       list = all.where((q) => bookmarks.contains(q.id)).toList();
     } else {
       final subject = _activeSubject == 'all' ? null : _activeSubject;
+      // Chapter/topic filters only apply while the learner stays on the
+      // subject they drilled into from the question bank directory.
+      final scoped = (widget.initialTopicId != null ||
+              widget.initialSubtopicId != null) &&
+          _activeSubject == (widget.initialSubjectId ?? 'all');
       list = await _repository.fetchQuestions(
-          subjectId: subject, topicId: widget.initialTopicId, limit: 20);
-      if (list.isEmpty) {
+          subjectId: subject,
+          topicId: scoped ? widget.initialTopicId : null,
+          subtopicId: scoped ? widget.initialSubtopicId : null,
+          limit: 20);
+      if (list.isEmpty && !scoped) {
         list = await _repository.fetchQuestions(limit: 20);
       }
     }
     if (mounted) {
       setState(() {
-        _questions = list.map((q) => q.withShuffledOptions()).toList();
+        // Options are not shuffled: withShuffledOptions() relabels option ids, but
+        // answers are graded server-side against the original option keys.
+        _questions = list;
         _currentIndex = 0;
         _selectedOption = null;
         _showExplanation = false;
@@ -141,10 +171,21 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
     }
   }
 
+  String _formatPredictedInterval(FSRSCardState current, FSRSRating rating) {
+    final preview = _fsrs.review(current, rating);
+    if (preview.stability < 1.0) return '< 1d';
+    final days = _fsrs.calculateNextInterval(preview.stability);
+    return '${days}d';
+  }
+
   void _recordFsrsRating(FSRSRating rating) {
+    if (_questions.isEmpty) return;
     final colors = context.colors;
-    final cardState = FSRSCardState.initial();
+    final questionId = _questions[_currentIndex].id;
+    final cardState = _preMistakeStates.remove(questionId) ??
+        _fsrsStorage.getCardState(questionId);
     final updated = _fsrs.review(cardState, rating);
+    unawaited(_fsrsStorage.saveCardState(questionId, updated));
     final nextInterval = _fsrs.calculateNextInterval(updated.stability);
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -191,6 +232,12 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
         correctOptionId: result['correctOptionId']?.toString() ?? '',
         explanation: result['explanation']?.toString() ?? '',
       );
+      if (result['isCorrect'] == false) {
+        // Wrong answer -> FSRS "Again" card in the Mistake Vault review queue.
+        _preMistakeStates[question.id] =
+            _fsrsStorage.getCardState(question.id);
+        unawaited(_fsrsStorage.recordMistake(question.id));
+      }
       setState(() {
         _questions[_currentIndex] = scored;
         _selectedOption = optionId;
@@ -213,21 +260,11 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
   }
 
   void _showSocraticHint(BuildContext context, Question question) {
-    final colors = context.colors;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return _SocraticHintModal(
-          question: question,
-          studentChosenOptionId: _selectedOption,
-          studyHintService: widget.studyHintService,
-        );
-      },
+    SocraticTutorSheet.show(
+      context,
+      question: question,
+      studyHintService: widget.studyHintService,
+      studentChosenOptionId: _selectedOption,
     );
   }
 
@@ -424,20 +461,47 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _buildFsrsButton('Again', '< 1d', colors.dangerRed,
-                              () => _recordFsrsRating(FSRSRating.again)),
-                          const SizedBox(width: 8),
-                          _buildFsrsButton('Hard', '2d', colors.accentAmber,
-                              () => _recordFsrsRating(FSRSRating.hard)),
-                          const SizedBox(width: 8),
-                          _buildFsrsButton('Good', '5d', colors.primary,
-                              () => _recordFsrsRating(FSRSRating.good)),
-                          const SizedBox(width: 8),
-                          _buildFsrsButton('Easy', '12d', colors.accentEmerald,
-                              () => _recordFsrsRating(FSRSRating.easy)),
-                        ],
+                      Builder(
+                        builder: (context) {
+                          final currentId = _questions[_currentIndex].id;
+                          final currentCard = _preMistakeStates[currentId] ??
+                              _fsrsStorage.getCardState(currentId);
+                          return Row(
+                            children: [
+                              _buildFsrsButton(
+                                'Again',
+                                _formatPredictedInterval(
+                                    currentCard, FSRSRating.again),
+                                colors.dangerRed,
+                                () => _recordFsrsRating(FSRSRating.again),
+                              ),
+                              const SizedBox(width: 8),
+                              _buildFsrsButton(
+                                'Hard',
+                                _formatPredictedInterval(
+                                    currentCard, FSRSRating.hard),
+                                colors.accentAmber,
+                                () => _recordFsrsRating(FSRSRating.hard),
+                              ),
+                              const SizedBox(width: 8),
+                              _buildFsrsButton(
+                                'Good',
+                                _formatPredictedInterval(
+                                    currentCard, FSRSRating.good),
+                                colors.primary,
+                                () => _recordFsrsRating(FSRSRating.good),
+                              ),
+                              const SizedBox(width: 8),
+                              _buildFsrsButton(
+                                'Easy',
+                                _formatPredictedInterval(
+                                    currentCard, FSRSRating.easy),
+                                colors.accentEmerald,
+                                () => _recordFsrsRating(FSRSRating.easy),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -495,209 +559,6 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SocraticHintModal extends StatefulWidget {
-  final Question question;
-  final String? studentChosenOptionId;
-  final SocraticStudyHintService studyHintService;
-
-  const _SocraticHintModal({
-    required this.question,
-    this.studentChosenOptionId,
-    required this.studyHintService,
-  });
-
-  @override
-  State<_SocraticHintModal> createState() => _SocraticHintModalState();
-}
-
-class _SocraticHintModalState extends State<_SocraticHintModal> {
-  final ApiClient _api = ApiClient();
-  String _streamedHint = '';
-  bool _isStreaming = true;
-  bool _isReporting = false;
-  bool _reported = false;
-  String? _reportError;
-  StreamSubscription<String>? _sub;
-
-  @override
-  void initState() {
-    super.initState();
-    _startStreaming();
-  }
-
-  void _startStreaming() {
-    final stream = widget.studyHintService.streamAuthoredHint(
-      question: widget.question,
-      studentChosenOptionId: widget.studentChosenOptionId ?? 'A',
-    );
-    _sub = stream.listen(
-      (token) {
-        if (mounted) {
-          setState(() {
-            _streamedHint += token;
-          });
-        }
-      },
-      onDone: () {
-        if (mounted) {
-          setState(() {
-            _isStreaming = false;
-          });
-        }
-      },
-    );
-  }
-
-  Future<void> _reportResponse() async {
-    final category = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Report this hint'),
-        content: const Text(
-            'Choose the main issue. We send the displayed hint and, when available, its question ID so moderators can review it. Your selected answer is not sent.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel')),
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, 'incorrect'),
-              child: const Text('Incorrect')),
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, 'unsafe'),
-              child: const Text('Unsafe')),
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, 'irrelevant'),
-              child: const Text('Irrelevant')),
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, 'other'),
-              child: const Text('Other')),
-        ],
-      ),
-    );
-    if (category == null || !mounted) return;
-    setState(() {
-      _isReporting = true;
-      _reportError = null;
-    });
-    try {
-      await _api.reportTutorResponse(
-        category: category,
-        responseText: _streamedHint,
-        questionId: widget.question.id,
-      );
-      if (mounted) setState(() => _reported = true);
-    } catch (error) {
-      if (mounted) {
-        setState(() =>
-            _reportError = error.toString().replaceFirst('Bad state: ', ''));
-      }
-    } finally {
-      if (mounted) setState(() => _isReporting = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _sub?.cancel();
-    _api.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.auto_awesome, color: colors.accentPurple),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Socratic Study Hint',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              if (_isStreaming)
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: colors.accentPurple),
-                ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-              'Question-authored guidance · AI-generated tutoring is not available in this build.',
-              style: TextStyle(fontSize: 11, color: colors.textSecondary)),
-          const SizedBox(height: 16),
-          Text(
-            _streamedHint.isNotEmpty
-                ? _streamedHint
-                : _isStreaming
-                    ? 'Checking for an authored study hint…'
-                    : 'No guided hint has been authored for this question yet.',
-            style: TextStyle(
-              fontSize: 15,
-              height: 1.5,
-              color: colors.textPrimary,
-            ),
-          ),
-          if (_reportError != null) ...[
-            const SizedBox(height: 8),
-            Text(_reportError!,
-                style: TextStyle(color: colors.dangerRed, fontSize: 12)),
-          ],
-          if (_streamedHint.trim().isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _isReporting || _reported ? null : _reportResponse,
-                icon: Icon(
-                    _reported
-                        ? Icons.check_circle_outline
-                        : Icons.flag_outlined,
-                    size: 18),
-                label: Text(_reported
-                    ? 'Report received'
-                    : _isReporting
-                        ? 'Sending report…'
-                        : 'Report this hint'),
-              ),
-            ),
-          ],
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size.fromHeight(44),
-              backgroundColor: colors.accentPurple,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Got it!'),
-          ),
-        ],
       ),
     );
   }

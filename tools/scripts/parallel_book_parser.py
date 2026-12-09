@@ -25,10 +25,11 @@ socket.setdefaulttimeout(120)
 # ---------------------------------------------------------------------------
 # Directories & Configurations
 # ---------------------------------------------------------------------------
-BASE_E = Path(r"E:\01_Development_Projects\Prep404")
-BOOKSCANS_DIR = BASE_E / "BookScans"
-EXTRACTED_DIR = BASE_E / "tools" / "extracted_data" / "extracted_parsed_data"
-LOG_FILE = BASE_E / "tools" / "extracted_data" / "parsing_pipeline.log"
+BASE_E = Path(__file__).resolve().parents[2]
+DATASETS_DIR = BASE_E / "Prep404_Datasets"
+BOOKSCANS_DIR = DATASETS_DIR / "datasets_for_ai" / "book_scans"
+EXTRACTED_DIR = DATASETS_DIR / "datasets_for_ai" / "extracted_parsed_data"
+LOG_FILE = DATASETS_DIR / "tools_extracted_data" / "parsing_pipeline.log"
 
 LOCAL_ENDPOINT = "http://localhost:11434"
 REMOTE_ENDPOINT = "https://labpc.benchly.live/v1"

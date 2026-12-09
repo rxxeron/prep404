@@ -195,7 +195,7 @@ class AboutUsScreen extends StatelessWidget {
                     colors: colors,
                     icon: Icons.psychology_rounded,
                     iconColor: const Color(0xFF7C3AED),
-                    title: 'FSRS-5 Spaced Repetition',
+                    title: 'FSRS-4.5 Spaced Repetition',
                     description:
                         'Modern spaced repetition algorithms to guarantee long-term retention of critical formulas.',
                   ),

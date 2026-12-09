@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/main.dart';
 
@@ -10,7 +11,9 @@ void main() {
     final semantics = tester.ensureSemantics();
     try {
       await tester.pumpWidget(
-        Prep404App(initializeApp: () => initialization.future),
+        ProviderScope(
+          child: Prep404App(initializeApp: () => initialization.future),
+        ),
       );
 
       expect(find.text('Preparing your study space…'), findsOneWidget);

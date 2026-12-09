@@ -37,6 +37,25 @@ class FSRSCardState {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'stability': stability,
+        'difficulty': difficulty,
+        'lastReviewed': lastReviewed.toIso8601String(),
+        'reps': reps,
+        'lapses': lapses,
+      };
+
+  factory FSRSCardState.fromJson(Map<String, dynamic> json) {
+    return FSRSCardState(
+      stability: (json['stability'] as num?)?.toDouble() ?? 0.0,
+      difficulty: (json['difficulty'] as num?)?.toDouble() ?? 0.0,
+      lastReviewed: DateTime.tryParse(json['lastReviewed']?.toString() ?? '') ??
+          DateTime.now(),
+      reps: (json['reps'] as num?)?.toInt() ?? 0,
+      lapses: (json['lapses'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   /// Calculates Retrievability R(t) = (1 + 19 * t / (81 * S)) ^ -0.5.
   /// At t = S, the default FSRS curve returns the target retention of 0.9.
   double calculateRetrievability([DateTime? asOf]) {
