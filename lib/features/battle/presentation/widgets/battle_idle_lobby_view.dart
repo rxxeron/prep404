@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../controllers/battle_controller.dart';
+import '../../../community/presentation/screens/study_circles_screen.dart';
 
 class BattleIdleLobbyView extends StatelessWidget {
   final BattleController controller;
@@ -24,6 +25,8 @@ class BattleIdleLobbyView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _buildStudyCirclesEntry(context),
+              const SizedBox(height: 16),
               _buildTabSwitcher(context),
               const SizedBox(height: 20),
               if (state.activeLobbyTab == 0)
@@ -31,6 +34,50 @@ class BattleIdleLobbyView extends StatelessWidget {
               else
                 _buildHistoryView(context),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStudyCirclesEntry(BuildContext context) {
+    final colors = context.colors;
+    final bangla = Localizations.localeOf(context).languageCode == 'bn';
+    return Material(
+      color: colors.deepPlum,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: const Key('study-circles-entry'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const StudyCirclesScreen()),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(Icons.groups_rounded, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bangla ? 'স্টাডি সার্কেল' : 'Study circles',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                      ),
+                      Text(
+                        bangla ? 'তোমার লেভেলের বন্ধু, সাপ্তাহিক লিডারবোর্ড, ১v১ চ্যালেঞ্জ' : 'Peers at your level, weekly leaderboard, 1v1 challenges',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ],
+            ),
           ),
         ),
       ),
