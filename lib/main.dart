@@ -17,6 +17,7 @@ import 'core/widgets/prep404_entry_splash.dart';
 import 'core/providers/app_providers.dart';
 import 'core/localization/app_strings.dart';
 import 'core/routing/app_router.dart';
+import 'core/services/daily_goal_service.dart';
 import 'features/auth/presentation/screens/auth_screen.dart';
 import 'features/onboarding/presentation/screens/onboarding_flow_screen.dart';
 import 'features/dashboard/presentation/screens/main_dashboard_screen.dart';
@@ -124,6 +125,7 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
       } catch (_) {}
 
       await CacheService().init();
+      await DailyGoalService.instance.init();
       AppTheme.init();
     }
 

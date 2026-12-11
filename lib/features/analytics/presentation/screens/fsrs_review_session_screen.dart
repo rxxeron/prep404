@@ -6,6 +6,7 @@ import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/services/api_client.dart';
 import '../../../../core/services/fsrs_review_queue.dart';
 import '../../../../core/services/fsrs_storage_service.dart';
+import '../../../../core/services/daily_goal_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 
@@ -55,6 +56,7 @@ class _FsrsReviewSessionScreenState extends State<FsrsReviewSessionScreen> {
   bool _scoring = false;
   bool? _wasCorrect;
   final Map<FSRSRating, int> _ratings = {};
+  final Stopwatch _studyClock = Stopwatch()..start();
 
   @override
   void initState() {
@@ -64,6 +66,8 @@ class _FsrsReviewSessionScreenState extends State<FsrsReviewSessionScreen> {
 
   @override
   void dispose() {
+    DailyGoalService.instance
+        .addStudySeconds(_studyClock.elapsed.inSeconds);
     _ownedApi?.dispose();
     super.dispose();
   }

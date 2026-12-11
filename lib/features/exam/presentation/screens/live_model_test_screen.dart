@@ -23,6 +23,7 @@ import '../widgets/exam_dialogs.dart';
 import '../widgets/exam_bottom_action_bar.dart';
 import '../widgets/exam_mode_selection_view.dart';
 import '../widgets/software_omr_sheet_view.dart';
+import '../../../../core/services/daily_goal_service.dart';
 
 /// Premier Dual-Mode (In-App vs OMR) Continuous Scroll Exam Runner
 class LiveModelTestScreen extends ConsumerStatefulWidget {
@@ -474,6 +475,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
           'userAnswers': _userAnswers,
           'questions': enrichedQuestions.map((q) => q.toJson()).toList(),
         });
+        unawaited(DailyGoalService.instance
+            .addStudySeconds(result.timeTakenSeconds));
         setState(() {
           _questions = enrichedQuestions;
           _isPractice = widget.isPracticeMode || result.isPractice;
@@ -586,6 +589,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
           'userAnswers': _userAnswers,
           'questions': readyQuestions.map((q) => q.toJson()).toList(),
         });
+        unawaited(DailyGoalService.instance.addStudySeconds(timeTaken));
         setState(() {
           _questions = readyQuestions;
           _isPractice = true;

@@ -159,3 +159,6 @@ tools/extracted_data/
 pitch_video/*.mp4
 pitch_video/*.mov
 pitch_video/*.webm
+# Local-only: generated ML cache and saved third-party web pages
+unsloth_compiled_cache/
+Cloudcamp Submission/

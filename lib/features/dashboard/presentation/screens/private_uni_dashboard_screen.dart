@@ -10,6 +10,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/network/resilient_api_client.dart';
 import '../widgets/dashboard_university_carousel.dart';
 import '../widgets/dashboard_today_test_card.dart';
+import '../widgets/next_best_action_card.dart';
+import '../widgets/daily_goal_card.dart';
 import '../widgets/dashboard_section_pattern_list.dart';
 import '../../../exam/presentation/screens/live_model_test_screen.dart';
 import 'upgrade_screen.dart';
@@ -178,6 +180,13 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
     }
   }
 
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good Morning';
+    if (h < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -204,7 +213,7 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Good Morning, ${widget.profile.name}! 👋',
+                            '${_greeting()}, ${widget.profile.name}! 👋',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -224,6 +233,10 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: 18),
+
+                // Next best action: due spaced-review cards come first.
+                DailyGoalCard(streakDays: widget.profile.studyStreakDays),
+                const NextBestActionCard(),
 
                 // 0. SERVER-DRIVEN PROMOTIONAL BANNERS (Controlled via /api/v1/app/bootstrap)
                 if (AppBootstrapRepository().featureFlags.enableDashboardPromos &&

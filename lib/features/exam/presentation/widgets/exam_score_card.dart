@@ -5,6 +5,7 @@ import '../../../../core/animations/prep_lottie.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'katex_question_view.dart';
+import 'result_next_step_card.dart';
 
 /// Comprehensive Scorecard, University Cut-Off Benchmark & Socratic Review
 class ExamScoreCard extends StatefulWidget {
@@ -129,6 +130,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
         : ((widget.correctCount / answeredTotal) * 100).toInt();
 
     final subjectBreakdown = _computeSubjectBreakdown();
+    final weakTopic = pickWeakestTopic(widget.questions, widget.userAnswers);
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -333,6 +335,17 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                   ),
                 ),
                 const SizedBox(height: 20),
+
+                // Next step: drill the weakest topic or ask the mentor.
+                if (weakTopic != null) ...[
+                  ResultNextStepCard(
+                    topic: weakTopic,
+                    subjectLabel: _mapSubjectName(weakTopic.subjectId),
+                    examTitle: widget.title,
+                    examSlug: widget.slug,
+                  ),
+                  const SizedBox(height: 20),
+                ],
 
                 // 3. Subject-wise Strength Breakdown
                 Container(
