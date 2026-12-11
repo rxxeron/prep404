@@ -28,6 +28,10 @@ jobs:
         working-directory: microservices/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; needs a read-only token secret.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -45,6 +49,10 @@ jobs:
         working-directory: microservices/prep404-admin
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; needs a read-only token secret.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -62,6 +70,10 @@ jobs:
         working-directory: microservices/prep404-landing
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; needs a read-only token secret.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -79,6 +91,10 @@ jobs:
         working-directory: microservices/prep404-pay
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; needs a read-only token secret.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
