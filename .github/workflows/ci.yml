@@ -111,6 +111,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      # .env is gitignored but listed as an asset; CI uses the example values.
+      - run: cp .env.example .env
       - run: flutter pub get
-      - run: flutter analyze
+      # Newer stable Flutter deprecates material.dart imports (info level);
+      # warnings and errors still fail the build.
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
