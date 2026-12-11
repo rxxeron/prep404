@@ -9,6 +9,7 @@ import 'community_links_screen.dart';
 import 'notification_settings_screen.dart';
 import 'about_us_screen.dart';
 import 'reported_questions_screen.dart';
+import '../../../human_mentor/presentation/screens/mentor_requests_screen.dart';
 import 'subscription_screen.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/models/university_target.dart';
@@ -916,6 +917,21 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   icon: Icons.support_agent_rounded,
                   title: 'Contact Support',
                   onTap: _openLearnerSupport,
+                ),
+                _buildDivider(colors),
+                _buildMenuItem(
+                  colors: colors,
+                  iconContainerColor: const Color(0xFFFFE8DB),
+                  iconColor: const Color(0xFFFF7A36),
+                  icon: Icons.school_rounded,
+                  title: AppStrings.of(context).mentorMyQuestions,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MentorRequestsScreen(),
+                      ),
+                    );
+                  },
                 ),
                 _buildDivider(colors),
                 _buildMenuItem(

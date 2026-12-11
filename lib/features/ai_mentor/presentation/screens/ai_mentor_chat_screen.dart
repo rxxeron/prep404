@@ -3,6 +3,8 @@ import '../../../../core/repositories/ai_mentor_repository.dart';
 import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../widgets/prep_markdown_math_view.dart';
+import '../../../human_mentor/presentation/screens/ask_mentor_sheet.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Prep404 Bhaiya — Senior Brother AI Mentor Chat
 /// Streams real-time replies from the Lab PC Gemma 4 fleet (via Cloudflare Tunnels)
@@ -348,6 +350,17 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
     );
   }
 
+  /// Hand off to a human mentor, carrying the question and how far the AI hints went.
+  void _askHumanMentor() {
+    final isQuestion = widget.contextType.contains('question');
+    final hints = _messages.where((m) => m.role == 'assistant').length;
+    showAskMentorSheet(
+      context,
+      questionId: isQuestion ? widget.contextRefId : null,
+      hintsSeen: hints > 3 ? 3 : hints,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -410,6 +423,11 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: AppStrings.of(context).mentorAskHuman,
+            onPressed: _askHumanMentor,
+            icon: Icon(Icons.support_agent_rounded, color: colors.deepPlum),
+          ),
           IconButton(
             tooltip: 'Chat History',
             onPressed: _openHistorySheet,

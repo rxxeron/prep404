@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/repositories/human_mentor_repository.dart';
+import '../../../../core/theme/app_theme.dart';
+import 'mentor_requests_screen.dart';
+
+class MentorThreadScreen extends StatefulWidget {
+  final String requestId;
+  const MentorThreadScreen({super.key, required this.requestId});
+
+  @override
+  State<MentorThreadScreen> createState() => _MentorThreadScreenState();
+}
+
+class _MentorThreadScreenState extends State<MentorThreadScreen> {
+  final _input = TextEditingController();
+  MentorThread? _thread;
+  String? _error;
+  bool _sending = false;
+  bool _rated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final t = await HumanMentorRepository().fetchThread(widget.requestId);
+      if (!mounted) return;
+      setState(() {
+        _thread = t;
+        _error = null;
+      });
+    } on MentorApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _send() async {
+    final s = AppStrings.of(context);
+    final text = _input.text.trim();
+    if (text.isEmpty) return;
+    if (mentorContactPattern.hasMatch(text)) {
+      setState(() => _error = s.mentorHasContact);
+      return;
+    }
+    setState(() => _sending = true);
+    try {
+      await HumanMentorRepository().sendFollowUp(widget.requestId, text);
+      _input.clear();
+      await _load();
+    } on MentorApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _rate(int stars) async {
+    final s = AppStrings.of(context);
+    try {
+      await HumanMentorRepository().rate(widget.requestId, stars);
+      if (!mounted) return;
+      setState(() => _rated = true);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.mentorThanks)));
+      await _load();
+    } on MentorApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  String _time(DateTime d) =>
+      '${d.day}/${d.month} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final s = AppStrings.of(context);
+    final t = _thread;
+    final req = t?.request;
+    final closed = req?.status == MentorRequestStatus.closed;
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(
+        title: Text(req?.subject ?? s.mentorMyQuestions, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (req != null)
+            Padding(padding: const EdgeInsets.only(right: 12), child: Center(child: MentorStatusChip(req.status))),
+        ],
+      ),
+      body: Column(children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            color: colors.primary,
+            child: t == null
+                ? ListView(children: [
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: _error != null
+                          ? Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: colors.textSecondary))
+                          : Center(child: CircularProgressIndicator(color: colors.primary)),
+                    ),
+                  ])
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: t.messages.length + 1,
+                    itemBuilder: (_, i) {
+                      if (i == t.messages.length) {
+                        if (req!.canRate && !_rated) return _RatingRow(onRate: _rate);
+                        return const SizedBox.shrink();
+                      }
+                      final m = t.messages[i];
+                      final mine = !m.fromMentor;
+                      return Align(
+                        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.all(12),
+                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+                          decoration: BoxDecoration(
+                            color: mine ? colors.primary.withValues(alpha: 0.14) : colors.surface,
+                            border: mine ? null : Border.all(color: colors.deepPlum.withValues(alpha: 0.25)),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${mine ? s.mentorYou : m.authorName} · ${_time(m.createdAt)}',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: mine ? colors.textSecondary : colors.deepPlum)),
+                            const SizedBox(height: 4),
+                            SelectableText(m.body, style: TextStyle(color: colors.textPrimary, height: 1.4)),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+        if (_error != null && t != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(_error!, style: TextStyle(color: colors.dangerRed, fontSize: 12)),
+          ),
+        if (t != null && !closed)
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: Row(children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: 2000,
+                    decoration: InputDecoration(hintText: s.mentorFollowUpHint, counterText: ''),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: s.mentorSend,
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  style: IconButton.styleFrom(backgroundColor: colors.primary),
+                  onPressed: _sending ? null : _send,
+                  icon: const Icon(Icons.send_rounded, color: Colors.white),
+                ),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _RatingRow extends StatelessWidget {
+  final ValueChanged<int> onRate;
+  const _RatingRow({required this.onRate});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final s = AppStrings.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(children: [
+        Text(s.mentorRatePrompt, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                tooltip: '$i',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => onRate(i),
+                icon: Icon(Icons.star_rounded, color: colors.accentSunshine, size: 32),
+              ),
+          ],
+        ),
+      ]),
+    );
+  }
+}
