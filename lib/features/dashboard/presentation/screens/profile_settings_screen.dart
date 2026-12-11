@@ -74,7 +74,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     final enabled = await ApiClient().fetchAnalyticsConsent();
     if (!mounted) return;
     setState(() {
-      _analyticsConsentEnabled = enabled ?? true;
+      // A failed read keeps the last confirmed choice instead of re-enabling.
+      _analyticsConsentEnabled = enabled ?? _analyticsConsentEnabled;
       _analyticsConsentAvailable = true;
       _analyticsConsentLoading = false;
     });

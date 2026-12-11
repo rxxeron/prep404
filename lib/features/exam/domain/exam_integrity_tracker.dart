@@ -34,6 +34,17 @@ class ExamIntegrityTracker with WidgetsBindingObserver {
     _setSecure(true);
   }
 
+  /// Restart tracking after [stop] without losing what was recorded so far,
+  /// e.g. when a submission fails and the learner can still edit answers.
+  void resume() {
+    if (_running) return;
+    _running = true;
+    WidgetsBinding.instance.addObserver(this);
+    _baseSize ??= _currentSize();
+    _sinceLastAnswer.start();
+    _setSecure(true);
+  }
+
   void stop() {
     if (!_running) return;
     _closeAwayWindow();

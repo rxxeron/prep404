@@ -24,6 +24,9 @@ class AnalyticsService {
 
   static const _kAnalyticsOn = 'analytics_enabled';
   static const _kTrainingOptIn = 'analytics_training_opt_in';
+  /// Opt-out key written by the earlier settings screen. Honoured so an existing
+  /// opt-out is never silently turned back on.
+  static const _kLegacyConsent = 'analytics_consent_enabled';
   static final _nameOk = RegExp(r'^[a-z][a-z0-9_]{0,39}$');
   static const _blockedKeys = {'email', 'phone', 'name', 'trxid', 'password', 'token'};
 
@@ -40,7 +43,9 @@ class AnalyticsService {
     if (_ready) return;
     _ready = true;
     final prefs = await SharedPreferences.getInstance();
-    _enabled = prefs.getBool(_kAnalyticsOn) ?? true;
+    final saved = prefs.getBool(_kAnalyticsOn) ?? prefs.getBool(_kLegacyConsent);
+    _enabled = saved ?? true;
+    if (saved != null && !prefs.containsKey(_kAnalyticsOn)) await prefs.setBool(_kAnalyticsOn, saved);
     _trainingOptIn = prefs.getBool(_kTrainingOptIn) ?? false;
 
     try {
@@ -71,15 +76,29 @@ class AnalyticsService {
     }
   }
 
-  Future<void> identify(String userId) async {
-    if (!_enabled || userId.isEmpty) return;
+  /// [accountConsent] reads the learner's saved choice from the server
+  /// (null when it can't be read). A saved opt-out always wins; a failed read
+  /// never turns collection on.
+  Future<void> identify(String userId, {Future<bool?> Function()? accountConsent}) async {
+    if (userId.isEmpty) return;
+    if (accountConsent != null) {
+      final account = await accountConsent();
+      if (account == false && _enabled) await setEnabled(false);
+    }
+    if (!_enabled) return;
     await _firebase?.setUserId(id: userId);
     if (_posthogReady) {
       await Posthog().identify(userId: userId, userProperties: {'training_opt_in': _trainingOptIn});
     }
   }
 
+  /// Called at sign-out. Training consent belongs to the account, so it is
+  /// cleared here and never carried over to the next learner on this device.
   Future<void> reset() async {
+    _trainingOptIn = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kTrainingOptIn);
+    await _firebase?.setUserProperty(name: 'training_opt_in', value: 'false');
     await _firebase?.setUserId(id: null);
     if (_posthogReady) await Posthog().reset();
   }
@@ -127,7 +146,11 @@ class AnalyticsService {
     await prefs.setBool(_kTrainingOptIn, on);
     await _firebase?.setUserProperty(name: 'training_opt_in', value: '$on');
     if (_posthogReady) {
-      await Posthog().capture(eventName: 'training_opt_in_changed', properties: {'value': on ? 1 : 0});
+      // `$set` updates the person property, not just this event.
+      await Posthog().capture(eventName: 'training_opt_in_changed', properties: {
+        'value': on ? 1 : 0,
+        r'$set': {'training_opt_in': on},
+      });
     }
   }
 }

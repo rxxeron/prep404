@@ -124,11 +124,13 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
         unawaited(FcmService().initialize());
         unawaited(AnalyticsService().init().then((_) async {
           final uid = SupabaseService().currentUser?.id;
-          if (uid != null) await AnalyticsService().identify(uid);
+          if (uid != null) {
+            await AnalyticsService().identify(uid, accountConsent: ApiClient().fetchAnalyticsConsent);
+          }
           SupabaseService().authStateChanges.listen((state) {
             final id = state.session?.user.id;
             if (id != null) {
-              unawaited(AnalyticsService().identify(id));
+              unawaited(AnalyticsService().identify(id, accountConsent: ApiClient().fetchAnalyticsConsent));
             } else {
               unawaited(AnalyticsService().reset());
             }

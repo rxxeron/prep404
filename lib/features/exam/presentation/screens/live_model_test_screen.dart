@@ -408,13 +408,6 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     if (_isSubmitting || _isSubmitted) return;
     _remainingSeconds.stop();
     _integrity.stop();
-    AnalyticsService().track('exam_submitted', {
-      'exam_id': widget.slug,
-      'practice': _isPractice,
-      'answered': _userAnswers.length,
-      'questions': _questions.length,
-      'left_exam_count': _integrity.awayCount,
-    });
     final timeTaken = (_durationMinutes * 60) - _remainingSeconds.value;
 
     setState(() {
@@ -439,6 +432,14 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         answerTiming: _integrity.answerTimingJson(),
       );
 
+      // Only count a submission once the server has accepted it.
+      AnalyticsService().track('exam_submitted', {
+        'exam_id': widget.slug,
+        'practice': widget.isPracticeMode || result.isPractice,
+        'answered': _userAnswers.length,
+        'questions': _questions.length,
+        'left_exam_count': _integrity.awayCount,
+      });
       if (mounted) {
         AdmissionPlanService().markItemCompleted(widget.slug);
 
@@ -497,6 +498,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       // Local fallback scoring is allowed ONLY for offline practice packs.
       if (!widget.isPracticeMode) {
         final msg = e.toString().replaceFirst('Bad state: ', '').trim();
+        // The learner can still edit and retry, so keep integrity tracking on.
+        _integrity.resume();
         if (mounted) {
           setState(() {
             _submissionError = msg.isNotEmpty && msg.length < 140
