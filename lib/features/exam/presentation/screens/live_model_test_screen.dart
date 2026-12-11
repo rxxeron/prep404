@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../domain/exam_integrity_tracker.dart';
+import '../../../../core/services/analytics_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -75,6 +77,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   late bool _isPractice;
 
   final Map<String, String> _userAnswers = {}; // questionId -> optionId
+  final ExamIntegrityTracker _integrity = ExamIntegrityTracker();
   final Map<String, Stopwatch> _fingerReadTimers = {};
   final Map<String, Stopwatch> _fingerThinkTimers = {};
   final Map<String, int> _readToTouchMicros = {};
@@ -182,10 +185,18 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   void _startTimer() {
     _remainingSeconds.start(Duration(minutes: _durationMinutes));
+    _integrity.start();
+    AnalyticsService().track('exam_started', {
+      'exam_id': widget.slug,
+      'mode': _runnerMode.name,
+      'practice': _isPractice,
+      'questions': _questions.length,
+    });
   }
 
   @override
   void dispose() {
+    _integrity.stop();
     _remainingSeconds.dispose();
     _scrollController.dispose();
     ref.invalidate(examAnswersProvider(_submissionIdempotencyKey));
@@ -194,6 +205,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   void _selectOption(String questionId, String optionId) {
     if (_isSubmitted) return;
+    _integrity.onAnswer(questionId);
     // OMR answers behave like physical pencil marks: once selected, the answer
     // stays locked for this attempt. Digital mode remains editable.
     if (_runnerMode == ExamRunnerMode.omrBubble &&
@@ -395,6 +407,14 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   Future<void> _submitExam() async {
     if (_isSubmitting || _isSubmitted) return;
     _remainingSeconds.stop();
+    _integrity.stop();
+    AnalyticsService().track('exam_submitted', {
+      'exam_id': widget.slug,
+      'practice': _isPractice,
+      'answered': _userAnswers.length,
+      'questions': _questions.length,
+      'left_exam_count': _integrity.awayCount,
+    });
     final timeTaken = (_durationMinutes * 60) - _remainingSeconds.value;
 
     setState(() {
@@ -415,6 +435,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         timeTakenSeconds: timeTaken,
         idempotencyKey: _submissionIdempotencyKey,
         questionsSnapshot: _questions,
+        integrity: _integrity.integrityJson(),
+        answerTiming: _integrity.answerTimingJson(),
       );
 
       if (mounted) {

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/services/analytics_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -79,6 +81,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     _analyticsSheetSetter?.call(() {});
     if (enabled != null) {
       CacheService().write('analytics_consent_enabled', enabled);
+      unawaited(AnalyticsService().setEnabled(enabled));
     }
   }
 
@@ -89,6 +92,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     try {
       await ApiClient().updateAnalyticsConsent(enabled);
       CacheService().write('analytics_consent_enabled', enabled);
+      await AnalyticsService().setEnabled(enabled);
       if (!mounted) return;
       setState(() {
         _analyticsConsentEnabled = enabled;
@@ -157,6 +161,22 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           enabled, setSheetState, sheetContext),
                 ),
                 if (_analyticsConsentSaving) const LinearProgressIndicator(),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(strings.improveAiWithActivity,
+                      style: TextStyle(color: colors.textPrimary)),
+                  subtitle: Text(strings.improveAiDescription,
+                      style: TextStyle(color: colors.textSecondary)),
+                  value: AnalyticsService().trainingOptIn,
+                  activeTrackColor: colors.primary,
+                  onChanged: !_analyticsConsentEnabled
+                      ? null
+                      : (on) async {
+                          await AnalyticsService().setTrainingOptIn(on);
+                          setSheetState(() {});
+                        },
+                ),
               ],
             ),
           );
