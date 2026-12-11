@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+export 'delete_account_flow.dart' show DeleteAccountDialog;
 import '../../../../core/models/user_profile.dart';
 import '../../../../core/theme/app_theme.dart';
 
@@ -65,122 +66,6 @@ class LogoutConfirmDialog extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class DeleteAccountDialog extends StatelessWidget {
-  final AppColors colors;
-  final ValueChanged<String> onConfirm;
-
-  const DeleteAccountDialog({
-    super.key,
-    required this.colors,
-    required this.onConfirm,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    String? selectedReason;
-    const reasons = <(String, String)>[
-      ('no_longer_needed', 'I no longer need my account'),
-      ('privacy_concerns', 'Privacy concerns'),
-      ('technical_issues', 'Technical issues'),
-      ('switching_service', 'I am switching to another service'),
-      ('other', 'Other'),
-      ('prefer_not_to_say', 'Prefer not to say'),
-    ];
-    return StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-              scrollable: true,
-              backgroundColor: colors.surface,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              title: Row(
-                children: [
-                  const Icon(Icons.delete_forever_rounded,
-                      color: Color(0xFFDC2626)),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Delete Account',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              content: SizedBox(
-                width: 420,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Are you sure you want to permanently delete your account? Your profile and study data will be erased. This action cannot be undone.',
-                      style: TextStyle(
-                          fontSize: 14,
-                          color: colors.textSecondary,
-                          height: 1.4),
-                    ),
-                    const SizedBox(height: 16),
-                    Text('Why are you leaving? (your answer is optional)',
-                        style: TextStyle(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
-                    RadioGroup<String>(
-                      groupValue: selectedReason,
-                      onChanged: (value) =>
-                          setDialogState(() => selectedReason = value),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: reasons
-                            .map((reason) => RadioListTile<String>(
-                                  contentPadding: EdgeInsets.zero,
-                                  dense: true,
-                                  title: Text(reason.$2,
-                                      style: TextStyle(
-                                          color: colors.textSecondary,
-                                          fontSize: 13)),
-                                  value: reason.$1,
-                                ))
-                            .toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(
-                      color: colors.textSecondary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFDC2626),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    onConfirm(selectedReason ?? 'prefer_not_to_say');
-                  },
-                  child: const Text(
-                    'Delete Permanently',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ));
   }
 }
 
