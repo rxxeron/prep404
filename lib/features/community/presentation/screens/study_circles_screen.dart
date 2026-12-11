@@ -29,11 +29,29 @@ class _StudyCirclesScreenState extends State<StudyCirclesScreen> {
   List<PeerChallenge> _challenges = const [];
   String? _error;
   String? _busyId;
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // Challenges are live (about 85 s), so check for new ones while this screen is open.
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _refreshChallenges());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshChallenges() async {
+    try {
+      final list = await _repo.fetchChallenges();
+      if (mounted) setState(() => _challenges = list);
+    } catch (_) {
+      // Keep the last list; the next tick retries.
+    }
   }
 
   Future<void> _load() async {
@@ -291,10 +309,14 @@ class _CircleBattleScreenState extends State<CircleBattleScreen> {
       if (mounted) {
         final bn = AppStrings.of(context).isBangla;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(bn ? '${widget.opponentName ?? ''}-কে চ্যালেঞ্জ পাঠানো হয়েছে। ৩০ মিনিট সময় আছে।' : 'Challenge sent to ${widget.opponentName ?? 'your peer'}. They have 30 minutes to accept.'),
+          duration: const Duration(seconds: 6),
+          content: Text(bn
+              ? '${widget.opponentName ?? ''}-কে চ্যালেঞ্জ পাঠানো হয়েছে। এখানে থাকো, সে ৯০ সেকেন্ডের মধ্যে যোগ দিতে পারবে।'
+              : 'Challenge sent to ${widget.opponentName ?? 'your peer'}. Stay here: they have about 90 seconds to join.'),
         ));
       }
     } catch (e) {
+      _sent = false; // let the next room update try again
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
@@ -403,7 +425,7 @@ class _ChallengeTileState extends State<_ChallengeTile> {
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
   }
 
   @override
@@ -417,7 +439,8 @@ class _ChallengeTileState extends State<_ChallengeTile> {
     final c = widget.challenge;
     final bn = widget.bn;
     final colors = context.colors;
-    final mins = c.expiresAt?.difference(DateTime.now()).inMinutes.clamp(0, 30);
+    final secs = c.expiresAt?.difference(DateTime.now()).inSeconds;
+    if (secs != null && secs <= 0) return const SizedBox.shrink();
     return Card(
       color: colors.cream,
       margin: const EdgeInsets.only(bottom: 8),
@@ -426,7 +449,7 @@ class _ChallengeTileState extends State<_ChallengeTile> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(bn ? '${c.otherName} তোমাকে ১v১ চ্যালেঞ্জ করেছে' : '${c.otherName} challenged you to a 1v1',
               style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2A1225))),
-          Text('${c.circleName}${mins != null ? (bn ? ' · $mins মিনিট বাকি' : ' · $mins min left') : ''}',
+          Text('${c.circleName}${secs != null ? (bn ? ' · $secs সেকেন্ড বাকি' : ' · ${secs}s left to join') : ''}',
               style: const TextStyle(color: Color(0xFF6B5E66), fontSize: 12)),
           const SizedBox(height: 8),
           Row(children: [
