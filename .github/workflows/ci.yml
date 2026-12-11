@@ -23,6 +23,7 @@ jobs:
           - prep404-analytics-notify-service
           - prep404-cms-service
           - prep404-billing-service
+          - prep404-community-service
     defaults:
       run:
         working-directory: microservices/${{ matrix.service }}
