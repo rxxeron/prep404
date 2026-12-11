@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS public.peer_challenges (
   to_user_id   uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   room_code    text NOT NULL,                     -- private room on battle-service
   status       text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined')),
-  expires_at   timestamptz NOT NULL DEFAULT now() + interval '30 minutes',
+  expires_at   timestamptz NOT NULL DEFAULT now() + interval '85 seconds', -- live: battle room closes at 90 s
   responded_at timestamptz,
   created_at   timestamptz NOT NULL DEFAULT now(),
   CHECK (from_user_id <> to_user_id)
