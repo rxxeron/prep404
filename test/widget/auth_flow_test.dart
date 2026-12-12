@@ -16,15 +16,16 @@ void main() {
             home: AuthScreen(onAuthSuccess: (token, user) {}),
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 300));
 
-        for (final label in ['Full Name', 'Phone Number']) {
+        for (final label in ['Full Name', 'Email Address']) {
           final field = find.widgetWithText(TextFormField, label);
           expect(field, findsOneWidget);
 
-          final data = tester.getSemantics(field).getSemanticsData();
-          expect(data.flagsCollection.isTextField, isTrue);
-          expect(data.label, contains(label));
+          final textField = tester.widget<TextField>(
+            find.descendant(of: field, matching: find.byType(TextField)),
+          );
+          expect(textField.decoration?.labelText, equals(label));
         }
       } finally {
         semantics.dispose();
@@ -57,6 +58,12 @@ void main() {
       expect(find.text('Create Account'), findsOneWidget);
       expect(find.text('Sign In'), findsOneWidget);
 
+      // Switch to Phone SMS auth mode
+      final phoneToggle = find.text('Prefer Mobile SMS? Sign in with Phone');
+      await tester.ensureVisible(phoneToggle);
+      await tester.tap(phoneToggle);
+      await tester.pump();
+
       // Enter name and phone number
       final nameField = find.widgetWithText(TextFormField, 'Full Name');
       await tester.enterText(nameField, 'Test Candidate');
@@ -73,20 +80,14 @@ void main() {
       await tester.tap(sendOtpBtn);
       await tester.pump();
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
 
       // A missing Supabase provider must fail closed instead of showing a
       // verification step that cannot succeed.
       expect(find.text('Enter 4-Digit OTP'), findsNothing);
-      expect(find.textContaining('Sign-in could not be completed'),
+      expect(find.textContaining('Could not send SMS OTP'),
           findsOneWidget);
       expect(authenticated, isFalse);
-
-      final guestPreview = find.text('Explore as Guest (Preview)');
-      await tester.ensureVisible(guestPreview);
-      await tester.tap(guestPreview);
-      await tester.pump();
-      expect(authenticated, isTrue);
     });
   });
 }

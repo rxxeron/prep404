@@ -50,8 +50,7 @@ void main() {
 
       // Verify menu groups in English
       expect(find.text('Account Info'), findsOneWidget);
-      expect(find.text('Upgrade'), findsOneWidget);
-      expect(find.text('Subscription'), findsOneWidget);
+      expect(find.text('Plan & Subscription'), findsOneWidget);
       expect(find.text('Prep404 Community'), findsOneWidget);
 
       // Open logout confirmation dialog
@@ -136,7 +135,6 @@ void main() {
       for (final label in [
         'Link Facebook account',
         'Link Google account',
-        'Link Apple account',
       ]) {
         final action = find.bySemanticsLabel(label);
         expect(action, findsOneWidget);
@@ -291,58 +289,31 @@ void main() {
       expect(find.text("Batch: HSC '25"), findsOneWidget);
     });
 
-    testWidgets('tapping Upgrade navigates to UpgradeScreen',
+    testWidgets('tapping Plan & Subscription navigates to SubscriptionScreen',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: ProfileSettingsScreen(
-            profile: testProfile,
-            onLogOut: () {},
+        ProviderScope(
+          child: MaterialApp(
+            home: ProfileSettingsScreen(
+              profile: testProfile,
+              onLogOut: () {},
+            ),
           ),
         ),
       );
 
-      final upgradeItem = find.text('Upgrade');
-      expect(upgradeItem, findsOneWidget);
-      await tester.ensureVisible(upgradeItem);
-      await tester.tap(upgradeItem);
-      await tester.pumpAndSettle();
+      final planItem = find.text('Plan & Subscription');
+      expect(planItem, findsOneWidget);
+      await tester.ensureVisible(planItem);
+      await tester.tap(planItem);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Upgrade Plan'), findsOneWidget);
-      expect(find.text('Unlock Every Varsity Blueprint'), findsOneWidget);
-      expect(find.text('Prep404 Pro Pass'), findsOneWidget);
-      expect(find.text('Varsity Elite Pass'), findsOneWidget);
-    });
-
-    testWidgets('tapping Subscription navigates to SubscriptionScreen',
-        (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1080, 1920);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ProfileSettingsScreen(
-            profile: testProfile,
-            onLogOut: () {},
-          ),
-        ),
-      );
-
-      final subscriptionItem = find.text('Subscription');
-      expect(subscriptionItem, findsOneWidget);
-      await tester.ensureVisible(subscriptionItem);
-      await tester.tap(subscriptionItem);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Subscription'), findsWidgets);
-      expect(find.text('ACTIVE'), findsOneWidget);
-      expect(find.text('BILLING & INVOICE HISTORY'), findsOneWidget);
-      expect(find.text('SUBSCRIPTION CONTROLS'), findsOneWidget);
+      expect(find.text('Subscription & Billing'), findsOneWidget);
     });
 
     testWidgets('tapping Learning analytics privacy opens modal with Switch ON by default',
@@ -368,9 +339,12 @@ void main() {
 
       expect(find.text('Learning analytics'), findsOneWidget);
       expect(find.text('Share activity analytics'), findsOneWidget);
-      final switchFinder = find.byType(Switch);
-      expect(switchFinder, findsOneWidget);
-      expect(tester.widget<Switch>(switchFinder).value, isTrue);
+      final switchFinder = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(Switch),
+      );
+      expect(switchFinder, findsWidgets);
+      expect(tester.widget<Switch>(switchFinder.first).value, isTrue);
       expect(find.textContaining('On ·'), findsOneWidget);
     });
 

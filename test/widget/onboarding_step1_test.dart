@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/localization/app_strings.dart';
 import 'package:prep404/core/models/university_target.dart';
+import 'package:prep404/core/services/offline_storage_service.dart';
 import 'package:prep404/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:prep404/features/onboarding/presentation/widgets/medium_selector_step.dart';
 
 void main() {
   group('MediumSelectorStep & Version Selection Tests', () {
+    setUp(() async {
+      await OfflineStorageService().clearOnboardingDraft();
+    });
     testWidgets('renders Bangla Medium by default with Bangla and English Version sub-options', (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
