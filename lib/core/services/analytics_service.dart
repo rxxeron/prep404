@@ -34,6 +34,8 @@ class AnalyticsService {
   bool _posthogReady = false;
   bool _enabled = true;
   bool _trainingOptIn = false;
+  int _identityEpoch = 0;
+  String? _currentUserId;
   FirebaseAnalytics? _firebase;
 
   bool get enabled => _enabled;
@@ -81,12 +83,17 @@ class AnalyticsService {
   /// never turns collection on.
   Future<void> identify(String userId, {Future<bool?> Function()? accountConsent}) async {
     if (userId.isEmpty) return;
+    final epoch = ++_identityEpoch;
+    _currentUserId = userId;
     if (accountConsent != null) {
       final account = await accountConsent();
+      if (epoch != _identityEpoch) return;
       if (account == false && _enabled) await setEnabled(false);
+      if (epoch != _identityEpoch) return;
     }
     if (!_enabled) return;
     await _firebase?.setUserId(id: userId);
+    if (epoch != _identityEpoch) return;
     if (_posthogReady) {
       await Posthog().identify(userId: userId, userProperties: {'training_opt_in': _trainingOptIn});
     }
@@ -95,6 +102,8 @@ class AnalyticsService {
   /// Called at sign-out. Training consent belongs to the account, so it is
   /// cleared here and never carried over to the next learner on this device.
   Future<void> reset() async {
+    ++_identityEpoch;
+    _currentUserId = null;
     _trainingOptIn = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kTrainingOptIn);
@@ -138,6 +147,19 @@ class AnalyticsService {
     await prefs.setBool(_kAnalyticsOn, on);
     await _firebase?.setAnalyticsCollectionEnabled(on);
     if (_posthogReady) on ? await Posthog().optIn() : await Posthog().optOut();
+    if (on) {
+      final userId = _currentUserId;
+      final epoch = _identityEpoch;
+      if (userId != null && userId.isNotEmpty) {
+        await _firebase?.setUserId(id: userId);
+        if (epoch == _identityEpoch && _enabled && _posthogReady) {
+          await Posthog().identify(
+            userId: userId,
+            userProperties: {'training_opt_in': _trainingOptIn},
+          );
+        }
+      }
+    }
   }
 
   Future<void> setTrainingOptIn(bool on) async {

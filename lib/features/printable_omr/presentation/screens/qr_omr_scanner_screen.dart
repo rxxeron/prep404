@@ -16,6 +16,7 @@ class QrOmrScannerScreen extends StatefulWidget {
 class _QrOmrScannerScreenState extends State<QrOmrScannerScreen> {
   final _codeController = TextEditingController();
   bool _isResolving = false;
+  String? _lastFailedQrCode;
 
   @override
   void dispose() {
@@ -23,12 +24,15 @@ class _QrOmrScannerScreenState extends State<QrOmrScannerScreen> {
     super.dispose();
   }
 
-  Future<void> _resolveCode(String rawCode) async {
-    if (_isResolving || rawCode.trim().isEmpty) return;
+  Future<void> _resolveCode(String rawCode, {bool fromScanner = false}) async {
+    final trimmed = rawCode.trim();
+    if (_isResolving || trimmed.isEmpty) return;
+    if (fromScanner && _lastFailedQrCode == trimmed) return;
     setState(() => _isResolving = true);
 
     try {
-      final pack = await PrintableOmrRepository().resolvePack(rawCode);
+      final pack = await PrintableOmrRepository().resolvePack(trimmed);
+      _lastFailedQrCode = null;
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
@@ -36,6 +40,7 @@ class _QrOmrScannerScreenState extends State<QrOmrScannerScreen> {
         ),
       );
     } catch (error) {
+      if (fromScanner) _lastFailedQrCode = trimmed;
       if (!mounted) return;
       setState(() => _isResolving = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -85,7 +90,9 @@ class _QrOmrScannerScreenState extends State<QrOmrScannerScreen> {
                               .map((barcode) => barcode.rawValue)
                               .whereType<String>()
                               .toList(growable: false);
-                          if (values.isNotEmpty) _resolveCode(values.first);
+                          if (values.isNotEmpty) {
+                            _resolveCode(values.first, fromScanner: true);
+                          }
                         },
                       ),
                       IgnorePointer(
