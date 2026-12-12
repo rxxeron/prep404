@@ -396,9 +396,11 @@ class _RedesignCheckoutScreenState extends State<RedesignCheckoutScreen> {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _statusMessage = status == 'succeeded'
-            ? 'Pro is now active!'
-            : 'TrxID submitted. Auto-matching by SMS or checking within 30 min.';
+        _statusMessage = status == null
+            ? 'Could not submit your TrxID right now. Please try again.'
+            : status == 'succeeded'
+                ? 'Pro is now active!'
+                : 'TrxID submitted. Auto-matching by SMS or checking within 30 min.';
       });
       return;
     }

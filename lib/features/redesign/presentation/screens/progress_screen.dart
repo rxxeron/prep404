@@ -34,6 +34,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
     correct: 0,
   );
   bool _loading = false;
+  bool _loadFailed = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -46,11 +48,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
-    final res = await _repo.fetchProgress();
-    if (!mounted) return;
+    final generation = ++_loadGeneration;
     setState(() {
-      if (res != null) _progress = res;
+      _loading = true;
+      _loadFailed = false;
+    });
+    final res = await _repo.fetchProgress();
+    if (!mounted || generation != _loadGeneration) return;
+    setState(() {
+      if (res != null) {
+        _progress = res;
+      } else {
+        _loadFailed = true;
+      }
       _loading = false;
     });
   }
@@ -66,6 +76,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       onRefresh: _load,
       color: c.actionPrimary,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(
           horizontal: RedesignSpacing.s20,
           vertical: RedesignSpacing.s16,
@@ -87,6 +98,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
             ],
           ),
+          if (_loadFailed) ...[
+            const SizedBox(height: RedesignSpacing.s12),
+            const RedesignBanner(
+              message: 'Could not refresh your progress. Pull down to retry.',
+              tone: RedesignBannerTone.offline,
+            ),
+          ],
           if (_loading) ...[
             const SizedBox(height: RedesignSpacing.s8),
             const RedesignProgressBar(

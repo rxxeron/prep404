@@ -229,16 +229,8 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
   }
 
   Future<void> _handleDeleteAccount(String reason) async {
-    try {
-      await ApiClient().deleteAccount(reason: reason);
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(error.toString().replaceFirst('Bad state: ', ''))),
-      );
-      return;
-    }
+    // Errors propagate to DeleteAccountDialog, which shows them with Retry.
+    await ApiClient().deleteAccount(reason: reason);
     await SupabaseService().signOut();
     CacheService().clearAccountData();
     if (!mounted) return;
