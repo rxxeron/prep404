@@ -70,9 +70,13 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
       builder: (ctx) => DeleteAccountDialog(
         colors: colors,
         onConfirm: (reason) async {
-          if (widget.onDeleteAccount != null) {
-            await widget.onDeleteAccount!(reason);
+          final delete = widget.onDeleteAccount;
+          if (delete == null) {
+            throw StateError(
+              'Account deletion is unavailable from this screen.',
+            );
           }
+          await delete(reason);
         },
       ),
     );

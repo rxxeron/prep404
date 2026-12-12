@@ -99,18 +99,19 @@ void main() {
       await tester.tap(deleteItem);
       await tester.pumpAndSettle();
 
-      // Check Delete Account dialog
+      // Check guided Delete Account dialog
       expect(find.text('Confirm Log Out'), findsNothing);
-      expect(find.text('Delete Account'), findsWidgets);
-      expect(
-          find.textContaining(
-              'Are you sure you want to permanently delete your account?'),
-          findsOneWidget);
+      expect(find.text('Before you go'), findsOneWidget);
 
-      // Confirm Delete
-      final deleteBtn = find.text('Delete Permanently');
-      expect(deleteBtn, findsOneWidget);
-      await tester.tap(deleteBtn);
+      // Step 1 -> Step 2
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      // Type DELETE and confirm
+      await tester.enterText(
+          find.byKey(const Key('delete-confirm-field')), 'DELETE');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('delete-confirm-button')));
       await tester.pumpAndSettle();
 
       expect(accountDeleted, isTrue);

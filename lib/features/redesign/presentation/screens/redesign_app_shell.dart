@@ -30,7 +30,22 @@ class RedesignAppShell extends ConsumerStatefulWidget {
 
 class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
   late int _tabIndex = widget.initialTab.clamp(0, 3);
+  int _todayRefreshNonce = 0;
+  int _practiceSessionNonce = 0;
+  String? _practiceSubjectId;
   final SocraticStudyHintService _studyHints = SocraticStudyHintService();
+
+  void _handleStartNextStep(TodayNextStep step) {
+    setState(() {
+      if (step.mode == 'review') {
+        _tabIndex = 2;
+      } else {
+        _practiceSubjectId = step.topicId?.toString();
+        _practiceSessionNonce++;
+        _tabIndex = 1;
+      }
+    });
+  }
 
   void _openBhaiyaChat() {
     Navigator.of(context).push(
@@ -47,7 +62,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => _GoalPickerSheet(
         onSaved: () {
-          if (mounted) setState(() {});
+          if (mounted) setState(() => _todayRefreshNonce++);
         },
       ),
     );
@@ -79,11 +94,17 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
           children: [
             TodayScreen(
               profile: profile,
+              refreshNonce: _todayRefreshNonce,
               onStartSession: () => setState(() => _tabIndex = 1),
+              onStartNextStep: _handleStartNextStep,
               onOpenReview: () => setState(() => _tabIndex = 2),
               onOpenGoalPicker: _openGoalPicker,
             ),
-            DynamicPracticeView(studyHintService: _studyHints),
+            DynamicPracticeView(
+              key: ValueKey('practice_${_practiceSubjectId ?? 'all'}_$_practiceSessionNonce'),
+              studyHintService: _studyHints,
+              initialSubjectId: _practiceSubjectId,
+            ),
             const ReviewScreen(),
             ProgressScreen(
               profile: profile,
@@ -125,6 +146,7 @@ class _GoalPickerSheetState extends State<_GoalPickerSheet> {
   final V2RedesignRepository _repo = V2RedesignRepository();
   int _selectedMinutes = 20;
   bool _saving = false;
+  String? _saveError;
 
   @override
   Widget build(BuildContext context) {
@@ -149,10 +171,11 @@ class _GoalPickerSheetState extends State<_GoalPickerSheet> {
           top: Radius.circular(RedesignRadii.lg),
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Text(
             'How much time can you give each day?',
             style: RedesignTypography.displayH2(c.textPrimary),
@@ -213,18 +236,36 @@ class _GoalPickerSheetState extends State<_GoalPickerSheet> {
             );
           }),
           const SizedBox(height: RedesignSpacing.s12),
+          if (_saveError != null) ...[
+            RedesignBanner(
+              message: _saveError!,
+              tone: RedesignBannerTone.warning,
+            ),
+            const SizedBox(height: RedesignSpacing.s12),
+          ],
           RedesignButton(
             label: 'Save daily goal',
             isLoading: _saving,
             onPressed: () async {
-              setState(() => _saving = true);
-              await _repo.updateGoal(dailyMinutes: _selectedMinutes);
+              setState(() {
+                _saving = true;
+                _saveError = null;
+              });
+              final ok = await _repo.updateGoal(dailyMinutes: _selectedMinutes);
               if (!context.mounted) return;
-              widget.onSaved();
-              Navigator.of(context).pop();
+              if (ok) {
+                widget.onSaved();
+                Navigator.of(context).pop();
+              } else {
+                setState(() {
+                  _saving = false;
+                  _saveError = 'Could not save your daily goal. Try again.';
+                });
+              }
             },
           ),
         ],
+      ),
       ),
     );
   }
