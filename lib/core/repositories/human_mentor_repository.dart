@@ -1,0 +1,223 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../network/resilient_api_client.dart';
+import '../services/supabase_service.dart';
+
+/// Status of a learner's question to a human mentor.
+enum MentorRequestStatus { open, claimed, answered, closed }
+
+MentorRequestStatus _statusFrom(Object? raw) {
+  switch (raw) {
+    case 'claimed':
+      return MentorRequestStatus.claimed;
+    case 'answered':
+      return MentorRequestStatus.answered;
+    case 'closed':
+      return MentorRequestStatus.closed;
+    default:
+      return MentorRequestStatus.open;
+  }
+}
+
+DateTime _date(Object? raw) =>
+    DateTime.tryParse(raw?.toString() ?? '')?.toLocal() ?? DateTime.now();
+
+class MentorRequest {
+  final String id;
+  final String subject;
+  final MentorRequestStatus status;
+  final String? mentorName;
+  final int? rating;
+  final String? lastMessage;
+  final String? questionId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const MentorRequest({
+    required this.id,
+    required this.subject,
+    required this.status,
+    this.mentorName,
+    this.rating,
+    this.lastMessage,
+    this.questionId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  bool get canRate =>
+      rating == null &&
+      (status == MentorRequestStatus.answered ||
+          status == MentorRequestStatus.claimed);
+
+  factory MentorRequest.fromJson(Map<String, dynamic> json) => MentorRequest(
+        id: json['id']?.toString() ?? '',
+        subject: json['subject']?.toString() ?? '',
+        status: _statusFrom(json['status']),
+        mentorName: json['mentorName'] as String?,
+        rating: (json['rating'] as num?)?.toInt(),
+        lastMessage: json['lastMessage'] as String?,
+        questionId: json['questionId'] as String?,
+        createdAt: _date(json['createdAt']),
+        updatedAt: _date(json['updatedAt'] ?? json['createdAt']),
+      );
+}
+
+class MentorMessage {
+  final String id;
+  final bool fromMentor;
+  final String authorName;
+  final String body;
+  final DateTime createdAt;
+
+  const MentorMessage({
+    required this.id,
+    required this.fromMentor,
+    required this.authorName,
+    required this.body,
+    required this.createdAt,
+  });
+
+  factory MentorMessage.fromJson(Map<String, dynamic> json) => MentorMessage(
+        id: json['id']?.toString() ?? '',
+        fromMentor: json['authorType'] == 'mentor',
+        authorName: json['authorName']?.toString() ?? '',
+        body: json['body']?.toString() ?? '',
+        createdAt: _date(json['createdAt']),
+      );
+}
+
+class MentorThread {
+  final MentorRequest request;
+  final List<MentorMessage> messages;
+  const MentorThread(this.request, this.messages);
+
+  factory MentorThread.fromJson(Map<String, dynamic> json) => MentorThread(
+        MentorRequest.fromJson(
+            Map<String, dynamic>.from(json['request'] as Map? ?? const {})),
+        (json['messages'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => MentorMessage.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
+}
+
+/// Error carrying the server's own message so the UI can show it as-is.
+class MentorApiException implements Exception {
+  final String message;
+  final int? statusCode;
+  const MentorApiException(this.message, [this.statusCode]);
+
+  bool get tooManyOpen => statusCode == 429;
+
+  @override
+  String toString() => message;
+}
+
+/// Phone numbers (BD, Latin or Bangla digits) and emails aren't allowed in mentor messages.
+final RegExp mentorContactPattern = RegExp(
+  r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+?[8৮][8৮][0০]|[0০])?[1১][3-9৩-৯](?:[\s()-]*[\d০-৯]){8}',
+);
+
+List<MentorRequest> parseMentorRequests(String body) {
+  final data = jsonDecode(body) as Map<String, dynamic>;
+  return (data['requests'] as List? ?? const [])
+      .whereType<Map>()
+      .map((e) => MentorRequest.fromJson(Map<String, dynamic>.from(e)))
+      .toList();
+}
+
+class HumanMentorRepository {
+  static final HumanMentorRepository _instance = HumanMentorRepository._();
+  factory HumanMentorRepository() => _instance;
+  HumanMentorRepository._();
+
+  static const _base = '/api/v1/mentor/requests';
+
+  Map<String, String> _headers() {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'X-Prep404-App-Client': 'prep404-mobile-app',
+    };
+    final token = SupabaseService().client.auth.currentSession?.accessToken;
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
+
+  Map<String, dynamic> _ok(http.Response? res) {
+    if (res == null) {
+      throw const MentorApiException(
+          'You seem to be offline. Check your connection and try again.');
+    }
+    Map<String, dynamic> data = const {};
+    try {
+      data = jsonDecode(res.body) as Map<String, dynamic>;
+    } catch (_) {}
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw MentorApiException(
+        data['error']?.toString() ?? 'Something went wrong. Please try again.',
+        res.statusCode,
+      );
+    }
+    return data;
+  }
+
+  Future<List<MentorRequest>> fetchMyRequests() async {
+    final res = await ResilientApiClient().getWithFallback(_base,
+        headers: _headers(), timeout: const Duration(seconds: 8));
+    final data = _ok(res);
+    return parseMentorRequests(jsonEncode(data));
+  }
+
+  Future<MentorThread> fetchThread(String id) async {
+    final res = await ResilientApiClient().getWithFallback('$_base/$id',
+        headers: _headers(), timeout: const Duration(seconds: 8));
+    return MentorThread.fromJson(_ok(res));
+  }
+
+  Future<String> createRequest({
+    required String subject,
+    required String message,
+    String? questionId,
+    String? myAttempt,
+    int hintsSeen = 0,
+    String language = 'bn',
+  }) async {
+    final res = await ResilientApiClient().postWithFallback(
+      _base,
+      headers: _headers(),
+      timeout: const Duration(seconds: 10),
+      body: jsonEncode({
+        'subject': subject.trim(),
+        'message': message.trim(),
+        if (questionId != null && questionId.isNotEmpty) 'questionId': questionId,
+        if (myAttempt != null && myAttempt.trim().isNotEmpty)
+          'myAttempt': myAttempt.trim(),
+        'hintsSeen': hintsSeen.clamp(0, 3),
+        'language': language,
+      }),
+    );
+    return _ok(res)['id']?.toString() ?? '';
+  }
+
+  Future<void> sendFollowUp(String id, String body) async {
+    final res = await ResilientApiClient().postWithFallback('$_base/$id/messages',
+        headers: _headers(), body: jsonEncode({'body': body.trim()}));
+    _ok(res);
+  }
+
+  Future<void> rate(String id, int rating, {String? comment}) async {
+    final res = await ResilientApiClient().postWithFallback('$_base/$id/rate',
+        headers: _headers(),
+        body: jsonEncode({
+          'rating': rating,
+          if (comment != null && comment.trim().isNotEmpty)
+            'comment': comment.trim(),
+        }));
+    _ok(res);
+  }
+}
