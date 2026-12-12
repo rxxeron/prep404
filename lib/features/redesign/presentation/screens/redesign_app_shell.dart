@@ -5,10 +5,9 @@ import '../../../../core/providers/app_providers.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
-import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
-import '../../../ai_tutor/services/ai_socratic_tutor.dart';
-import '../../../dashboard/presentation/screens/profile_settings_screen.dart';
-import '../../../practice/presentation/widgets/dynamic_practice_view.dart';
+import 'ask_bhaiya_redesign_screen.dart';
+import 'practice_topics_screen.dart';
+import 'profile_settings_redesign_screen.dart';
 import 'progress_screen.dart';
 import 'review_screen.dart';
 import 'today_screen.dart';
@@ -32,15 +31,12 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
   late int _tabIndex = widget.initialTab.clamp(0, 3);
   int _todayRefreshNonce = 0;
   int _practiceSessionNonce = 0;
-  String? _practiceSubjectId;
-  final SocraticStudyHintService _studyHints = SocraticStudyHintService();
 
   void _handleStartNextStep(TodayNextStep step) {
     setState(() {
       if (step.mode == 'review') {
         _tabIndex = 2;
       } else {
-        _practiceSubjectId = step.topicId?.toString();
         _practiceSessionNonce++;
         _tabIndex = 1;
       }
@@ -50,7 +46,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
   void _openBhaiyaChat() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => const AiMentorChatScreen(),
+        builder: (_) => const AskBhaiyaRedesignScreen(),
       ),
     );
   }
@@ -69,12 +65,11 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
   }
 
   void _openProfile(UserProfile? profile) {
-    if (profile == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ProfileSettingsScreen(
+        builder: (_) => RedesignProfileSettingsScreen(
           profile: profile,
-          onLogOut: widget.onResetProfile ?? () {},
+          onSignOut: widget.onResetProfile,
         ),
       ),
     );
@@ -100,10 +95,8 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
               onOpenReview: () => setState(() => _tabIndex = 2),
               onOpenGoalPicker: _openGoalPicker,
             ),
-            DynamicPracticeView(
-              key: ValueKey('practice_${_practiceSubjectId ?? 'all'}_$_practiceSessionNonce'),
-              studyHintService: _studyHints,
-              initialSubjectId: _practiceSubjectId,
+            RedesignPracticeTopicsScreen(
+              key: ValueKey('practice_$_practiceSessionNonce'),
             ),
             const ReviewScreen(),
             ProgressScreen(
