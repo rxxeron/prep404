@@ -458,6 +458,122 @@ class V2RedesignRepository {
     } catch (_) {}
     return null;
   }
+
+  /// GET /api/v2/billing/me (P14 Billing · plan and history).
+  Future<BillingSummary> fetchBillingSummary() async {
+    try {
+      final res = await _client.getWithFallback(
+        '/api/v2/billing/me',
+        headers: _headers(),
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          return BillingSummary.fromJson(decoded);
+        }
+      }
+    } catch (_) {}
+    return const BillingSummary(
+      planCode: 'free',
+      planName: 'Free Plan',
+      isActive: false,
+      payments: [],
+    );
+  }
+
+  /// POST /api/v2/billing/cancel (P14 Cancel subscription).
+  Future<bool> cancelSubscription() async {
+    try {
+      final res = await _client.postWithFallback(
+        '/api/v2/billing/cancel',
+        headers: _headers(),
+        body: jsonEncode({'confirm': true}),
+      );
+      return res != null && res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// DELETE /api/v2/me (U02 Delete account · immediate deletion scheduling).
+  Future<bool> deleteAccount() async {
+    try {
+      final res = await _client.deleteWithFallback(
+        '/api/v2/me',
+        headers: _headers(),
+      );
+      return res != null && (res.statusCode == 200 || res.statusCode == 202);
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+class BillingPaymentRecord {
+  final String id;
+  final String planCode;
+  final String provider;
+  final int amountPaisa;
+  final String status;
+  final String createdAt;
+
+  const BillingPaymentRecord({
+    required this.id,
+    required this.planCode,
+    required this.provider,
+    required this.amountPaisa,
+    required this.status,
+    required this.createdAt,
+  });
+
+  int get amountTaka => (amountPaisa / 100).round();
+
+  factory BillingPaymentRecord.fromJson(Map<String, dynamic> json) =>
+      BillingPaymentRecord(
+        id: json['id']?.toString() ?? '',
+        planCode: json['plan_code']?.toString() ?? '',
+        provider: json['provider']?.toString() ?? '',
+        amountPaisa: (json['amount_paisa'] as num?)?.toInt() ?? 0,
+        status: json['status']?.toString() ?? 'pending',
+        createdAt: json['created_at']?.toString() ?? '',
+      );
+}
+
+class BillingSummary {
+  final String planCode;
+  final String planName;
+  final bool isActive;
+  final String? endsAt;
+  final List<BillingPaymentRecord> payments;
+
+  const BillingSummary({
+    required this.planCode,
+    required this.planName,
+    required this.isActive,
+    this.endsAt,
+    required this.payments,
+  });
+
+  factory BillingSummary.fromJson(Map<String, dynamic> json) {
+    final ent =
+        Map<String, dynamic>.from(json['entitlements'] as Map? ?? const {});
+    final code = ent['plan']?.toString() ?? 'free';
+    final rawPayments = json['payments'] as List? ?? const [];
+    return BillingSummary(
+      planCode: code,
+      planName: code == 'pro_season'
+          ? 'Pro Season'
+          : code == 'pro_monthly'
+              ? 'Pro Monthly'
+              : 'Free Plan',
+      isActive: code != 'free',
+      endsAt: ent['endsAt']?.toString(),
+      payments: rawPayments
+          .whereType<Map>()
+          .map((p) => BillingPaymentRecord.fromJson(Map<String, dynamic>.from(p)))
+          .toList(),
+    );
+  }
 }
 
 enum CouponCheckStatus { applied, notFound, expired, wrongPlan, error }
