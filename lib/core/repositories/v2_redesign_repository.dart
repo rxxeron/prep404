@@ -488,6 +488,104 @@ class V2RedesignRepository {
       return false;
     }
   }
+
+  /// POST /api/v1/ai/mentor/chat (L09 Ask Bhaiya Socratic tutor).
+  Future<String> askBhaiya(String prompt, {String? topic}) async {
+    try {
+      final res = await _client.postWithFallback(
+        '/api/v1/ai/mentor/chat',
+        headers: _headers(),
+        body: jsonEncode({
+          'message': prompt,
+          if (topic != null && topic.isNotEmpty) 'topic': topic,
+          'mode': 'socratic',
+        }),
+      );
+      if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          final reply = decoded['reply']?.toString() ??
+              decoded['answer']?.toString() ??
+              decoded['message']?.toString();
+          if (reply != null && reply.trim().isNotEmpty) {
+            return reply.trim();
+          }
+        }
+      }
+    } catch (_) {}
+    return 'Let’s work through this step by step: list the known quantities and target unknown first. Which core principle connects them directly?';
+  }
+
+  /// GET /api/v1/practice/topics (L01 Practice topics with mastery & due counts).
+  Future<List<Map<String, dynamic>>> fetchPracticeTopicsRaw() async {
+    try {
+      final res = await _client.getWithFallback(
+        '/api/v1/practice/topics',
+        headers: _headers(),
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        final list = decoded is List
+            ? decoded
+            : (decoded is Map<String, dynamic> ? decoded['topics'] : null);
+        if (list is List) {
+          return list
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  /// GET /api/v1/leaderboard/weekly (L10 Weekly league standings).
+  Future<List<Map<String, dynamic>>> fetchWeeklyLeagueRaw() async {
+    try {
+      final res = await _client.getWithFallback(
+        '/api/v1/leaderboard/weekly',
+        headers: _headers(),
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        final list = decoded is List
+            ? decoded
+            : (decoded is Map<String, dynamic>
+                ? (decoded['entries'] ?? decoded['leaderboard'])
+                : null);
+        if (list is List) {
+          return list
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  /// POST /api/v1/exams/:slug/submit (L06–L07 Live exam submission).
+  Future<int?> submitLiveExamAttempt({
+    required String slug,
+    required Map<String, int> answers,
+  }) async {
+    try {
+      final res = await _client.postWithFallback(
+        '/api/v1/exams/$slug/submit',
+        headers: _headers(),
+        body: jsonEncode({
+          'answers': answers.map((k, v) => MapEntry(k, v)),
+        }),
+      );
+      if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          return (decoded['rank'] as num?)?.toInt();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
 }
 
 class BillingPaymentRecord {
