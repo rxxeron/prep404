@@ -55,6 +55,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   bool _analyticsConsentLoading = false;
   bool _analyticsConsentAvailable = true;
   bool _analyticsConsentSaving = false;
+  int _analyticsConsentRevision = 0;
 
   StateSetter? _analyticsSheetSetter;
 
@@ -64,18 +65,18 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     _currentProfile = widget.profile;
     _practiceRemindersEnabled =
         CacheService().read<bool>('practice_reminders_enabled') ?? false;
-    // Analytics is on by default unless explicitly disabled
-    final cachedConsent = CacheService().read<bool>('analytics_consent_enabled');
-    _analyticsConsentEnabled = cachedConsent ?? true;
+    // Reflect the effective AnalyticsService state (not legacy cache).
+    _analyticsConsentEnabled = AnalyticsService().enabled;
     _loadAnalyticsConsent();
   }
 
   Future<void> _loadAnalyticsConsent() async {
+    final revision = _analyticsConsentRevision;
     final enabled = await ApiClient().fetchAnalyticsConsent();
-    if (!mounted) return;
+    if (!mounted || revision != _analyticsConsentRevision) return;
     setState(() {
-      // A failed read keeps the last confirmed choice instead of re-enabling.
-      _analyticsConsentEnabled = enabled ?? _analyticsConsentEnabled;
+      // A failed read keeps the effective state instead of re-enabling.
+      _analyticsConsentEnabled = enabled ?? AnalyticsService().enabled;
       _analyticsConsentAvailable = true;
       _analyticsConsentLoading = false;
     });
@@ -88,6 +89,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
   Future<void> _setAnalyticsConsent(bool enabled, StateSetter setSheetState,
       BuildContext sheetContext) async {
+    _analyticsConsentRevision++;
     setState(() => _analyticsConsentSaving = true);
     if (sheetContext.mounted) setSheetState(() {});
     try {
@@ -117,6 +119,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: colors.surface,
+      isScrollControlled: true,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -124,61 +127,63 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) {
           _analyticsSheetSetter = setSheetState;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(strings.learningAnalytics,
-                    style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                Text(strings.analyticsConsentDescription,
-                    style: TextStyle(color: colors.textSecondary)),
-                const SizedBox(height: 12),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(strings.shareActivityAnalytics,
-                      style: TextStyle(color: colors.textPrimary)),
-                  subtitle: Text(
-                      _analyticsConsentLoading
-                          ? strings.loadingPreference
-                          : !_analyticsConsentAvailable
-                              ? strings.preferenceUnavailable
-                              : _analyticsConsentEnabled
-                                  ? strings.analyticsOn
-                                  : strings.analyticsOff,
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(strings.learningAnalytics,
+                      style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  Text(strings.analyticsConsentDescription,
                       style: TextStyle(color: colors.textSecondary)),
-                  value: _analyticsConsentEnabled,
-                  activeTrackColor: colors.primary,
-                  onChanged: _analyticsConsentLoading ||
-                          !_analyticsConsentAvailable ||
-                          _analyticsConsentSaving
-                      ? null
-                      : (enabled) => _setAnalyticsConsent(
-                          enabled, setSheetState, sheetContext),
-                ),
-                if (_analyticsConsentSaving) const LinearProgressIndicator(),
-                const SizedBox(height: 8),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(strings.improveAiWithActivity,
-                      style: TextStyle(color: colors.textPrimary)),
-                  subtitle: Text(strings.improveAiDescription,
-                      style: TextStyle(color: colors.textSecondary)),
-                  value: AnalyticsService().trainingOptIn,
-                  activeTrackColor: colors.primary,
-                  onChanged: !_analyticsConsentEnabled
-                      ? null
-                      : (on) async {
-                          await AnalyticsService().setTrainingOptIn(on);
-                          setSheetState(() {});
-                        },
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(strings.shareActivityAnalytics,
+                        style: TextStyle(color: colors.textPrimary)),
+                    subtitle: Text(
+                        _analyticsConsentLoading
+                            ? strings.loadingPreference
+                            : !_analyticsConsentAvailable
+                                ? strings.preferenceUnavailable
+                                : _analyticsConsentEnabled
+                                    ? strings.analyticsOn
+                                    : strings.analyticsOff,
+                        style: TextStyle(color: colors.textSecondary)),
+                    value: _analyticsConsentEnabled,
+                    activeTrackColor: colors.primary,
+                    onChanged: _analyticsConsentLoading ||
+                            !_analyticsConsentAvailable ||
+                            _analyticsConsentSaving
+                        ? null
+                        : (enabled) => _setAnalyticsConsent(
+                            enabled, setSheetState, sheetContext),
+                  ),
+                  if (_analyticsConsentSaving) const LinearProgressIndicator(),
+                  const SizedBox(height: 8),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(strings.improveAiWithActivity,
+                        style: TextStyle(color: colors.textPrimary)),
+                    subtitle: Text(strings.improveAiDescription,
+                        style: TextStyle(color: colors.textSecondary)),
+                    value: AnalyticsService().trainingOptIn,
+                    activeTrackColor: colors.primary,
+                    onChanged: !_analyticsConsentEnabled
+                        ? null
+                        : (on) async {
+                            await AnalyticsService().setTrainingOptIn(on);
+                            if (sheetContext.mounted) setSheetState(() {});
+                          },
+                  ),
+                ],
+              ),
             ),
           );
         },
