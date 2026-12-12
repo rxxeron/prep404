@@ -129,9 +129,12 @@ void main() {
       ];
 
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
-            body: ReviewScreen(initialCards: cards),
+            body: ReviewScreen(
+              initialCards: cards,
+              repository: _FakeReviewRepo(),
+            ),
           ),
         ),
       );
@@ -158,4 +161,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     });
   });
+}
+
+class _FakeReviewRepo extends V2RedesignRepository {
+  @override
+  Future<bool> submitReviewRating({
+    required String questionId,
+    required String rating,
+  }) async =>
+      true;
 }

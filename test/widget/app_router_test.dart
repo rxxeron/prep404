@@ -140,11 +140,10 @@ void main() {
       expect(
           find.descendant(
             of: find.byType(DeleteAccountDialog),
-            matching: find.text('Delete Account'),
+            matching: find.text('Delete account'),
           ),
           findsOneWidget);
-      expect(find.text('Why are you leaving? (your answer is optional)'),
-          findsOneWidget);
+      expect(find.text('Before you go'), findsOneWidget);
     });
 
     testWidgets('navigates to /practice directly via GoRouter',
