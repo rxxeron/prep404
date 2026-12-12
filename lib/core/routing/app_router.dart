@@ -39,9 +39,11 @@ import '../../features/practice_map/presentation/screens/admission_hiking_roadma
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
+import '../../features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
 import '../../features/redesign/presentation/screens/onboarding_auth_reminder_screen.dart';
 import '../../features/redesign/presentation/screens/payment_status_billing_screen.dart';
 import '../../features/redesign/presentation/screens/paywall_checkout_screen.dart';
+import '../../features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
 import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
 import '../../features/redesign/presentation/screens/redesign_utility_screens.dart';
 import '../../features/redesign/presentation/screens/welcome_screen.dart';
@@ -67,6 +69,8 @@ class AppRoutes {
   static const String redesignPhoneOtp = '/redesign/phone-otp';
   static const String redesignReminder = '/redesign/reminder';
   static const String redesignDeleteAccount = '/redesign/delete-account';
+  static const String redesignBhaiya = '/redesign/bhaiya';
+  static const String redesignProfile = '/redesign/profile';
 
   // Profile and Settings
   static const String profile = '/profile';
@@ -814,6 +818,19 @@ final appRouterProvider =
         name: 'redesignDeleteAccount',
         builder: (context, state) => RedesignDeleteAccountScreen(
           onDeleted: () => context.go(AppRoutes.auth),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignBhaiya,
+        name: 'redesignBhaiya',
+        builder: (context, state) => const AskBhaiyaRedesignScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignProfile,
+        name: 'redesignProfile',
+        builder: (context, state) => RedesignProfileSettingsScreen(
+          profile: notifier.userProfile,
+          onSignOut: () => context.go(AppRoutes.auth),
         ),
       ),
       GoRoute(
