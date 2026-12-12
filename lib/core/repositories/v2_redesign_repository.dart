@@ -232,7 +232,6 @@ class V2RedesignRepository {
 
   Future<TodaySnapshot> fetchToday() async {
     final accountId = _currentAccountId();
-    final sessionToken = SupabaseService().currentAccessToken;
     final cacheKey = accountId != null && accountId.isNotEmpty
         ? 'v2_today_snapshot_$accountId'
         : null;
@@ -241,18 +240,17 @@ class V2RedesignRepository {
         '/api/v2/me/today',
         headers: _headers(),
       );
-      final stillSameSession = _currentAccountId() == accountId &&
-          SupabaseService().currentAccessToken == sessionToken;
-      if (!stillSameSession) {
+      if (_currentAccountId() != accountId) {
         return TodaySnapshot.fallback();
       }
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
+          final parsed = TodaySnapshot.fromJson(decoded);
           if (cacheKey != null) {
             _cache.write(cacheKey, res.body);
           }
-          return TodaySnapshot.fromJson(decoded);
+          return parsed;
         }
       }
     } catch (_) {}

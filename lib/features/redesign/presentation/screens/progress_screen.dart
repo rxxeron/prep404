@@ -34,6 +34,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     correct: 0,
   );
   bool _loading = false;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -46,11 +47,18 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
     final res = await _repo.fetchProgress();
     if (!mounted) return;
     setState(() {
-      if (res != null) _progress = res;
+      if (res != null) {
+        _progress = res;
+      } else {
+        _loadFailed = true;
+      }
       _loading = false;
     });
   }
@@ -88,6 +96,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
             ],
           ),
+          if (_loadFailed) ...[
+            const SizedBox(height: RedesignSpacing.s12),
+            const RedesignBanner(
+              message: 'Could not refresh your progress. Pull down to retry.',
+              tone: RedesignBannerTone.offline,
+            ),
+          ],
           if (_loading) ...[
             const SizedBox(height: RedesignSpacing.s8),
             const RedesignProgressBar(
