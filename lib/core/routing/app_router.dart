@@ -52,6 +52,11 @@ import '../../features/redesign/presentation/screens/welcome_screen.dart';
 
 /// Central Declarative Routes for Prep404
 class AppRoutes {
+  static const bool useRedesignAsDefault = bool.fromEnvironment(
+    'USE_REDESIGN_SHELL',
+    defaultValue: true,
+  );
+
   static const String root = '/';
   static const String auth = '/auth';
   static const String onboarding = '/onboarding';
@@ -174,7 +179,10 @@ final appRouterProvider =
       if (location == AppRoutes.dashboard) return AppRoutes.dashboardHome;
       if (isEntry) {
         final profile = notifier.userProfile;
-        return profile == null ? AppRoutes.onboarding : AppRoutes.dashboard;
+        if (profile == null) return AppRoutes.onboarding;
+        return AppRoutes.useRedesignAsDefault
+            ? AppRoutes.redesign
+            : AppRoutes.dashboard;
       }
       if (location.startsWith(AppRoutes.dashboard) &&
           notifier.userProfile == null) {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../../core/animations/prep_rive.dart';
+import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
@@ -25,20 +26,24 @@ class RedesignExamQuestion {
 
 /// Figma L05 (Live exam sheet) + L06 (Submit confirmation) + L07 (Live exam result).
 class RedesignLiveExamScreen extends StatefulWidget {
+  final String slug;
   final String title;
   final int durationMinutes;
   final double negativeMark;
   final List<RedesignExamQuestion> questions;
+  final V2RedesignRepository? repository;
   final Future<int?> Function(Map<String, int> answers)? onSubmitToServer;
   final VoidCallback? onReviewMistakes;
   final VoidCallback? onBackToToday;
 
   const RedesignLiveExamScreen({
     super.key,
+    this.slug = 'live-model-test',
     this.title = 'NSU / BRACU Live Model Test',
     this.durationMinutes = 30,
     this.negativeMark = 0.0,
     required this.questions,
+    this.repository,
     this.onSubmitToServer,
     this.onReviewMistakes,
     this.onBackToToday,
@@ -178,8 +183,12 @@ class _RedesignLiveExamScreenState extends State<RedesignLiveExamScreen> {
     if (_submitting || _submitted) return;
     _timer?.cancel();
     setState(() => _submitting = true);
+    final repo = widget.repository ?? V2RedesignRepository();
     final serverRank = await (widget.onSubmitToServer?.call(Map.of(_answers)) ??
-        Future.value(null));
+        repo.submitLiveExamAttempt(
+          slug: widget.slug,
+          answers: Map.of(_answers),
+        ));
     if (!mounted) return;
     setState(() {
       _rank = serverRank;
