@@ -12,16 +12,20 @@ class TodayScreen extends StatefulWidget {
   final UserProfile? profile;
   final TodaySnapshot? initialSnapshot;
   final VoidCallback? onStartSession;
+  final ValueChanged<TodayNextStep>? onStartNextStep;
   final VoidCallback? onOpenReview;
   final VoidCallback? onOpenGoalPicker;
+  final int refreshNonce;
 
   const TodayScreen({
     super.key,
     this.profile,
     this.initialSnapshot,
     this.onStartSession,
+    this.onStartNextStep,
     this.onOpenReview,
     this.onOpenGoalPicker,
+    this.refreshNonce = 0,
   });
 
   @override
@@ -33,6 +37,7 @@ class _TodayScreenState extends State<TodayScreen> {
   late TodaySnapshot _snapshot;
   bool _isLoading = false;
   bool _isStarting = false;
+  int _refreshGeneration = 0;
 
   @override
   void initState() {
@@ -43,10 +48,20 @@ class _TodayScreenState extends State<TodayScreen> {
     }
   }
 
+  @override
+  void didUpdateWidget(covariant TodayScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshNonce != widget.refreshNonce &&
+        widget.initialSnapshot == null) {
+      _refresh();
+    }
+  }
+
   Future<void> _refresh() async {
+    final generation = ++_refreshGeneration;
     setState(() => _isLoading = true);
     final fresh = await _repo.fetchToday();
-    if (!mounted) return;
+    if (!mounted || generation != _refreshGeneration) return;
     setState(() {
       _snapshot = fresh;
       _isLoading = false;
@@ -222,7 +237,11 @@ class _TodayScreenState extends State<TodayScreen> {
                   isLoading: _isStarting,
                   onPressed: () {
                     setState(() => _isStarting = true);
-                    widget.onStartSession?.call();
+                    if (widget.onStartNextStep != null) {
+                      widget.onStartNextStep!(_snapshot.nextStep);
+                    } else {
+                      widget.onStartSession?.call();
+                    }
                     if (mounted) setState(() => _isStarting = false);
                   },
                 ),
