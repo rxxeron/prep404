@@ -387,4 +387,35 @@ class AppStrings {
                 : '${part[0].toUpperCase()}${part.substring(1)}')
             .join(' '),
       };
+
+  // Human mentoring.
+  String get mentorAskHuman => _text('Ask a human mentor', 'মেন্টরকে জিজ্ঞেস করুন');
+  String get mentorAsk => _text('Ask a mentor', 'মেন্টরকে প্রশ্ন করুন');
+  String get mentorMyQuestions => _text('Mentor questions', 'মেন্টরের কাছে প্রশ্ন');
+  String get mentorEmptyTitle => _text('No questions yet', 'এখনো কোনো প্রশ্ন নেই');
+  String get mentorEmptyBody => _text(
+      'Stuck even after the AI hints? A real mentor will guide you, step by step.',
+      'AI হিন্টের পরেও আটকে আছেন? একজন মেন্টর ধাপে ধাপে বুঝিয়ে দেবেন।');
+  String get mentorSubject => _text('Topic', 'বিষয়');
+  String get mentorSubjectHint => _text('e.g. Integration by parts', 'যেমন: অংশে অংশে যোগজীকরণ');
+  String get mentorMessage => _text('Your question', 'আপনার প্রশ্ন');
+  String get mentorMessageHint => _text(
+      'Where exactly are you stuck?', 'ঠিক কোথায় আটকে যাচ্ছেন?');
+  String get mentorTried => _text('What I tried (optional)', 'আমি যা চেষ্টা করেছি (ঐচ্ছিক)');
+  String get mentorNoContact => _text(
+      "Don't share phone numbers or emails. Mentors reply here in the app.",
+      'ফোন নম্বর বা ইমেইল দেবেন না। মেন্টর এখানেই অ্যাপে উত্তর দেবেন।');
+  String get mentorSend => _text('Send to mentor', 'মেন্টরকে পাঠান');
+  String get mentorSent => _text('Sent. A mentor will reply here.', 'পাঠানো হয়েছে। মেন্টর এখানেই উত্তর দেবেন।');
+  String get mentorSubjectTooShort => _text('Write a topic (3+ letters).', 'বিষয় লিখুন (কমপক্ষে ৩ অক্ষর)।');
+  String get mentorMessageTooShort => _text('Describe your question (10+ letters).', 'প্রশ্নটি লিখুন (কমপক্ষে ১০ অক্ষর)।');
+  String get mentorHasContact => _text('Remove the phone number or email.', 'ফোন নম্বর বা ইমেইল মুছে দিন।');
+  String get mentorFollowUpHint => _text('Reply to your mentor…', 'মেন্টরকে উত্তর দিন…');
+  String get mentorRatePrompt => _text('Did this help? Rate your mentor', 'উপকার হয়েছে? মেন্টরকে রেটিং দিন');
+  String get mentorThanks => _text('Thanks for the rating!', 'রেটিংয়ের জন্য ধন্যবাদ!');
+  String get mentorWaiting => _text('Waiting for a mentor', 'মেন্টরের অপেক্ষায়');
+  String get mentorInProgress => _text('Mentor is on it', 'মেন্টর দেখছেন');
+  String get mentorAnswered => _text('Answered', 'উত্তর দেওয়া হয়েছে');
+  String get mentorClosed => _text('Closed', 'বন্ধ');
+  String get mentorYou => _text('You', 'আপনি');
 }
