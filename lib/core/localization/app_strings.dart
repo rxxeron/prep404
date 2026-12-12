@@ -307,6 +307,12 @@ class AppStrings {
   String get learningAnalytics => _text('Learning analytics', 'শেখার বিশ্লেষণ');
   String get shareActivityAnalytics =>
       _text('Share activity analytics', 'ব্যবহারের তথ্য শেয়ার করুন');
+  String get improveAiWithActivity => _text(
+      'Use my activity to improve Prep404 AI',
+      'আমার ব্যবহারের তথ্য দিয়ে Prep404 AI উন্নত করুন');
+  String get improveAiDescription => _text(
+      'Your answers and study time (never your name, phone or messages) help train better study plans. Off by default.',
+      'আপনার উত্তর ও পড়ার সময় (কখনো নাম, ফোন নম্বর বা মেসেজ নয়) ভালো স্টাডি প্ল্যান তৈরিতে সাহায্য করে। শুরুতে বন্ধ থাকে।');
   String get loadingPreference =>
       _text('Loading preference…', 'পছন্দের সেটিং লোড হচ্ছে…');
   String get preferenceUnavailable => _text(

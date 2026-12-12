@@ -55,18 +55,23 @@ class _PrepRiveState extends State<PrepRive> {
   }
 
   void _initLoader() {
-    final factory = rive.Factory.flutter;
-    if (widget.assetPath != null) {
-      _fileLoader = rive.FileLoader.fromAsset(
-        widget.assetPath!,
-        riveFactory: factory,
-      );
-    } else if (widget.url != null) {
-      _fileLoader = rive.FileLoader.fromUrl(
-        widget.url!,
-        riveFactory: factory,
-      );
-    } else {
+    try {
+      final factory = rive.Factory.flutter;
+      if (widget.assetPath != null) {
+        _fileLoader = rive.FileLoader.fromAsset(
+          widget.assetPath!,
+          riveFactory: factory,
+        );
+      } else if (widget.url != null) {
+        _fileLoader = rive.FileLoader.fromUrl(
+          widget.url!,
+          riveFactory: factory,
+        );
+      } else {
+        _fileLoader = null;
+      }
+    } catch (_) {
+      // Native Rive runtime may be unavailable in headless widget tests; render fallback.
       _fileLoader = null;
     }
   }

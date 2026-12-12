@@ -119,6 +119,8 @@ bookscanner/
 *bookscanner*
 *book_scanner*
 *scanner*
+# App source that happens to contain "scanner" must stay tracked.
+!lib/**/*scanner*.dart
 **/BookScans/
 **/bookscans/
 **/book_scanner/

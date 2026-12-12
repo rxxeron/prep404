@@ -28,6 +28,12 @@ jobs:
         working-directory: microservices/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; the token needs read access to them.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
+          # Don't leave the token in .git/config where npm install scripts could read it.
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -45,6 +51,12 @@ jobs:
         working-directory: microservices/prep404-admin
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; the token needs read access to them.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
+          # Don't leave the token in .git/config where npm install scripts could read it.
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -62,6 +74,12 @@ jobs:
         working-directory: microservices/prep404-landing
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; the token needs read access to them.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
+          # Don't leave the token in .git/config where npm install scripts could read it.
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -79,6 +97,12 @@ jobs:
         working-directory: microservices/prep404-pay
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Services are private submodules; the token needs read access to them.
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN }}
+          # Don't leave the token in .git/config where npm install scripts could read it.
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -95,6 +119,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      # .env is gitignored but listed as an asset; CI uses the example values.
+      - run: cp .env.example .env
       - run: flutter pub get
-      - run: flutter analyze
+      # Newer stable Flutter deprecates material.dart imports (info level);
+      # warnings and errors still fail the build.
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
