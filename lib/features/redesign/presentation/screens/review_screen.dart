@@ -9,21 +9,25 @@ import '../../../../core/widgets/redesign_components.dart';
 /// R06 Review · plain-language ratings + L08 Review · all done.
 class ReviewScreen extends StatefulWidget {
   final List<DueReviewCard>? initialCards;
+  final V2RedesignRepository? repository;
 
-  const ReviewScreen({super.key, this.initialCards});
+  const ReviewScreen({super.key, this.initialCards, this.repository});
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
 }
 
 class _ReviewScreenState extends State<ReviewScreen> {
-  final V2RedesignRepository _repo = V2RedesignRepository();
+  late final V2RedesignRepository _repo =
+      widget.repository ?? V2RedesignRepository();
   List<DueReviewCard> _cards = const [];
   int _index = 0;
   int _reviewedToday = 0;
   bool _revealed = false;
   bool _isLoading = false;
+  bool _loadFailed = false;
   bool _isSubmittingRating = false;
+  String? _submitError;
 
   @override
   void initState() {
@@ -36,13 +40,21 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   Future<void> _loadDue() async {
-    setState(() => _isLoading = true);
-    final cards = await _repo.fetchDueReviews();
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+      _submitError = null;
+    });
+    final cards = await _repo.fetchDueReviewsResult();
     if (!mounted) return;
     setState(() {
-      _cards = cards;
-      _index = 0;
-      _revealed = false;
+      if (cards == null) {
+        _loadFailed = true;
+      } else {
+        _cards = cards;
+        _index = 0;
+        _revealed = false;
+      }
       _isLoading = false;
     });
   }
@@ -50,16 +62,26 @@ class _ReviewScreenState extends State<ReviewScreen> {
   Future<void> _rate(String rating) async {
     if (_isSubmittingRating || _index >= _cards.length) return;
     HapticFeedback.selectionClick();
-    setState(() => _isSubmittingRating = true);
+    setState(() {
+      _isSubmittingRating = true;
+      _submitError = null;
+    });
 
     final card = _cards[_index];
-    await _repo.submitReviewRating(questionId: card.questionId, rating: rating);
+    final ok = await _repo.submitReviewRating(
+      questionId: card.questionId,
+      rating: rating,
+    );
     if (!mounted) return;
     setState(() {
-      _reviewedToday++;
-      _index++;
-      _revealed = false;
       _isSubmittingRating = false;
+      if (ok) {
+        _reviewedToday++;
+        _index++;
+        _revealed = false;
+      } else {
+        _submitError = 'Could not save your rating. Tap again to retry.';
+      }
     });
   }
 
@@ -81,6 +103,29 @@ class _ReviewScreenState extends State<ReviewScreen> {
       );
     }
 
+    if (_loadFailed) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(RedesignSpacing.s24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const RedesignBanner(
+                message: 'Could not load due review cards. Check your connection and retry.',
+                tone: RedesignBannerTone.offline,
+              ),
+              const SizedBox(height: RedesignSpacing.s16),
+              RedesignButton(
+                label: 'Retry',
+                expand: false,
+                onPressed: _loadDue,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (_cards.isEmpty || _index >= _cards.length) {
       return _AllCaughtUpView(reviewedToday: _reviewedToday, onRefresh: _loadDue);
     }
@@ -98,6 +143,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
           'Review · ${_index + 1} of ${_cards.length}',
           style: RedesignTypography.displayH3(c.textPrimary),
         ),
+        if (_submitError != null) ...[
+          const SizedBox(height: RedesignSpacing.s8),
+          RedesignBanner(
+            message: _submitError!,
+            tone: RedesignBannerTone.warning,
+          ),
+        ],
         const SizedBox(height: RedesignSpacing.s12),
         RedesignProgressBar(value: progress, tone: RedesignProgressTone.review),
         const SizedBox(height: RedesignSpacing.s20),
