@@ -86,6 +86,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   bool _hasSelectedRunnerMode = false;
   late final ExamCountdownTimer _remainingSeconds =
       ExamCountdownTimer(onComplete: _submitExam);
+  ProviderContainer? _container;
   bool _isSubmitted = false;
   int _timeTakenSeconds = 0;
 
@@ -195,11 +196,21 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _container = ProviderScope.containerOf(context, listen: false);
+  }
+
+  @override
   void dispose() {
     _integrity.stop();
     _remainingSeconds.dispose();
     _scrollController.dispose();
-    ref.invalidate(examAnswersProvider(_submissionIdempotencyKey));
+    final container = _container;
+    final key = _submissionIdempotencyKey;
+    if (container != null) {
+      Future.microtask(() => container.invalidate(examAnswersProvider(key)));
+    }
     super.dispose();
   }
 

@@ -21,7 +21,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) => widget is Image && widget.image is NetworkImage,

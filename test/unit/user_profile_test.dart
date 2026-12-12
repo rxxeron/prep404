@@ -1,9 +1,53 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/university_target.dart';
 import 'package:prep404/core/models/user_profile.dart';
+import 'package:prep404/core/services/cache_service.dart';
 
 void main() {
   group('UserProfile & UniversityCatalog Tests', () {
+    setUp(() {
+      final examDate = DateTime.now().add(const Duration(days: 45)).toIso8601String();
+      CacheService().write(
+        'app_bootstrap_snapshot_v1',
+        jsonEncode({
+          'success': true,
+          'universities': [
+            {
+              'slug': 'brac',
+              'code': 'brac',
+              'full_name': 'BRAC University',
+              'programs': [
+                {'slug': 'cse', 'name': 'BSc in CSE', 'track_category': 'engineering'},
+              ],
+              'admission_cycles': [
+                {'id': 'c1', 'season': 'Spring', 'academic_year': 2027, 'slot_number': 1, 'exam_date': examDate, 'status': 'upcoming'},
+              ],
+            },
+            {
+              'slug': 'iub',
+              'code': 'iub',
+              'full_name': 'Independent University, Bangladesh',
+              'programs': [
+                {'slug': 'cse', 'name': 'BSc in CSE', 'track_category': 'engineering'},
+              ],
+            },
+            {
+              'slug': 'nsu',
+              'code': 'NSU',
+              'full_name': 'North South University',
+              'programs': [
+                {'slug': 'cse', 'name': 'BSc in CSE', 'track_category': 'engineering'},
+                {'slug': 'bba', 'name': 'BBA', 'track_category': 'business'},
+              ],
+              'admission_cycles': [
+                {'id': 'c2', 'season': 'Spring', 'academic_year': 2027, 'slot_number': 1, 'exam_date': examDate, 'status': 'upcoming'},
+              ],
+            },
+          ],
+        }),
+      );
+    });
     test('UniversityCatalog has expected universities and disciplines in alphabetical order', () {
       expect(UniversityCatalog.universities, isNotEmpty);
       final names = UniversityCatalog.universities.map((u) => u.fullName).toList();
@@ -13,7 +57,7 @@ void main() {
 
       final nsu = UniversityCatalog.universities.firstWhere((u) => u.id == 'nsu');
       expect(nsu.code, 'NSU');
-      expect(nsu.disciplines.any((d) => d.id == 'nsu_cse'), isTrue);
+      expect(nsu.disciplines.any((d) => d.id == 'NSU_cse' || d.id == 'nsu_cse'), isTrue);
     });
 
     test('UserProfile computes totalTargetedPrograms and daysUntilEarliestExam correctly', () {

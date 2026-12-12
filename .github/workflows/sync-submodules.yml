@@ -22,10 +22,12 @@ jobs:
           token: ${{ secrets.SUBMODULES_TOKEN }}
       - name: Update submodules to latest main
         run: git submodule update --remote --recursive
-      - uses: peter-evans/create-pull-request@v6
+      - uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6
         with:
           token: ${{ secrets.SUBMODULES_TOKEN }}
           branch: chore/sync-submodules
+          author: "rxxeron <121742983+rxxeron@users.noreply.github.com>"
+          committer: "rxxeron <121742983+rxxeron@users.noreply.github.com>"
           commit-message: "chore: sync microservice submodules to latest main"
           title: "chore: sync microservice submodules"
           body: "Automated: points each service submodule at its repo's latest `main`."

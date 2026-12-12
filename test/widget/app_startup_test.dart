@@ -12,6 +12,7 @@ void main() {
       await tester.pumpWidget(
         Prep404App(initializeApp: () => initialization.future),
       );
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Preparing your study space…'), findsOneWidget);
       expect(find.bySemanticsLabel('Loading Prep404'), findsOneWidget);

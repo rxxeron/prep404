@@ -550,7 +550,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
                     children: [
                       Container(
                         padding: const EdgeInsets.all(8),
@@ -561,15 +564,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         child: Icon(Icons.school_rounded,
                             color: colors.accentEmerald, size: 20),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Admission Profile & Setup',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: colors.textPrimary,
-                          ),
+                      Text(
+                        'Admission Profile & Setup',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: colors.textPrimary,
                         ),
                       ),
                       TextButton.icon(
@@ -806,12 +806,15 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  isFbLinked ? 'Facebook · Linked' : 'Facebook',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: colors.textPrimary,
+                                Flexible(
+                                  child: Text(
+                                    isFbLinked ? 'Facebook · Linked' : 'Facebook',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.textPrimary,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 4),
