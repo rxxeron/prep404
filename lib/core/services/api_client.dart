@@ -192,16 +192,19 @@ class ApiClient {
     }
   }
 
+  /// The learner's saved analytics choice, or null if it couldn't be read.
+  /// Callers must keep their last known choice on null, never assume "on".
   Future<bool?> fetchAnalyticsConsent() async {
     try {
       final response = await _httpClient
           .get(Uri.parse('$baseUrl/user/analytics-consent'), headers: _headers())
           .timeout(const Duration(seconds: 8));
-      if (response.statusCode < 200 || response.statusCode >= 300) return true;
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final body = jsonDecode(response.body);
-      return body is Map ? (body['enabled'] ?? true) == true : true;
+      if (body is! Map || body['enabled'] is! bool) return null;
+      return body['enabled'] as bool;
     } catch (_) {
-      return true;
+      return null;
     }
   }
 

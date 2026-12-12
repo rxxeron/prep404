@@ -28,7 +28,7 @@ void main() {
     expect(find.text('হোম'), findsOneWidget);
     expect(find.text('পরিকল্পনা'), findsOneWidget);
     expect(find.text('প্রশ্নব্যাংক'), findsOneWidget);
-    expect(find.text('দৈনিক পরীক্ষা'), findsOneWidget);
+    expect(find.text('লাইভ'), findsOneWidget);
     expect(find.text('ইতিহাস'), findsOneWidget);
   });
 
