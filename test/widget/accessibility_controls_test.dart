@@ -49,7 +49,7 @@ void main() {
     expect(allData.flagsCollection.isButton, isTrue);
     expect(allData.flagsCollection.isSelected, ui.Tristate.isTrue);
     expect(allData.hasAction(ui.SemanticsAction.tap), isTrue);
-    expect(find.text('Unanswered (16)'), findsOneWidget);
+    expect(find.text('Left (16)'), findsOneWidget);
 
     final answeredNode = tester.getSemantics(
       find.bySemanticsLabel('Answered (4)'),

@@ -436,6 +436,8 @@ class ExamRepository {
     required int timeTakenSeconds,
     required String idempotencyKey,
     List<Question>? questionsSnapshot,
+    Map<String, dynamic>? integrity,
+    Map<String, Map<String, int>>? answerTiming,
   }) async {
     // 1. Try submitting to backend server for live Redis ZSET ranking
     final authenticatedUser = SupabaseService().currentUser;
@@ -472,6 +474,9 @@ class ExamRepository {
           'timeTakenSeconds': timeTakenSeconds,
           if (questionsSnapshot != null && questionsSnapshot.isNotEmpty)
             'questionsSnapshot': questionsSnapshot.map((q) => q.toJson()).toList(),
+          if (integrity != null) 'integrity': integrity,
+          if (answerTiming != null && answerTiming.isNotEmpty)
+            'answerTiming': answerTiming,
         });
         http.Response? response;
         for (var attempt = 0; attempt < 3; attempt++) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/user_profile.dart';
 import 'package:prep404/core/models/university_target.dart';
@@ -23,10 +24,12 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: MainDashboardScreen(
-            profile: englishProfile,
-            onResetProfile: () {},
+        ProviderScope(
+          child: MaterialApp(
+            home: MainDashboardScreen(
+              profile: englishProfile,
+              onResetProfile: () {},
+            ),
           ),
         ),
       );
@@ -37,11 +40,12 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Plan'), findsOneWidget);
       expect(find.text('Question Bank'), findsOneWidget);
-      expect(find.text('Daily Test'), findsOneWidget);
+      expect(find.text('Live'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
 
       // Streak number must be English '0' for new candidate
       expect(find.text('0'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
     });
 
     testWidgets('renders all 5 tabs and navbar in English even when Bangla Medium', (tester) async {
@@ -61,10 +65,12 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: MainDashboardScreen(
-            profile: banglaProfile,
-            onResetProfile: () {},
+        ProviderScope(
+          child: MaterialApp(
+            home: MainDashboardScreen(
+              profile: banglaProfile,
+              onResetProfile: () {},
+            ),
           ),
         ),
       );
@@ -75,7 +81,7 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Plan'), findsOneWidget);
       expect(find.text('Question Bank'), findsOneWidget);
-      expect(find.text('Daily Test'), findsOneWidget);
+      expect(find.text('Live'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
 
       expect(find.text('হোম'), findsNothing);
@@ -87,6 +93,7 @@ void main() {
       // Streak number must be English '0' for new candidate
       expect(find.text('0'), findsOneWidget);
       expect(find.text('৭'), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
     });
   });
 }
