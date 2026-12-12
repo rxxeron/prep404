@@ -32,6 +32,13 @@ class RedesignButton extends StatefulWidget {
 
 class _RedesignButtonState extends State<RedesignButton> {
   bool _pressed = false;
+  bool _focused = false;
+
+  void _activate() {
+    if (widget.onPressed == null || widget.isLoading) return;
+    HapticFeedback.selectionClick();
+    widget.onPressed?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,34 +72,44 @@ class _RedesignButtonState extends State<RedesignButton> {
       button: true,
       enabled: enabled,
       label: widget.isLoading ? widget.loadingLabel : widget.label,
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-        onTapCancel: () {
-          if (_pressed) setState(() => _pressed = false);
+      child: FocusableActionDetector(
+        enabled: enabled,
+        onShowFocusHighlight: (focused) {
+          if (_focused != focused) setState(() => _focused = focused);
         },
-        onTap: enabled
-            ? () {
-                HapticFeedback.selectionClick();
-                widget.onPressed?.call();
-              }
-            : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-          height: 52,
-          width: widget.expand ? double.infinity : null,
-          padding: const EdgeInsets.symmetric(
-            horizontal: RedesignSpacing.s24,
-            vertical: RedesignSpacing.s12,
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _activate();
+              return null;
+            },
           ),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(RedesignRadii.md),
-            border: (isPrimary || isReview || isGhost)
-                ? null
-                : Border.all(color: c.borderStrong, width: 1),
-          ),
+        },
+        child: GestureDetector(
+          onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+          onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+          onTapCancel: () {
+            if (_pressed) setState(() => _pressed = false);
+          },
+          onTap: enabled ? _activate : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 100),
+            curve: Curves.easeOut,
+            height: 52,
+            width: widget.expand ? double.infinity : null,
+            padding: const EdgeInsets.symmetric(
+              horizontal: RedesignSpacing.s24,
+              vertical: RedesignSpacing.s12,
+            ),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(RedesignRadii.md),
+              border: _focused
+                  ? Border.all(color: c.borderFocus, width: 2)
+                  : ((isPrimary || isReview || isGhost)
+                      ? null
+                      : Border.all(color: c.borderStrong, width: 1)),
+            ),
           child: Row(
             mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -118,6 +135,7 @@ class _RedesignButtonState extends State<RedesignButton> {
                 ),
             ],
           ),
+        ),
         ),
       ),
     );

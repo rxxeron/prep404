@@ -216,13 +216,13 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   void _selectOption(String questionId, String optionId) {
     if (_isSubmitted) return;
-    _integrity.onAnswer(questionId);
     // OMR answers behave like physical pencil marks: once selected, the answer
     // stays locked for this attempt. Digital mode remains editable.
     if (_runnerMode == ExamRunnerMode.omrBubble &&
         _userAnswers.containsKey(questionId)) {
       return;
     }
+    _integrity.onAnswer(questionId);
     if (_runnerMode == ExamRunnerMode.omrBubble) {
       _recordFingerLock(questionId);
       _userAnswers[questionId] = optionId;

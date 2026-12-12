@@ -228,30 +228,45 @@ class V2RedesignRepository {
     };
   }
 
+  String? _currentAccountId() => SupabaseService().currentUser?.id;
+
   Future<TodaySnapshot> fetchToday() async {
-    const cacheKey = 'v2_today_snapshot';
+    final accountId = _currentAccountId();
+    final sessionToken = SupabaseService().currentAccessToken;
+    final cacheKey = accountId != null && accountId.isNotEmpty
+        ? 'v2_today_snapshot_$accountId'
+        : null;
     try {
       final res = await _client.getWithFallback(
         '/api/v2/me/today',
         headers: _headers(),
       );
+      final stillSameSession = _currentAccountId() == accountId &&
+          SupabaseService().currentAccessToken == sessionToken;
+      if (!stillSameSession) {
+        return TodaySnapshot.fallback();
+      }
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
-          _cache.write(cacheKey, res.body);
+          if (cacheKey != null) {
+            _cache.write(cacheKey, res.body);
+          }
           return TodaySnapshot.fromJson(decoded);
         }
       }
     } catch (_) {}
 
-    final cached = _cache.read<String>(cacheKey);
-    if (cached != null) {
-      try {
-        final decoded = jsonDecode(cached);
-        if (decoded is Map<String, dynamic>) {
-          return TodaySnapshot.fromJson(decoded, isOfflineFallback: true);
-        }
-      } catch (_) {}
+    if (cacheKey != null && _currentAccountId() == accountId) {
+      final cached = _cache.read<String>(cacheKey);
+      if (cached != null) {
+        try {
+          final decoded = jsonDecode(cached);
+          if (decoded is Map<String, dynamic>) {
+            return TodaySnapshot.fromJson(decoded, isOfflineFallback: true);
+          }
+        } catch (_) {}
+      }
     }
     return TodaySnapshot.fallback();
   }
@@ -275,7 +290,9 @@ class V2RedesignRepository {
     }
   }
 
-  Future<List<DueReviewCard>> fetchDueReviews({int limit = 20}) async {
+  /// Returns `null` when the request fails so callers can show a retry state
+  /// instead of confusing an error with "all caught up".
+  Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async {
     try {
       final res = await _client.getWithFallback(
         '/api/v2/me/review/due?limit=$limit',
@@ -291,7 +308,11 @@ class V2RedesignRepository {
         }
       }
     } catch (_) {}
-    return const [];
+    return null;
+  }
+
+  Future<List<DueReviewCard>> fetchDueReviews({int limit = 20}) async {
+    return (await fetchDueReviewsResult(limit: limit)) ?? const [];
   }
 
   Future<bool> submitReviewRating({

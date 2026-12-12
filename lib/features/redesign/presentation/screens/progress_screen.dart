@@ -66,6 +66,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       onRefresh: _load,
       color: c.actionPrimary,
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(
           horizontal: RedesignSpacing.s20,
           vertical: RedesignSpacing.s16,

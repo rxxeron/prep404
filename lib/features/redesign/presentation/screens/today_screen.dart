@@ -12,16 +12,20 @@ class TodayScreen extends StatefulWidget {
   final UserProfile? profile;
   final TodaySnapshot? initialSnapshot;
   final VoidCallback? onStartSession;
+  final ValueChanged<TodayNextStep>? onStartNextStep;
   final VoidCallback? onOpenReview;
   final VoidCallback? onOpenGoalPicker;
+  final int refreshNonce;
 
   const TodayScreen({
     super.key,
     this.profile,
     this.initialSnapshot,
     this.onStartSession,
+    this.onStartNextStep,
     this.onOpenReview,
     this.onOpenGoalPicker,
+    this.refreshNonce = 0,
   });
 
   @override
@@ -39,6 +43,15 @@ class _TodayScreenState extends State<TodayScreen> {
     super.initState();
     _snapshot = widget.initialSnapshot ?? TodaySnapshot.fallback();
     if (widget.initialSnapshot == null) {
+      _refresh();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant TodayScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshNonce != widget.refreshNonce &&
+        widget.initialSnapshot == null) {
       _refresh();
     }
   }
@@ -222,7 +235,11 @@ class _TodayScreenState extends State<TodayScreen> {
                   isLoading: _isStarting,
                   onPressed: () {
                     setState(() => _isStarting = true);
-                    widget.onStartSession?.call();
+                    if (widget.onStartNextStep != null) {
+                      widget.onStartNextStep!(_snapshot.nextStep);
+                    } else {
+                      widget.onStartSession?.call();
+                    }
                     if (mounted) setState(() => _isStarting = false);
                   },
                 ),

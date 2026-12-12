@@ -27,7 +27,8 @@ class ExamIntegrityTracker with WidgetsBindingObserver {
     if (_running) return;
     _running = true;
     WidgetsBinding.instance.addObserver(this);
-    _baseSize = _currentSize();
+    _baseSize = _displayOrCurrentSize();
+    _checkMultiWindow();
     _sinceLastAnswer
       ..reset()
       ..start();
@@ -40,7 +41,12 @@ class ExamIntegrityTracker with WidgetsBindingObserver {
     if (_running) return;
     _running = true;
     WidgetsBinding.instance.addObserver(this);
-    _baseSize ??= _currentSize();
+    _baseSize ??= _displayOrCurrentSize();
+    _checkMultiWindow();
+    final currentLifecycle = WidgetsBinding.instance.lifecycleState;
+    if (currentLifecycle != null && currentLifecycle != AppLifecycleState.resumed) {
+      didChangeAppLifecycleState(currentLifecycle);
+    }
     _sinceLastAnswer.start();
     _setSecure(true);
   }
@@ -118,6 +124,11 @@ class ExamIntegrityTracker with WidgetsBindingObserver {
   @override
   void didChangeMetrics() {
     if (!_running || _baseSize == null) return;
+    _checkMultiWindow();
+  }
+
+  void _checkMultiWindow() {
+    if (_baseSize == null) return;
     final now = _currentSize();
     if (now == null) return;
     // Split-screen / floating window shrinks the window noticeably.
@@ -134,6 +145,17 @@ class ExamIntegrityTracker with WidgetsBindingObserver {
     _awayTotalMs += ms;
     if (ms > _longestAwayMs) _longestAwayMs = ms;
     _awaySince = null;
+  }
+
+  Size? _displayOrCurrentSize() {
+    final views = PlatformDispatcher.instance.views;
+    if (views.isEmpty) return null;
+    final view = views.first;
+    final displaySize = view.display.size;
+    if (displaySize.width > 0 && displaySize.height > 0) {
+      return displaySize;
+    }
+    return view.physicalSize;
   }
 
   Size? _currentSize() {
