@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/services/supabase_service.dart';
 import 'core/services/api_client.dart';
 import 'core/services/telemetry_service.dart';
+import 'core/services/analytics_service.dart';
 import 'core/services/university_roadmap_service.dart';
 import 'core/services/fcm_service.dart';
 import 'core/models/user_profile.dart';
@@ -121,6 +122,20 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
         await SupabaseService().initialize();
         unawaited(UniversityRoadmapService().syncFromDatabase());
         unawaited(FcmService().initialize());
+        unawaited(AnalyticsService().init().then((_) async {
+          final uid = SupabaseService().currentUser?.id;
+          if (uid != null) {
+            await AnalyticsService().identify(uid, accountConsent: ApiClient().fetchAnalyticsConsent);
+          }
+          SupabaseService().authStateChanges.listen((state) {
+            final id = state.session?.user.id;
+            if (id != null) {
+              unawaited(AnalyticsService().identify(id, accountConsent: ApiClient().fetchAnalyticsConsent));
+            } else {
+              unawaited(AnalyticsService().reset());
+            }
+          });
+        }));
       } catch (_) {}
 
       await CacheService().init();

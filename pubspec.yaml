@@ -47,6 +47,8 @@ dependencies:
   pdf: ^3.11.1
   printing: ^5.13.4
   mobile_scanner: ^6.0.2
+  firebase_analytics: ^13.1.0
+  posthog_flutter: ^6.4.1
 
 dev_dependencies:
   flutter_test:

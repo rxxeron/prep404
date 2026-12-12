@@ -10,6 +10,8 @@
         android:allowBackup="${allowBackup}"
         android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <!-- PostHog is set up from Dart (AnalyticsService), after consent is read. -->
+        <meta-data android:name="com.posthog.posthog.AUTO_INIT" android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
