@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +56,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
   late final AnimationController _tabTransitionController;
   int _activeStreakDays = 0;
   int _unreadNotificationCount = 0;
+  Timer? _fcmPromptTimer;
 
   @override
   void initState() {
@@ -78,7 +80,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
       value: 1,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(seconds: 1), () {
+      if (!mounted) return;
+      _fcmPromptTimer = Timer(const Duration(seconds: 1), () {
         if (mounted) {
           FcmService().showPermissionPromptIfNeeded(context);
         }
@@ -209,6 +212,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
 
   @override
   void dispose() {
+    _fcmPromptTimer?.cancel();
     _battleController.dispose();
     _tabTransitionController.dispose();
     super.dispose();

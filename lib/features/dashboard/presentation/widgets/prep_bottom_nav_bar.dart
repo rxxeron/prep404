@@ -127,20 +127,25 @@ class PrepBottomNavBar extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          item.label,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: idx == 3
-                                ? colors.tangerine
-                                : isSelected
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight:
+                                    isSelected ? FontWeight.bold : FontWeight.w500,
+                                color: idx == 3
                                     ? colors.tangerine
-                                    : const Color(0xFF6B7280),
+                                    : isSelected
+                                        ? colors.tangerine
+                                        : const Color(0xFF6B7280),
+                              ),
+                            ),
                           ),
                         ),
                       ],

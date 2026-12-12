@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/services/cache_service.dart';
+import 'package:prep404/core/services/offline_storage_service.dart';
 import 'package:prep404/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:prep404/features/onboarding/presentation/widgets/academic_info_step.dart';
 
 void main() {
   group('AcademicInfoStep & Education History Widget Tests', () {
-    setUp(() {
+    setUp(() async {
+      await OfflineStorageService().clearOnboardingDraft();
       final cache = CacheService();
       cache.write('geo_divisions', jsonEncode([
         {'id': 'div_dhaka', 'name_en': 'Dhaka', 'name_bn': ''},
