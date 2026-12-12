@@ -40,6 +40,8 @@ void main() {
       // Tap Primary Action (Join Queue)
       final findMatchButton = find.byType(ElevatedButton);
       expect(findMatchButton, findsOneWidget);
+      await tester.ensureVisible(findMatchButton);
+      await tester.pump();
       await tester.tap(findMatchButton);
       await tester.pump();
 
