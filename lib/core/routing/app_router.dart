@@ -39,6 +39,14 @@ import '../../features/practice_map/presentation/screens/admission_hiking_roadma
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
+import '../../features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
+import '../../features/redesign/presentation/screens/onboarding_auth_reminder_screen.dart';
+import '../../features/redesign/presentation/screens/payment_status_billing_screen.dart';
+import '../../features/redesign/presentation/screens/paywall_checkout_screen.dart';
+import '../../features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
+import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
+import '../../features/redesign/presentation/screens/redesign_utility_screens.dart';
+import '../../features/redesign/presentation/screens/welcome_screen.dart';
 
 /// Central Declarative Routes for Prep404
 class AppRoutes {
@@ -53,6 +61,16 @@ class AppRoutes {
   static const String dashboardHistory = '/dashboard/history';
   static const String dashboardRanks = '/dashboard/ranks';
   static const String focusMode = '/focus';
+  static const String redesign = '/redesign';
+  static const String redesignWelcome = '/redesign/welcome';
+  static const String redesignPaywall = '/redesign/paywall';
+  static const String redesignBilling = '/redesign/billing';
+  static const String redesignPaymentStatus = '/redesign/payment-status';
+  static const String redesignPhoneOtp = '/redesign/phone-otp';
+  static const String redesignReminder = '/redesign/reminder';
+  static const String redesignDeleteAccount = '/redesign/delete-account';
+  static const String redesignBhaiya = '/redesign/bhaiya';
+  static const String redesignProfile = '/redesign/profile';
 
   // Profile and Settings
   static const String profile = '/profile';
@@ -737,6 +755,83 @@ final appRouterProvider =
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.redesign,
+        name: 'redesign',
+        builder: (context, state) => const RedesignAppShell(),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignWelcome,
+        name: 'redesignWelcome',
+        builder: (context, state) => RedesignWelcomeScreen(
+          onTryFree: () => context.go(AppRoutes.redesign),
+          onSignIn: () => context.go(AppRoutes.auth),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignPaywall,
+        name: 'redesignPaywall',
+        builder: (context, state) => const RedesignPaywallScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignBilling,
+        name: 'redesignBilling',
+        builder: (context, state) => RedesignBillingHistoryScreen(
+          onUpgradeTap: () => context.push(AppRoutes.redesignPaywall),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignPaymentStatus,
+        name: 'redesignPaymentStatus',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? const {};
+          final status = extra['status'] as RedesignPaymentStatus? ??
+              RedesignPaymentStatus.confirming;
+          return RedesignPaymentStatusScreen(
+            status: status,
+            planName: extra['planName'] as String? ?? 'Pro Season',
+            trxId: extra['trxId'] as String?,
+            errorReason: extra['errorReason'] as String?,
+            onPrimaryAction: () => context.go(AppRoutes.redesign),
+            onSecondaryAction: () => context.push(AppRoutes.redesignBilling),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.redesignPhoneOtp,
+        name: 'redesignPhoneOtp',
+        builder: (context, state) => RedesignPhoneOtpScreen(
+          onSuccess: () => context.go(AppRoutes.redesignReminder),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignReminder,
+        name: 'redesignReminder',
+        builder: (context, state) => RedesignStudyReminderScreen(
+          onDone: () => context.go(AppRoutes.redesign),
+          onSkip: () => context.go(AppRoutes.redesign),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignDeleteAccount,
+        name: 'redesignDeleteAccount',
+        builder: (context, state) => RedesignDeleteAccountScreen(
+          onDeleted: () => context.go(AppRoutes.auth),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignBhaiya,
+        name: 'redesignBhaiya',
+        builder: (context, state) => const AskBhaiyaRedesignScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignProfile,
+        name: 'redesignProfile',
+        builder: (context, state) => RedesignProfileSettingsScreen(
+          profile: notifier.userProfile,
+          onSignOut: () => context.go(AppRoutes.auth),
+        ),
       ),
       GoRoute(
         path: AppRoutes.focusMode,

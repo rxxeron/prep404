@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/repositories/v2_redesign_repository.dart';
+import 'package:prep404/core/theme/redesign_tokens.dart';
+import 'package:prep404/core/widgets/prep404_logo.dart';
+import 'package:prep404/core/widgets/redesign_components.dart';
+import 'package:prep404/features/redesign/presentation/screens/review_screen.dart';
+import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
+
+void main() {
+  group('Figma Redesign Core Components & Journey Tests', () {
+    testWidgets('RedesignButton uses plum on orange and locks when loading',
+        (tester) async {
+      int taps = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                RedesignButton(
+                  label: 'Start session',
+                  onPressed: () => taps++,
+                ),
+                RedesignButton(
+                  label: 'Start session',
+                  loadingLabel: 'Saving…',
+                  isLoading: true,
+                  onPressed: () => taps++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Start session'), findsOneWidget);
+      expect(find.text('Saving…'), findsOneWidget);
+
+      await tester.tap(find.text('Start session'));
+      await tester.tap(find.text('Saving…'));
+      expect(taps, equals(1));
+
+      final textWidget = tester.widget<Text>(find.text('Start session'));
+      expect(textWidget.style?.color, equals(RedesignColors.light.textOnPrimary));
+    });
+
+    testWidgets('RedesignBottomNav renders 4 tabs and switches selection',
+        (tester) async {
+      int selected = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: StatefulBuilder(
+              builder: (context, setState) => RedesignBottomNav(
+                selectedIndex: selected,
+                onItemSelected: (i) => setState(() => selected = i),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final label in ['Today', 'Practice', 'Review', 'Progress']) {
+        expect(find.text(label), findsOneWidget);
+      }
+
+      await tester.tap(find.text('Review'));
+      await tester.pump();
+      expect(selected, equals(2));
+    });
+
+    testWidgets('TodayScreen renders brand logo, next step, goal, review, and offline banner',
+        (tester) async {
+      final snapshot = TodaySnapshot(
+        day: '2026-12-12',
+        goal: const TodayGoal(
+          dailyMinutes: 20,
+          doneMinutes: 12,
+          met: false,
+          isSet: true,
+        ),
+        streak: const TodayStreak(current: 12, activeToday: true),
+        review: const TodayReviewSummary(due: 8, minutes: 4),
+        nextStep: const TodayNextStep(
+          mode: 'vault',
+          topicId: 1,
+          questions: 10,
+          minutes: 8,
+          reason: 'last_mistakes',
+          title: 'Vectors: resultant forces',
+        ),
+        isOfflineFallback: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TodayScreen(initialSnapshot: snapshot),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(Prep404Logo), findsOneWidget);
+      expect(
+        find.text('You’re offline. Downloaded sets and review still work.'),
+        findsOneWidget,
+      );
+      expect(find.text('12 days'), findsOneWidget);
+      expect(find.text('Vectors: resultant forces'), findsOneWidget);
+      expect(find.text('Start session'), findsOneWidget);
+      expect(find.text('12 of 20 min'), findsOneWidget);
+      expect(find.text('8 cards to review'), findsOneWidget);
+    });
+
+    testWidgets('ReviewScreen reveals answer and transitions to caught-up state',
+        (tester) async {
+      const cards = [
+        DueReviewCard(
+          questionId: '00000000-0000-0000-0000-000000000001',
+          stem: '3 N ও 4 N মানের দুটি লম্ব বলের লব্ধি কত?',
+          answerText: 'উত্তর: 5 N',
+          explanation: 'লব্ধি = √(3² + 4²) = 5 N',
+          sourceLabel: 'FROM YOUR MISTAKES · 2 DAYS AGO',
+          nextInDays: {'forgot': 0, 'hard': 2, 'good': 5, 'easy': 12},
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReviewScreen(
+              initialCards: cards,
+              repository: _FakeReviewRepo(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Review · 1 of 1'), findsOneWidget);
+      expect(find.text('Show answer'), findsOneWidget);
+
+      await tester.tap(find.text('Show answer'));
+      await tester.pump();
+
+      expect(find.text('উত্তর: 5 N'), findsOneWidget);
+      expect(find.text('Forgot'), findsOneWidget);
+      expect(find.text('Hard'), findsOneWidget);
+      expect(find.text('Got it'), findsOneWidget);
+      expect(find.text('Easy'), findsOneWidget);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('You’re all caught up'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 500));
+    });
+  });
+}
+
+class _FakeReviewRepo extends V2RedesignRepository {
+  @override
+  Future<bool> submitReviewRating({
+    required String questionId,
+    required String rating,
+  }) async =>
+      true;
+}
