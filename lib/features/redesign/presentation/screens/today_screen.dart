@@ -1,0 +1,389 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../../core/animations/prep_rive.dart';
+import '../../../../core/models/user_profile.dart';
+import '../../../../core/repositories/v2_redesign_repository.dart';
+import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep404_logo.dart';
+import '../../../../core/widgets/redesign_components.dart';
+
+/// R03 Today · one next step (plus A06 first day & A07 offline banner).
+class TodayScreen extends StatefulWidget {
+  final UserProfile? profile;
+  final TodaySnapshot? initialSnapshot;
+  final VoidCallback? onStartSession;
+  final ValueChanged<TodayNextStep>? onStartNextStep;
+  final VoidCallback? onOpenReview;
+  final VoidCallback? onOpenGoalPicker;
+  final int refreshNonce;
+
+  const TodayScreen({
+    super.key,
+    this.profile,
+    this.initialSnapshot,
+    this.onStartSession,
+    this.onStartNextStep,
+    this.onOpenReview,
+    this.onOpenGoalPicker,
+    this.refreshNonce = 0,
+  });
+
+  @override
+  State<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends State<TodayScreen> {
+  final V2RedesignRepository _repo = V2RedesignRepository();
+  late TodaySnapshot _snapshot;
+  bool _isLoading = false;
+  bool _isStarting = false;
+  int _refreshGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapshot = widget.initialSnapshot ?? TodaySnapshot.fallback();
+    if (widget.initialSnapshot == null) {
+      _refresh();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant TodayScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshNonce != widget.refreshNonce &&
+        widget.initialSnapshot == null) {
+      _refresh();
+    }
+  }
+
+  Future<void> _refresh() async {
+    final generation = ++_refreshGeneration;
+    setState(() => _isLoading = true);
+    final fresh = await _repo.fetchToday();
+    if (!mounted || generation != _refreshGeneration) return;
+    setState(() {
+      _snapshot = fresh;
+      _isLoading = false;
+    });
+  }
+
+  String _greetingText() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  String _formattedDate() {
+    final now = DateTime.now();
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]}';
+  }
+
+  String _nextStepTitle(TodayNextStep step) {
+    if (step.title != null && step.title!.isNotEmpty) return step.title!;
+    if (step.reason == 'getting_started') return 'A ${step.questions}-question check-in';
+    if (step.reason == 'last_mistakes') return 'Fix your recent mistakes';
+    return 'Focused practice session';
+  }
+
+  String _nextStepSubtitle(TodayNextStep step) {
+    if (step.reason == 'getting_started') {
+      return 'Mixed Physics, Chemistry and Math, about ${step.minutes} min. We use it to pick your first topics.';
+    }
+    if (step.reason == 'last_mistakes') {
+      return '${step.questions} questions · about ${step.minutes} min · picked from your last mistakes';
+    }
+    return '${step.questions} questions · about ${step.minutes} min · tailored to your weakest topic';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    final isFirstDay = _snapshot.nextStep.reason == 'getting_started' &&
+        _snapshot.goal.doneMinutes == 0 &&
+        _snapshot.review.due == 0;
+    final goalProgress = _snapshot.goal.dailyMinutes > 0
+        ? (_snapshot.goal.doneMinutes / _snapshot.goal.dailyMinutes).clamp(0.0, 1.0)
+        : 0.0;
+    final daysLeft = widget.profile?.daysUntilEarliestExam;
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      color: c.actionPrimary,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: RedesignSpacing.s20,
+          vertical: RedesignSpacing.s16,
+        ),
+        children: [
+          // Brand Logo + Offline Banner (A07)
+          Row(
+            children: [
+              const Prep404Logo(height: 26),
+              const Spacer(),
+              if (_isLoading)
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(c.actionPrimary),
+                  ),
+                ),
+            ],
+          ),
+          if (_snapshot.isOfflineFallback) ...[
+            const SizedBox(height: RedesignSpacing.s12),
+            const RedesignBanner(
+              tone: RedesignBannerTone.offline,
+              message: 'You’re offline. Downloaded sets and review still work.',
+            ),
+          ],
+          const SizedBox(height: RedesignSpacing.s16),
+
+          // Header: Date + Greeting + Streak Pill
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _formattedDate(),
+                      style: RedesignTypography.bodyCaption(c.textMuted),
+                    ),
+                    const SizedBox(height: RedesignSpacing.s4),
+                    Text(
+                      isFirstDay ? 'Welcome to Prep404' : _greetingText(),
+                      style: RedesignTypography.displayH2(c.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: RedesignSpacing.s12,
+                  vertical: RedesignSpacing.s8,
+                ),
+                decoration: BoxDecoration(
+                  color: c.surfacePrimarySoft,
+                  borderRadius: BorderRadius.circular(RedesignRadii.full),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: PrepRive(
+                        assetPath: 'assets/animations/streak_flame.riv',
+                        width: 18,
+                        height: 18,
+                        fallback: Icon(
+                          Icons.local_fire_department_rounded,
+                          size: 18,
+                          color: c.textLink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: RedesignSpacing.s4),
+                    Text(
+                      '${_snapshot.streak.current} days',
+                      style: RedesignTypography.labelButton(c.textLink),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ).animate().fadeIn(duration: 240.ms).slideY(begin: 0.04, end: 0),
+
+          const SizedBox(height: RedesignSpacing.s20),
+
+          // Plum Hero Next Step Card (R03 / A06)
+          Container(
+            padding: const EdgeInsets.all(RedesignSpacing.s20),
+            decoration: BoxDecoration(
+              color: c.surfaceHero,
+              borderRadius: BorderRadius.circular(RedesignRadii.lg),
+              boxShadow: RedesignShadows.raised,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isFirstDay ? 'START HERE' : 'YOUR NEXT STEP',
+                  style: RedesignTypography.labelOverline(c.textOnDark),
+                ),
+                const SizedBox(height: RedesignSpacing.s12),
+                Text(
+                  _nextStepTitle(_snapshot.nextStep),
+                  style: RedesignTypography.displayH2(c.textOnDark),
+                ),
+                const SizedBox(height: RedesignSpacing.s4),
+                Text(
+                  _nextStepSubtitle(_snapshot.nextStep),
+                  style: RedesignTypography.bodyRegular(
+                    c.textOnDark.withValues(alpha: 0.9),
+                  ),
+                ),
+                const SizedBox(height: RedesignSpacing.s16),
+                RedesignButton(
+                  label: isFirstDay ? 'Start check-in' : 'Start session',
+                  loadingLabel: 'Opening…',
+                  isLoading: _isStarting,
+                  onPressed: () {
+                    setState(() => _isStarting = true);
+                    if (widget.onStartNextStep != null) {
+                      widget.onStartNextStep!(_snapshot.nextStep);
+                    } else {
+                      widget.onStartSession?.call();
+                    }
+                    if (mounted) setState(() => _isStarting = false);
+                  },
+                ),
+              ],
+            ),
+          ).animate().fadeIn(delay: 60.ms, duration: 280.ms).slideY(begin: 0.05, end: 0),
+
+          const SizedBox(height: RedesignSpacing.s16),
+
+          // Daily Goal Card
+          InkWell(
+            onTap: widget.onOpenGoalPicker,
+            borderRadius: BorderRadius.circular(RedesignRadii.lg),
+            child: Container(
+              padding: const EdgeInsets.all(RedesignSpacing.s20),
+              decoration: BoxDecoration(
+                color: c.surfaceCard,
+                borderRadius: BorderRadius.circular(RedesignRadii.lg),
+                border: Border.all(color: c.borderDefault),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Today’s goal',
+                          style: RedesignTypography.labelButton(c.textPrimary),
+                        ),
+                      ),
+                      Text(
+                        '${_snapshot.goal.doneMinutes} of ${_snapshot.goal.dailyMinutes} min',
+                        style: RedesignTypography.bodyRegular(c.textSecondary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: RedesignSpacing.s12),
+                  RedesignProgressBar(
+                    value: goalProgress,
+                    tone: RedesignProgressTone.primary,
+                  ),
+                  const SizedBox(height: RedesignSpacing.s12),
+                  Text(
+                    _snapshot.goal.met
+                        ? 'Today’s goal is done. Great consistency!'
+                        : 'One more short session finishes today’s goal.',
+                    style: RedesignTypography.bodyCaption(c.textMuted),
+                  ),
+                ],
+              ),
+            ),
+          ).animate().fadeIn(delay: 110.ms, duration: 260.ms),
+
+          const SizedBox(height: RedesignSpacing.s16),
+
+          // Review Due Card (Teal Soft #EFFCF9)
+          InkWell(
+            onTap: widget.onOpenReview,
+            borderRadius: BorderRadius.circular(RedesignRadii.lg),
+            child: Container(
+              padding: const EdgeInsets.all(RedesignSpacing.s20),
+              decoration: BoxDecoration(
+                color: c.surfaceReviewSoft,
+                borderRadius: BorderRadius.circular(RedesignRadii.lg),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: c.surfaceCard,
+                      borderRadius: BorderRadius.circular(RedesignRadii.full),
+                    ),
+                    child: Icon(
+                      Icons.style_rounded,
+                      size: 20,
+                      color: c.textReview,
+                    ),
+                  ),
+                  const SizedBox(width: RedesignSpacing.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _snapshot.review.due > 0
+                              ? '${_snapshot.review.due} cards to review'
+                              : 'Your review list is empty',
+                          style: RedesignTypography.labelButton(c.textPrimary),
+                        ),
+                        const SizedBox(height: RedesignSpacing.s4),
+                        Text(
+                          _snapshot.review.due > 0
+                              ? 'About ${_snapshot.review.minutes} min. Reviewing now keeps them in memory.'
+                              : 'Questions you miss will show up here, timed so you remember them.',
+                          style: RedesignTypography.bodyCaption(c.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 24,
+                    color: c.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ).animate().fadeIn(delay: 150.ms, duration: 260.ms),
+
+          if (daysLeft != null && daysLeft > 0) ...[
+            const SizedBox(height: RedesignSpacing.s16),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: RedesignSpacing.s16,
+                vertical: RedesignSpacing.s12,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(RedesignRadii.md),
+                border: Border.all(color: c.borderDefault),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.track_changes_rounded,
+                      size: 20, color: c.textSecondary),
+                  const SizedBox(width: RedesignSpacing.s12),
+                  Expanded(
+                    child: Text(
+                      'Admission test in $daysLeft days',
+                      style: RedesignTypography.bodyRegular(c.textSecondary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 80),
+        ],
+      ),
+    );
+  }
+}

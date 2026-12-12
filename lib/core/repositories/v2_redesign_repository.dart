@@ -1,0 +1,347 @@
+import 'dart:convert';
+import '../network/resilient_api_client.dart';
+import '../services/cache_service.dart';
+import '../services/supabase_service.dart';
+
+class TodayGoal {
+  final int dailyMinutes;
+  final int doneMinutes;
+  final bool met;
+  final String? reminderAt;
+  final bool isSet;
+
+  const TodayGoal({
+    required this.dailyMinutes,
+    required this.doneMinutes,
+    required this.met,
+    this.reminderAt,
+    required this.isSet,
+  });
+
+  factory TodayGoal.fromJson(Map<String, dynamic> json) {
+    final daily = (json['dailyMinutes'] as num?)?.toInt() ?? 20;
+    final done = (json['doneMinutes'] as num?)?.toInt() ?? 0;
+    return TodayGoal(
+      dailyMinutes: daily,
+      doneMinutes: done,
+      met: json['met'] == true || done >= daily,
+      reminderAt: json['reminderAt']?.toString(),
+      isSet: json['isSet'] == true,
+    );
+  }
+}
+
+class TodayStreak {
+  final int current;
+  final bool activeToday;
+
+  const TodayStreak({required this.current, required this.activeToday});
+
+  factory TodayStreak.fromJson(Map<String, dynamic> json) => TodayStreak(
+        current: (json['current'] as num?)?.toInt() ?? 0,
+        activeToday: json['activeToday'] == true,
+      );
+}
+
+class TodayReviewSummary {
+  final int due;
+  final int minutes;
+
+  const TodayReviewSummary({required this.due, required this.minutes});
+
+  factory TodayReviewSummary.fromJson(Map<String, dynamic> json) =>
+      TodayReviewSummary(
+        due: (json['due'] as num?)?.toInt() ?? 0,
+        minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class TodayNextStep {
+  final String mode;
+  final int? topicId;
+  final int questions;
+  final int minutes;
+  final String reason;
+  final String? title;
+
+  const TodayNextStep({
+    required this.mode,
+    this.topicId,
+    required this.questions,
+    required this.minutes,
+    required this.reason,
+    this.title,
+  });
+
+  factory TodayNextStep.fromJson(Map<String, dynamic> json) => TodayNextStep(
+        mode: json['mode']?.toString() ?? 'mixed',
+        topicId: (json['topicId'] as num?)?.toInt(),
+        questions: (json['questions'] as num?)?.toInt() ?? 10,
+        minutes: (json['minutes'] as num?)?.toInt() ?? 8,
+        reason: json['reason']?.toString() ?? 'getting_started',
+        title: json['title']?.toString(),
+      );
+}
+
+class TodaySnapshot {
+  final String day;
+  final TodayGoal goal;
+  final TodayStreak streak;
+  final TodayReviewSummary review;
+  final TodayNextStep nextStep;
+  final bool isOfflineFallback;
+
+  const TodaySnapshot({
+    required this.day,
+    required this.goal,
+    required this.streak,
+    required this.review,
+    required this.nextStep,
+    this.isOfflineFallback = false,
+  });
+
+  factory TodaySnapshot.fromJson(
+    Map<String, dynamic> json, {
+    bool isOfflineFallback = false,
+  }) {
+    return TodaySnapshot(
+      day: json['day']?.toString() ?? '',
+      goal: TodayGoal.fromJson(
+          Map<String, dynamic>.from(json['goal'] as Map? ?? const {})),
+      streak: TodayStreak.fromJson(
+          Map<String, dynamic>.from(json['streak'] as Map? ?? const {})),
+      review: TodayReviewSummary.fromJson(
+          Map<String, dynamic>.from(json['review'] as Map? ?? const {})),
+      nextStep: TodayNextStep.fromJson(
+          Map<String, dynamic>.from(json['nextStep'] as Map? ?? const {})),
+      isOfflineFallback: isOfflineFallback,
+    );
+  }
+
+  static TodaySnapshot fallback() => const TodaySnapshot(
+        day: '',
+        goal: TodayGoal(
+          dailyMinutes: 20,
+          doneMinutes: 0,
+          met: false,
+          isSet: false,
+        ),
+        streak: TodayStreak(current: 0, activeToday: false),
+        review: TodayReviewSummary(due: 0, minutes: 0),
+        nextStep: TodayNextStep(
+          mode: 'mixed',
+          questions: 10,
+          minutes: 8,
+          reason: 'getting_started',
+        ),
+        isOfflineFallback: true,
+      );
+}
+
+class DueReviewCard {
+  final String questionId;
+  final String stem;
+  final String answerText;
+  final String explanation;
+  final String sourceLabel;
+  final Map<String, int> nextInDays;
+
+  const DueReviewCard({
+    required this.questionId,
+    required this.stem,
+    required this.answerText,
+    required this.explanation,
+    required this.sourceLabel,
+    required this.nextInDays,
+  });
+
+  factory DueReviewCard.fromJson(Map<String, dynamic> json) {
+    final rawIntervals =
+        Map<String, dynamic>.from(json['nextInDays'] as Map? ?? const {});
+    return DueReviewCard(
+      questionId: json['questionId']?.toString() ?? '',
+      stem: json['stem']?.toString() ?? 'Review question',
+      answerText: json['answerText']?.toString() ?? '',
+      explanation: json['explanation']?.toString() ?? '',
+      sourceLabel: json['sourceLabel']?.toString() ?? 'FROM YOUR MISTAKES',
+      nextInDays: {
+        'forgot': (rawIntervals['forgot'] as num?)?.toInt() ?? 0,
+        'hard': (rawIntervals['hard'] as num?)?.toInt() ?? 2,
+        'good': (rawIntervals['good'] as num?)?.toInt() ?? 5,
+        'easy': (rawIntervals['easy'] as num?)?.toInt() ?? 12,
+      },
+    );
+  }
+}
+
+class ProgressSnapshot {
+  final int xp;
+  final int currentStreak;
+  final int longestStreak;
+  final int freezes;
+  final String consistency;
+  final int answered;
+  final int correct;
+
+  const ProgressSnapshot({
+    required this.xp,
+    required this.currentStreak,
+    required this.longestStreak,
+    required this.freezes,
+    required this.consistency,
+    required this.answered,
+    required this.correct,
+  });
+
+  factory ProgressSnapshot.fromJson(Map<String, dynamic> json) {
+    final s = Map<String, dynamic>.from(json['streak'] as Map? ?? const {});
+    final t = Map<String, dynamic>.from(json['totals'] as Map? ?? const {});
+    return ProgressSnapshot(
+      xp: (json['xp'] as num?)?.toInt() ?? 0,
+      currentStreak: (s['current'] as num?)?.toInt() ?? 0,
+      longestStreak: (s['longest'] as num?)?.toInt() ?? 0,
+      freezes: (s['freezes'] as num?)?.toInt() ?? 0,
+      consistency: s['consistency']?.toString() ?? 'developing',
+      answered: (t['answered'] as num?)?.toInt() ?? 0,
+      correct: (t['correct'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Repository for Prep404 Core v2 redesign endpoints (`/api/v2/*`).
+class V2RedesignRepository {
+  final ResilientApiClient _client;
+  final CacheService _cache;
+
+  V2RedesignRepository({
+    ResilientApiClient? client,
+    CacheService? cache,
+  })  : _client = client ?? ResilientApiClient(),
+        _cache = cache ?? CacheService();
+
+  Map<String, String> _headers() {
+    final token = SupabaseService().currentAccessToken;
+    return {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  String? _currentAccountId() => SupabaseService().currentUser?.id;
+
+  Future<TodaySnapshot> fetchToday() async {
+    final accountId = _currentAccountId();
+    final cacheKey = accountId != null && accountId.isNotEmpty
+        ? 'v2_today_snapshot_$accountId'
+        : null;
+    try {
+      final res = await _client.getWithFallback(
+        '/api/v2/me/today',
+        headers: _headers(),
+      );
+      if (_currentAccountId() != accountId) {
+        return TodaySnapshot.fallback();
+      }
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          final parsed = TodaySnapshot.fromJson(decoded);
+          if (cacheKey != null) {
+            _cache.write(cacheKey, res.body);
+          }
+          return parsed;
+        }
+      }
+    } catch (_) {}
+
+    if (cacheKey != null && _currentAccountId() == accountId) {
+      final cached = _cache.read<String>(cacheKey);
+      if (cached != null) {
+        try {
+          final decoded = jsonDecode(cached);
+          if (decoded is Map<String, dynamic>) {
+            return TodaySnapshot.fromJson(decoded, isOfflineFallback: true);
+          }
+        } catch (_) {}
+      }
+    }
+    return TodaySnapshot.fallback();
+  }
+
+  Future<bool> updateGoal({
+    required int dailyMinutes,
+    String? reminderAt,
+  }) async {
+    try {
+      final res = await _client.putWithFallback(
+        '/api/v2/me/goal',
+        headers: _headers(),
+        body: jsonEncode({
+          'dailyMinutes': dailyMinutes,
+          'reminderAt': reminderAt,
+        }),
+      );
+      return res != null && res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Returns `null` when the request fails so callers can show a retry state
+  /// instead of confusing an error with "all caught up".
+  Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async {
+    try {
+      final res = await _client.getWithFallback(
+        '/api/v2/me/review/due?limit=$limit',
+        headers: _headers(),
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['cards'] is List) {
+          return (decoded['cards'] as List)
+              .whereType<Map>()
+              .map((c) => DueReviewCard.fromJson(Map<String, dynamic>.from(c)))
+              .toList();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<List<DueReviewCard>> fetchDueReviews({int limit = 20}) async {
+    return (await fetchDueReviewsResult(limit: limit)) ?? const [];
+  }
+
+  Future<bool> submitReviewRating({
+    required String questionId,
+    required String rating,
+  }) async {
+    try {
+      final res = await _client.postWithFallback(
+        '/api/v2/me/review/$questionId',
+        headers: _headers(),
+        body: jsonEncode({'rating': rating}),
+      );
+      return res != null && res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<ProgressSnapshot?> fetchProgress() async {
+    try {
+      final res = await _client.getWithFallback(
+        '/api/v2/me/progress',
+        headers: _headers(),
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          return ProgressSnapshot.fromJson(decoded);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+}

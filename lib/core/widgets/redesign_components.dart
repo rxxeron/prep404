@@ -1,0 +1,386 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../theme/redesign_tokens.dart';
+
+enum RedesignButtonVariant { primary, secondary }
+
+/// Redesign button (Figma 56:257):
+/// - 52px tall (above 48px touch target minimum)
+/// - Plum (#2A1424) label on orange (#FF7A36) for 6.6:1 WCAG AA contrast
+/// - Built-in idempotent loading lock so a second tap cannot double-submit
+class RedesignButton extends StatefulWidget {
+  final String label;
+  final String loadingLabel;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final RedesignButtonVariant variant;
+  final bool expand;
+
+  const RedesignButton({
+    super.key,
+    required this.label,
+    this.loadingLabel = 'Saving…',
+    required this.onPressed,
+    this.isLoading = false,
+    this.variant = RedesignButtonVariant.primary,
+    this.expand = true,
+  });
+
+  @override
+  State<RedesignButton> createState() => _RedesignButtonState();
+}
+
+class _RedesignButtonState extends State<RedesignButton> {
+  bool _pressed = false;
+  bool _focused = false;
+
+  void _activate() {
+    if (widget.onPressed == null || widget.isLoading) return;
+    HapticFeedback.selectionClick();
+    widget.onPressed?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    final enabled = widget.onPressed != null && !widget.isLoading;
+    final isPrimary = widget.variant == RedesignButtonVariant.primary;
+
+    final bgColor = isPrimary
+        ? (_pressed
+            ? c.actionPrimaryPressed
+            : (enabled
+                ? c.actionPrimary
+                : c.actionPrimary.withValues(alpha: 0.5)))
+        : c.surfaceCard;
+
+    final fgColor = isPrimary ? c.textOnPrimary : c.textBrand;
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.isLoading ? widget.loadingLabel : widget.label,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        onShowFocusHighlight: (focused) {
+          if (_focused != focused) setState(() => _focused = focused);
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _activate();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+          onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+          onTapCancel: () {
+            if (_pressed) setState(() => _pressed = false);
+          },
+          onTap: enabled ? _activate : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 100),
+            curve: Curves.easeOut,
+            constraints: const BoxConstraints(minHeight: 52),
+            width: widget.expand ? double.infinity : null,
+            padding: const EdgeInsets.symmetric(
+              horizontal: RedesignSpacing.s24,
+              vertical: RedesignSpacing.s12,
+            ),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(RedesignRadii.md),
+              border: _focused
+                  ? Border.all(color: c.borderFocus, width: 2)
+                  : (isPrimary
+                      ? null
+                      : Border.all(color: c.borderStrong, width: 1)),
+            ),
+          child: Row(
+            mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (widget.isLoading) ...[
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    valueColor: AlwaysStoppedAnimation<Color>(fgColor),
+                  ),
+                ),
+                const SizedBox(width: RedesignSpacing.s8),
+                Text(
+                  widget.loadingLabel,
+                  style: RedesignTypography.labelButton(fgColor),
+                ),
+              ] else
+                Text(
+                  widget.label,
+                  style: RedesignTypography.labelButton(fgColor),
+                ),
+            ],
+          ),
+        ),
+        ),
+      ),
+    );
+  }
+}
+
+enum RedesignBannerTone { success, warning, offline }
+
+/// Redesign Banner (Figma 58:307 / 58:311 / 58:316).
+class RedesignBanner extends StatelessWidget {
+  final String message;
+  final RedesignBannerTone tone;
+
+  const RedesignBanner({
+    super.key,
+    required this.message,
+    this.tone = RedesignBannerTone.success,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    final (bg, fg, icon) = switch (tone) {
+      RedesignBannerTone.success => (
+          c.successContainer,
+          c.successText,
+          Icons.check_circle_outline_rounded,
+        ),
+      RedesignBannerTone.warning => (
+          c.warningContainer,
+          c.warningText,
+          Icons.schedule_rounded,
+        ),
+      RedesignBannerTone.offline => (
+          c.neutralTrack,
+          c.textSecondary,
+          Icons.wifi_off_rounded,
+        ),
+    };
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: RedesignSpacing.s16,
+        vertical: RedesignSpacing.s12,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(RedesignRadii.md),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: fg),
+          const SizedBox(width: RedesignSpacing.s12),
+          Expanded(
+            child: Text(
+              message,
+              style: RedesignTypography.bodyRegular(fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum RedesignProgressTone { primary, review, brand }
+
+/// Redesign ProgressBar (Figma 58:177): 8px track, full radius.
+class RedesignProgressBar extends StatelessWidget {
+  final double value;
+  final RedesignProgressTone tone;
+
+  const RedesignProgressBar({
+    super.key,
+    required this.value,
+    this.tone = RedesignProgressTone.primary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    final fillColor = switch (tone) {
+      RedesignProgressTone.primary => c.actionPrimary,
+      RedesignProgressTone.review => c.actionReview,
+      RedesignProgressTone.brand => c.surfaceHero,
+    };
+    final clamped = value.clamp(0.0, 1.0);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(RedesignRadii.full),
+      child: Container(
+        height: 8,
+        width: double.infinity,
+        color: c.neutralTrack,
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: clamped,
+          child: Container(
+            height: 8,
+            decoration: BoxDecoration(
+              color: fillColor,
+              borderRadius: BorderRadius.circular(RedesignRadii.full),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Redesign 4-Tab Bottom Navigation Bar (Figma 58:290):
+/// Today · Practice · Review · Progress
+class RedesignBottomNav extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onItemSelected;
+
+  const RedesignBottomNav({
+    super.key,
+    required this.selectedIndex,
+    required this.onItemSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    const items = [
+      (label: 'Today', icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
+      (label: 'Practice', icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded),
+      (label: 'Review', icon: Icons.style_outlined, activeIcon: Icons.style_rounded),
+      (label: 'Progress', icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surfaceCard,
+        border: Border(top: BorderSide(color: c.borderDefault)),
+      ),
+      padding: const EdgeInsets.only(
+        left: RedesignSpacing.s12,
+        right: RedesignSpacing.s12,
+        top: RedesignSpacing.s8,
+        bottom: RedesignSpacing.s12,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(items.length, (i) {
+            final item = items[i];
+            final active = i == selectedIndex;
+            return Expanded(
+              child: Semantics(
+                button: true,
+                selected: active,
+                label: item.label,
+                child: InkWell(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onItemSelected(i);
+                  },
+                  borderRadius: BorderRadius.circular(RedesignRadii.md),
+                  child: SizedBox(
+                    height: 56,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: 56,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? c.surfacePrimarySoft
+                                : Colors.transparent,
+                            borderRadius:
+                                BorderRadius.circular(RedesignRadii.full),
+                          ),
+                          child: Icon(
+                            active ? item.activeIcon : item.icon,
+                            size: 22,
+                            color: active ? c.textLink : c.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: RedesignSpacing.s4),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RedesignTypography.bodyCaption(
+                            active ? c.textPrimary : c.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+}
+
+/// Redesign AppBar (Figma 58:291): 56px tall, 48x48 touch targets.
+class RedesignAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final VoidCallback? onBack;
+  final VoidCallback? onClose;
+
+  const RedesignAppBar({
+    super.key,
+    required this.title,
+    this.onBack,
+    this.onClose,
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    return AppBar(
+      backgroundColor: c.bgPage,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleSpacing: 4,
+      leading: SizedBox(
+        width: 48,
+        height: 48,
+        child: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: c.textPrimary),
+          onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+          tooltip: 'Back',
+        ),
+      ),
+      title: Text(
+        title,
+        style: RedesignTypography.displayH3(c.textPrimary),
+      ),
+      actions: [
+        if (onClose != null)
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: IconButton(
+              icon: Icon(Icons.close_rounded, color: c.textPrimary),
+              onPressed: onClose,
+              tooltip: 'Close',
+            ),
+          ),
+      ],
+    );
+  }
+}

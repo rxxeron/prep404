@@ -1059,3 +1059,21 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 
 
 
+
+
+---
+
+## **Figma Redesign — Phase 1 Core Journey & v2 Alignment (2026-12-12)**
+
+- **Figma File Alignment (`XA28wf5fipJ8JyAtZnsteY`, page `Redesign — Claude`)**:
+  - Updated `P09 Checkout`, `P10 Send money`, and `U02 Delete account` copy to match `prep404-core-v2` backend contracts (SSLCommerz online checkout + SMS auto-matched manual bKash/Nagad Send Money with 6–30 char TrxID validation + immediate deletion scheduling on `DELETE /api/v2/me`).
+- **Design Tokens & Core Components (`lib/core/theme/redesign_tokens.dart`, `lib/core/widgets/redesign_components.dart`)**:
+  - **Tokens**: Exact Figma palette (`#FF7A36` Primary Orange, **`#2A1424` Plum on Orange 6.6:1 button text**, `#542747` Plum Hero, `#0F766E` / `#EFFCF9` Teal Review, warm neutrals `#F7F5F2` / `#EFECE8` / `#E2DED8`), `Plus Jakarta Sans` + `DM Sans` + `Hind Siliguri` typography, radii (`12`, `20`, `999`), and `Redesign/Raised` shadow.
+  - **Components**: `RedesignButton` (52px height, haptic tick, idempotent loading lock), `RedesignBanner` (`success`, `warning`, `offline`), `RedesignProgressBar` (`primary`, `review`, `brand`), `RedesignBottomNav` (4 tabs: **Today**, **Practice**, **Review**, **Progress**), and `RedesignAppBar`.
+- **Core v2 Repository & Resilient PUT (`lib/core/repositories/v2_redesign_repository.dart`, `lib/core/network/resilient_api_client.dart`)**:
+  - Added `ResilientApiClient.putWithFallback()` and `V2RedesignRepository` wired to `/api/v2/me/today`, `/api/v2/me/goal`, `/api/v2/me/review/due`, `/api/v2/me/review/:questionId`, and `/api/v2/me/progress` with offline cache fallback.
+- **Redesigned Screens & 4-Tab Shell (`lib/features/redesign/presentation/screens/`, route `/redesign`)**:
+  - **`RedesignAppShell`**: 4-tab navigation (`Today`, `Practice`, `Review`, `Progress`) + floating **Bhaiya FAB** (`#542747`) + `Goal` quick-picker modal (`R02`/`A05`).
+  - **`TodayScreen` (`R03` / `A06` / `A07`)**: Official `Prep404Logo` header, offline banner, animated `PrepRive` streak flame pill, Plum Hero `YOUR NEXT STEP` card, `Today’s goal` progress card, and soft-teal `Review due` card.
+  - **`ReviewScreen` (`R06` / `L08`)**: FSRS plain-language rating cards (`Forgot`, `Hard`, `Got it`, `Easy` with `nextInDays` previews) + `PrepRive` caught-up empty state.
+  - **`ProgressScreen` (`R07` / `L10`)**: Learner stats first (streak, accuracy, answered, XP), followed by Weekly League card and `Profile & settings` entry.

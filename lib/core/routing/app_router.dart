@@ -39,6 +39,7 @@ import '../../features/practice_map/presentation/screens/admission_hiking_roadma
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
+import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
 
 /// Central Declarative Routes for Prep404
 class AppRoutes {
@@ -53,6 +54,7 @@ class AppRoutes {
   static const String dashboardHistory = '/dashboard/history';
   static const String dashboardRanks = '/dashboard/ranks';
   static const String focusMode = '/focus';
+  static const String redesign = '/redesign';
 
   // Profile and Settings
   static const String profile = '/profile';
@@ -737,6 +739,11 @@ final appRouterProvider =
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.redesign,
+        name: 'redesign',
+        builder: (context, state) => const RedesignAppShell(),
       ),
       GoRoute(
         path: AppRoutes.focusMode,
