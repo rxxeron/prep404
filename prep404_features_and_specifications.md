@@ -1059,3 +1059,36 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 
 
 
+
+
+---
+
+## **Figma Redesign — Phase 1 Core Journey & v2 Alignment (2026-12-12)**
+
+- **Figma File Alignment (`XA28wf5fipJ8JyAtZnsteY`, page `Redesign — Claude`)**:
+  - Updated `P09 Checkout`, `P10 Send money`, and `U02 Delete account` copy to match `prep404-core-v2` backend contracts (SSLCommerz online checkout + SMS auto-matched manual bKash/Nagad Send Money with 6–30 char TrxID validation + immediate deletion scheduling on `DELETE /api/v2/me`).
+- **Design Tokens & Core Components (`lib/core/theme/redesign_tokens.dart`, `lib/core/widgets/redesign_components.dart`)**:
+  - **Tokens**: Exact Figma palette (`#FF7A36` Primary Orange, **`#2A1424` Plum on Orange 6.6:1 button text**, `#542747` Plum Hero, `#0F766E` / `#EFFCF9` Teal Review, warm neutrals `#F7F5F2` / `#EFECE8` / `#E2DED8`), `Plus Jakarta Sans` + `DM Sans` + `Hind Siliguri` typography, radii (`12`, `20`, `999`), and `Redesign/Raised` shadow.
+  - **Components**: `RedesignButton` (52px height, haptic tick, idempotent loading lock), `RedesignBanner` (`success`, `warning`, `offline`), `RedesignProgressBar` (`primary`, `review`, `brand`), `RedesignBottomNav` (4 tabs: **Today**, **Practice**, **Review**, **Progress**), and `RedesignAppBar`.
+- **Core v2 Repository & Resilient PUT (`lib/core/repositories/v2_redesign_repository.dart`, `lib/core/network/resilient_api_client.dart`)**:
+  - Added `ResilientApiClient.putWithFallback()` and `V2RedesignRepository` wired to `/api/v2/me/today`, `/api/v2/me/goal`, `/api/v2/me/review/due`, `/api/v2/me/review/:questionId`, and `/api/v2/me/progress` with offline cache fallback.
+- **Redesigned Screens & 4-Tab Shell (`lib/features/redesign/presentation/screens/`, route `/redesign`)**:
+  - **`RedesignAppShell`**: 4-tab navigation (`Today`, `Practice`, `Review`, `Progress`) + floating **Bhaiya FAB** (`#542747`) + `Goal` quick-picker modal (`R02`/`A05`).
+  - **`TodayScreen` (`R03` / `A06` / `A07`)**: Official `Prep404Logo` header, offline banner, animated `PrepRive` streak flame pill, Plum Hero `YOUR NEXT STEP` card, `Today’s goal` progress card, and soft-teal `Review due` card.
+  - **`ReviewScreen` (`R06` / `L08`)**: FSRS plain-language rating cards (`Forgot`, `Hard`, `Got it`, `Easy` with `nextInDays` previews) + `PrepRive` caught-up empty state.
+  - **`ProgressScreen` (`R07` / `L10`)**: Learner stats first (streak, accuracy, answered, XP), followed by Weekly League card and `Profile & settings` entry.
+
+- **Figma Redesign — Phase 2 (Welcome, Practice Feedback, Session Result, Paywall/Coupons/Checkout)**:
+  - **`RedesignOptionTile`** (`lib/core/widgets/redesign_components.dart`): 56px min-height option tile with color + icon states (`normal`, `selected`, `correct`, `wrong`, `disabled`) and idempotent lock after answer check.
+  - **`RedesignWelcomeScreen` (`R01`, `/redesign/welcome`)**: Official `Prep404Logo`, value-first headline, interactive BUET sample question preview, and guest-first `"Try 3 questions free"` CTA.
+  - **`PracticeFeedbackScreen` & `SessionResultScreen` (`R04`/`L02–L04`, `R05`)**: Instant idempotent answer check with explanation banner, followed by `SessionResultScreen` (Sunshine `#FFD166` goal banner, `Accuracy`/`Time`/`To fix` stat cards, missed topics list, `PrepRive` trophy, and teal `"Fix N mistakes"` review button).
+  - **`RedesignPaywallScreen`, `CouponBottomSheet`, & `RedesignCheckoutScreen` (`P02–P10`, `/redesign/paywall`)**: Plan selection (`Pro Season`, `Pro Monthly`), coupon sheet (`POST /api/v2/billing/coupons/check` supporting empty/checking/not found/expired/wrong plan/applied), and checkout (`POST /api/v2/billing/checkout` + `POST /api/v2/billing/payments/:id/manual`) with SSLCommerz & SMS auto-matched bKash/Nagad 6–30 char TrxID validation.
+- **Figma Redesign — Phase 3 (Payment Status, Billing & History, Phone OTP/Reminder, Delete Account & Error Recovery)**:
+  - **Core v2 Billing & Deletion APIs (`lib/core/network/resilient_api_client.dart`, `lib/core/repositories/v2_redesign_repository.dart`)**: Added `deleteWithFallback()`, `fetchBillingSummary()` (`GET /api/v2/billing/me`), `cancelSubscription()` (`POST /api/v2/billing/cancel`), and `deleteAccount()` (`DELETE /api/v2/me`).
+  - **`RedesignPaymentStatusScreen` & `RedesignBillingHistoryScreen` (`P11–P14`, `/redesign/payment-status`, `/redesign/billing`)**: Confirming (`PrepRive` loading + TrxID reference), Pro Season Active (`PrepRive` celebration + unlocked perks), Payment Failed recovery, and Billing & History with plan card, receipt status badges, and cancel confirmation dialog.
+  - **`RedesignPhoneOtpScreen` & `RedesignStudyReminderScreen` (`A02`, `A05`, `U03`, `/redesign/phone-otp`, `/redesign/reminder`)**: `+880` phone + 6-digit SMS OTP flow, daily target minutes & reminder time setup wired to `PUT /api/v2/me/goal`, and friendly notification permission pre-prompt (`U03`).
+  - **`RedesignDeleteAccountScreen` & `RedesignLoadErrorView` (`U02`, `U04`, `/redesign/delete-account`)**: Immediate deletion scheduling notice matching `DELETE /api/v2/me` with `DELETE` confirmation guard, plus reusable offline-safe load error retry view.
+- **Figma Redesign — Phase 4 (Practice Topics, Ask Bhaiya, Profile & Settings Shell Integration)**:
+  - **`RedesignPracticeTopicsScreen` (`L01`, Practice tab in `RedesignAppShell`)**: Subject filter chips (`All`, `Physics`, `Math`, `Chemistry`, `English`), mastery progress bars, due-mistake badges, and 10-question drill launcher.
+  - **`AskBhaiyaRedesignScreen` (`L09`, `/redesign/bhaiya`, Bhaiya FAB in `RedesignAppShell`)**: Official `Prep404Logo`, Socratic step-by-step tutor chat, and quick exam-shortcut prompts.
+  - **`RedesignProfileSettingsScreen` (`U01`, `/redesign/profile`, Progress → Profile)**: Connects study reminders, Pro Season paywall, billing history, analytics/AI privacy switches, and immediate account deletion.

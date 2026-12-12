@@ -93,4 +93,80 @@ class ResilientApiClient {
     }
     return null;
   }
+
+  /// Resilient HTTP PUT across candidate API hosts.
+  Future<http.Response?> putWithFallback(
+    String endpointPath, {
+    Object? body,
+    Map<String, String>? headers,
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final cleanPath =
+        endpointPath.startsWith('/') ? endpointPath : '/$endpointPath';
+    final candidateHosts = AppConfig.candidateApiHosts;
+
+    for (final host in candidateHosts) {
+      try {
+        final uri = Uri.parse('$host$cleanPath');
+        final mergedHeaders = {
+          ...defaultHeaders,
+          'Content-Type': 'application/json',
+          if (headers != null) ...headers,
+        };
+        final res = await _client
+            .put(uri, headers: mergedHeaders, body: body)
+            .timeout(timeout);
+        if (res.statusCode == 401) {
+          sessionExpiredNotifier.value = true;
+        }
+        if (res.statusCode >= 200 && res.statusCode < 500) {
+          slowNetworkNotifier.value = false;
+          offlineNotifier.value = false;
+          return res;
+        }
+      } on TimeoutException {
+        slowNetworkNotifier.value = true;
+      } catch (_) {
+        offlineNotifier.value = true;
+      }
+    }
+    return null;
+  }
+
+  /// Resilient HTTP DELETE across candidate API hosts.
+  Future<http.Response?> deleteWithFallback(
+    String endpointPath, {
+    Map<String, String>? headers,
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final cleanPath =
+        endpointPath.startsWith('/') ? endpointPath : '/$endpointPath';
+    final candidateHosts = AppConfig.candidateApiHosts;
+
+    for (final host in candidateHosts) {
+      try {
+        final uri = Uri.parse('$host$cleanPath');
+        final mergedHeaders = {
+          ...defaultHeaders,
+          if (headers != null) ...headers,
+        };
+        final res = await _client
+            .delete(uri, headers: mergedHeaders)
+            .timeout(timeout);
+        if (res.statusCode == 401) {
+          sessionExpiredNotifier.value = true;
+        }
+        if (res.statusCode >= 200 && res.statusCode < 500) {
+          slowNetworkNotifier.value = false;
+          offlineNotifier.value = false;
+          return res;
+        }
+      } on TimeoutException {
+        slowNetworkNotifier.value = true;
+      } catch (_) {
+        offlineNotifier.value = true;
+      }
+    }
+    return null;
+  }
 }
