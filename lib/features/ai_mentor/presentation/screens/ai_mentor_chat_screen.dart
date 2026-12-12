@@ -353,7 +353,9 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   /// Hand off to a human mentor, carrying the question and how far the AI hints went.
   void _askHumanMentor() {
     final isQuestion = widget.contextType.contains('question');
-    final hints = _messages.where((m) => m.role == 'assistant').length;
+    final hints = _messages
+        .where((m) => m.role == 'assistant' && m.content.trim().isNotEmpty)
+        .length;
     showAskMentorSheet(
       context,
       questionId: isQuestion ? widget.contextRefId : null,

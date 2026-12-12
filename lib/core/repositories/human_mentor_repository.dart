@@ -116,9 +116,9 @@ class MentorApiException implements Exception {
   String toString() => message;
 }
 
-/// Phone numbers (BD) and emails aren't allowed in mentor messages.
+/// Phone numbers (BD, Latin or Bangla digits) and emails aren't allowed in mentor messages.
 final RegExp mentorContactPattern = RegExp(
-  r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+?880|0)?1[3-9](?:[\s()-]*\d){8}',
+  r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+?[8৮][8৮][0০]|[0০])?[1১][3-9৩-৯](?:[\s()-]*[\d০-৯]){8}',
 );
 
 List<MentorRequest> parseMentorRequests(String body) {

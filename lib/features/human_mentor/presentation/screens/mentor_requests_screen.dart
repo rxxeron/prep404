@@ -90,9 +90,22 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
               label: Text(s.mentorAsk),
             )
           : null,
-      body: RefreshIndicator(
-        onRefresh: _load,
-        color: colors.primary,
+      body: Column(
+        children: [
+          if (_error != null && items != null)
+            Container(
+              width: double.infinity,
+              color: colors.dangerRed.withValues(alpha: 0.12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(
+                _error!,
+                style: TextStyle(color: colors.dangerRed, fontSize: 13),
+              ),
+            ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              color: colors.primary,
         child: _error != null && items == null
             ? ListView(children: [
                 Padding(
@@ -172,6 +185,9 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
                           );
                         },
                       ),
+            ),
+          ),
+        ],
       ),
     );
   }

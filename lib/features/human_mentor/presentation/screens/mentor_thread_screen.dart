@@ -56,7 +56,9 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
     setState(() => _sending = true);
     try {
       await HumanMentorRepository().sendFollowUp(widget.requestId, text);
-      _input.clear();
+      if (_input.text.trim() == text) {
+        _input.clear();
+      }
       await _load();
     } on MentorApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -87,7 +89,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
     final s = AppStrings.of(context);
     final t = _thread;
     final req = t?.request;
-    final closed = req?.status == MentorRequestStatus.closed;
+    final closed = req?.status == MentorRequestStatus.closed || _rated;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -117,7 +119,11 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
                     itemCount: t.messages.length + 1,
                     itemBuilder: (_, i) {
                       if (i == t.messages.length) {
-                        if (req!.canRate && !_rated) return _RatingRow(onRate: _rate);
+                        final hasMentorReply =
+                            t.messages.any((m) => m.fromMentor);
+                        if (req!.canRate && hasMentorReply && !_rated) {
+                          return _RatingRow(onRate: _rate);
+                        }
                         return const SizedBox.shrink();
                       }
                       final m = t.messages[i];
