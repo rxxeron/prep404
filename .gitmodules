@@ -34,3 +34,6 @@
 [submodule "microservices/prep404-infra"]
 	path = microservices/prep404-infra
 	url = https://github.com/rxxeron/prep404-infra.git
+[submodule "microservices/prep404-community-service"]
+	path = microservices/prep404-community-service
+	url = https://github.com/rxxeron/prep404-community-service.git
