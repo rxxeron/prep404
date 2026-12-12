@@ -325,4 +325,172 @@ class V2RedesignRepository {
     } catch (_) {}
     return null;
   }
+
+  /// POST /api/v2/billing/coupons/check (P03–P08 coupon sheet).
+  Future<CouponCheckResult> checkCoupon({
+    required String code,
+    required String planCode,
+  }) async {
+    final normalized = code.trim().toUpperCase();
+    if (normalized.isEmpty) {
+      return const CouponCheckResult(
+        status: CouponCheckStatus.notFound,
+        message: 'Enter a coupon code first.',
+      );
+    }
+    try {
+      final res = await _client.postWithFallback(
+        '/api/v2/billing/coupons/check',
+        headers: _headers(),
+        body: jsonEncode({'code': normalized, 'planCode': planCode}),
+      );
+      if (res == null) {
+        return const CouponCheckResult(
+          status: CouponCheckStatus.error,
+          message: 'Could not check this code right now. Try again.',
+        );
+      }
+      final decoded = jsonDecode(res.body);
+      if (res.statusCode == 200 && decoded is Map<String, dynamic>) {
+        final cp = Map<String, dynamic>.from(decoded['coupon'] as Map? ?? const {});
+        return CouponCheckResult(
+          status: CouponCheckStatus.applied,
+          code: cp['code']?.toString() ?? normalized,
+          discountPaisa: (cp['discountPaisa'] as num?)?.toInt() ?? 0,
+          amountPaisa: (cp['amountPaisa'] as num?)?.toInt() ?? 0,
+          listPricePaisa: (cp['listPricePaisa'] as num?)?.toInt() ?? 0,
+          message: 'Coupon $normalized applied.',
+        );
+      }
+      final errCode = decoded is Map ? decoded['error']?.toString() ?? '' : '';
+      final errMsg = decoded is Map ? decoded['message']?.toString() ?? '' : '';
+      if (errCode.contains('expired') || errMsg.toLowerCase().contains('expired')) {
+        return CouponCheckResult(
+          status: CouponCheckStatus.expired,
+          message: errMsg.isNotEmpty ? errMsg : 'This coupon has expired.',
+        );
+      }
+      if (errCode.contains('plan') || errMsg.toLowerCase().contains('plan')) {
+        return CouponCheckResult(
+          status: CouponCheckStatus.wrongPlan,
+          message: errMsg.isNotEmpty
+              ? errMsg
+              : 'This coupon doesn’t apply to the selected plan.',
+        );
+      }
+      return CouponCheckResult(
+        status: CouponCheckStatus.notFound,
+        message: errMsg.isNotEmpty ? errMsg : 'We couldn’t find that coupon code.',
+      );
+    } catch (_) {
+      return const CouponCheckResult(
+        status: CouponCheckStatus.error,
+        message: 'Could not check this code right now. Try again.',
+      );
+    }
+  }
+
+  /// POST /api/v2/billing/checkout (P09 Checkout).
+  Future<CheckoutStartResult?> startCheckout({
+    required String planCode,
+    required String provider,
+    String? wallet,
+    String? couponCode,
+  }) async {
+    try {
+      final res = await _client.postWithFallback(
+        '/api/v2/billing/checkout',
+        headers: _headers(),
+        body: jsonEncode({
+          'planCode': planCode,
+          'provider': provider,
+          if (wallet != null) 'wallet': wallet,
+          if (couponCode != null && couponCode.isNotEmpty)
+            'couponCode': couponCode.trim().toUpperCase(),
+        }),
+      );
+      if (res != null && (res.statusCode == 200 || res.statusCode == 201)) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          return CheckoutStartResult.fromJson(decoded);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// POST /api/v2/billing/payments/:id/manual (P10 Send money TrxID).
+  Future<String?> submitManualTrxId({
+    required String paymentId,
+    required String txnId,
+  }) async {
+    try {
+      final res = await _client.postWithFallback(
+        '/api/v2/billing/payments/$paymentId/manual',
+        headers: _headers(),
+        body: jsonEncode({'txnId': txnId.trim().toUpperCase()}),
+      );
+      if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          return decoded['status']?.toString();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+}
+
+enum CouponCheckStatus { applied, notFound, expired, wrongPlan, error }
+
+class CouponCheckResult {
+  final CouponCheckStatus status;
+  final String? code;
+  final int discountPaisa;
+  final int amountPaisa;
+  final int listPricePaisa;
+  final String message;
+
+  const CouponCheckResult({
+    required this.status,
+    this.code,
+    this.discountPaisa = 0,
+    this.amountPaisa = 0,
+    this.listPricePaisa = 0,
+    required this.message,
+  });
+
+  int get discountTaka => (discountPaisa / 100).round();
+  int get amountTaka => (amountPaisa / 100).round();
+}
+
+class CheckoutStartResult {
+  final String paymentId;
+  final int amountPaisa;
+  final int listPricePaisa;
+  final int discountPaisa;
+  final String? couponCode;
+  final String provider;
+  final String? gatewayUrl;
+
+  const CheckoutStartResult({
+    required this.paymentId,
+    required this.amountPaisa,
+    required this.listPricePaisa,
+    required this.discountPaisa,
+    this.couponCode,
+    required this.provider,
+    this.gatewayUrl,
+  });
+
+  factory CheckoutStartResult.fromJson(Map<String, dynamic> json) =>
+      CheckoutStartResult(
+        paymentId: json['paymentId']?.toString() ?? '',
+        amountPaisa: (json['amountPaisa'] as num?)?.toInt() ?? 0,
+        listPricePaisa: (json['listPricePaisa'] as num?)?.toInt() ?? 0,
+        discountPaisa: (json['discountPaisa'] as num?)?.toInt() ?? 0,
+        couponCode: json['couponCode']?.toString(),
+        provider: json['provider']?.toString() ?? 'manual',
+        gatewayUrl: json['gatewayUrl']?.toString(),
+      );
 }
