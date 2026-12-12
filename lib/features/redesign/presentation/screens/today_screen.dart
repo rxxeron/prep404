@@ -37,6 +37,7 @@ class _TodayScreenState extends State<TodayScreen> {
   late TodaySnapshot _snapshot;
   bool _isLoading = false;
   bool _isStarting = false;
+  int _refreshGeneration = 0;
 
   @override
   void initState() {
@@ -57,9 +58,10 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Future<void> _refresh() async {
+    final generation = ++_refreshGeneration;
     setState(() => _isLoading = true);
     final fresh = await _repo.fetchToday();
-    if (!mounted) return;
+    if (!mounted || generation != _refreshGeneration) return;
     setState(() {
       _snapshot = fresh;
       _isLoading = false;

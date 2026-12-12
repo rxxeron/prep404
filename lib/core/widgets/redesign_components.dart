@@ -95,7 +95,7 @@ class _RedesignButtonState extends State<RedesignButton> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 100),
             curve: Curves.easeOut,
-            height: 52,
+            constraints: const BoxConstraints(minHeight: 52),
             width: widget.expand ? double.infinity : null,
             padding: const EdgeInsets.symmetric(
               horizontal: RedesignSpacing.s24,

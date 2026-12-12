@@ -171,10 +171,11 @@ class _GoalPickerSheetState extends State<_GoalPickerSheet> {
           top: Radius.circular(RedesignRadii.lg),
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Text(
             'How much time can you give each day?',
             style: RedesignTypography.displayH2(c.textPrimary),
@@ -264,6 +265,7 @@ class _GoalPickerSheetState extends State<_GoalPickerSheet> {
             },
           ),
         ],
+      ),
       ),
     );
   }
