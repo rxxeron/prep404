@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
@@ -15,11 +16,13 @@ class _BhaiyaMessage {
 /// Figma L09 — Ask Bhaiya Socratic AI Tutor screen (redesign tokens + quick prompts).
 class AskBhaiyaRedesignScreen extends StatefulWidget {
   final Future<String> Function(String prompt)? onAsk;
+  final V2RedesignRepository? repository;
   final String? initialTopic;
 
   const AskBhaiyaRedesignScreen({
     super.key,
     this.onAsk,
+    this.repository,
     this.initialTopic,
   });
 
@@ -30,6 +33,8 @@ class AskBhaiyaRedesignScreen extends StatefulWidget {
 
 class _AskBhaiyaRedesignScreenState extends State<AskBhaiyaRedesignScreen> {
   final _inputController = TextEditingController();
+  late final V2RedesignRepository _repo =
+      widget.repository ?? V2RedesignRepository();
   final List<_BhaiyaMessage> _messages = [];
   bool _sending = false;
 
@@ -69,9 +74,7 @@ class _AskBhaiyaRedesignScreenState extends State<AskBhaiyaRedesignScreen> {
     });
 
     final reply = await (widget.onAsk?.call(text) ??
-        Future.value(
-          'Good question! First, write down the given quantities and units. Which formula connects them directly without an extra intermediate variable?',
-        ));
+        _repo.askBhaiya(text, topic: widget.initialTopic));
 
     if (!mounted) return;
     setState(() {

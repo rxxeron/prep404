@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
@@ -27,11 +28,13 @@ class PracticeTopicSummary {
 /// Figma L01 — Practice topics browser with subject chips, mastery bars, and quick drill launch.
 class RedesignPracticeTopicsScreen extends StatefulWidget {
   final List<PracticeTopicSummary>? topics;
+  final V2RedesignRepository? repository;
   final ValueChanged<PracticeTopicSummary>? onStartTopic;
 
   const RedesignPracticeTopicsScreen({
     super.key,
     this.topics,
+    this.repository,
     this.onStartTopic,
   });
 
@@ -42,7 +45,39 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
 
 class _RedesignPracticeTopicsScreenState
     extends State<RedesignPracticeTopicsScreen> {
+  late final V2RedesignRepository _repo =
+      widget.repository ?? V2RedesignRepository();
   String _selectedSubject = 'All';
+  List<PracticeTopicSummary>? _liveTopics;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.topics == null) {
+      _loadTopics();
+    }
+  }
+
+  Future<void> _loadTopics() async {
+    final raw = await _repo.fetchPracticeTopicsRaw();
+    if (!mounted || raw.isEmpty) return;
+    setState(() {
+      _liveTopics = raw
+          .map(
+            (m) => PracticeTopicSummary(
+              id: m['id']?.toString() ?? '',
+              subject: m['subject']?.toString() ?? 'Physics',
+              title: m['title']?.toString() ?? 'Topic Drill',
+              mastery: ((m['mastery'] as num?)?.toDouble() ?? 0.5)
+                  .clamp(0.0, 1.0),
+              dueMistakes: (m['dueMistakes'] as num?)?.toInt() ?? 0,
+              questionCount: (m['questionCount'] as num?)?.toInt() ?? 20,
+            ),
+          )
+          .where((t) => t.id.isNotEmpty)
+          .toList();
+    });
+  }
 
   static const _subjects = ['All', 'Physics', 'Math', 'Chemistry', 'English'];
 
@@ -82,7 +117,7 @@ class _RedesignPracticeTopicsScreenState
   ];
 
   List<PracticeTopicSummary> get _visibleTopics {
-    final all = widget.topics ?? _defaultTopics;
+    final all = widget.topics ?? _liveTopics ?? _defaultTopics;
     if (_selectedSubject == 'All') return all;
     return all.where((t) => t.subject == _selectedSubject).toList();
   }
