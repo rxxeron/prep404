@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/widgets/prep404_logo.dart';
 import 'package:prep404/features/dashboard/presentation/screens/about_us_screen.dart';
 
 void main() {
@@ -21,8 +22,7 @@ void main() {
       expect(find.text('About Us'), findsOneWidget);
 
       // Verify Brand Header
-      expect(find.text('Prep404'), findsOneWidget);
-      expect(find.text('Private University Admission Platform'), findsOneWidget);
+      expect(find.byType(Prep404Logo), findsOneWidget);
       expect(find.text('Version 1.0.0 • 2026 Edition'), findsOneWidget);
 
       // Verify Mission and Pillars

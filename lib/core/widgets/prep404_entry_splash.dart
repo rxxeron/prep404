@@ -122,6 +122,7 @@ class _Prep404EntrySplashState extends State<Prep404EntrySplash>
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(999),
                     child: const LinearProgressIndicator(
+                      semanticsLabel: 'Loading Prep404',
                       backgroundColor: Color(0x1A45204F),
                       valueColor: AlwaysStoppedAnimation<Color>(
                         Color(0xFFF28C28), // Warm Tangerine

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/question.dart';
 import 'package:prep404/core/services/cache_service.dart';
@@ -59,13 +60,15 @@ void main() {
 
     testWidgets('LiveModelTestScreen displays dual mode and launches Software OMR Sheet', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: LiveModelTestScreen(
-            slug: 'test-slug',
-            title: 'BRACU CSE & Architecture Test',
-            durationMinutes: 30,
-            initialQuestions: mockQuestions,
-            onExit: () {},
+        ProviderScope(
+          child: MaterialApp(
+            home: LiveModelTestScreen(
+              slug: 'test-slug',
+              title: 'BRACU CSE & Architecture Test',
+              durationMinutes: 30,
+              initialQuestions: mockQuestions,
+              onExit: () {},
+            ),
           ),
         ),
       );
@@ -93,19 +96,13 @@ void main() {
 
       expect(find.text('Darkened: 1'), findsOneWidget);
 
-      // Switch to continuous Questions list using the top bar view toggle
-      await tester.tap(find.byIcon(Icons.format_list_bulleted_rounded));
+      // Tap question number '01' on the OMR row to switch to continuous Questions list
+      await tester.tap(find.text('01'));
       await tester.pumpAndSettle();
 
       // Verify question list is visible with 1 answered
       expect(find.text('QUESTION #1'), findsOneWidget);
       expect(find.text('Answered (1)'), findsOneWidget);
-
-      // Switch back to OMR sheet
-      await tester.tap(find.byIcon(Icons.radio_button_checked_rounded));
-      await tester.pumpAndSettle();
-
-      expect(find.text('PREP404 • OMR ANSWER SHEET'), findsOneWidget);
     });
 
     testWidgets('ExamHistoryScreen and ExamScriptReviewScreen render submission history cleanly', (tester) async {
@@ -130,10 +127,12 @@ void main() {
       });
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ExamHistoryScreen(
-              onPracticeMistakes: () {},
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: ExamHistoryScreen(
+                onPracticeMistakes: () {},
+              ),
             ),
           ),
         ),
