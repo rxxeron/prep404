@@ -124,14 +124,20 @@ class _RedesignButtonState extends State<RedesignButton> {
                   ),
                 ),
                 const SizedBox(width: RedesignSpacing.s8),
-                Text(
-                  widget.loadingLabel,
-                  style: RedesignTypography.labelButton(fgColor),
+                Flexible(
+                  child: Text(
+                    widget.loadingLabel,
+                    textAlign: TextAlign.center,
+                    style: RedesignTypography.labelButton(fgColor),
+                  ),
                 ),
               ] else
-                Text(
-                  widget.label,
-                  style: RedesignTypography.labelButton(fgColor),
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: RedesignTypography.labelButton(fgColor),
+                  ),
                 ),
             ],
           ),
