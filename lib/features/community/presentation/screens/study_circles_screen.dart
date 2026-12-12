@@ -45,22 +45,30 @@ class _StudyCirclesScreenState extends State<StudyCirclesScreen> {
     super.dispose();
   }
 
+  int _challengeGen = 0;
+
   Future<void> _refreshChallenges() async {
+    final gen = ++_challengeGen;
     try {
       final list = await _repo.fetchChallenges();
-      if (mounted) setState(() => _challenges = list);
+      if (mounted && gen == _challengeGen) {
+        setState(() => _challenges = list);
+      }
     } catch (_) {
       // Keep the last list; the next tick retries.
     }
   }
 
   Future<void> _load() async {
+    final gen = ++_challengeGen;
     try {
       final results = await Future.wait([_repo.fetchCircles(), _repo.fetchChallenges()]);
       if (!mounted) return;
       setState(() {
         _data = results[0] as CirclesOverview;
-        _challenges = results[1] as List<PeerChallenge>;
+        if (gen == _challengeGen) {
+          _challenges = results[1] as List<PeerChallenge>;
+        }
         _error = null;
       });
     } catch (e) {
@@ -114,6 +122,10 @@ class _StudyCirclesScreenState extends State<StudyCirclesScreen> {
             else if (data == null)
               const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator()))
             else ...[
+              if (_error != null) ...[
+                _ErrorCard(message: _error!, onRetry: _load),
+                const SizedBox(height: 12),
+              ],
               _LevelCard(rating: data.myRating, band: data.myBand, bn: bn),
               if (incoming.isNotEmpty) ...[
                 const SizedBox(height: 16),
@@ -259,8 +271,16 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
               OutlinedButton(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: () async {
-                  await widget.repository.leave(widget.circleId);
-                  if (context.mounted) Navigator.of(context).pop();
+                  try {
+                    await widget.repository.leave(widget.circleId);
+                    if (context.mounted) Navigator.of(context).pop();
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(e.toString())),
+                      );
+                    }
+                  }
                 },
                 child: Text(bn ? 'সার্কেল ছেড়ে দাও' : 'Leave circle'),
               ),
@@ -316,7 +336,7 @@ class _CircleBattleScreenState extends State<CircleBattleScreen> {
         ));
       }
     } catch (e) {
-      _sent = false; // let the next room update try again
+      // Do not automatically retry for the same room code after failure.
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
