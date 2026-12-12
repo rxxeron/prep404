@@ -76,7 +76,7 @@ void main() {
     await tester.tap(find.byKey(const Key('delete-confirm-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Your account was not deleted'), findsOneWidget);
+    expect(find.text('Could not confirm account deletion'), findsOneWidget);
     expect(find.text('Account deletion is not configured on the server.'), findsOneWidget);
 
     await tester.tap(find.text('Try again'));
