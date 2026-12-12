@@ -335,13 +335,14 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
         context: context,
         builder: (ctx) => DeleteAccountDialog(
           colors: colors,
-          onConfirm: (reason) {
-            Navigator.pop(context); // Close Profile Screen
-            if (widget.onDeleteAccount != null) {
-              widget.onDeleteAccount!(reason);
-            } else {
-              widget.onLogOut();
+          onConfirm: (reason) async {
+            final delete = widget.onDeleteAccount;
+            if (delete == null) {
+              throw StateError(
+                'Account deletion is unavailable from this screen.',
+              );
             }
+            await delete(reason);
           },
         ),
       );
