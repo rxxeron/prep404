@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../domain/exam_integrity_tracker.dart';
+import '../../../../core/services/analytics_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -75,6 +77,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   late bool _isPractice;
 
   final Map<String, String> _userAnswers = {}; // questionId -> optionId
+  final ExamIntegrityTracker _integrity = ExamIntegrityTracker();
   final Map<String, Stopwatch> _fingerReadTimers = {};
   final Map<String, Stopwatch> _fingerThinkTimers = {};
   final Map<String, int> _readToTouchMicros = {};
@@ -83,6 +86,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   bool _hasSelectedRunnerMode = false;
   late final ExamCountdownTimer _remainingSeconds =
       ExamCountdownTimer(onComplete: _submitExam);
+  ProviderContainer? _container;
   bool _isSubmitted = false;
   int _timeTakenSeconds = 0;
 
@@ -182,13 +186,31 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   void _startTimer() {
     _remainingSeconds.start(Duration(minutes: _durationMinutes));
+    _integrity.start();
+    AnalyticsService().track('exam_started', {
+      'exam_id': widget.slug,
+      'mode': _runnerMode.name,
+      'practice': _isPractice,
+      'questions': _questions.length,
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _container = ProviderScope.containerOf(context, listen: false);
   }
 
   @override
   void dispose() {
+    _integrity.stop();
     _remainingSeconds.dispose();
     _scrollController.dispose();
-    ref.invalidate(examAnswersProvider(_submissionIdempotencyKey));
+    final container = _container;
+    final key = _submissionIdempotencyKey;
+    if (container != null) {
+      Future.microtask(() => container.invalidate(examAnswersProvider(key)));
+    }
     super.dispose();
   }
 
@@ -200,6 +222,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         _userAnswers.containsKey(questionId)) {
       return;
     }
+    _integrity.onAnswer(questionId);
     if (_runnerMode == ExamRunnerMode.omrBubble) {
       _recordFingerLock(questionId);
       _userAnswers[questionId] = optionId;
@@ -395,6 +418,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   Future<void> _submitExam() async {
     if (_isSubmitting || _isSubmitted) return;
     _remainingSeconds.stop();
+    _integrity.stop();
     final timeTaken = (_durationMinutes * 60) - _remainingSeconds.value;
 
     setState(() {
@@ -415,8 +439,18 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         timeTakenSeconds: timeTaken,
         idempotencyKey: _submissionIdempotencyKey,
         questionsSnapshot: _questions,
+        integrity: _integrity.integrityJson(),
+        answerTiming: _integrity.answerTimingJson(),
       );
 
+      // Only count a submission once the server has accepted it.
+      AnalyticsService().track('exam_submitted', {
+        'exam_id': widget.slug,
+        'practice': widget.isPracticeMode || result.isPractice,
+        'answered': _userAnswers.length,
+        'questions': _questions.length,
+        'left_exam_count': _integrity.awayCount,
+      });
       if (mounted) {
         AdmissionPlanService().markItemCompleted(widget.slug);
 
@@ -475,6 +509,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       // Local fallback scoring is allowed ONLY for offline practice packs.
       if (!widget.isPracticeMode) {
         final msg = e.toString().replaceFirst('Bad state: ', '').trim();
+        // The learner can still edit and retry, so keep integrity tracking on.
+        _integrity.resume();
         if (mounted) {
           setState(() {
             _submissionError = msg.isNotEmpty && msg.length < 140
