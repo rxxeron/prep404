@@ -1092,3 +1092,6 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
   - **`RedesignPracticeTopicsScreen` (`L01`, Practice tab in `RedesignAppShell`)**: Subject filter chips (`All`, `Physics`, `Math`, `Chemistry`, `English`), mastery progress bars, due-mistake badges, and 10-question drill launcher.
   - **`AskBhaiyaRedesignScreen` (`L09`, `/redesign/bhaiya`, Bhaiya FAB in `RedesignAppShell`)**: Official `Prep404Logo`, Socratic step-by-step tutor chat, and quick exam-shortcut prompts.
   - **`RedesignProfileSettingsScreen` (`U01`, `/redesign/profile`, Progress → Profile)**: Connects study reminders, Pro Season paywall, billing history, analytics/AI privacy switches, and immediate account deletion.
+- **Figma Redesign — Phase 5 (Live Exam Sheet/Submit/Result & Full Weekly League)**:
+  - **`RedesignLiveExamScreen` (`L05–L07`, `/redesign/live-exam`)**: Countdown timer pill, question navigator strip with answered/flagged indicators, `RedesignOptionTile` answers, submit confirmation sheet (`L06`), and plum hero result screen (`L07`) with `PrepRive` celebration, rank, and subject breakdown bars.
+  - **`RedesignWeeklyLeagueScreen` (`L10`, `/redesign/league`)**: League tier header, promotion cutoff indicator, ranked learner rows highlighting the current learner, and privacy-first optional note.

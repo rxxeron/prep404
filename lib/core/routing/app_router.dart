@@ -40,12 +40,14 @@ import '../../features/question_bank/presentation/screens/question_bank_screen.d
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
 import '../../features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
+import '../../features/redesign/presentation/screens/live_exam_redesign_screen.dart';
 import '../../features/redesign/presentation/screens/onboarding_auth_reminder_screen.dart';
 import '../../features/redesign/presentation/screens/payment_status_billing_screen.dart';
 import '../../features/redesign/presentation/screens/paywall_checkout_screen.dart';
 import '../../features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
 import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
 import '../../features/redesign/presentation/screens/redesign_utility_screens.dart';
+import '../../features/redesign/presentation/screens/weekly_league_screen.dart';
 import '../../features/redesign/presentation/screens/welcome_screen.dart';
 
 /// Central Declarative Routes for Prep404
@@ -71,6 +73,8 @@ class AppRoutes {
   static const String redesignDeleteAccount = '/redesign/delete-account';
   static const String redesignBhaiya = '/redesign/bhaiya';
   static const String redesignProfile = '/redesign/profile';
+  static const String redesignLiveExam = '/redesign/live-exam';
+  static const String redesignLeague = '/redesign/league';
 
   // Profile and Settings
   static const String profile = '/profile';
@@ -831,6 +835,31 @@ final appRouterProvider =
         builder: (context, state) => RedesignProfileSettingsScreen(
           profile: notifier.userProfile,
           onSignOut: () => context.go(AppRoutes.auth),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignLiveExam,
+        name: 'redesignLiveExam',
+        builder: (context, state) => RedesignLiveExamScreen(
+          questions: RedesignLiveExamScreen.sampleQuestions(),
+          onBackToToday: () => context.go(AppRoutes.redesign),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.redesignLeague,
+        name: 'redesignLeague',
+        builder: (context, state) => const RedesignWeeklyLeagueScreen(
+          entries: [
+            LeagueEntry(rank: 1, displayName: 'Nusrat J.', xp: 1240),
+            LeagueEntry(rank: 2, displayName: 'Tanvir A.', xp: 1180),
+            LeagueEntry(
+              rank: 3,
+              displayName: 'You',
+              xp: 1120,
+              isCurrentUser: true,
+            ),
+            LeagueEntry(rank: 4, displayName: 'Rafiq H.', xp: 980),
+          ],
         ),
       ),
       GoRoute(
