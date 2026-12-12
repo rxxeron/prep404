@@ -1077,3 +1077,9 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
   - **`TodayScreen` (`R03` / `A06` / `A07`)**: Official `Prep404Logo` header, offline banner, animated `PrepRive` streak flame pill, Plum Hero `YOUR NEXT STEP` card, `Today’s goal` progress card, and soft-teal `Review due` card.
   - **`ReviewScreen` (`R06` / `L08`)**: FSRS plain-language rating cards (`Forgot`, `Hard`, `Got it`, `Easy` with `nextInDays` previews) + `PrepRive` caught-up empty state.
   - **`ProgressScreen` (`R07` / `L10`)**: Learner stats first (streak, accuracy, answered, XP), followed by Weekly League card and `Profile & settings` entry.
+
+- **Figma Redesign — Phase 2 (Welcome, Practice Feedback, Session Result, Paywall/Coupons/Checkout)**:
+  - **`RedesignOptionTile`** (`lib/core/widgets/redesign_components.dart`): 56px min-height option tile with color + icon states (`normal`, `selected`, `correct`, `wrong`, `disabled`) and idempotent lock after answer check.
+  - **`RedesignWelcomeScreen` (`R01`, `/redesign/welcome`)**: Official `Prep404Logo`, value-first headline, interactive BUET sample question preview, and guest-first `"Try 3 questions free"` CTA.
+  - **`PracticeFeedbackScreen` & `SessionResultScreen` (`R04`/`L02–L04`, `R05`)**: Instant idempotent answer check with explanation banner, followed by `SessionResultScreen` (Sunshine `#FFD166` goal banner, `Accuracy`/`Time`/`To fix` stat cards, missed topics list, `PrepRive` trophy, and teal `"Fix N mistakes"` review button).
+  - **`RedesignPaywallScreen`, `CouponBottomSheet`, & `RedesignCheckoutScreen` (`P02–P10`, `/redesign/paywall`)**: Plan selection (`Pro Season`, `Pro Monthly`), coupon sheet (`POST /api/v2/billing/coupons/check` supporting empty/checking/not found/expired/wrong plan/applied), and checkout (`POST /api/v2/billing/checkout` + `POST /api/v2/billing/payments/:id/manual`) with SSLCommerz & SMS auto-matched bKash/Nagad 6–30 char TrxID validation.

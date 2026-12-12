@@ -35,6 +35,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   );
   bool _loading = false;
   bool _loadFailed = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -47,12 +48,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
       _loadFailed = false;
     });
     final res = await _repo.fetchProgress();
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
       if (res != null) {
         _progress = res;

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/redesign_tokens.dart';
 
-enum RedesignButtonVariant { primary, secondary }
+enum RedesignButtonVariant { primary, secondary, review, ghost }
 
 /// Redesign button (Figma 56:257):
 /// - 52px tall (above 48px touch target minimum)
@@ -45,6 +45,8 @@ class _RedesignButtonState extends State<RedesignButton> {
     final c = RedesignColors.of(context);
     final enabled = widget.onPressed != null && !widget.isLoading;
     final isPrimary = widget.variant == RedesignButtonVariant.primary;
+    final isReview = widget.variant == RedesignButtonVariant.review;
+    final isGhost = widget.variant == RedesignButtonVariant.ghost;
 
     final bgColor = isPrimary
         ? (_pressed
@@ -52,9 +54,19 @@ class _RedesignButtonState extends State<RedesignButton> {
             : (enabled
                 ? c.actionPrimary
                 : c.actionPrimary.withValues(alpha: 0.5)))
-        : c.surfaceCard;
+        : isReview
+            ? (enabled
+                ? c.actionReview
+                : c.actionReview.withValues(alpha: 0.5))
+            : isGhost
+                ? Colors.transparent
+                : c.surfaceCard;
 
-    final fgColor = isPrimary ? c.textOnPrimary : c.textBrand;
+    final fgColor = isPrimary
+        ? c.textOnPrimary
+        : isReview
+            ? c.textOnDark
+            : c.textBrand;
 
     return Semantics(
       button: true,
@@ -94,7 +106,7 @@ class _RedesignButtonState extends State<RedesignButton> {
               borderRadius: BorderRadius.circular(RedesignRadii.md),
               border: _focused
                   ? Border.all(color: c.borderFocus, width: 2)
-                  : (isPrimary
+                  : ((isPrimary || isReview || isGhost)
                       ? null
                       : Border.all(color: c.borderStrong, width: 1)),
             ),
@@ -112,14 +124,20 @@ class _RedesignButtonState extends State<RedesignButton> {
                   ),
                 ),
                 const SizedBox(width: RedesignSpacing.s8),
-                Text(
-                  widget.loadingLabel,
-                  style: RedesignTypography.labelButton(fgColor),
+                Flexible(
+                  child: Text(
+                    widget.loadingLabel,
+                    textAlign: TextAlign.center,
+                    style: RedesignTypography.labelButton(fgColor),
+                  ),
                 ),
               ] else
-                Text(
-                  widget.label,
-                  style: RedesignTypography.labelButton(fgColor),
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: RedesignTypography.labelButton(fgColor),
+                  ),
                 ),
             ],
           ),
@@ -381,6 +399,136 @@ class RedesignAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+enum RedesignOptionState { normal, selected, correct, wrong, disabled }
+
+/// Redesign OptionTile (Figma 58:170):
+/// 56px min height, whole row is the tap target.
+/// Correct and Wrong pair color with an icon so state never relies on color alone.
+class RedesignOptionTile extends StatelessWidget {
+  final String letter;
+  final String option;
+  final RedesignOptionState state;
+  final VoidCallback? onTap;
+
+  const RedesignOptionTile({
+    super.key,
+    required this.letter,
+    required this.option,
+    this.state = RedesignOptionState.normal,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    final (bg, border, borderWidth, badgeBg, badgeBorder, badgeText, textColor, trailingIcon) =
+        switch (state) {
+      RedesignOptionState.normal => (
+          c.surfaceCard,
+          c.borderDefault,
+          1.0,
+          c.bgSubtle,
+          c.borderStrong,
+          c.textPrimary,
+          c.textPrimary,
+          null,
+        ),
+      RedesignOptionState.selected => (
+          c.surfacePlumSoft,
+          c.borderFocus,
+          2.0,
+          c.surfaceHero,
+          c.surfaceHero,
+          c.textOnDark,
+          c.textPrimary,
+          null,
+        ),
+      RedesignOptionState.correct => (
+          c.successContainer,
+          c.successText,
+          2.0,
+          c.surfaceCard,
+          c.successText,
+          c.successText,
+          c.textPrimary,
+          Icon(Icons.check_rounded, size: 22, color: c.successText),
+        ),
+      RedesignOptionState.wrong => (
+          c.errorContainer,
+          c.errorText,
+          2.0,
+          c.surfaceCard,
+          c.errorText,
+          c.errorText,
+          c.textPrimary,
+          Icon(Icons.close_rounded, size: 22, color: c.errorText),
+        ),
+      RedesignOptionState.disabled => (
+          c.surfaceCard,
+          c.borderDefault,
+          1.0,
+          c.bgSubtle,
+          c.textMuted,
+          c.textMuted,
+          c.textMuted,
+          null,
+        ),
+    };
+
+    return Semantics(
+      button: true,
+      selected: state == RedesignOptionState.selected,
+      enabled: onTap != null && state != RedesignOptionState.disabled,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(RedesignRadii.md),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(
+            horizontal: RedesignSpacing.s16,
+            vertical: RedesignSpacing.s12,
+          ),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(RedesignRadii.md),
+            border: Border.all(color: border, width: borderWidth),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: badgeBorder, width: 1.5),
+                ),
+                child: Text(
+                  letter,
+                  style: RedesignTypography.banglaBody(badgeText),
+                ),
+              ),
+              const SizedBox(width: RedesignSpacing.s12),
+              Expanded(
+                child: Text(
+                  option,
+                  style: RedesignTypography.banglaBody(textColor),
+                ),
+              ),
+              if (trailingIcon != null) ...[
+                const SizedBox(width: RedesignSpacing.s8),
+                trailingIcon,
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
