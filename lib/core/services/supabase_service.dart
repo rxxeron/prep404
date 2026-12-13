@@ -359,7 +359,7 @@ class SupabaseService {
 
       return await client.auth.signInWithOAuth(
         OAuthProvider.google,
-        redirectTo: kIsWeb ? null : AppConfig.authRedirectUri,
+        redirectTo: kIsWeb ? Uri.base.origin : AppConfig.authRedirectUri,
       );
     } catch (e) {
       debugPrint('Google sign-in error: $e');
@@ -372,7 +372,7 @@ class SupabaseService {
     try {
       return await client.auth.signInWithOAuth(
         OAuthProvider.facebook,
-        redirectTo: kIsWeb ? null : AppConfig.authRedirectUri,
+        redirectTo: kIsWeb ? Uri.base.origin : AppConfig.authRedirectUri,
       );
     } catch (_) {
       return false;

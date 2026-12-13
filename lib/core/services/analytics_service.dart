@@ -61,11 +61,17 @@ class AnalyticsService {
       debugPrint('Analytics: Firebase unavailable ($e)');
     }
 
-    final key = dotenv.maybeGet('POSTHOG_API_KEY') ?? const String.fromEnvironment('POSTHOG_API_KEY');
+    const compileKey = String.fromEnvironment('POSTHOG_API_KEY');
+    final envKey = dotenv.isInitialized ? (dotenv.env['POSTHOG_API_KEY'] ?? '') : '';
+    final key = compileKey.isNotEmpty ? compileKey : envKey;
     if (key.isNotEmpty) {
       try {
+        const compileHost = String.fromEnvironment('POSTHOG_HOST');
+        final envHost = dotenv.isInitialized ? (dotenv.env['POSTHOG_HOST'] ?? '') : '';
         final config = PostHogConfig(key)
-          ..host = dotenv.maybeGet('POSTHOG_HOST') ?? 'https://eu.i.posthog.com'
+          ..host = compileHost.isNotEmpty
+              ? compileHost
+              : (envHost.isNotEmpty ? envHost : 'https://eu.i.posthog.com')
           ..captureApplicationLifecycleEvents = true
           ..personProfiles = PostHogPersonProfiles.identifiedOnly
           ..sessionReplay = false; // turn on later, with input masking, after review
