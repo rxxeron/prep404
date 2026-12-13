@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Nightly database dump, keeps 14 days. Install with:  sudo crontab -e  →  15 3 * * * bash /path/to/backup.sh
+# Also turn on Lightsail automatic snapshots in the console for whole-disk backups.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+mkdir -p /var/backups/prep404 && chmod 700 /var/backups/prep404
+docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T postgres \
+  pg_dump -U postgres -Fc prep404 > "/var/backups/prep404/prep404-$(date -u +%F).dump"
+find /var/backups/prep404 -name '*.dump' -mtime +14 -delete
