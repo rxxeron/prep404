@@ -1,4 +1,4 @@
-# Local battle-test stack: real Postgres 18 + Redis 8 (AOF) + the 8 v2 services.
+# Local battle-test stack: real Postgres 17 + Redis 8 (AOF) + the 8 v2 services.
 x-svc: &svc
   build: .
   restart: unless-stopped
@@ -16,7 +16,7 @@ x-env: &env
 
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:17-alpine
     # no passwords in this file: local-only trust auth, and the port is published on loopback only
     environment: { POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: prep404 }
     command: ["postgres", "-c", "max_connections=120", "-c", "shared_buffers=256MB"]
@@ -28,7 +28,7 @@ services:
     ports: ["127.0.0.1:56379:6379"]
     healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 2s, retries: 30 }
   migrate:
-    image: postgres:18-alpine
+    image: postgres:17-alpine
     depends_on: { postgres: { condition: service_healthy } }
     environment: { PGHOST: postgres, PGUSER: postgres, PGDATABASE: prep404 }
     volumes: ["./db/migrations:/migrations:ro", "./deploy/migrate.sh:/migrate.sh:ro"]

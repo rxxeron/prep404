@@ -30,6 +30,7 @@ x-limits: &limits
 
 services:
   postgres:
+    image: postgres:18-alpine
     environment:
       POSTGRES_HOST_AUTH_METHOD: scram-sha-256
       POSTGRES_INITDB_ARGS: --auth=scram-sha-256
@@ -104,7 +105,7 @@ services:
       <<: *prod
       SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
       DATABASE_URL: postgres://svc_ai:${SVC_PASSWORD}@postgres:5432/prep404
-      AI_MODEL: ${AI_MODEL:-}
+      AI_MODEL: ${AI_MODEL:-qwen2.5:7b-instruct}
   billing:
     <<: *limits
     ports: !reset []
@@ -115,7 +116,10 @@ services:
       BILLING_WEBHOOK_SECRET_BKASH: ${BILLING_WEBHOOK_SECRET_BKASH:?missing in .env}
       BILLING_WEBHOOK_SECRET_NAGAD: ${BILLING_WEBHOOK_SECRET_NAGAD:-}
       BILLING_WEBHOOK_SECRET_SSLCOMMERZ: ${BILLING_WEBHOOK_SECRET_SSLCOMMERZ:-}
-      PAY_RESULT_URL: ${PAY_RESULT_URL:-}
+      SSLCZ_STORE_ID: ${SSLCZ_STORE_ID:-}
+      SSLCZ_STORE_PASSWORD: ${SSLCZ_STORE_PASSWORD:-}
+      SSLCZ_SANDBOX: ${SSLCZ_SANDBOX:-true}
+      PAY_RESULT_URL: ${PAY_RESULT_URL:-https://pay.prep404.app/result}
   community:
     <<: *limits
     ports: !reset []
