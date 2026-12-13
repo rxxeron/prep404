@@ -450,7 +450,7 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
       subject: z.string().trim().min(3).max(140), body: z.string().trim().min(10).max(4000), refId: z.string().max(80).optional(),
       channel: z.enum(['phone', 'facebook', 'email', 'whatsapp', 'other']).default('other') }).parse(req.body);
     const id = await db.tx(async (q) => {
-      const { rows: [u] } = await q.query(`SELECT 1 FROM users WHERE id = $1 AND status <> 'deleted'`, [b.userId]);
+      const { rows: [u] } = await q.query(`SELECT 1 FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, [b.userId]);
       if (!u) throw notFound('learner');
       const { rows: [r] } = await q.query<any>(`INSERT INTO support_requests (user_id, category, subject, body, ref_id, status, assigned_to)
         VALUES ($1,$2,$3,$4,$5,'in_progress',$6) RETURNING id`, [b.userId, b.category, b.subject, b.body, b.refId ?? null, me.userId]);

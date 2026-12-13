@@ -46,6 +46,8 @@ export function schedules(app: FastifyInstance, deps: { db: Db; publish: Publish
       if (had) { skipped.push({ date, reason: 'exists' }); continue; }
       try {
         const id = await db.tx(async (t) => {
+          const { rows: [live] } = await t.query<any>(`SELECT is_active FROM exam_schedule_rules WHERE id = $1 FOR SHARE`, [r.id]);
+          if (!live?.is_active) return null;
           const slug = `${r.category_slug.replace(/_/g, '-')}-${date.replace(/-/g, '')}-${String(r.id).slice(0, 8)}`;
           const { rows: [e] } = await t.query<any>(`INSERT INTO exams (slug, title, category_slug, institution_code, blueprint_code, opens_at, closes_at,
               duration_sec, created_by, schedule_rule_id, occurrence_date) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
@@ -55,6 +57,7 @@ export function schedules(app: FastifyInstance, deps: { db: Db; publish: Publish
           await publish(t, e.id, { statuses: ['draft'] });
           return e.id as string;
         });
+        if (!id) { skipped.push({ date, reason: 'paused' }); break; }
         created.push(id);
       } catch (err: any) {
         skipped.push({ date, reason: err?.code === '23P01' ? 'overlap' : err?.code ?? err?.message ?? 'failed' });     // e.g. not_enough_questions: the day is skipped, not faked

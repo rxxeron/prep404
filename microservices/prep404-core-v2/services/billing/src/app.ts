@@ -139,7 +139,8 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
   app.get('/api/v2/billing/plans', async (_req, reply) => {
     reply.header('cache-control', 'public, max-age=60');
     const { rows } = await db.query(`SELECT code, name, price_paisa, period_days, features FROM plans WHERE is_active ORDER BY price_paisa`);
-    return { plans: rows };
+    // the pay site needs where to send manual payments, and whether online (SSLCommerz) checkout is on
+    return { plans: rows, manualAccounts: await cfg.get('billing.manual_accounts'), onlineAvailable: !!deps.sslcommerz };
   });
 
   app.get('/api/v2/billing/me', async (req) => {
@@ -362,10 +363,22 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
       periodDays: z.number().int().min(1).max(1000), features: z.array(z.string().regex(/^[a-z0-9_]{2,40}$/)).max(20),
       isActive: z.boolean().default(true) }).parse(req.body);
     return db.tx(async (q) => {
-      const { rows: [before] } = await q.query(`SELECT * FROM plans WHERE code = $1 FOR UPDATE`, [code]);
+      const { rows: [before] } = await q.query<any>(`SELECT * FROM plans WHERE code = $1 FOR UPDATE`, [code]);
+      if (before && Number(before.period_days) !== b.periodDays) {
+        const { rows: [open] } = await q.query(`SELECT 1 FROM payments WHERE plan_code = $1 AND status IN ('pending', 'under_review') LIMIT 1`, [code]);
+        if (open) throw conflict('open_payments', 'cannot change period_days while payments for this plan are still pending or under review');
+      }
       await q.query(`INSERT INTO plans (code, name, price_paisa, period_days, features, is_active) VALUES ($1,$2,$3,$4,$5,$6)
         ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, price_paisa = EXCLUDED.price_paisa, period_days = EXCLUDED.period_days,
           features = EXCLUDED.features, is_active = EXCLUDED.is_active`, [code, b.name, b.pricePaisa, b.periodDays, b.features, b.isActive]);
+      if (before) {
+        const prevFeat = [...((before.features as string[]) ?? [])].sort().join(',');
+        const nextFeat = [...b.features].sort().join(',');
+        if (prevFeat !== nextFeat) {
+          const { rows: subs } = await q.query<{ user_id: string }>(`SELECT DISTINCT user_id FROM subscriptions WHERE plan_code = $1 AND cancelled_at IS NULL AND ends_at > $2`, [code, now()]);
+          for (const s of subs) await emit(q, BattleTopics.entitlementChanged, s.user_id, await entitlements(q, s.user_id));
+        }
+      }
       await audit(q, 'billing', me.userId, before ? 'plan.update' : 'plan.create', 'plan', null, { before: before ?? null, after: { code, ...b } });
       return { code };
     });

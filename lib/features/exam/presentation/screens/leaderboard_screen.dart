@@ -60,7 +60,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Future<Map<String, dynamic>> _fetchUniversityStandings(String uniCode) async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/daily-test/today?university=${uniCode.toUpperCase()}',
+        '/api/v2/exams/feed?institutionCode=${uniCode.toUpperCase()}&category=daily_live',
         headers: {
           if (SupabaseService().currentAccessToken != null)
             'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',

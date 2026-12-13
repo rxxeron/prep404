@@ -519,7 +519,7 @@ export function createProgress(deps: { db: Db; bus: Bus; verify: Verifier; now?:
   });
 
   /** In-app notification to every current learner. Recorded in broadcasts and the audit log. */
-  app.post('/api/v2/management/notifications/broadcast', async (req, reply) => {
+  app.post('/api/v2/management/notifications/broadcast', { bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
     const me = staff(req, 'admin', 'super_admin');
     const b = z.object({ title: z.string().trim().min(1).max(120), body: z.string().trim().min(1).max(1000),
       targetRoute: z.string().regex(/^\/[A-Za-z0-9/_-]*$/).optional(), externalUrl: z.string().url().startsWith('https://').optional(),
@@ -536,7 +536,7 @@ export function createProgress(deps: { db: Db; bus: Bus; verify: Verifier; now?:
       const { rows: sent } = await q.query(`INSERT INTO notifications (user_id, kind, title, body, target_route, external_url, image_url, dedupe_key)
         SELECT s.user_id, 'broadcast', $1, $2, $3, $4, $8, 'broadcast:' || $5::text FROM learner_stats s
         WHERE NOT EXISTS (SELECT 1 FROM deleted_users d WHERE d.user_id = s.user_id)
-          AND ($6 <> 'active' OR s.last_active_day >= (($9::timestamptz AT TIME ZONE 'Asia/Dhaka')::date - $7::int))
+          AND ($6 <> 'active' OR s.last_active_day >= (($9::timestamptz AT TIME ZONE 'Asia/Dhaka')::date - ($7::int - 1)))
           AND ($6 <> 'users' OR s.user_id = ANY($10::uuid[]))
         ON CONFLICT DO NOTHING RETURNING 1`,
         [b.title, b.body, b.targetRoute ?? null, b.externalUrl ?? null, bc.id, b.audience, b.activeDays, b.imageUrl ?? null, now(), b.userIds ?? []]);

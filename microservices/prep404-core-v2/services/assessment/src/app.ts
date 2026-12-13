@@ -536,7 +536,7 @@ export function createAssessment(deps: { db: Db; kv: KV; bus: Bus; verify: Verif
     if (!ex) throw notFound('exam');
     const { rows: [t] } = await db.query<any>(`SELECT count(*)::int started,
         count(*) FILTER (WHERE status = 'in_progress' AND deadline_at > $2)::int writing,
-        count(*) FILTER (WHERE status = 'submitted')::int submitted, count(*) FILTER (WHERE status = 'graded')::int graded,
+        count(*) FILTER (WHERE status IN ('submitted', 'graded'))::int submitted, count(*) FILTER (WHERE status = 'graded')::int graded,
         count(DISTINCT user_id)::int learners, round(avg(score) FILTER (WHERE status = 'graded'), 2) avg_score,
         max(score) FILTER (WHERE status = 'graded') top_score, min(score) FILTER (WHERE status = 'graded') low_score,
         (SELECT count(*)::int FROM attempt_integrity_signals s JOIN attempts a2 ON a2.id = s.attempt_id WHERE a2.exam_id = $1) integrity_signals
