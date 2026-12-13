@@ -3,7 +3,7 @@
 #   sudo bash deploy/lightsail/deploy.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[ -f .env ] || { echo "no .env: run deploy/lightsail/setup.sh first"; exit 1; }
+[[ -f .env ]] || { echo "no .env: run deploy/lightsail/setup.sh first"; exit 1; }
 C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
 $C build
 $C up -d --remove-orphans
