@@ -57,13 +57,14 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Check Lightsail SSH secret
+      - name: Check Lightsail SSH secrets
         id: check
         env:
           HAS_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY != '' }}
+          HAS_KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS != '' }}
         run: |
-          if [ "$HAS_KEY" != "true" ]; then
-            echo "LIGHTSAIL_SSH_KEY secret is not configured yet; skipping remote deploy."
+          if [ "$HAS_KEY" != "true" ] || [ "$HAS_KNOWN_HOSTS" != "true" ]; then
+            echo "LIGHTSAIL_SSH_KEY or LIGHTSAIL_KNOWN_HOSTS secret is not configured yet; skipping remote deploy."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -73,15 +74,18 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         env:
           SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
           SSH_HOST: ${{ secrets.LIGHTSAIL_HOST || '3.107.118.29' }}
           SSH_USER: ${{ secrets.LIGHTSAIL_USER || 'ubuntu' }}
+          DEPLOY_SHA: ${{ github.sha }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
-            "cd ~/prep404 && git fetch origin main && git checkout main && git pull --ff-only origin main && cd microservices/prep404-core-v2 && sudo bash deploy/lightsail/deploy.sh"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "cd ~/prep404 && git fetch origin main && git checkout main && git merge --ff-only '$DEPLOY_SHA' && cd microservices/prep404-core-v2 && sudo bash deploy/lightsail/deploy.sh"
 
       - name: Verify live API health
         if: steps.check.outputs.ready == 'true'
