@@ -34,8 +34,8 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: microservices/prep404-core-v2/package-lock.json
-      - run: npm ci
-      - run: npx tsc -p tsconfig.json --noEmit
+      - run: npm ci --ignore-scripts
+      - run: ./node_modules/.bin/tsc -p tsconfig.json --noEmit
       - run: npm test
       - name: Validate nginx gateway config
         run: |
