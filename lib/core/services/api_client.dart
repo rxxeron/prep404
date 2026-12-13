@@ -48,8 +48,8 @@ class ApiClient {
     }
 
     try {
-      final response = await ResilientApiClient().postWithFallback(
-        '/api/v1/user/onboarding',
+      final response = await ResilientApiClient().putWithFallback(
+        '/api/v2/me/profile',
         headers: _headers(token),
         body: jsonEncode(profile.toJson()),
         timeout: const Duration(seconds: 7),

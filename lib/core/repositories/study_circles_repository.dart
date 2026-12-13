@@ -182,19 +182,19 @@ class StudyCirclesRepository {
   }
 
   Future<CirclesOverview> fetchCircles() async =>
-      CirclesOverview.fromJson(decode(await _client.getWithFallback('/api/v1/community/circles', headers: _headers(), timeout: const Duration(seconds: 8))));
+      CirclesOverview.fromJson(decode(await _client.getWithFallback('/api/v2/community/circles', headers: _headers(), timeout: const Duration(seconds: 8))));
 
   Future<CircleDetail> fetchCircle(String id) async =>
-      CircleDetail.fromJson(decode(await _client.getWithFallback('/api/v1/community/circles/$id', headers: _headers(), timeout: const Duration(seconds: 8))));
+      CircleDetail.fromJson(decode(await _client.getWithFallback('/api/v2/community/circles/$id', headers: _headers(), timeout: const Duration(seconds: 8))));
 
   Future<void> join(String id) async =>
-      decode(await _client.postWithFallback('/api/v1/community/circles/$id/join', headers: _headers(), body: '{}'));
+      decode(await _client.postWithFallback('/api/v2/community/circles/$id/join', headers: _headers(), body: '{}'));
 
   Future<void> leave(String id) async =>
-      decode(await _client.postWithFallback('/api/v1/community/circles/$id/leave', headers: _headers(), body: '{}'));
+      decode(await _client.postWithFallback('/api/v2/community/circles/$id/leave', headers: _headers(), body: '{}'));
 
   Future<List<PeerChallenge>> fetchChallenges() async {
-    final body = decode(await _client.getWithFallback('/api/v1/community/challenges', headers: _headers(), timeout: const Duration(seconds: 8)));
+    final body = decode(await _client.getWithFallback('/api/v2/community/challenges', headers: _headers(), timeout: const Duration(seconds: 8)));
     return (body['challenges'] as List? ?? [])
         .whereType<Map>()
         .map((e) => PeerChallenge.fromJson(Map<String, dynamic>.from(e)))
@@ -202,13 +202,13 @@ class StudyCirclesRepository {
   }
 
   Future<void> sendChallenge({required String toUserId, required String circleId, required String roomCode}) async => decode(
-        await _client.postWithFallback('/api/v1/community/challenges',
+        await _client.postWithFallback('/api/v2/community/challenges',
             headers: _headers(), body: jsonEncode({'toUserId': toUserId, 'circleId': circleId, 'roomCode': roomCode})),
       );
 
   /// Returns the battle room code when accepted.
   Future<String?> respond(String challengeId, {required bool accept}) async {
-    final body = decode(await _client.postWithFallback('/api/v1/community/challenges/$challengeId/respond',
+    final body = decode(await _client.postWithFallback('/api/v2/community/challenges/$challengeId/respond',
         headers: _headers(), body: jsonEncode({'accept': accept})));
     return body['roomCode']?.toString();
   }

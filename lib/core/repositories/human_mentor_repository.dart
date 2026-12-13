@@ -134,7 +134,7 @@ class HumanMentorRepository {
   factory HumanMentorRepository() => _instance;
   HumanMentorRepository._();
 
-  static const _base = '/api/v1/mentor/requests';
+  static const _base = '/api/v2/mentor/requests';
 
   Map<String, String> _headers() {
     final headers = <String, String>{
