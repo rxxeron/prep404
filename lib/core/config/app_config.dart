@@ -31,11 +31,11 @@ class AppConfig {
 
   /// Web public URL for sharing results, exams, and deep links
   static String get webBaseUrl =>
-      _get('WEB_BASE_URL', defaultValue: 'https://prep404.com');
+      _get('WEB_BASE_URL', defaultValue: 'https://prep404.app');
 
   /// Standalone web payment portal URL (subdomain)
   static String get payBaseUrl =>
-      _get('PAY_BASE_URL', defaultValue: 'https://pay.prep404.com');
+      _get('PAY_BASE_URL', defaultValue: 'https://pay.prep404.app');
 
   /// Supabase project URL
   static String get supabaseUrl => _get('SUPABASE_URL');
@@ -57,50 +57,55 @@ class AppConfig {
   static String get googleWebClientId =>
       _get('GOOGLE_WEB_CLIENT_ID', defaultValue: _get('GOOGLE_CLIENT_ID'));
 
-  /// HTTP REST API base host (e.g. http://10.0.2.2:4040, http://localhost:4040, or production backend)
+  /// HTTP REST API base host (defaults to https://api.prep404.app in release, local v2 gateway :4140 in debug)
   static String get apiHost {
     final configured = _get('API_HOST');
     if (configured.isNotEmpty) return configured;
-    if (kIsWeb) return 'http://127.0.0.1:4040';
+    if (kReleaseMode) return 'https://api.prep404.app';
+    if (kIsWeb) return 'http://127.0.0.1:4140';
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:4040';
+      return 'http://10.0.2.2:4140';
     }
-    return 'http://127.0.0.1:4040';
+    return 'http://127.0.0.1:4140';
   }
 
-  /// REST API v1 Base URL
+  /// REST API v2 Base URL
   static String get apiBaseUrl {
     final configured = _get('API_BASE_URL');
     if (configured.isNotEmpty) return configured;
-    return '$apiHost/api/v1';
+    return '$apiHost/api/v2';
   }
 
   /// WebSocket URL for real-time 1v1 PvP battles
   static String get wsBattleUrl {
     final configured = _get('WS_BATTLE_URL');
     if (configured.isNotEmpty) return configured;
-    if (kIsWeb) return 'ws://127.0.0.1:4040/ws/battle';
+    if (kReleaseMode) return 'wss://api.prep404.app/ws/v2/battle';
+    if (kIsWeb) return 'ws://127.0.0.1:4140/ws/v2/battle';
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'ws://10.0.2.2:4040/ws/battle';
+      return 'ws://10.0.2.2:4140/ws/v2/battle';
     }
-    return 'ws://127.0.0.1:4040/ws/battle';
+    return 'ws://127.0.0.1:4140/ws/v2/battle';
   }
 
   /// List of candidate fallback endpoints to query when trying to discover local/remote backend
   static List<String> get candidateApiHosts {
     final configured = _get('API_HOST');
     if (configured.isNotEmpty) return [configured];
+    if (kReleaseMode) return const ['https://api.prep404.app'];
     if (defaultTargetPlatform == TargetPlatform.android) {
       return const [
-        'http://10.0.2.2:4040',
-        'http://127.0.0.1:4040',
-        'http://localhost:4040',
+        'https://api.prep404.app',
+        'http://10.0.2.2:4140',
+        'http://127.0.0.1:4140',
+        'http://localhost:4140',
       ];
     }
     return const [
-      'http://127.0.0.1:4040',
-      'http://localhost:4040',
-      'http://10.0.2.2:4040',
+      'https://api.prep404.app',
+      'http://127.0.0.1:4140',
+      'http://localhost:4140',
+      'http://10.0.2.2:4140',
     ];
   }
 }

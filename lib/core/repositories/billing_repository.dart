@@ -186,7 +186,7 @@ class BillingRepository {
   Future<List<SubscriptionPlanModel>> fetchPlans({bool forceRefresh = false}) async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/billing/plans',
+        '/api/v2/billing/plans',
         headers: _authHeaders,
       );
       if (res != null && res.statusCode == 200) {
@@ -220,18 +220,19 @@ class BillingRepository {
       fetchMySubscription() async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/billing/my-subscription',
+        '/api/v2/billing/me',
         headers: _authHeaders,
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic> && decoded['success'] == true) {
+        if (decoded is Map<String, dynamic>) {
           _cache.write(_mySubCacheKey, res.body);
           final sub = decoded['subscription'] is Map
               ? UserSubscriptionModel.fromJson(
                   Map<String, dynamic>.from(decoded['subscription'] as Map))
               : const UserSubscriptionModel();
-          final trxs = (decoded['transactions'] as List? ?? const [])
+          final rawList = (decoded['transactions'] as List?) ?? (decoded['payments'] as List?) ?? const [];
+          final trxs = rawList
               .whereType<Map>()
               .map((t) => PaymentTransactionModel.fromJson(Map<String, dynamic>.from(t)))
               .toList();
@@ -273,10 +274,12 @@ class BillingRepository {
     String? providerTrxId,
   }) async {
     final res = await ResilientApiClient().postWithFallback(
-      '/api/v1/billing/checkout',
+      '/api/v2/billing/checkout',
       headers: _authHeaders,
       body: jsonEncode({
+        'planCode': planSlug,
         'planSlug': planSlug,
+        'provider': paymentMethod,
         'paymentMethod': paymentMethod,
         'payerAccount': payerAccount,
         if (providerTrxId != null && providerTrxId.isNotEmpty)
@@ -306,7 +309,7 @@ class BillingRepository {
 
   Future<bool> cancelSubscription() async {
     final res = await ResilientApiClient().postWithFallback(
-      '/api/v1/billing/cancel',
+      '/api/v2/billing/cancel',
       headers: _authHeaders,
       body: jsonEncode(const {}),
     );

@@ -81,7 +81,7 @@ class ExamRepository {
         'limit': limit.toString(),
       };
       final uri =
-          Uri.parse('/api/v1/questions').replace(queryParameters: queryParams);
+          Uri.parse('/api/v2/questions').replace(queryParameters: queryParams);
       final response = await _getWithFallback(uri.toString());
 
       if (response != null && response.statusCode == 200) {
@@ -144,7 +144,7 @@ class ExamRepository {
     }
 
     // 2. Pre-Materialized Question Set Snapshot API from local Fastify engine
-    final res = await _getWithFallback('/api/v1/qu/$slug');
+    final res = await _getWithFallback('/api/v2/public/exams/$slug');
     if (res != null && res.statusCode == 200) {
       try {
         final json = jsonDecode(res.body) as Map<String, dynamic>;
@@ -168,9 +168,10 @@ class ExamRepository {
       throw StateError('Sign in again before starting a ranked exam.');
     }
 
-    final response = await ResilientApiClient().getWithFallback(
-      '/api/v1/exam/${Uri.encodeComponent(slug)}/dynamic-session',
+    final response = await ResilientApiClient().postWithFallback(
+      '/api/v2/exams/${Uri.encodeComponent(slug)}/attempts',
       headers: _appAuthHeaders,
+      body: '{}',
       timeout: const Duration(seconds: 10),
     );
     if (response == null) {
@@ -216,7 +217,7 @@ class ExamRepository {
 
     // 1. Try single-endpoint Fastify backend (<2ms, 0 DB joins)
     final res =
-        await _getWithFallback('/api/v1/daily-test/today?university=$uniParam');
+        await _getWithFallback('/api/v2/exams/feed?institutionCode=${uniParam.toUpperCase()}&category=daily_live');
     if (res != null && res.statusCode == 200) {
       try {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -259,7 +260,7 @@ class ExamRepository {
         'live_exams_${cleanUni ?? 'all'}_${examType ?? 'all'}_$limit';
 
     try {
-      final uri = Uri.parse('/api/v1/exam/live').replace(
+      final uri = Uri.parse('/api/v2/exams/feed').replace(
         queryParameters: {
           if (cleanUni != null && cleanUni != 'ALL')
             'universityCode': cleanUni,
@@ -297,7 +298,7 @@ class ExamRepository {
 
     try {
       final res =
-          await _getWithFallback('/api/v1/exam/university/$cleanCode/breakdown');
+          await _getWithFallback('/api/v2/exams/feed?institutionCode=$cleanCode');
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         _cache.write(cacheKey, res.body);
@@ -461,8 +462,8 @@ class ExamRepository {
             'The secure exam session is missing. Restart the exam before submitting.');
       }
       try {
-        final endpoint = hasSessionId ? 'submit-session' : 'submit';
-        final path = '/api/v1/exam/${Uri.encodeComponent(slug)}/$endpoint';
+        final attemptKey = hasSessionId ? sessionId : slug;
+        final path = '/api/v2/attempts/${Uri.encodeComponent(attemptKey)}/submit';
         final requestBody = jsonEncode({
           if (hasSessionId) 'sessionId': sessionId,
           'userId': effectiveUserId,
@@ -553,7 +554,7 @@ class ExamRepository {
     try {
       guestResponse = await http
           .post(
-            Uri.parse('$baseUrl/api/v1/exam/$slug/submit'),
+            Uri.parse('$baseUrl/api/v2/attempts/${Uri.encodeComponent(slug)}/submit'),
             headers: {
               ..._appAuthHeaders,
               'Content-Type': 'application/json',
@@ -593,11 +594,11 @@ class ExamRepository {
   Future<List<Map<String, dynamic>>> fetchPastDailyTests({
     required String universityCode,
   }) async {
-    final queryParams = {
-      'university': universityCode.toLowerCase(),
-    };
-    final uri = Uri.parse('$baseUrl/api/v1/daily-test/past')
-        .replace(queryParameters: queryParams);
+    final uri = Uri.parse('$baseUrl/api/v2/exams/feed')
+        .replace(queryParameters: {
+          'institutionCode': universityCode.toUpperCase(),
+          'status': 'closed',
+        });
     try {
       final res = await http
           .get(uri, headers: _appAuthHeaders)
@@ -613,15 +614,16 @@ class ExamRepository {
   }
 
   Future<List<Map<String, dynamic>>> fetchOverallLeaderboard() async {
-    final uri = Uri.parse('$baseUrl/api/v1/leaderboard/overall');
+    final uri = Uri.parse('$baseUrl/api/v2/leaderboard/overall');
     try {
       final res = await http
           .get(uri, headers: _appAuthHeaders)
           .timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        if (data['success'] == true && data['rankings'] is List) {
-          return List<Map<String, dynamic>>.from(data['rankings'] as List);
+        final list = data['entries'] ?? data['rankings'];
+        if (list is List) {
+          return List<Map<String, dynamic>>.from(list);
         }
       }
     } catch (_) {}
@@ -647,9 +649,7 @@ class ExamRepository {
     }
 
     try {
-      final uri = (examId != null && examId.isNotEmpty)
-          ? '/api/v1/exam/submission/$submissionId/review?examId=$examId'
-          : '/api/v1/exam/submission/$submissionId/review';
+      final uri = '/api/v2/attempts/$submissionId';
       final res = await _getWithFallback(uri);
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -680,7 +680,7 @@ class ExamRepository {
       try {
         final res = await http
             .post(
-              Uri.parse('$host/api/v1/user/vault/mistakes'),
+              Uri.parse('$host/api/v2/me/vault'),
               headers: {
                 ..._appAuthHeaders,
                 'Content-Type': 'application/json',
@@ -701,10 +701,7 @@ class ExamRepository {
 
   /// Fetch user-specific mistake & skipped questions vault with topic weakness rankings
   Future<Map<String, dynamic>?> fetchUserVaultSummary({String? userId}) async {
-    final effectiveUserId = userId ?? SupabaseService().currentUser?.id;
-    final path = (effectiveUserId != null && effectiveUserId.isNotEmpty)
-        ? '/api/v1/user/vault/summary?userId=$effectiveUserId'
-        : '/api/v1/user/vault/summary';
+    const path = '/api/v2/me/vault/summary';
 
     try {
       final res = await _getWithFallback(path);
@@ -722,12 +719,7 @@ class ExamRepository {
 
   /// Fetch user-specific study streak details, timeline, and scoreboard from PostgreSQL live database
   Future<Map<String, dynamic>?> fetchUserStreakDetails({String? userId}) async {
-    final effectiveUserId = userId ??
-        SupabaseService().currentUser?.id ??
-        CacheService().loadProfile()?.id;
-    final path = (effectiveUserId != null && effectiveUserId.isNotEmpty)
-        ? '/api/v1/user/streak?userId=$effectiveUserId'
-        : '/api/v1/user/streak';
+    const path = '/api/v2/me/progress';
 
     try {
       final res = await _getWithFallback(path);
@@ -750,7 +742,7 @@ class ExamRepository {
     final cacheKey = 'vault_practice_${topicId}_$limit';
     try {
       final res = await _getWithFallback(
-        '/api/v1/user/vault/topic-practice/$topicId?limit=$limit',
+        '/api/v2/questions?topicId=$topicId&limit=$limit',
       );
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -775,16 +767,13 @@ class ExamRepository {
     String? userId,
     int limit = 30,
   }) async {
-    final effectiveUserId = userId ?? SupabaseService().currentUser?.id;
-    final path = (effectiveUserId != null && effectiveUserId.isNotEmpty)
-        ? '/api/v1/user/notifications?userId=$effectiveUserId&limit=$limit'
-        : '/api/v1/user/notifications?limit=$limit';
+    final path = '/api/v2/me/notifications?limit=$limit';
 
     try {
       final res = await _getWithFallback(path);
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final rawList = data['notifications'] as List? ?? [];
+        final rawList = (data['items'] as List?) ?? (data['notifications'] as List?) ?? [];
         return rawList
             .map((n) => AppNotification.fromJson(n as Map<String, dynamic>))
             .toList();
@@ -803,9 +792,9 @@ class ExamRepository {
     final effectiveUserId = userId ?? SupabaseService().currentUser?.id;
     try {
       final uri =
-          Uri.parse('$baseUrl/api/v1/user/notifications/$notificationId/read');
+          Uri.parse('$baseUrl/api/v2/me/notifications/$notificationId/read');
       final res = await http
-          .patch(
+          .post(
             uri,
             headers: {
               'Content-Type': 'application/json',
@@ -816,7 +805,7 @@ class ExamRepository {
             }),
           )
           .timeout(const Duration(seconds: 4));
-      return res.statusCode == 200;
+      return res.statusCode >= 200 && res.statusCode < 300;
     } catch (e) {
       AppLogger.warn('Failed to mark notification as read: $notificationId', e);
       return false;
@@ -834,7 +823,7 @@ class ExamRepository {
   }) async {
     final effectiveUserId = userId ?? SupabaseService().currentUser?.id;
     try {
-      final uri = Uri.parse('$baseUrl/api/v1/telemetry/notifications/event');
+      final uri = Uri.parse('$baseUrl/api/v2/me/notifications/$notificationId/events');
       final res = await http
           .post(
             uri,
@@ -872,7 +861,7 @@ class ExamRepository {
   }) async {
     final effectiveUserId = userId ?? SupabaseService().currentUser?.id;
     try {
-      final uri = Uri.parse('$baseUrl/api/v1/user/device-token');
+      final uri = Uri.parse('$baseUrl/api/v2/me/device-tokens');
       final res = await http
           .post(
             uri,
