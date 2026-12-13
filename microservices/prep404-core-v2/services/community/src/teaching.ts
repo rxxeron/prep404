@@ -18,8 +18,80 @@ const MENTOR_STAFF = ['question_setter', 'reviewer', 'content_lead', 'admin'] as
 const DECIDERS = ['admin', 'support'] as const;
 const Id = z.object({ id: z.string().uuid() });
 
+const EXAM_MATCH = "a.kind = 'exam' AND a.exam_id = $3";
+const PRACTICE_MATCH = "a.kind = 'topic_practice' AND $3::uuid IS NULL";
+
 type Settings = ReturnType<typeof settingsStore>;
 
+/** The teacher's own, not archived class (locked for the rest of the transaction when `q` is one). */
+async function ownClass(q: Queryable, classId: string, teacherId: string, lock = false) {
+  const { rows: [c] } = await q.query<any>(`SELECT * FROM classes WHERE id = $1 AND teacher_id = $2 ${lock ? 'FOR UPDATE' : ''}`, [classId, teacherId]);
+  if (!c) throw notFound('class');
+  return c;
+}
+
+/** Ends an active membership and deletes that class's results for the student. */
+async function endMembership(q: Queryable, classId: string, learnerId: string, status: 'left' | 'removed') {
+  const { rows: [m] } = await q.query(`UPDATE class_members SET status = $3, ended_at = now() WHERE class_id = $1 AND learner_id = $2 AND status = 'active' RETURNING 1`,
+    [classId, learnerId, status]);
+  if (!m) return false;
+  await q.query(`DELETE FROM assignment_results r USING assignments a WHERE a.id = r.assignment_id AND a.class_id = $1 AND r.learner_id = $2`, [classId, learnerId]);
+  return true;
+}
+
+async function onExam(q: Queryable, topic: 'published' | 'cancelled', payload: unknown) {
+  if (topic === 'published') {
+    const p = ExamPublished.parse(payload);
+    await q.query(`INSERT INTO exam_refs (exam_id, version, title, opens_at, closes_at) VALUES ($1, $2, $3, $4, $5)
+      ON CONFLICT (exam_id) DO UPDATE SET version = EXCLUDED.version, title = EXCLUDED.title, opens_at = EXCLUDED.opens_at, closes_at = EXCLUDED.closes_at
+      WHERE exam_refs.version < EXCLUDED.version AND NOT exam_refs.is_cancelled`, [p.examId, p.version, p.title, p.opensAt, p.closesAt]);
+  } else {
+    const p = ExamCancelled.parse(payload);
+    await q.query(`UPDATE exam_refs SET is_cancelled = true WHERE exam_id = $1`, [p.examId]);
+    await q.query(`UPDATE assignments SET cancelled_at = now() WHERE exam_id = $1 AND cancelled_at IS NULL`, [p.examId]);
+  }
+}
+
+/** Adds one graded attempt / practice session to the learner's open assignments. Each source counts once. */
+async function onGraded(q: Queryable, kind: 'exam' | 'practice', payload: unknown) {
+  const p = kind === 'exam' ? AttemptGraded.parse(payload) : PracticeGraded.parse(payload);
+  const sourceId = 'attemptId' in p ? p.attemptId : p.sessionId;
+  const { rows } = await q.query<any>(`SELECT a.id, a.kind, a.exam_id, a.topic_ids, a.question_target FROM assignments a
+    JOIN class_members m ON m.class_id = a.class_id AND m.learner_id = $1 AND m.status = 'active'
+    WHERE a.cancelled_at IS NULL AND $2::timestamptz BETWEEN a.opens_at AND a.due_at
+      AND (${kind === 'exam' ? `a.kind = 'exam' AND a.exam_id = $3` : `a.kind = 'topic_practice' AND $3::uuid IS NULL`})`,
+    [p.userId, p.gradedAt, 'examId' in p ? p.examId : null]);
+  for (const a of rows) {
+    let answered: number, correct: number, score: number | null = null;
+    if (a.kind === 'exam') {
+      const e = p as z.infer<typeof AttemptGraded>; answered = e.correct + e.wrong; correct = e.correct; score = e.score;
+    } else {
+      const items = p.items.filter((i) => a.topic_ids.includes(i.topicId) && i.chosen >= 0);
+      answered = items.length; correct = items.filter((i) => i.chosen === i.correctOption).length;
+      if (!answered) continue;
+    }
+    // exam: the first attempt is the result. practice: adds up until the target is reached.
+    await q.query(`INSERT INTO assignment_results AS r (assignment_id, learner_id, answered, correct, score, duration_ms, source_ids, completed_at)
+        VALUES ($1, $2, $3::int, $4::int, $5::numeric, $6::bigint, ARRAY[$7::uuid], CASE WHEN $8::boolean OR $3::int >= $9::int THEN $10::timestamptz END)
+      ON CONFLICT (assignment_id, learner_id) DO UPDATE SET answered = r.answered + EXCLUDED.answered, correct = r.correct + EXCLUDED.correct,
+        duration_ms = r.duration_ms + EXCLUDED.duration_ms, source_ids = r.source_ids || EXCLUDED.source_ids, updated_at = now(),
+        completed_at = coalesce(r.completed_at, CASE WHEN r.answered + EXCLUDED.answered >= $9::int THEN $10::timestamptz END)
+      WHERE NOT ($7::uuid = ANY (r.source_ids)) AND NOT $8 AND r.completed_at IS NULL`,
+      [a.id, p.userId, answered, correct, score, p.durationMs, sourceId, a.kind === 'exam', a.question_target ?? 0, p.gradedAt]);
+  }
+}
+
+async function onUserDeleted(q: Queryable, userId: string) {
+  await q.query(`DELETE FROM assignment_results WHERE learner_id = $1`, [userId]);
+  await q.query(`DELETE FROM class_members WHERE learner_id = $1`, [userId]);
+  // a deleted teacher's classes go with them: their students' results in those classes are deleted too
+  await q.query(`DELETE FROM assignment_results r USING assignments a, classes c WHERE a.id = r.assignment_id AND c.id = a.class_id AND c.teacher_id = $1`, [userId]);
+  await q.query(`DELETE FROM assignments a USING classes c WHERE c.id = a.class_id AND c.teacher_id = $1`, [userId]);
+  await q.query(`DELETE FROM class_members m USING classes c WHERE c.id = m.class_id AND c.teacher_id = $1`, [userId]);
+  await q.query(`DELETE FROM classes WHERE teacher_id = $1`, [userId]);
+  await q.query(`UPDATE mentor_requests SET mentor_id = NULL, status = CASE WHEN status = 'claimed' THEN 'open' ELSE status END WHERE mentor_id = $1`, [userId]);
+  await q.query(`DELETE FROM educators WHERE user_id = $1`, [userId]);
+}
 export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () => Date) {
   const approved = async (q: Queryable, userId: string, role: 'teacher' | 'mentor') =>
     (await q.query(`SELECT 1 FROM educators WHERE user_id = $1 AND role = $2 AND status = 'approved'`, [userId, role])).rows.length > 0;
@@ -28,12 +100,6 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
     const me = user(req);
     if (me.isGuest || !(await approved(db, me.userId, 'teacher'))) throw forbidden('an approved teacher account is required');
     return me;
-  }
-  /** The teacher's own, not archived class (locked for the rest of the transaction when `q` is one). */
-  async function ownClass(q: Queryable, classId: string, teacherId: string, lock = false) {
-    const { rows: [c] } = await q.query<any>(`SELECT * FROM classes WHERE id = $1 AND teacher_id = $2 ${lock ? 'FOR UPDATE' : ''}`, [classId, teacherId]);
-    if (!c) throw notFound('class');
-    return c;
   }
 
   // ---------------- applying and approval ----------------
@@ -149,14 +215,6 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
     });
   });
 
-  /** Ends an active membership and deletes that class's results for the student. */
-  async function endMembership(q: Queryable, classId: string, learnerId: string, status: 'left' | 'removed') {
-    const { rows: [m] } = await q.query(`UPDATE class_members SET status = $3, ended_at = now() WHERE class_id = $1 AND learner_id = $2 AND status = 'active' RETURNING 1`,
-      [classId, learnerId, status]);
-    if (!m) return false;
-    await q.query(`DELETE FROM assignment_results r USING assignments a WHERE a.id = r.assignment_id AND a.class_id = $1 AND r.learner_id = $2`, [classId, learnerId]);
-    return true;
-  }
 
   // ---------------- teacher: assignments ----------------
   app.get('/api/v2/teaching/exams', async (req) => {
@@ -259,57 +317,6 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
   });
 
   // ---------------- events ----------------
-  async function onExam(q: Queryable, topic: 'published' | 'cancelled', payload: unknown) {
-    if (topic === 'published') {
-      const p = ExamPublished.parse(payload);
-      await q.query(`INSERT INTO exam_refs (exam_id, version, title, opens_at, closes_at) VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT (exam_id) DO UPDATE SET version = EXCLUDED.version, title = EXCLUDED.title, opens_at = EXCLUDED.opens_at, closes_at = EXCLUDED.closes_at
-        WHERE exam_refs.version < EXCLUDED.version AND NOT exam_refs.is_cancelled`, [p.examId, p.version, p.title, p.opensAt, p.closesAt]);
-    } else {
-      const p = ExamCancelled.parse(payload);
-      await q.query(`UPDATE exam_refs SET is_cancelled = true WHERE exam_id = $1`, [p.examId]);
-      await q.query(`UPDATE assignments SET cancelled_at = now() WHERE exam_id = $1 AND cancelled_at IS NULL`, [p.examId]);
-    }
-  }
-  /** Adds one graded attempt / practice session to the learner's open assignments. Each source counts once. */
-  async function onGraded(q: Queryable, kind: 'exam' | 'practice', payload: unknown) {
-    const p = kind === 'exam' ? AttemptGraded.parse(payload) : PracticeGraded.parse(payload);
-    const sourceId = 'attemptId' in p ? p.attemptId : p.sessionId;
-    const { rows } = await q.query<any>(`SELECT a.id, a.kind, a.exam_id, a.topic_ids, a.question_target FROM assignments a
-      JOIN class_members m ON m.class_id = a.class_id AND m.learner_id = $1 AND m.status = 'active'
-      WHERE a.cancelled_at IS NULL AND $2::timestamptz BETWEEN a.opens_at AND a.due_at
-        AND (${kind === 'exam' ? `a.kind = 'exam' AND a.exam_id = $3` : `a.kind = 'topic_practice' AND $3::uuid IS NULL`})`,
-      [p.userId, p.gradedAt, 'examId' in p ? p.examId : null]);
-    for (const a of rows) {
-      let answered: number, correct: number, score: number | null = null;
-      if (a.kind === 'exam') {
-        const e = p as z.infer<typeof AttemptGraded>; answered = e.correct + e.wrong; correct = e.correct; score = e.score;
-      } else {
-        const items = p.items.filter((i) => a.topic_ids.includes(i.topicId) && i.chosen >= 0);
-        answered = items.length; correct = items.filter((i) => i.chosen === i.correctOption).length;
-        if (!answered) continue;
-      }
-      // exam: the first attempt is the result. practice: adds up until the target is reached.
-      await q.query(`INSERT INTO assignment_results AS r (assignment_id, learner_id, answered, correct, score, duration_ms, source_ids, completed_at)
-          VALUES ($1, $2, $3::int, $4::int, $5::numeric, $6::bigint, ARRAY[$7::uuid], CASE WHEN $8::boolean OR $3::int >= $9::int THEN $10::timestamptz END)
-        ON CONFLICT (assignment_id, learner_id) DO UPDATE SET answered = r.answered + EXCLUDED.answered, correct = r.correct + EXCLUDED.correct,
-          duration_ms = r.duration_ms + EXCLUDED.duration_ms, source_ids = r.source_ids || EXCLUDED.source_ids, updated_at = now(),
-          completed_at = coalesce(r.completed_at, CASE WHEN r.answered + EXCLUDED.answered >= $9::int THEN $10::timestamptz END)
-        WHERE NOT ($7::uuid = ANY (r.source_ids)) AND NOT $8 AND r.completed_at IS NULL`,
-        [a.id, p.userId, answered, correct, score, p.durationMs, sourceId, a.kind === 'exam', a.question_target ?? 0, p.gradedAt]);
-    }
-  }
-  async function onUserDeleted(q: Queryable, userId: string) {
-    await q.query(`DELETE FROM assignment_results WHERE learner_id = $1`, [userId]);
-    await q.query(`DELETE FROM class_members WHERE learner_id = $1`, [userId]);
-    // a deleted teacher's classes go with them: their students' results in those classes are deleted too
-    await q.query(`DELETE FROM assignment_results r USING assignments a, classes c WHERE a.id = r.assignment_id AND c.id = a.class_id AND c.teacher_id = $1`, [userId]);
-    await q.query(`DELETE FROM assignments a USING classes c WHERE c.id = a.class_id AND c.teacher_id = $1`, [userId]);
-    await q.query(`DELETE FROM class_members m USING classes c WHERE c.id = m.class_id AND c.teacher_id = $1`, [userId]);
-    await q.query(`DELETE FROM classes WHERE teacher_id = $1`, [userId]);
-    await q.query(`UPDATE mentor_requests SET mentor_id = NULL, status = CASE WHEN status = 'claimed' THEN 'open' ELSE status END WHERE mentor_id = $1`, [userId]);
-    await q.query(`DELETE FROM educators WHERE user_id = $1`, [userId]);
-  }
 
   /** Mentor routes: mentoring staff, or an approved mentor. */
   async function mentor(req: FastifyRequest): Promise<Principal> {
