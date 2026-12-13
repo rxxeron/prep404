@@ -24,6 +24,9 @@ export const SettingDefs = {
     nagadNumber: z.string().regex(/^(01[3-9]\d{8})?$/), nagadAccountType: z.enum(['personal', 'merchant', 'agent']),
     instructions: z.string().max(500),
   }),
+  'teaching.max_students_per_class': z.number().int().min(5).max(1000),
+  'teaching.max_classes_per_teacher': z.number().int().min(1).max(200),
+  'teaching.max_open_assignments': z.number().int().min(1).max(200),
   'billing.checkout_abandon_min': z.number().int().min(5).max(1440),
 } as const;
 export type SettingKey = keyof typeof SettingDefs;

@@ -1098,3 +1098,18 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 - **Figma Redesign — Phase 6 (Default App Entry & Live Backend Wiring)**:
   - **Default Entry (`AppRoutes.useRedesignAsDefault`)**: Authenticated, onboarded learners now land directly in `RedesignAppShell` (`/redesign`) by default (configurable via `--dart-define=USE_REDESIGN_SHELL=false`), while preserving all legacy `/dashboard/*`, `/profile/*`, `/exams/*`, and `/practice` routes for backwards compatibility.
   - **Live Backend Wiring (`V2RedesignRepository`)**: Connected `AskBhaiyaRedesignScreen` (`POST /api/v1/ai/mentor/chat`), `RedesignPracticeTopicsScreen` (`GET /api/v1/practice/topics`), `RedesignWeeklyLeagueScreen` (`GET /api/v1/leaderboard/weekly`), and `RedesignLiveExamScreen` (`POST /api/v1/exams/:slug/submit`) with offline-safe fallbacks.
+
+
+---
+
+## **Prep404 v2 API Parity & Automated Deploy Pipelines (Dec 2026)**
+
+- **Core v2 Public Catalog Parity (`microservices/prep404-core-v2/services/content/src/catalog.ts`)**:
+  - Added `GET /api/v2/catalog/blueprints` (public active exam patterns with sections), `GET /api/v2/catalog/batches` (active HSC/admission batches), and `GET /api/v2/catalog/locations` (Bangladesh 8 divisions & 64 districts, filterable by `?division=`).
+  - Covered by PGlite e2e test `microservices/prep404-core-v2/test/e2e-catalog-parity.test.ts`.
+- **Flutter App v2 API Migration (`lib/`)**:
+  - Updated `AppConfig` (`lib/core/config/app_config.dart`) defaults to `https://prep404.app`, `https://pay.prep404.app`, `https://api.prep404.app` (release) / `:4140` (local v2 gateway), `/api/v2`, and `/ws/v2/battle`.
+  - Migrated `HumanMentorRepository`, `PrintableOmrRepository`, `StudyCirclesRepository`, `BillingRepository`, `AiMentorRepository`, `AppBootstrapRepository`, `V2RedesignRepository`, `ExamRepository`, `ApiClient`, `SupabaseService`, and `UniversityRoadmapService` from `/api/v1` to `/api/v2`.
+- **Automated CI/CD Deploy Pipelines**:
+  - Added Cloudflare Workers deploy workflows (`cloudflare/wrangler-action@v3`) across `prep404-admin`, `prep404-pay`, and `prep404-landing`.
+  - Added `.github/workflows/core-v2-deploy.yml` for automated `tsc`, PGlite e2e tests, nginx gateway validation, and AWS Lightsail deployment on `main`.
