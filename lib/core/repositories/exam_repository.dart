@@ -168,9 +168,10 @@ class ExamRepository {
       throw StateError('Sign in again before starting a ranked exam.');
     }
 
-    final response = await ResilientApiClient().getWithFallback(
-      '/api/v1/exam/${Uri.encodeComponent(slug)}/dynamic-session',
+    final response = await ResilientApiClient().postWithFallback(
+      '/api/v2/exams/${Uri.encodeComponent(slug)}/attempts',
       headers: _appAuthHeaders,
+      body: '{}',
       timeout: const Duration(seconds: 10),
     );
     if (response == null) {
@@ -216,7 +217,7 @@ class ExamRepository {
 
     // 1. Try single-endpoint Fastify backend (<2ms, 0 DB joins)
     final res =
-        await _getWithFallback('/api/v1/daily-test/today?university=$uniParam');
+        await _getWithFallback('/api/v2/exams/feed?institutionCode=${uniParam.toUpperCase()}&category=daily_live');
     if (res != null && res.statusCode == 200) {
       try {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -297,7 +298,7 @@ class ExamRepository {
 
     try {
       final res =
-          await _getWithFallback('/api/v1/exam/university/$cleanCode/breakdown');
+          await _getWithFallback('/api/v2/exams/feed?institutionCode=$cleanCode');
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         _cache.write(cacheKey, res.body);
@@ -461,8 +462,8 @@ class ExamRepository {
             'The secure exam session is missing. Restart the exam before submitting.');
       }
       try {
-        final endpoint = hasSessionId ? 'submit-session' : 'submit';
-        final path = '/api/v1/exam/${Uri.encodeComponent(slug)}/$endpoint';
+        final attemptKey = hasSessionId ? sessionId : slug;
+        final path = '/api/v2/attempts/${Uri.encodeComponent(attemptKey)}/submit';
         final requestBody = jsonEncode({
           if (hasSessionId) 'sessionId': sessionId,
           'userId': effectiveUserId,
@@ -553,7 +554,7 @@ class ExamRepository {
     try {
       guestResponse = await http
           .post(
-            Uri.parse('$baseUrl/api/v1/exam/$slug/submit'),
+            Uri.parse('$baseUrl/api/v2/attempts/${Uri.encodeComponent(slug)}/submit'),
             headers: {
               ..._appAuthHeaders,
               'Content-Type': 'application/json',
@@ -593,11 +594,11 @@ class ExamRepository {
   Future<List<Map<String, dynamic>>> fetchPastDailyTests({
     required String universityCode,
   }) async {
-    final queryParams = {
-      'university': universityCode.toLowerCase(),
-    };
-    final uri = Uri.parse('$baseUrl/api/v1/daily-test/past')
-        .replace(queryParameters: queryParams);
+    final uri = Uri.parse('$baseUrl/api/v2/exams/feed')
+        .replace(queryParameters: {
+          'institutionCode': universityCode.toUpperCase(),
+          'status': 'closed',
+        });
     try {
       final res = await http
           .get(uri, headers: _appAuthHeaders)
@@ -741,7 +742,7 @@ class ExamRepository {
     final cacheKey = 'vault_practice_${topicId}_$limit';
     try {
       final res = await _getWithFallback(
-        '/api/v1/user/vault/topic-practice/$topicId?limit=$limit',
+        '/api/v2/questions?topicId=$topicId&limit=$limit',
       );
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;

@@ -508,26 +508,36 @@ class V2RedesignRepository {
     }
   }
 
-  /// POST /api/v1/ai/mentor/chat (L09 Ask Bhaiya Socratic tutor).
+  /// POST /api/v2/ai/conversations -> /messages (L09 Ask Bhaiya Socratic tutor).
   Future<String> askBhaiya(String prompt, {String? topic}) async {
     try {
-      final res = await _client.postWithFallback(
-        '/api/v1/ai/mentor/chat',
+      final convRes = await _client.postWithFallback(
+        '/api/v2/ai/conversations',
         headers: _headers(),
         body: jsonEncode({
-          'message': prompt,
-          if (topic != null && topic.isNotEmpty) 'topic': topic,
-          'mode': 'socratic',
+          'persona': 'socratic',
+          if (topic != null && topic.isNotEmpty) 'title': topic,
         }),
       );
-      if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
-        final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic>) {
-          final reply = decoded['reply']?.toString() ??
-              decoded['answer']?.toString() ??
-              decoded['message']?.toString();
-          if (reply != null && reply.trim().isNotEmpty) {
-            return reply.trim();
+      if (convRes != null && convRes.statusCode >= 200 && convRes.statusCode < 300) {
+        final conv = jsonDecode(convRes.body);
+        final convId = conv is Map<String, dynamic> ? conv['id']?.toString() : null;
+        if (convId != null && convId.isNotEmpty) {
+          final res = await _client.postWithFallback(
+            '/api/v2/ai/conversations/$convId/messages',
+            headers: _headers(),
+            body: jsonEncode({'content': prompt}),
+          );
+          if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
+            final decoded = jsonDecode(res.body);
+            if (decoded is Map<String, dynamic>) {
+              final reply = decoded['reply']?.toString() ??
+                  decoded['answer']?.toString() ??
+                  decoded['message']?.toString();
+              if (reply != null && reply.trim().isNotEmpty) {
+                return reply.trim();
+              }
+            }
           }
         }
       }

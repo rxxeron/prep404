@@ -297,7 +297,7 @@ class AdmissionPlanService {
     try {
       final token = SupabaseService().currentAccessToken;
       final endpoint =
-          '/api/v1/admission-plan/journey?universityCode=${Uri.encodeQueryComponent(code)}&category=${Uri.encodeQueryComponent(track)}&horizon=$days';
+          '/api/v2/me/today?institutionCode=${Uri.encodeQueryComponent(code)}&category=${Uri.encodeQueryComponent(track)}&horizon=$days';
       final response = await ResilientApiClient().getWithFallback(
         endpoint,
         headers: {
