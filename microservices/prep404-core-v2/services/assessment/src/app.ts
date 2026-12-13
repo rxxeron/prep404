@@ -541,7 +541,18 @@ export function createAssessment(deps: { db: Db; kv: KV; bus: Bus; verify: Verif
         max(score) FILTER (WHERE status = 'graded') top_score, min(score) FILTER (WHERE status = 'graded') low_score,
         (SELECT count(*)::int FROM attempt_integrity_signals s JOIN attempts a2 ON a2.id = s.attempt_id WHERE a2.exam_id = $1) integrity_signals
       FROM attempts WHERE exam_id = $1`, [examId, now()]);
-    return { exam: ex, telemetry: t };
+    // best graded attempt per learner, fastest first on a tie; the spread in ten bands of the top score
+    const { rows: best } = await db.query<any>(`SELECT DISTINCT ON (user_id) user_id, score, extract(epoch FROM submitted_at - started_at)::int secs
+      FROM attempts WHERE exam_id = $1 AND status = 'graded' ORDER BY user_id, score DESC, submitted_at - started_at`, [examId]);
+    best.sort((a, b) => Number(b.score) - Number(a.score) || a.secs - b.secs);
+    const leaderboard = await named(best.slice(0, 50).map((r, i) => ({ rank: i + 1, userId: r.user_id as string, score: Number(r.score), timeTakenSec: r.secs as number })));
+    const scores = best.map((r) => Number(r.score)).sort((a, b) => a - b);
+    const median = scores.length ? (scores.length % 2 ? scores[(scores.length - 1) / 2]! : (scores[scores.length / 2 - 1]! + scores[scores.length / 2]!) / 2) : null;
+    const top = scores.length ? Math.max(...scores, 1) : 0; const band = top / 10;
+    const distribution = scores.length ? Array.from({ length: 10 }, (_, i) => ({ label: `${Math.round(i * band)}–${Math.round((i + 1) * band)}`,
+      count: scores.filter((x) => (i === 9 ? x >= i * band : x >= i * band && x < (i + 1) * band)).length })) : [];
+    const avgSecs = best.length ? Math.round(best.reduce((n, r) => n + r.secs, 0) / best.length) : null;
+    return { exam: ex, telemetry: { ...t, median_score: median, avg_time_sec: avgSecs }, leaderboard, distribution, generatedAt: now().toISOString() };
   });
 
   /** A learner's exam attempts for support (newest first). Audited, like every look at one learner. */

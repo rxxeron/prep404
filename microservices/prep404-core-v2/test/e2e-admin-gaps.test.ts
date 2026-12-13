@@ -151,3 +151,31 @@ test('payments list: filters and 30-day totals for finance', async () => {
   assert.equal((await call(billing.app, 'GET', '/api/v2/management/billing/payments?status=failed', fin)).body.payments[0].user_id, L2);
   assert.equal((await call(billing.app, 'GET', '/api/v2/management/billing/payments', support)).status, 403);
 });
+
+test('exam telemetry: leaderboard, tie-break by time, distribution, median and avg time', async () => {
+  const L3 = randomUUID();
+  const t0 = new Date('2026-12-13T10:00:00Z');
+  const addSec = (s: number) => new Date(t0.getTime() + s * 1000).toISOString();
+  const dl = addSec(600);
+  await lite.exec(`INSERT INTO assessment.attempts (id, exam_id, exam_version, user_id, status, score, started_at, deadline_at, submitted_at, graded_at) VALUES
+    ('${randomUUID()}', '${examId}', 1, '${L1}', 'graded', 60, '${t0.toISOString()}', '${dl}', '${addSec(100)}', '${addSec(101)}'),
+    ('${randomUUID()}', '${examId}', 1, '${L1}', 'graded', 90, '${t0.toISOString()}', '${dl}', '${addSec(180)}', '${addSec(181)}'),
+    ('${randomUUID()}', '${examId}', 1, '${L2}', 'graded', 90, '${t0.toISOString()}', '${dl}', '${addSec(120)}', '${addSec(121)}'),
+    ('${randomUUID()}', '${examId}', 1, '${L3}', 'graded', 30, '${t0.toISOString()}', '${dl}', '${addSec(300)}', '${addSec(301)}');`);
+  const res = await call(assessment.app, 'GET', `/api/v2/management/exams/${examId}/telemetry`, admin);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.telemetry.median_score, 90);
+  assert.equal(res.body.telemetry.avg_time_sec, 200);
+  assert.equal(res.body.leaderboard.length, 3);
+  assert.deepEqual(res.body.leaderboard.map((r: any) => [r.rank, r.userId, r.score, r.timeTakenSec]), [
+    [1, L2, 90, 120],
+    [2, L1, 90, 180],
+    [3, L3, 30, 300],
+  ]);
+  assert.equal(res.body.leaderboard[0].name, 'Rafi');
+  assert.equal(res.body.leaderboard[1].name, 'Mitu');
+  assert.equal(res.body.leaderboard[2].name, 'Deleted learner');
+  assert.equal(res.body.distribution.length, 10);
+  assert.equal(res.body.distribution.reduce((n: number, b: any) => n + b.count, 0), 3);
+  assert.ok(typeof res.body.generatedAt === 'string');
+});
