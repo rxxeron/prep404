@@ -257,8 +257,8 @@ class AppBootstrapRepository {
     try {
       final token = SupabaseService().currentAccessToken;
       final endpoint = forceRefresh
-          ? '/api/v1/app/bootstrap?forceRefresh=true'
-          : '/api/v1/app/bootstrap';
+          ? '/api/v2/app/bootstrap?forceRefresh=true'
+          : '/api/v2/app/bootstrap';
       final res = await ResilientApiClient().getWithFallback(
         endpoint,
         headers: {
@@ -268,7 +268,7 @@ class AppBootstrapRepository {
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic> && decoded['success'] == true) {
+        if (decoded is Map<String, dynamic>) {
           _cache.write(_cacheKey, res.body);
           _hydrateFromSnapshot(decoded);
           return decoded;

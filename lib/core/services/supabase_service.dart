@@ -64,17 +64,20 @@ class SupabaseService {
         .toList();
   }
 
-  /// Fetch admission test patterns via Gateway `/api/v1/admission-plan/patterns`
+  /// Fetch admission test patterns via Gateway `/api/v2/catalog/blueprints`
   Future<List<Map<String, dynamic>>> fetchAdmissionPatterns() async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/admission-plan/patterns',
+        '/api/v2/catalog/blueprints',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic> && decoded['patterns'] is List) {
-          return (decoded['patterns'] as List)
+        final list = decoded is Map<String, dynamic>
+            ? (decoded['blueprints'] ?? decoded['patterns'])
+            : null;
+        if (list is List) {
+          return list
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList();
@@ -84,24 +87,23 @@ class SupabaseService {
     return [];
   }
 
-  /// Fetch university blueprints via Gateway `/api/v1/admission-plan/patterns`
+  /// Fetch university blueprints via Gateway `/api/v2/catalog/blueprints`
   Future<List<Map<String, dynamic>>> fetchUniversityBlueprints() async {
     return fetchAdmissionPatterns();
   }
 
-  /// Fetch all 8 Administrative Divisions of Bangladesh via Gateway `/api/v1/catalog/locations`
+  /// Fetch all 8 Administrative Divisions of Bangladesh via Gateway `/api/v2/catalog/locations`
   Future<List<Map<String, dynamic>>> fetchDivisions() async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/catalog/locations',
+        '/api/v2/catalog/locations',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['divisions'] is List) {
           return (decoded['divisions'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
+              .map((e) => e is Map ? Map<String, dynamic>.from(e) : {'id': e.toString(), 'name': e.toString()})
               .toList();
         }
       }
@@ -109,22 +111,21 @@ class SupabaseService {
     return [];
   }
 
-  /// Fetch Districts optionally filtered by division via Gateway `/api/v1/catalog/locations`
+  /// Fetch Districts optionally filtered by division via Gateway `/api/v2/catalog/locations`
   Future<List<Map<String, dynamic>>> fetchDistricts({String? divisionId}) async {
     try {
       final query = (divisionId != null && divisionId.isNotEmpty)
-          ? '?divisionId=${Uri.encodeQueryComponent(divisionId)}'
+          ? '?division=${Uri.encodeQueryComponent(divisionId)}'
           : '';
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/catalog/locations$query',
+        '/api/v2/catalog/locations$query',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['districts'] is List) {
           return (decoded['districts'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
+              .map((e) => e is Map ? Map<String, dynamic>.from(e) : {'id': e.toString(), 'name': e.toString()})
               .toList();
         }
       }
@@ -132,14 +133,14 @@ class SupabaseService {
     return [];
   }
 
-  /// Fetch Thanas / Upazilas optionally filtered by district via Gateway `/api/v1/catalog/locations`
+  /// Fetch Thanas / Upazilas optionally filtered by district via Gateway `/api/v2/catalog/locations`
   Future<List<Map<String, dynamic>>> fetchThanas({String? districtId}) async {
     try {
       final query = (districtId != null && districtId.isNotEmpty)
-          ? '?districtId=${Uri.encodeQueryComponent(districtId)}'
+          ? '?district=${Uri.encodeQueryComponent(districtId)}'
           : '';
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/catalog/locations$query',
+        '/api/v2/catalog/locations$query',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
@@ -155,7 +156,7 @@ class SupabaseService {
     return [];
   }
 
-  /// Search BANBEIS educational institutions via Gateway `/api/v1/catalog/institutions`
+  /// Search educational institutions via Gateway `/api/v2/catalog/institutions`
   Future<List<Map<String, dynamic>>> searchInstitutions(
     String query, {
     bool isHsc = true,
@@ -164,7 +165,7 @@ class SupabaseService {
   }) async {
     try {
       final hscTarget = collegesOnly ?? isHsc;
-      final uri = Uri.parse('/api/v1/catalog/institutions').replace(
+      final uri = Uri.parse('/api/v2/catalog/institutions').replace(
         queryParameters: {
           'q': query.trim(),
           'medium': 'hsc',
@@ -189,7 +190,7 @@ class SupabaseService {
     return [];
   }
 
-  /// Search English Medium institutions via Gateway `/api/v1/catalog/institutions`
+  /// Search English Medium institutions via Gateway `/api/v2/catalog/institutions`
   Future<List<Map<String, dynamic>>> searchEnglishMediumInstitutions(
     String query, {
     bool isCollege = false,
@@ -197,7 +198,7 @@ class SupabaseService {
     int limit = 250,
   }) async {
     try {
-      final uri = Uri.parse('/api/v1/catalog/institutions').replace(
+      final uri = Uri.parse('/api/v2/catalog/institutions').replace(
         queryParameters: {
           'q': query.trim(),
           'medium': 'english',
@@ -248,14 +249,14 @@ class SupabaseService {
     ];
   }
 
-  /// Fetch dynamic active academic batches via Gateway `/api/v1/catalog/batches`
+  /// Fetch dynamic active academic batches via Gateway `/api/v2/catalog/batches`
   Future<List<Map<String, dynamic>>> fetchAcademicBatches({
     String? examLevel,
     int? prerequisiteYear,
   }) async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/catalog/batches',
+        '/api/v2/catalog/batches',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
@@ -543,12 +544,12 @@ class SupabaseService {
   /// Auth changes stream
   Stream<AuthState> get authStateChanges => client.auth.onAuthStateChange;
 
-  /// Fetch questions from Mistake Vault via Gateway `/api/v1/user/vault/summary`
+  /// Fetch questions from Mistake Vault via Gateway `/api/v2/me/vault/summary`
   Future<List<Map<String, dynamic>>> fetchMistakeVault(
       {String? universityCode}) async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/user/vault/summary',
+        '/api/v2/me/vault/summary',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
@@ -564,11 +565,11 @@ class SupabaseService {
     return [];
   }
 
-  /// Fetch candidate profile via Gateway `/api/v1/user/profile`
+  /// Fetch candidate profile via Gateway `/api/v2/me`
   Future<UserProfile?> fetchUserProfile([String? uid]) async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/user/profile',
+        '/api/v2/me',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
@@ -584,11 +585,11 @@ class SupabaseService {
     return null;
   }
 
-  /// Save candidate profile via Gateway `/api/v1/user/onboarding`
+  /// Save candidate profile via Gateway `/api/v2/me/profile`
   Future<bool> saveUserProfile(UserProfile profile) async {
     try {
-      final res = await ResilientApiClient().postWithFallback(
-        '/api/v1/user/onboarding',
+      final res = await ResilientApiClient().putWithFallback(
+        '/api/v2/me/profile',
         headers: _gatewayHeaders,
         body: jsonEncode(profile.toJson()),
       );
@@ -599,17 +600,20 @@ class SupabaseService {
     }
   }
 
-  /// Fetch past exam submissions via Gateway `/api/v1/user/analytics-submissions`
+  /// Fetch past exam submissions via Gateway `/api/v2/me/analytics/submissions`
   Future<List<Map<String, dynamic>>> fetchExamSubmissions([String? uid]) async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/user/analytics-submissions',
+        '/api/v2/me/analytics/submissions',
         headers: _gatewayHeaders,
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic> && decoded['submissions'] is List) {
-          return (decoded['submissions'] as List)
+        final list = decoded is Map<String, dynamic>
+            ? (decoded['items'] ?? decoded['submissions'])
+            : null;
+        if (list is List) {
+          return list
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList();
