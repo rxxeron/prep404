@@ -1113,3 +1113,7 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 - **Automated CI/CD Deploy Pipelines**:
   - Added Cloudflare Workers deploy workflows (`cloudflare/wrangler-action@v3`) across `prep404-admin`, `prep404-pay`, and `prep404-landing`.
   - Added `.github/workflows/core-v2-deploy.yml` for automated `tsc`, PGlite e2e tests, nginx gateway validation, and AWS Lightsail deployment on `main`.
+- **Flutter Web Student Portal (`https://app.prep404.app`)**:
+  - Deployed via Cloudflare Workers Static Assets ([`wrangler.jsonc`](wrangler.jsonc), `not_found_handling: "single-page-application"`, custom domain `app.prep404.app`) and automated in `.github/workflows/web-deploy.yml`.
+  - Updated `AppConfig` (`lib/core/config/app_config.dart`) and `AnalyticsService` (`lib/core/services/analytics_service.dart`) so compile-time `--dart-define` values take precedence over bundled `.env` assets, and release builds ignore local emulator/legacy `.env` hosts (`10.0.2.2`, `127.0.0.1`, `localhost`, `/api/v1`, `.prep404.com`).
+  - Updated `SupabaseService` (`lib/core/services/supabase_service.dart`) to pass `Uri.base.origin` for OAuth `redirectTo` on `kIsWeb`, and pointed `prep404-landing` (`APP_URL` / `"Start free"`) at `https://app.prep404.app`.
