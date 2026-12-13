@@ -140,7 +140,7 @@ class PrintableOmrRepository {
     bool shuffleOptions = false,
   }) async {
     final res = await ResilientApiClient().postWithFallback(
-      '/api/v1/omr-packs/generate',
+      '/api/v2/omr-packs/generate',
       headers: _authHeaders(),
       body: jsonEncode({
         'examId': examId,
@@ -169,7 +169,7 @@ class PrintableOmrRepository {
     }
 
     final res = await ResilientApiClient().getWithFallback(
-      '/api/v1/omr-packs/${Uri.encodeComponent(code)}',
+      '/api/v2/omr-packs/${Uri.encodeComponent(code)}',
       headers: _authHeaders(),
       timeout: const Duration(seconds: 10),
     );
@@ -193,7 +193,7 @@ class PrintableOmrRepository {
     String? notes,
   }) async {
     final res = await ResilientApiClient().postWithFallback(
-      '/api/v1/omr-packs/${Uri.encodeComponent(shortCode)}/attempts',
+      '/api/v2/omr-packs/${Uri.encodeComponent(shortCode)}/attempts',
       headers: _authHeaders(),
       body: jsonEncode({
         'answers': answers,
@@ -217,7 +217,7 @@ class PrintableOmrRepository {
   /// Fetches the student's generated printable sets and recorded offline attempts.
   Future<Map<String, dynamic>> fetchMyHistory() async {
     final res = await ResilientApiClient().getWithFallback(
-      '/api/v1/omr-packs/my-history',
+      '/api/v2/omr-packs/my-history',
       headers: _authHeaders(),
       timeout: const Duration(seconds: 10),
     );

@@ -359,16 +359,19 @@ class UniversityRoadmapService {
     await syncFromApi();
   }
 
-  /// Synchronize university admission patterns from the Gateway `/api/v1/admission-plan/patterns`
+  /// Synchronize university admission patterns from the Gateway `/api/v2/catalog/blueprints`
   Future<void> syncFromApi() async {
     try {
       final res = await ResilientApiClient()
-          .getWithFallback('/api/v1/admission-plan/patterns');
+          .getWithFallback('/api/v2/catalog/blueprints');
       if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
         final body = jsonDecode(res.body);
-        if (body is Map<String, dynamic> && body['patterns'] is List) {
+        final list = body is Map<String, dynamic>
+            ? (body['blueprints'] ?? body['patterns'])
+            : null;
+        if (list is List) {
           CacheService().write('cached_admission_patterns', res.body);
-          _applyPatternsJson(body['patterns'] as List);
+          _applyPatternsJson(list);
           return;
         }
       }
