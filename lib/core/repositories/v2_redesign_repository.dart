@@ -535,18 +535,18 @@ class V2RedesignRepository {
     return 'Let’s work through this step by step: list the known quantities and target unknown first. Which core principle connects them directly?';
   }
 
-  /// GET /api/v1/practice/topics (L01 Practice topics with mastery & due counts).
+  /// GET /api/v2/me/practice-map (L01 Practice topics with mastery & due counts).
   Future<List<Map<String, dynamic>>> fetchPracticeTopicsRaw() async {
     try {
       final res = await _client.getWithFallback(
-        '/api/v1/practice/topics',
+        '/api/v2/me/practice-map',
         headers: _headers(),
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         final list = decoded is List
             ? decoded
-            : (decoded is Map<String, dynamic> ? decoded['topics'] : null);
+            : (decoded is Map<String, dynamic> ? (decoded['topics'] ?? decoded['items']) : null);
         if (list is List) {
           return list
               .whereType<Map>()
@@ -558,11 +558,11 @@ class V2RedesignRepository {
     return const [];
   }
 
-  /// GET /api/v1/leaderboard/weekly (L10 Weekly league standings).
+  /// GET /api/v2/me/league (L10 Weekly league standings).
   Future<List<Map<String, dynamic>>> fetchWeeklyLeagueRaw() async {
     try {
       final res = await _client.getWithFallback(
-        '/api/v1/leaderboard/weekly',
+        '/api/v2/me/league',
         headers: _headers(),
       );
       if (res != null && res.statusCode == 200) {
@@ -570,7 +570,7 @@ class V2RedesignRepository {
         final list = decoded is List
             ? decoded
             : (decoded is Map<String, dynamic>
-                ? (decoded['entries'] ?? decoded['leaderboard'])
+                ? (decoded['entries'] ?? decoded['standings'] ?? decoded['leaderboard'])
                 : null);
         if (list is List) {
           return list
@@ -583,14 +583,14 @@ class V2RedesignRepository {
     return const [];
   }
 
-  /// POST /api/v1/exams/:slug/submit (L06–L07 Live exam submission).
+  /// POST /api/v2/attempts/:attemptId/submit (L06–L07 Live exam submission).
   Future<int?> submitLiveExamAttempt({
     required String slug,
     required Map<String, int> answers,
   }) async {
     try {
       final res = await _client.postWithFallback(
-        '/api/v1/exams/$slug/submit',
+        '/api/v2/attempts/$slug/submit',
         headers: _headers(),
         body: jsonEncode({
           'answers': answers.map((k, v) => MapEntry(k, v)),
