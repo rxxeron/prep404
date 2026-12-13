@@ -23,7 +23,7 @@ ssh-keygen -t ed25519 -N "" -f ~/.ssh/github_deploy && cat ~/.ssh/github_deploy.
 Add that public key on GitHub → repo **Settings → Deploy keys** (read-only, leave "write" unticked). Then:
 ```bash
 printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n' >> ~/.ssh/config
-git clone --filter=blob:none --sparse -b core-v2-redesign-backend git@github.com:rxxeron/prep404.git   # use main once the v2 PRs are merged && cd prep404
+git clone --filter=blob:none --sparse git@github.com:rxxeron/prep404.git && cd prep404
 git sparse-checkout set microservices/prep404-core-v2 && cd microservices/prep404-core-v2
 ```
 
