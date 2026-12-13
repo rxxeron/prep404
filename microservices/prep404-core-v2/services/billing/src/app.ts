@@ -372,8 +372,8 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
         ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, price_paisa = EXCLUDED.price_paisa, period_days = EXCLUDED.period_days,
           features = EXCLUDED.features, is_active = EXCLUDED.is_active`, [code, b.name, b.pricePaisa, b.periodDays, b.features, b.isActive]);
       if (before) {
-        const prevFeat = [...((before.features as string[]) ?? [])].sort().join(',');
-        const nextFeat = [...b.features].sort().join(',');
+        const prevFeat = [...((before.features as string[]) ?? [])].sort((a, b) => a.localeCompare(b)).join(',');
+        const nextFeat = [...b.features].sort((a, b) => a.localeCompare(b)).join(',');
         if (prevFeat !== nextFeat) {
           const { rows: subs } = await q.query<{ user_id: string }>(`SELECT DISTINCT user_id FROM subscriptions WHERE plan_code = $1 AND cancelled_at IS NULL AND ends_at > $2`, [code, now()]);
           for (const s of subs) await emit(q, BattleTopics.entitlementChanged, s.user_id, await entitlements(q, s.user_id));
