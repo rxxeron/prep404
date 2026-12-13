@@ -71,10 +71,18 @@ export function contentAdmin(app: FastifyInstance, deps: { db: Db }) {
     staff(req, ...EXAM_ROLES, 'support', 'analyst');
     const f = z.object({ status: z.enum(['draft', 'scheduled', 'live', 'closed', 'cancelled']).optional(),
       limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).default(0) }).parse(req.query);
-    const { rows } = await db.query(`SELECT e.id, e.slug, e.title, e.category_slug, e.institution_code, e.unit_code, e.blueprint_code, e.status,
-        e.opens_at, e.closes_at, e.duration_sec, e.marks_per_correct, e.negative_mark, e.is_public, e.version, e.updated_at,
-        (SELECT count(*)::int FROM exam_items i WHERE i.exam_id = e.id) question_count
-      FROM exams e WHERE ($1::text IS NULL OR e.status::text = $1) ORDER BY coalesce(e.opens_at, e.updated_at) DESC LIMIT $2 OFFSET $3`,
+    const { rows } = await db.query(`SELECT * FROM (
+        SELECT e.id, e.slug, e.title, e.category_slug, e.institution_code, e.unit_code, e.blueprint_code,
+          CASE WHEN e.status = 'scheduled' AND e.closes_at <= now() THEN 'closed'
+               WHEN e.status = 'scheduled' AND e.opens_at <= now() THEN 'live'
+               ELSE e.status::text END AS status,
+          e.opens_at, e.closes_at, e.duration_sec, e.marks_per_correct, e.negative_mark, e.is_public, e.version, e.updated_at,
+          GREATEST(
+            (SELECT count(*)::int FROM exam_items i WHERE i.exam_id = e.id),
+            coalesce((SELECT sum(bs.count)::int FROM blueprint_sections bs WHERE bs.blueprint_code = e.blueprint_code), 0)
+          ) AS question_count
+        FROM exams e
+      ) x WHERE ($1::text IS NULL OR x.status = $1) ORDER BY coalesce(x.opens_at, x.updated_at) DESC LIMIT $2 OFFSET $3`,
       [f.status ?? null, f.limit, f.offset]);
     return { exams: rows };
   });

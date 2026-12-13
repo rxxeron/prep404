@@ -45,6 +45,13 @@ export const supabaseStaffClaim = (url: string, serviceKey: string, fetchImpl: t
     body: JSON.stringify({ app_metadata: { prep404_staff_role: role, prep404_staff_version: version } }), signal: AbortSignal.timeout(8000), redirect: 'error' });
   if (!r.ok) throw new Error(`supabase staff claim update failed: ${r.status}`);
 };
+export const supabaseVerifyEmail = (url: string, serviceKey: string, fetchImpl: typeof fetch = fetch) => async (userId: string, email: string): Promise<boolean> => {
+  const r = await fetchImpl(`${url.replace(/\/+$/, '')}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+    headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` }, signal: AbortSignal.timeout(8000), redirect: 'error' });
+  if (!r.ok) return false;
+  const u = await r.json() as { email?: string; email_confirmed_at?: string | null };
+  return !!u.email_confirmed_at && u.email?.toLowerCase() === email.toLowerCase();
+};
 export const supabaseRecover = (url: string, publicKey: string, redirectTo?: string) => async (email: string) => {
   const r = await fetch(`${url.replace(/\/+$/, '')}/auth/v1/recover${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ''}`, {
     method: 'POST', headers: { apikey: publicKey, 'content-type': 'application/json' }, body: JSON.stringify({ email }), signal: AbortSignal.timeout(8000), redirect: 'error' });
@@ -55,6 +62,8 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
   sendPasswordReset?: (email: string) => Promise<void>; serviceUrls?: Record<string, string>; fetchImpl?: typeof fetch; pii?: Pii;
   /** Writes the staff role into the user's Supabase app_metadata, so it is in their next token. */
   setStaffClaim?: (userId: string, role: string | null, version: number) => Promise<void>;
+  /** Confirms the user's auth-provider email is verified before granting a staff role by email. */
+  verifyEmail?: (userId: string, email: string) => Promise<boolean>;
   /** Redis: `staff:<userId>` is what every service checks a staff token against (see staffChecked). */
   kv?: Pick<KV, 'set'> }) {
   const { db } = deps;
@@ -240,6 +249,9 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
     const b = z.object({ email: z.string().trim().toLowerCase().email().max(254), role: StaffRole }).parse(req.body);
     const { rows: [u] } = await db.query<any>(`SELECT id FROM users WHERE email_lookup = $1 AND status <> 'deleted'`, [pii.lookup(b.email, 'email')]);
     if (!u) throw new AppError(404, 'not_signed_up', 'no Prep404 account uses that email yet; ask them to sign in once, then add them');
+    if (deps.verifyEmail && !(await deps.verifyEmail(u.id, b.email))) {
+      throw new AppError(403, 'email_unverified', 'that email is not verified on the user auth account');
+    }
     return reply.status(201).send(await setStaff(actor.userId, u.id, { role: b.role, active: true }));
   });
 
