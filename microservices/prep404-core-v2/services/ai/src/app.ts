@@ -194,7 +194,7 @@ export function createAi(deps: { db: Db; bus: Bus; verify: Verifier; llm: Llm; t
       options: z.array(z.object({ body: z.string().min(1).max(500), isCorrect: z.boolean() })).length(4) })
       .refine((v) => v.options.filter((o) => o.isCorrect).length === 1);
     let raw: unknown = null;
-    try { const m = out.text.match(/\{[\s\S]*\}/); raw = m ? JSON.parse(m[0]) : null; } catch { raw = null; }
+    try { const i = out.text.indexOf('{'), j = out.text.lastIndexOf('}'); raw = i >= 0 && j > i ? JSON.parse(out.text.slice(i, j + 1)) : null; } catch { raw = null; }
     const list = Array.isArray((raw as any)?.variants) ? (raw as any).variants : [];
     const variants = list.map((v: unknown) => Variant.safeParse(v)).filter((r: any) => r.success).map((r: any) => r.data).slice(0, b.count);
     await db.tx((q) => audit(q, 'ai', me.userId, 'ai.generate_variants', 'question', null, { after: { asked: b.count, valid: variants.length, node: out.nodeId } }));

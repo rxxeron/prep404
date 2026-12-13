@@ -400,7 +400,7 @@ export function createProgress(deps: { db: Db; bus: Bus; verify: Verifier; now?:
 
   app.get('/api/v2/me/notifications', async (req) => {
     const me = user(req);
-    const { rows } = await db.query(`SELECT id, kind, title, body, target_route, external_url, read_at, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`, [me.userId]);
+    const { rows } = await db.query(`SELECT id, kind, title, body, image_url, target_route, external_url, read_at, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50`, [me.userId]);
     const { rows: [u] } = await db.query<any>(`SELECT count(*)::int n FROM notifications WHERE user_id = $1 AND read_at IS NULL`, [me.userId]);
     return { unread: u.n, items: rows };
   });

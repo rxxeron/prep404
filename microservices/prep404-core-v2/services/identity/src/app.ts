@@ -449,7 +449,7 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
     const b = z.object({ userId: z.string().uuid(), category: z.enum(['payment', 'exam', 'account', 'content', 'bug', 'other']),
       subject: z.string().trim().min(3).max(140), body: z.string().trim().min(10).max(4000), refId: z.string().max(80).optional(),
       channel: z.enum(['phone', 'facebook', 'email', 'whatsapp', 'other']).default('other') }).parse(req.body);
-    return db.tx(async (q) => {
+    const id = await db.tx(async (q) => {
       const { rows: [u] } = await q.query(`SELECT 1 FROM users WHERE id = $1 AND status <> 'deleted'`, [b.userId]);
       if (!u) throw notFound('learner');
       const { rows: [r] } = await q.query<any>(`INSERT INTO support_requests (user_id, category, subject, body, ref_id, status, assigned_to)
@@ -457,8 +457,9 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
       await q.query(`INSERT INTO support_notes (request_id, author_id, from_staff, body, status_after) VALUES ($1,$2,true,$3,'in_progress')`,
         [r.id, me.userId, `Opened by support (${b.channel}).`]);
       await writeAudit(q, me.userId, 'support.case_create', 'support_request', r.id, { channel: b.channel, category: b.category }, req.ip);
-      return reply.status(201).send({ id: r.id, status: 'in_progress' });
+      return r.id as string;
     });
+    return reply.status(201).send({ id, status: 'in_progress' });
   });
 
   app.get('/api/v2/management/support/cases/:id', async (req) => {
@@ -515,7 +516,7 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
   /** Learner ids targeting an institution, for a targeted broadcast. Ids only: no contact details leave identity. */
   app.get('/api/v2/management/targets/learners', async (req) => {
     const me = staff(req, 'admin', 'super_admin');
-    const f = z.object({ institutionCode: z.string().regex(/^[A-Z0-9]{2,12}$/), firstChoiceOnly: z.coerce.boolean().default(false) }).parse(req.query);
+    const f = z.object({ institutionCode: z.string().regex(/^[A-Z0-9]{2,12}$/), firstChoiceOnly: z.enum(['true', 'false']).default('false').transform((v) => v === 'true') }).parse(req.query);
     const { rows } = await db.query<any>(`SELECT DISTINCT t.user_id FROM academic_targets t JOIN catalog_units c ON c.unit_id = t.unit_id
       JOIN users u ON u.id = t.user_id AND u.status = 'active' WHERE c.institution_code = $1 AND (NOT $2 OR t.priority = 1) LIMIT 20000`, [f.institutionCode, f.firstChoiceOnly]);
     await db.tx((q) => writeAudit(q, me.userId, 'targets.learner_ids', 'institution', null, { institutionCode: f.institutionCode, count: rows.length }, req.ip));
@@ -524,7 +525,7 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
 
   app.get('/api/v2/management/learners', async (req) => {
     const me = staff(req, 'support', 'admin', 'super_admin');
-    const f = z.object({ status: z.enum(['active', 'suspended']).optional(), guests: z.coerce.boolean().default(false),
+    const f = z.object({ status: z.enum(['active', 'suspended']).optional(), guests: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
       limit: z.coerce.number().int().min(1).max(100).default(50), offset: z.coerce.number().int().min(0).max(100_000).default(0) }).parse(req.query);
     const where = `u.status <> 'deleted' AND u.is_guest = $1 AND ($2::text IS NULL OR u.status = $2)`;
     const { rows: [{ total }] } = await db.query<any>(`SELECT count(*)::int total FROM users u WHERE ${where}`, [f.guests, f.status ?? null]);
