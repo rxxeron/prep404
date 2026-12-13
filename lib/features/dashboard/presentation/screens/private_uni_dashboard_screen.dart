@@ -131,7 +131,7 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
       String uniCode) async {
     try {
       final res = await ResilientApiClient().getWithFallback(
-        '/api/v1/daily-test/today?university=$uniCode',
+        '/api/v2/exams/feed?institutionCode=${uniCode.toUpperCase()}&category=daily_live',
         timeout: const Duration(milliseconds: 2500),
       );
       if (res != null && res.statusCode == 200) {

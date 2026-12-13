@@ -110,7 +110,7 @@ class AiMentorRepository {
 
   Future<Map<String, dynamic>> fetchFleetStatus() async {
     final res = await ResilientApiClient().getWithFallback(
-      '/api/v1/ai/fleet/status',
+      '/api/v2/ai/fleet/status',
       headers: _authHeaders(),
       timeout: const Duration(seconds: 6),
     );
@@ -118,18 +118,18 @@ class AiMentorRepository {
       return {'onlineCount': 0, 'totalConfigured': 0, 'onlineNodes': []};
     }
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    return Map<String, dynamic>.from(data['fleet'] as Map? ?? {});
+    return Map<String, dynamic>.from(data['fleet'] as Map? ?? data);
   }
 
   Future<List<AiChatSessionItem>> fetchSessions() async {
     final res = await ResilientApiClient().getWithFallback(
-      '/api/v1/ai/chat/sessions',
+      '/api/v2/ai/conversations',
       headers: _authHeaders(),
       timeout: const Duration(seconds: 8),
     );
     if (res == null || res.statusCode != 200) return [];
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    final list = (data['sessions'] as List? ?? []);
+    final list = (data['items'] as List? ?? data['conversations'] as List? ?? data['sessions'] as List? ?? []);
     return list
         .whereType<Map>()
         .map((e) => AiChatSessionItem.fromJson(Map<String, dynamic>.from(e)))
@@ -143,13 +143,12 @@ class AiMentorRepository {
     Map<String, dynamic>? contextPayload,
   }) async {
     final res = await ResilientApiClient().postWithFallback(
-      '/api/v1/ai/chat/sessions',
+      '/api/v2/ai/conversations',
       headers: _authHeaders(),
       body: jsonEncode({
         if (title != null) 'title': title,
-        'contextType': contextType,
-        if (contextRefId != null) 'contextRefId': contextRefId,
-        if (contextPayload != null) 'contextPayload': contextPayload,
+        'persona': contextType == 'general' ? 'socratic' : contextType,
+        if (contextRefId != null) 'questionId': contextRefId,
       }),
       timeout: const Duration(seconds: 8),
     );
@@ -157,17 +156,16 @@ class AiMentorRepository {
       throw Exception('Cannot reach Prep404 server. Please check your connection.');
     }
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 200 && res.statusCode < 300 && data['success'] == true) {
-      return AiChatSessionItem.fromJson(
-        Map<String, dynamic>.from(data['session'] as Map),
-      );
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      final raw = data['session'] ?? data['conversation'] ?? data;
+      return AiChatSessionItem.fromJson(Map<String, dynamic>.from(raw as Map));
     }
     throw Exception(data['error']?.toString() ?? 'Could not start chat session.');
   }
 
   Future<List<AiChatMessageItem>> fetchMessages(String sessionId) async {
     final res = await ResilientApiClient().getWithFallback(
-      '/api/v1/ai/chat/sessions/$sessionId/messages',
+      '/api/v2/ai/conversations/$sessionId',
       headers: _authHeaders(),
       timeout: const Duration(seconds: 8),
     );
@@ -192,7 +190,7 @@ class AiMentorRepository {
 
       for (final host in AppConfig.candidateApiHosts) {
         try {
-          final uri = Uri.parse('$host/api/v1/ai/chat/sessions/$sessionId/messages');
+          final uri = Uri.parse('$host/api/v2/ai/conversations/$sessionId/messages');
           final req = http.Request('POST', uri);
           req.headers.addAll({
             ..._authHeaders(),
@@ -252,7 +250,7 @@ class AiMentorRepository {
 
   Future<void> sendFeedback(String messageId, String feedback) async {
     await ResilientApiClient().postWithFallback(
-      '/api/v1/ai/chat/messages/$messageId/feedback',
+      '/api/v2/ai/messages/$messageId/feedback',
       headers: _authHeaders(),
       body: jsonEncode({'feedback': feedback}),
       timeout: const Duration(seconds: 6),
@@ -265,7 +263,7 @@ class AiMentorRepository {
       try {
         final res = await http
             .delete(
-              Uri.parse('$host/api/v1/ai/chat/sessions/$sessionId'),
+              Uri.parse('$host/api/v2/ai/conversations/$sessionId'),
               headers: headers,
             )
             .timeout(const Duration(seconds: 6));
