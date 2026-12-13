@@ -346,6 +346,26 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
     return { items: rows };
   });
 
+  /** Every payment, newest first, with filters, plus the headline totals for the billing screen. */
+  app.get('/api/v2/management/billing/payments', async (req) => {
+    staff(req, 'finance', 'admin', 'super_admin');
+    const f = z.object({ status: z.enum(['pending', 'succeeded', 'failed', 'refunded', 'under_review']).optional(),
+      provider: z.enum(['bkash', 'nagad', 'sslcommerz', 'manual']).optional(), userId: z.string().uuid().optional(),
+      limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).max(100_000).default(0) }).parse(req.query);
+    const where = `($1::text IS NULL OR status = $1) AND ($2::text IS NULL OR provider = $2) AND ($3::uuid IS NULL OR user_id = $3)`;
+    const args = [f.status ?? null, f.provider ?? null, f.userId ?? null];
+    const { rows: [{ total }] } = await db.query<any>(`SELECT count(*)::int total FROM payments WHERE ${where}`, args);
+    const { rows } = await db.query(`SELECT id, user_id, plan_code, provider, wallet, provider_txn_id, amount_paisa, list_price_paisa, discount_paisa,
+        coupon_code, status, review_reason, verified_by, created_at, settled_at FROM payments WHERE ${where}
+      ORDER BY created_at DESC, id LIMIT $4 OFFSET $5`, [...args, f.limit, f.offset]);
+    const { rows: [sum] } = await db.query<any>(`SELECT
+        coalesce(sum(amount_paisa) FILTER (WHERE status = 'succeeded' AND settled_at > $1::timestamptz - interval '30 days'), 0)::bigint revenue_30d_paisa,
+        count(*) FILTER (WHERE status = 'succeeded' AND settled_at > $1::timestamptz - interval '30 days')::int succeeded_30d,
+        count(*) FILTER (WHERE status = 'under_review')::int under_review, count(*) FILTER (WHERE status = 'pending')::int pending
+      FROM payments`, [now()]);
+    return { payments: rows, total, summary: { ...sum, revenue_30d_paisa: Number(sum.revenue_30d_paisa) } };
+  });
+
   app.get('/api/v2/management/billing/review', async (req) => {
     staff(req, 'finance');
     const { rows } = await db.query(`SELECT p.id, p.user_id, p.plan_code, p.provider, p.wallet, p.provider_txn_id, p.amount_paisa, p.review_reason, p.created_at,

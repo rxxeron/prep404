@@ -453,6 +453,33 @@ export function createIdentity(deps: { db: Db; verify: Verifier; bus?: Bus; anon
   });
 
   /** Staff lookup of a learner by id or phone. Returns no contact details, only the last 4 phone digits. Every lookup is audited. */
+  /** Dashboard counts: learners in total, guests, new this week, onboarded. Aggregates only. */
+  app.get('/api/v2/management/stats', async (req) => {
+    staff(req, 'admin', 'super_admin', 'analyst', 'support', 'content_lead', 'finance');
+    const { rows: [r] } = await db.query<any>(`SELECT count(*) FILTER (WHERE NOT is_guest)::int learners, count(*) FILTER (WHERE is_guest)::int guests,
+        count(*) FILTER (WHERE NOT is_guest AND created_at > now() - interval '7 days')::int new_7d,
+        count(*) FILTER (WHERE status = 'suspended')::int suspended,
+        (SELECT count(*)::int FROM profiles p JOIN users u2 ON u2.id = p.user_id WHERE p.onboarded_at IS NOT NULL AND u2.status = 'active') onboarded,
+        (SELECT count(*)::int FROM support_requests WHERE status IN ('open', 'in_progress')) open_support
+      FROM users WHERE status <> 'deleted'`);
+    return r;
+  });
+
+  /** Learner directory, newest first. No search by name or email (support looks people up by id or phone only),
+   *  only the last 4 phone digits, and every page viewed is audited. */
+  app.get('/api/v2/management/learners', async (req) => {
+    const me = staff(req, 'support', 'admin', 'super_admin');
+    const f = z.object({ status: z.enum(['active', 'suspended']).optional(), guests: z.coerce.boolean().default(false),
+      limit: z.coerce.number().int().min(1).max(100).default(50), offset: z.coerce.number().int().min(0).max(100_000).default(0) }).parse(req.query);
+    const where = `u.status <> 'deleted' AND u.is_guest = $1 AND ($2::text IS NULL OR u.status = $2)`;
+    const { rows: [{ total }] } = await db.query<any>(`SELECT count(*)::int total FROM users u WHERE ${where}`, [f.guests, f.status ?? null]);
+    const { rows } = await db.query(`SELECT u.id, u.status, u.is_guest, u.created_at, u.phone_last4 phone_last_four, p.display_name, p.hsc_batch, p.district,
+        p.curriculum, p.onboarded_at FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE ${where}
+      ORDER BY u.created_at DESC, u.id LIMIT $3 OFFSET $4`, [f.guests, f.status ?? null, f.limit, f.offset]);
+    await db.tx((q) => writeAudit(q, me.userId, 'learners.list_view', 'user', null, { offset: f.offset, rows: rows.length }, req.ip));
+    return { learners: rows, total };
+  });
+
   app.get('/api/v2/management/support/learners/lookup', async (req) => {
     const me = staff(req, 'support', 'admin', 'finance');
     const { q: raw } = z.object({ q: z.string().trim().min(4).max(60) }).parse(req.query);

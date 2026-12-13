@@ -7,6 +7,7 @@ import { emit, audit } from '../../../packages/platform/src/events.ts';
 import { buildApp, staff, notFound, conflict, AppError, type Verifier } from '../../../packages/platform/src/http.ts';
 import { ExamPublished, QuestionApproved, QuestionWithdrawn, BlueprintPublished, Topics } from '../../../packages/platform/src/contracts.ts';
 import { catalog } from './catalog.ts';
+import { contentAdmin } from './admin.ts';
 
 const QuestionIn = z.object({
   stem: z.string().min(1).max(10_000), explanation: z.string().max(20_000).nullish(),
@@ -76,7 +77,7 @@ async function emitApproved(t: Queryable, id: string) {
 
 export function createContent(deps: { db: Db; verify: Verifier }) {
   const { db } = deps; const app = buildApp('content', deps.verify);
-  catalog(app, { db });
+  catalog(app, { db }); contentAdmin(app, { db });
 
   app.post('/api/v2/management/questions', async (req, reply) => {
     const me = staff(req, 'content_lead', 'question_setter'); const q = QuestionIn.parse(req.body);

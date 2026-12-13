@@ -518,6 +518,33 @@ export function createAssessment(deps: { db: Db; kv: KV; bus: Bus; verify: Verif
   });
 
   /** Results export. Names come from the learner_names projection; guests and practice runs are excluded from ranks. */
+  /** Live numbers for one exam: how many started, are still writing, submitted and graded, and the score spread. */
+  app.get('/api/v2/management/exams/:examId/telemetry', async (req) => {
+    staff(req, 'content_lead', 'admin', 'analyst', 'support');
+    const { examId } = z.object({ examId: z.string().uuid() }).parse(req.params);
+    const { rows: [ex] } = await db.query<any>(`SELECT exam_id, version, title, status, opens_at, closes_at, is_ranked FROM exam_projection WHERE exam_id = $1`, [examId]);
+    if (!ex) throw notFound('exam');
+    const { rows: [t] } = await db.query<any>(`SELECT count(*)::int started,
+        count(*) FILTER (WHERE status = 'in_progress' AND deadline_at > $2)::int writing,
+        count(*) FILTER (WHERE status = 'submitted')::int submitted, count(*) FILTER (WHERE status = 'graded')::int graded,
+        count(DISTINCT user_id)::int learners, round(avg(score) FILTER (WHERE status = 'graded'), 2) avg_score,
+        max(score) FILTER (WHERE status = 'graded') top_score, min(score) FILTER (WHERE status = 'graded') low_score,
+        (SELECT count(*)::int FROM attempt_integrity_signals s JOIN attempts a2 ON a2.id = s.attempt_id WHERE a2.exam_id = $1) integrity_signals
+      FROM attempts WHERE exam_id = $1`, [examId, now()]);
+    return { exam: ex, telemetry: t };
+  });
+
+  /** A learner's exam attempts for support (newest first). Audited, like every look at one learner. */
+  app.get('/api/v2/management/learners/:userId/attempts', async (req) => {
+    const me = staff(req, 'support', 'admin');
+    const { userId } = z.object({ userId: z.string().uuid() }).parse(req.params);
+    const { rows } = await db.query(`SELECT a.id, a.exam_id, e.title exam_title, a.status, a.is_ranked, a.score, a.correct_count, a.wrong_count, a.skipped_count,
+        a.started_at, a.submitted_at, a.graded_at FROM attempts a LEFT JOIN exam_projection e ON e.exam_id = a.exam_id
+      WHERE a.user_id = $1 ORDER BY a.started_at DESC LIMIT 100`, [userId]);
+    await db.tx((q) => audit(q, 'assessment', me.userId, 'learner.attempts_view', 'user', userId, { after: { rows: rows.length } }));
+    return { attempts: rows };
+  });
+
   app.get('/api/v2/management/exams/:examId/export.csv', async (req, reply) => {
     const me = staff(req, 'content_lead', 'admin', 'analyst');
     const { examId } = z.object({ examId: z.string().uuid() }).parse(req.params);
