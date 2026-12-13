@@ -21,6 +21,8 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
   const cfg = settingsStore(db);
 
   async function entitlements(q: Queryable, userId: string) {
+    const { rows: [rev] } = await q.query<any>(`INSERT INTO entitlement_revisions (user_id, revision) VALUES ($1, 1)
+      ON CONFLICT (user_id) DO UPDATE SET revision = entitlement_revisions.revision + 1 RETURNING revision`, [userId]);
     const { rows } = await q.query<any>(`SELECT p.features, s.ends_at FROM subscriptions s JOIN plans p ON p.code = s.plan_code
       WHERE s.user_id = $1 AND s.cancelled_at IS NULL AND s.ends_at > $2`, [userId, now()]);
     const features = [...new Set(rows.flatMap((r) => r.features as string[]))].sort((a, b) => a.localeCompare(b));
@@ -29,8 +31,6 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
     const coverage: Record<string, string> = {};
     for (const r of rows) for (const f of r.features as string[]) {
       const end = new Date(r.ends_at).toISOString(); if (!coverage[f] || coverage[f] < end) coverage[f] = end; }
-    const { rows: [rev] } = await q.query<any>(`INSERT INTO entitlement_revisions (user_id, revision) VALUES ($1, 1)
-      ON CONFLICT (user_id) DO UPDATE SET revision = entitlement_revisions.revision + 1 RETURNING revision`, [userId]);
     return EntitlementChanged.parse({ userId, features, validUntil: validUntil.toISOString(), coverage, revision: Number(rev.revision) });
   }
 
@@ -375,7 +375,7 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
         const prevFeat = [...((before.features as string[]) ?? [])].sort((a, b) => a.localeCompare(b)).join(',');
         const nextFeat = [...b.features].sort((a, b) => a.localeCompare(b)).join(',');
         if (prevFeat !== nextFeat) {
-          const { rows: subs } = await q.query<{ user_id: string }>(`SELECT DISTINCT user_id FROM subscriptions WHERE plan_code = $1 AND cancelled_at IS NULL AND ends_at > $2`, [code, now()]);
+          const { rows: subs } = await q.query<{ user_id: string }>(`SELECT DISTINCT user_id FROM subscriptions WHERE plan_code = $1 AND cancelled_at IS NULL AND ends_at > $2 ORDER BY user_id`, [code, now()]);
           for (const s of subs) await emit(q, BattleTopics.entitlementChanged, s.user_id, await entitlements(q, s.user_id));
         }
       }
