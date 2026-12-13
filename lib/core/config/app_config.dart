@@ -19,13 +19,25 @@ class AppConfig {
     'WS_BATTLE_URL': String.fromEnvironment('WS_BATTLE_URL'),
   };
 
+  static bool _isLocalOrLegacy(String value) {
+    return value.contains('10.0.2.2') ||
+        value.contains('127.0.0.1') ||
+        value.contains('localhost') ||
+        value.contains('/api/v1') ||
+        value.contains('prep404.com');
+  }
+
   static String _get(String key, {String defaultValue = ''}) {
-    if (dotenv.isInitialized) {
-      final value = dotenv.env[key];
-      if (value != null && value.isNotEmpty) return value;
-    }
     final fromEnv = _compileTimeDefines[key] ?? '';
     if (fromEnv.isNotEmpty) return fromEnv;
+    if (dotenv.isInitialized) {
+      final value = dotenv.env[key];
+      if (value != null &&
+          value.isNotEmpty &&
+          !(kReleaseMode && _isLocalOrLegacy(value))) {
+        return value;
+      }
+    }
     return defaultValue;
   }
 

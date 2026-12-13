@@ -1,0 +1,12 @@
+{
+  // Prep404 Flutter Web student app: `flutter build web --release` writes ./build/web, served at app.prep404.app.
+  "name": "prep404-app",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": "./build/web",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "app.prep404.app", "custom_domain": true }
+  ]
+}
