@@ -17,6 +17,7 @@ x-prod: &prod
   SUPABASE_ISSUER: ${SUPABASE_ISSUER:-}
   SUPABASE_URL: ${SUPABASE_URL:-}
   SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+  SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
   SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
   PII_KEYS: ${PII_KEYS:?run deploy/lightsail/setup.sh to create .env}
   PII_LOOKUP_KEY: ${PII_LOOKUP_KEY:?run deploy/lightsail/setup.sh to create .env}

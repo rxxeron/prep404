@@ -8,6 +8,10 @@ set -a
 source .env
 set +a
 mkdir -p /var/backups/prep404 && chmod 700 /var/backups/prep404
+dump="/var/backups/prep404/prep404-$(date -u +%F).dump"
+tmp="${dump}.tmp"
+trap 'rm -f "$tmp"' EXIT
 docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T -e PGPASSWORD="${POSTGRES_PASSWORD}" postgres \
-  pg_dump -U postgres -Fc prep404 > "/var/backups/prep404/prep404-$(date -u +%F).dump"
+  pg_dump -U postgres -Fc prep404 > "$tmp"
+mv -f "$tmp" "$dump"
 find /var/backups/prep404 -name '*.dump' -mtime +14 -delete
