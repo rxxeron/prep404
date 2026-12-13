@@ -47,7 +47,9 @@ async function onExam(q: Queryable, topic: 'published' | 'cancelled', payload: u
       WHERE exam_refs.version < EXCLUDED.version AND NOT exam_refs.is_cancelled`, [p.examId, p.version, p.title, p.opensAt, p.closesAt]);
   } else {
     const p = ExamCancelled.parse(payload);
-    await q.query(`UPDATE exam_refs SET is_cancelled = true WHERE exam_id = $1`, [p.examId]);
+    await q.query(`INSERT INTO exam_refs (exam_id, version, title, opens_at, closes_at, is_cancelled)
+        VALUES ($1, 0, '', now(), now(), true)
+      ON CONFLICT (exam_id) DO UPDATE SET is_cancelled = true`, [p.examId]);
     await q.query(`UPDATE assignments SET cancelled_at = now() WHERE exam_id = $1 AND cancelled_at IS NULL`, [p.examId]);
   }
 }
@@ -58,15 +60,16 @@ async function onGraded(q: Queryable, kind: 'exam' | 'practice', payload: unknow
   const sourceId = 'attemptId' in p ? p.attemptId : p.sessionId;
   const { rows } = await q.query<any>(`SELECT a.id, a.kind, a.exam_id, a.topic_ids, a.question_target FROM assignments a
     JOIN class_members m ON m.class_id = a.class_id AND m.learner_id = $1 AND m.status = 'active'
-    WHERE a.cancelled_at IS NULL AND $2::timestamptz BETWEEN a.opens_at AND a.due_at
-      AND (${kind === 'exam' ? `a.kind = 'exam' AND a.exam_id = $3` : `a.kind = 'topic_practice' AND $3::uuid IS NULL`})`,
+    WHERE a.cancelled_at IS NULL
+      AND (${kind === 'exam' ? `$2::timestamptz IS NOT NULL AND a.kind = 'exam' AND a.exam_id = $3` : `a.kind = 'topic_practice' AND $3::uuid IS NULL AND $2::timestamptz BETWEEN a.opens_at AND a.due_at`})
+    FOR SHARE OF m`,
     [p.userId, p.gradedAt, 'examId' in p ? p.examId : null]);
   for (const a of rows) {
     let answered: number, correct: number, score: number | null = null;
     if (a.kind === 'exam') {
       const e = p as z.infer<typeof AttemptGraded>; answered = e.correct + e.wrong; correct = e.correct; score = e.score;
     } else {
-      const items = p.items.filter((i) => a.topic_ids.includes(i.topicId) && i.chosen >= 0);
+      const items = p.items.filter((i) => a.topic_ids.includes(i.topicId) && i.chosen > 0);
       answered = items.length; correct = items.filter((i) => i.chosen === i.correctOption).length;
       if (!answered) continue;
     }
@@ -111,14 +114,20 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
       subjects: z.array(z.string().trim().min(1).max(60)).max(12).default([]), languages: z.array(z.enum(['bn', 'en'])).min(1).max(2).default(['bn']),
       bio: z.string().trim().max(1000).optional(),
     }).parse(req.body);
-    const { rows: [r] } = await db.query<any>(`INSERT INTO educators (user_id, role, display_name, institution, subjects, languages, bio)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-      ON CONFLICT (user_id, role) DO UPDATE SET display_name = EXCLUDED.display_name, institution = EXCLUDED.institution, subjects = EXCLUDED.subjects,
-        languages = EXCLUDED.languages, bio = EXCLUDED.bio, status = 'pending', applied_at = now(), decided_by = NULL, decided_at = NULL, decision_reason = NULL
-        WHERE educators.status = 'rejected'
-      RETURNING status`, [me.userId, b.role, b.displayName, b.institution ?? null, [...new Set(b.subjects)], [...new Set(b.languages)], b.bio ?? null]);
-    if (!r) throw conflict('already_applied', 'you already applied for this role, or were suspended');
-    return reply.status(201).send({ role: b.role, status: r.status });
+    const status = await db.tx(async (q) => {
+      await q.query(`SELECT pg_advisory_xact_lock(hashtext('community:user:' || $1))`, [me.userId]);
+      const { rows: del } = await q.query(`SELECT 1 FROM deleted_learners WHERE user_id = $1`, [me.userId]);
+      if (del.length) throw notFound('account');
+      const { rows: [r] } = await q.query<any>(`INSERT INTO educators (user_id, role, display_name, institution, subjects, languages, bio)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (user_id, role) DO UPDATE SET display_name = EXCLUDED.display_name, institution = EXCLUDED.institution, subjects = EXCLUDED.subjects,
+          languages = EXCLUDED.languages, bio = EXCLUDED.bio, status = 'pending', applied_at = now(), decided_by = NULL, decided_at = NULL, decision_reason = NULL
+          WHERE educators.status = 'rejected'
+        RETURNING status`, [me.userId, b.role, b.displayName, b.institution ?? null, [...new Set(b.subjects)], [...new Set(b.languages)], b.bio ?? null]);
+      if (!r) throw conflict('already_applied', 'you already applied for this role, or were suspended');
+      return r.status as string;
+    });
+    return reply.status(201).send({ role: b.role, status });
   });
   app.get('/api/v2/educators/me', async (req) => {
     const me = user(req);
@@ -145,6 +154,9 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
         WHERE user_id = $1 AND role = $2 AND (status = 'pending' OR (status = 'approved' AND $3 = 'suspended') OR (status = 'suspended' AND $3 = 'approved'))
         RETURNING status`, [p.userId, p.role, b.status, me.userId, b.reason ?? null]);
       if (!r) throw conflict('bad_transition', 'not pending, or that change is not allowed');
+      if (p.role === 'mentor' && b.status === 'suspended') {
+        await q.query(`UPDATE mentor_requests SET mentor_id = NULL, status = 'open', updated_at = now() WHERE mentor_id = $1 AND status = 'claimed'`, [p.userId]);
+      }
       await audit(q, 'community', me.userId, `educator.${b.status}`, `educator:${p.role}`, p.userId, { after: { status: b.status, reason: b.reason ?? null } });
       return { status: r.status };
     });
@@ -155,7 +167,7 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
     const me = await teacher(req);
     const b = z.object({ name: z.string().trim().min(2).max(80), subject: z.string().trim().max(60).optional(), track: z.enum(TRACKS).optional() }).parse(req.body);
     const max = await cfg.get('teaching.max_classes_per_teacher');
-    return db.tx(async (q) => {
+    const out = await db.tx(async (q) => {
       await q.query(`SELECT 1 FROM educators WHERE user_id = $1 AND role = 'teacher' FOR UPDATE`, [me.userId]);  // one teacher's creates in turn
       const { rows: [n] } = await q.query<any>(`SELECT count(*)::int n FROM classes WHERE teacher_id = $1 AND NOT is_archived`, [me.userId]);
       if (n.n >= max) throw conflict('class_limit', `you can run ${max} classes; archive one first`);
@@ -163,10 +175,11 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
         const code = newJoinCode();
         const { rows: [c] } = await q.query<any>(`INSERT INTO classes (teacher_id, name, subject, track, join_code) VALUES ($1, $2, $3, $4, $5)
           ON CONFLICT (join_code) DO NOTHING RETURNING id, join_code`, [me.userId, b.name, b.subject ?? null, b.track ?? null, code]);
-        if (c) return reply.status(201).send({ id: c.id, joinCode: c.join_code });
+        if (c) return { id: c.id, joinCode: c.join_code };
       }
       throw new AppError(503, 'code_busy', 'try again');
     });
+    return reply.status(201).send(out);
   });
   app.get('/api/v2/teaching/classes', async (req) => {
     const me = await teacher(req);
@@ -230,14 +243,14 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
         questionTarget: z.number().int().min(5).max(200), opensAt: z.string().datetime().optional(), dueAt: z.string().datetime() }),
     ]).parse(req.body);
     const max = await cfg.get('teaching.max_open_assignments'); const t = now();
-    return db.tx(async (q) => {
+    const out = await db.tx(async (q) => {
       const c = await ownClass(q, id, me.userId, true);
       if (c.is_archived) throw conflict('archived', 'this class is archived');
       const { rows: [n] } = await q.query<any>(`SELECT count(*)::int n FROM assignments WHERE class_id = $1 AND cancelled_at IS NULL AND due_at > $2`, [id, t]);
       if (n.n >= max) throw conflict('assignment_limit', `a class can have ${max} open assignments`);
       let opens: Date, due: Date, examId: string | null = null;
       if (b.kind === 'exam') {
-        const { rows: [e] } = await q.query<any>(`SELECT opens_at, closes_at FROM exam_refs WHERE exam_id = $1 AND NOT is_cancelled`, [b.examId]);
+        const { rows: [e] } = await q.query<any>(`SELECT opens_at, closes_at FROM exam_refs WHERE exam_id = $1 AND NOT is_cancelled FOR SHARE`, [b.examId]);
         if (!e) throw notFound('exam');
         opens = new Date(e.opens_at); due = b.dueAt ? new Date(b.dueAt) : new Date(e.closes_at); examId = b.examId;
         if (due > new Date(e.closes_at)) throw new AppError(400, 'due_after_close', 'the due time must be before the exam closes');
@@ -248,8 +261,9 @@ export function teaching(app: FastifyInstance, db: Db, cfg: Settings, now: () =>
       const { rows: [a] } = await q.query<any>(`INSERT INTO assignments (class_id, kind, title, exam_id, topic_ids, question_target, opens_at, due_at, created_by)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, [id, b.kind, b.title, examId, b.kind === 'topic_practice' ? [...new Set(b.topicIds)] : null,
         b.kind === 'topic_practice' ? b.questionTarget : null, opens, due, me.userId]);
-      return reply.status(201).send({ id: a.id });
+      return { id: a.id };
     });
+    return reply.status(201).send(out);
   });
   app.post('/api/v2/teaching/assignments/:id/cancel', async (req) => {
     const me = await teacher(req); const { id } = Id.parse(req.params);
