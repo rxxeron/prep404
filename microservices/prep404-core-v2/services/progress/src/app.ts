@@ -522,26 +522,35 @@ export function createProgress(deps: { db: Db; bus: Bus; verify: Verifier; now?:
   app.post('/api/v2/management/notifications/broadcast', async (req, reply) => {
     const me = staff(req, 'admin', 'super_admin');
     const b = z.object({ title: z.string().trim().min(1).max(120), body: z.string().trim().min(1).max(1000),
-      targetRoute: z.string().regex(/^\/[A-Za-z0-9/_-]*$/).optional(), externalUrl: z.string().url().startsWith('https://').optional() })
-      .refine((x) => !(x.targetRoute && x.externalUrl), 'give a targetRoute or an externalUrl, not both').parse(req.body);
+      targetRoute: z.string().regex(/^\/[A-Za-z0-9/_-]*$/).optional(), externalUrl: z.string().url().startsWith('https://').optional(),
+      imageUrl: z.string().url().startsWith('https://').max(500).optional(),
+      audience: z.enum(['all', 'active', 'users']).default('all'), activeDays: z.number().int().min(1).max(90).default(7),
+      userIds: z.array(z.string().uuid()).max(20_000).optional(), audienceLabel: z.string().trim().max(120).optional() })
+      .refine((x) => !(x.targetRoute && x.externalUrl), 'give a targetRoute or an externalUrl, not both')
+      .refine((x) => x.audience !== 'users' || (x.userIds?.length ?? 0) > 0, 'a users broadcast needs userIds').parse(req.body);
+    const label = b.audienceLabel ?? (b.audience === 'active' ? `active in the last ${b.activeDays} days` : b.audience === 'users' ? `${b.userIds!.length} chosen learners` : 'everyone');
     const out = await db.tx(async (q) => {
-      const { rows: [bc] } = await q.query<any>(`INSERT INTO broadcasts (title, body, target_route, external_url, sent_by, recipients)
-        VALUES ($1, $2, $3, $4, $5, 0) RETURNING id`, [b.title, b.body, b.targetRoute ?? null, b.externalUrl ?? null, me.userId]);
-      const { rows: sent } = await q.query(`INSERT INTO notifications (user_id, kind, title, body, target_route, external_url, dedupe_key)
-        SELECT s.user_id, 'broadcast', $1, $2, $3, $4, 'broadcast:' || $5::text FROM learner_stats s
-        WHERE NOT EXISTS (SELECT 1 FROM deleted_users d WHERE d.user_id = s.user_id) ON CONFLICT DO NOTHING RETURNING 1`,
-        [b.title, b.body, b.targetRoute ?? null, b.externalUrl ?? null, bc.id]);
+      const { rows: [bc] } = await q.query<any>(`INSERT INTO broadcasts (title, body, target_route, external_url, sent_by, recipients, audience, audience_label, image_url)
+        VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8) RETURNING id`, [b.title, b.body, b.targetRoute ?? null, b.externalUrl ?? null, me.userId, b.audience, label, b.imageUrl ?? null]);
+      // the audience is always a subset of known learners minus deleted ones
+      const { rows: sent } = await q.query(`INSERT INTO notifications (user_id, kind, title, body, target_route, external_url, image_url, dedupe_key)
+        SELECT s.user_id, 'broadcast', $1, $2, $3, $4, $8, 'broadcast:' || $5::text FROM learner_stats s
+        WHERE NOT EXISTS (SELECT 1 FROM deleted_users d WHERE d.user_id = s.user_id)
+          AND ($6 <> 'active' OR s.last_active_day >= (($9::timestamptz AT TIME ZONE 'Asia/Dhaka')::date - $7::int))
+          AND ($6 <> 'users' OR s.user_id = ANY($10::uuid[]))
+        ON CONFLICT DO NOTHING RETURNING 1`,
+        [b.title, b.body, b.targetRoute ?? null, b.externalUrl ?? null, bc.id, b.audience, b.activeDays, b.imageUrl ?? null, now(), b.userIds ?? []]);
       const rowCount = sent.length;
       await q.query(`UPDATE broadcasts SET recipients = $2 WHERE id = $1`, [bc.id, rowCount]);
-      await audit(q, 'progress', me.userId, 'notification.broadcast', 'broadcast', bc.id, { after: { title: b.title, recipients: rowCount } });
-      return { id: bc.id as string, recipients: rowCount };
+      await audit(q, 'progress', me.userId, 'notification.broadcast', 'broadcast', bc.id, { after: { title: b.title, audience: label, recipients: rowCount } });
+      return { id: bc.id as string, recipients: rowCount, audience: label };
     });
     return reply.status(201).send(out);
   });
 
   app.get('/api/v2/management/notifications/history', async (req) => {
     staff(req, 'admin', 'super_admin', 'support');
-    const { rows } = await db.query(`SELECT b.id, b.title, b.body, b.target_route, b.external_url, b.sent_by, b.recipients, b.created_at,
+    const { rows } = await db.query(`SELECT b.id, b.title, b.body, b.target_route, b.external_url, b.image_url, b.audience, b.audience_label, b.sent_by, b.recipients, b.created_at,
         (SELECT count(*)::int FROM notifications n WHERE n.dedupe_key = 'broadcast:' || b.id::text AND n.read_at IS NOT NULL) read_count
       FROM broadcasts b ORDER BY b.created_at DESC LIMIT 50`);
     return { broadcasts: rows };

@@ -8,6 +8,7 @@ import { buildApp, staff, notFound, conflict, AppError, type Verifier } from '..
 import { ExamPublished, QuestionApproved, QuestionWithdrawn, BlueprintPublished, Topics } from '../../../packages/platform/src/contracts.ts';
 import { catalog } from './catalog.ts';
 import { contentAdmin } from './admin.ts';
+import { schedules } from './schedules.ts';
 
 const QuestionIn = z.object({
   stem: z.string().min(1).max(10_000), explanation: z.string().max(20_000).nullish(),
@@ -75,7 +76,7 @@ async function emitApproved(t: Queryable, id: string) {
   return true;
 }
 
-export function createContent(deps: { db: Db; verify: Verifier }) {
+export function createContent(deps: { db: Db; verify: Verifier; now?: () => Date }) {
   const { db } = deps; const app = buildApp('content', deps.verify);
   catalog(app, { db }); contentAdmin(app, { db });
 
@@ -412,5 +413,6 @@ export function createContent(deps: { db: Db; verify: Verifier }) {
     });
   });
 
-  return { app };
+  const sched = schedules(app, { db, publish: publishExam, now: deps.now ?? (() => new Date()) });
+  return { app, generateSchedules: sched.generateAll };
 }

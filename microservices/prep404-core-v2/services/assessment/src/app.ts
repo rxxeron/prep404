@@ -519,6 +519,16 @@ export function createAssessment(deps: { db: Db; kv: KV; bus: Bus; verify: Verif
 
   /** Results export. Names come from the learner_names projection; guests and practice runs are excluded from ranks. */
   /** Live numbers for one exam: how many started, are still writing, submitted and graded, and the score spread. */
+  /** Attempt counts for the admin home. */
+  app.get('/api/v2/management/assessment-stats', async (req) => {
+    staff(req, 'content_lead', 'admin', 'support', 'analyst');
+    const { rows: [s] } = await db.query<any>(`SELECT count(*) FILTER (WHERE status IN ('submitted', 'graded'))::int submissions,
+        count(*) FILTER (WHERE status IN ('submitted', 'graded') AND submitted_at > $1::timestamptz - interval '7 days')::int submissions_7d,
+        count(*) FILTER (WHERE status = 'in_progress' AND deadline_at > $1)::int writing_now,
+        count(DISTINCT user_id) FILTER (WHERE started_at > $1::timestamptz - interval '7 days')::int learners_7d FROM attempts`, [new Date()]);
+    return s;
+  });
+
   app.get('/api/v2/management/exams/:examId/telemetry', async (req) => {
     staff(req, 'content_lead', 'admin', 'analyst', 'support');
     const { examId } = z.object({ examId: z.string().uuid() }).parse(req.params);

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Db, Queryable } from '../../../packages/platform/src/db.ts';
-import { emit, consumeOnce, type Bus, type EventEnvelope } from '../../../packages/platform/src/events.ts';
+import { emit, audit, consumeOnce, type Bus, type EventEnvelope } from '../../../packages/platform/src/events.ts';
 import { buildApp, user, staff, notFound, conflict, AppError, type Verifier } from '../../../packages/platform/src/http.ts';
 import { Topics, UserDeleted, BattleTopics, EntitlementChanged } from '../../../packages/platform/src/contracts.ts';
 import { settingsStore, CONFIG_TOPIC } from '../../../packages/platform/src/settings.ts';
@@ -346,6 +346,70 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
     return { items: rows };
   });
 
+  /** All plans, inactive ones too, with how many paid for each in the last 30 days. */
+  app.get('/api/v2/management/billing/plans', async (req) => {
+    staff(req, 'finance', 'admin');
+    const { rows } = await db.query(`SELECT pl.*, (SELECT count(*)::int FROM payments p WHERE p.plan_code = pl.code AND p.status = 'succeeded'
+        AND p.settled_at > $1::timestamptz - interval '30 days') sold_30d FROM plans pl ORDER BY pl.is_active DESC, pl.price_paisa`, [now()]);
+    return { plans: rows };
+  });
+
+  /** Create or change a plan. Payments keep the price they were made at (list_price_paisa), so a price change only
+   *  affects new checkouts. A plan is switched off, never deleted: old payments point at it. */
+  app.put('/api/v2/management/billing/plans/:code', async (req) => {
+    const me = staff(req, 'finance', 'admin'); const code = z.string().regex(/^[a-z0-9_]{2,40}$/).parse((req.params as any).code);
+    const b = z.object({ name: z.string().trim().min(2).max(80), pricePaisa: z.number().int().min(0).max(100_000_000),
+      periodDays: z.number().int().min(1).max(1000), features: z.array(z.string().regex(/^[a-z0-9_]{2,40}$/)).max(20),
+      isActive: z.boolean().default(true) }).parse(req.body);
+    return db.tx(async (q) => {
+      const { rows: [before] } = await q.query(`SELECT * FROM plans WHERE code = $1 FOR UPDATE`, [code]);
+      await q.query(`INSERT INTO plans (code, name, price_paisa, period_days, features, is_active) VALUES ($1,$2,$3,$4,$5,$6)
+        ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, price_paisa = EXCLUDED.price_paisa, period_days = EXCLUDED.period_days,
+          features = EXCLUDED.features, is_active = EXCLUDED.is_active`, [code, b.name, b.pricePaisa, b.periodDays, b.features, b.isActive]);
+      await audit(q, 'billing', me.userId, before ? 'plan.update' : 'plan.create', 'plan', null, { before: before ?? null, after: { code, ...b } });
+      return { code };
+    });
+  });
+
+  /** The closest unmatched wallet SMS for a payment under review (typo'd TrxID, sent from another number, ...). */
+  app.get('/api/v2/management/billing/payments/:id/sms-candidates', async (req) => {
+    staff(req, 'finance', 'admin'); const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const { rows: [p] } = await db.query<any>(`SELECT wallet, provider_txn_id, amount_paisa, created_at FROM payments WHERE id = $1`, [id]);
+    if (!p) throw notFound('payment');
+    if (!p.wallet) return { candidates: [] };
+    const { rows } = await db.query<any>(`SELECT id, wallet, trx_id, amount_paisa, sender_number, balance_chain_ok, received_at FROM sms_inbox
+      WHERE matched_payment_id IS NULL AND wallet = $1 AND received_at BETWEEN $2::timestamptz - interval '3 days' AND $2::timestamptz + interval '3 days'
+      ORDER BY received_at DESC LIMIT 200`, [p.wallet, p.created_at]);
+    const want = String(p.provider_txn_id ?? '').toUpperCase();
+    const candidates = rows.map((s) => {
+      const distance = editDistance(want, String(s.trx_id).toUpperCase()); const amountOk = Number(s.amount_paisa) >= Number(p.amount_paisa);
+      const score = (distance === 0 ? 60 : distance === 1 ? 45 : distance === 2 ? 25 : 0) + (amountOk ? 25 : 0) + (s.balance_chain_ok === false ? -30 : 15);
+      return { ...s, trxDistance: distance, amountOk, score };
+    }).filter((c) => c.score >= 40).sort((a, b) => b.score - a.score).slice(0, 5);
+    return { candidates };
+  });
+
+  /** Finance confirms a near-match: the SMS funds the payment and the payment settles. */
+  app.post('/api/v2/management/billing/payments/:id/link-sms', async (req) => {
+    const actor = staff(req, 'finance'); const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const { smsId } = z.object({ smsId: z.string().uuid(), note: z.string().max(300).optional() }).parse(req.body);
+    return db.tx(async (q) => {
+      await q.query(`SELECT set_config('billing.actor_id', $1, true)`, [actor.userId]);
+      const { rows: [s] } = await q.query<any>(`SELECT id, trx_id, amount_paisa, wallet, matched_payment_id FROM sms_inbox WHERE id = $1 FOR UPDATE`, [smsId]);
+      if (!s) throw notFound('sms');
+      if (s.matched_payment_id) throw conflict('sms_already_linked', 'that SMS already funds another payment');
+      const { rows: [p] } = await q.query<any>(`SELECT status, amount_paisa, wallet FROM payments WHERE id = $1 FOR UPDATE`, [id]);
+      if (!p || p.status !== 'under_review') throw conflict('not_under_review', 'payment is not awaiting review');
+      if (p.wallet !== s.wallet) throw conflict('wallet_mismatch', 'the SMS is for a different wallet');
+      if (Number(s.amount_paisa) < Number(p.amount_paisa)) throw conflict('amount_short', 'the SMS amount is less than the payment');
+      await settle(q, id, s.trx_id, Number(p.amount_paisa), actor.userId);
+      await q.query(`UPDATE sms_inbox SET matched_payment_id = $2, matched_at = $3 WHERE id = $1`, [smsId, id, now()]);
+      await q.query(`UPDATE payments SET review_reason = 'sms_linked_by_staff' WHERE id = $1`, [id]);
+      await audit(q, 'billing', actor.userId, 'payment.link_sms', 'payment', id, { after: { smsId, trxId: s.trx_id } });
+      return { status: 'succeeded' };
+    });
+  });
+
   /** Every payment, newest first, with filters, plus the headline totals for the billing screen. */
   app.get('/api/v2/management/billing/payments', async (req) => {
     staff(req, 'finance', 'admin', 'super_admin');
@@ -425,4 +489,14 @@ export function createBilling(deps: { db: Db; bus: Bus; verify: Verifier; webhoo
   }
   deps.bus.subscribe('billing', [Topics.userDeleted, CONFIG_TOPIC], onEvent);
   return { app, onEvent };
+}
+
+/** Levenshtein distance, for TrxIDs (short strings). */
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]!; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]!; d[j] = Math.min(d[j]! + 1, d[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return d[b.length]!;
 }
