@@ -34,7 +34,8 @@ jobs:
         with:
           node-version: "24"
       - name: Prepare minimal asset .env (public build config comes from --dart-define)
-        run: touch .env
+        run: |
+          printf '# Non-empty asset bundle stub; production config comes from --dart-define\nAPP_ENV=production\n' > .env
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-fatal-infos
       - run: flutter test

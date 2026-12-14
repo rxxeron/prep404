@@ -75,13 +75,16 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     _language = widget.language;
-    if (SupabaseService().isInitialized) {
-      _authSubscription = SupabaseService().authStateChanges.listen((state) {
-        if (state.event == AuthChangeEvent.signedIn && state.session != null) {
-          _completeAuthenticatedSignIn();
-        }
-      });
-    }
+    _attachAuthSubscription();
+  }
+
+  void _attachAuthSubscription() {
+    if (_authSubscription != null || !SupabaseService().isInitialized) return;
+    _authSubscription = SupabaseService().authStateChanges.listen((state) {
+      if (state.event == AuthChangeEvent.signedIn && state.session != null) {
+        _completeAuthenticatedSignIn();
+      }
+    });
   }
 
   @override
@@ -165,6 +168,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _isLoading = true);
     try {
       final success = await SupabaseService().signInWithGoogle();
+      _attachAuthSubscription();
       if (!success) {
         _showError('Google sign-in was cancelled or could not be completed.');
       }
@@ -178,6 +182,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _isLoading = true);
     try {
       final success = await SupabaseService().signInWithFacebook();
+      _attachAuthSubscription();
       if (!success) {
         _showError('Facebook sign-in was cancelled or could not be completed.');
       }

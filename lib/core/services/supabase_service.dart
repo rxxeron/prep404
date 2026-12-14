@@ -20,8 +20,10 @@ class SupabaseService {
 
   bool _isInitialized = false;
   SupabaseClient? _client;
+  Future<void>? _initFuture;
 
   bool get isInitialized => _isInitialized;
+  bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
   SupabaseClient get client {
     if (!_isInitialized || _client == null) {
@@ -37,16 +39,34 @@ class SupabaseService {
           'Authorization': 'Bearer $currentAccessToken',
       };
 
-  /// Initialize Supabase Flutter Auth SDK
-  Future<void> initialize() async {
-    if (_isInitialized) return;
-    await Supabase.initialize(
-      url: supabaseUrl,
-      // ignore: deprecated_member_use
-      anonKey: supabaseAnonKey,
-    );
-    _client = Supabase.instance.client;
-    _isInitialized = true;
+  /// Initialize Supabase Flutter Auth SDK safely, coalescing concurrent calls.
+  Future<void> initialize() {
+    if (_isInitialized && _client != null) return Future.value();
+    return _initFuture ??= _performInitialize();
+  }
+
+  /// Ensures Supabase is ready before executing any Auth SDK call.
+  Future<void> ensureInitialized() => initialize();
+
+  Future<void> _performInitialize() async {
+    try {
+      if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
+        throw StateError(
+          'SUPABASE_URL and SUPABASE_ANON_KEY must be configured before initializing SupabaseService.',
+        );
+      }
+      await Supabase.initialize(
+        url: supabaseUrl,
+        // ignore: deprecated_member_use
+        anonKey: supabaseAnonKey,
+      );
+      _client = Supabase.instance.client;
+      _isInitialized = true;
+    } finally {
+      if (!_isInitialized) {
+        _initFuture = null;
+      }
+    }
   }
 
   /// Fetch private university catalog via Gateway `/api/v1/app/bootstrap`
@@ -327,6 +347,7 @@ class SupabaseService {
   /// Launch Google Sign-In
   Future<bool> signInWithGoogle() async {
     try {
+      await ensureInitialized();
       if (!kIsWeb &&
           (defaultTargetPlatform == TargetPlatform.android ||
               defaultTargetPlatform == TargetPlatform.iOS)) {
@@ -370,6 +391,7 @@ class SupabaseService {
   /// Launch Facebook OAuth Sign-In via Supabase Auth
   Future<bool> signInWithFacebook() async {
     try {
+      await ensureInitialized();
       return await client.auth.signInWithOAuth(
         OAuthProvider.facebook,
         redirectTo: kIsWeb ? Uri.base.origin : AppConfig.authRedirectUri,
@@ -386,6 +408,7 @@ class SupabaseService {
     String? fullName,
   }) async {
     try {
+      await ensureInitialized();
       final cleanEmail = email.trim().toLowerCase();
       final res = await client.auth.signUp(
         email: cleanEmail,
@@ -426,6 +449,7 @@ class SupabaseService {
     required String password,
   }) async {
     try {
+      await ensureInitialized();
       final cleanEmail = email.trim().toLowerCase();
       final res = await client.auth.signInWithPassword(
         email: cleanEmail,
@@ -479,6 +503,7 @@ class SupabaseService {
     final cleanEmail = email.trim().toLowerCase();
     final cleanToken = token.trim();
     try {
+      await ensureInitialized();
       final res = await client.auth.verifyOTP(
         email: cleanEmail,
         token: cleanToken,
@@ -502,6 +527,7 @@ class SupabaseService {
   /// Send phone OTP via Supabase Auth
   Future<bool> sendOtp(String phone) async {
     try {
+      await ensureInitialized();
       await client.auth
           .signInWithOtp(phone: phone.startsWith('+') ? phone : '+88$phone');
       return true;
@@ -513,6 +539,7 @@ class SupabaseService {
   /// Verify phone OTP via Supabase Auth
   Future<String?> verifyOtp(String phone, String token) async {
     try {
+      await ensureInitialized();
       final response = await client.auth.verifyOTP(
         phone: phone.startsWith('+') ? phone : '+88$phone',
         token: token,

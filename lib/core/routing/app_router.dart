@@ -165,6 +165,81 @@ final appRouterProvider =
   return GoRouter(
     initialLocation: AppRoutes.root,
     refreshListenable: notifier,
+    errorBuilder: (context, state) => Scaffold(
+      backgroundColor: const Color(0xFFF8F5F2),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFE2DED8)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Prep404Logo(height: 44),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3E6),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Text(
+                      '404',
+                      style: TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFFF7A36),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Failure not found — just this page',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1A1715),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'This route does not exist or has moved.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF5C5650),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: () => context.go(AppRoutes.root),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF7A36),
+                      ),
+                      child: const Text('Return to Prep404'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
     redirect: (context, state) {
       final auth = notifier.authState;
       final location = state.matchedLocation;
