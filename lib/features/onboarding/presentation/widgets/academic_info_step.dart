@@ -60,6 +60,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
 
   bool _isHscAppearing = false;
   bool _isALevelAppearing = false;
+  int _districtLoadSeq = 0;
 
   @override
   void initState() {
@@ -134,38 +135,75 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
         _isLoading = false;
       });
 
-      // Load districts for current (or first sorted) division
-      final selectedDivision = sortedDivisions.where(
-        (d) => d.id == widget.controller.divisionId,
-      ).firstOrNull ?? (sortedDivisions.isNotEmpty ? sortedDivisions.first : null);
+      // Preserve restored draft values before setDivision clears district fields
+      final savedDivisionId = widget.controller.divisionId;
+      final savedDivisionName = widget.controller.divisionName;
+      final savedDistrictId = widget.controller.districtId;
+      final savedDistrictName = widget.controller.districtName;
+
+      // Resolve restored division (v2 ID first, then legacy name) before defaulting
+      final selectedDivision = _matchLocation<DivisionModel>(
+            sortedDivisions,
+            id: savedDivisionId,
+            name: savedDivisionName,
+            getId: (d) => d.id,
+            getNameEn: (d) => d.nameEn,
+            getNameBn: (d) => d.nameBn,
+          ) ??
+          sortedDivisions.firstOrNull;
+
       if (selectedDivision != null) {
-        if (widget.controller.divisionId != selectedDivision.id) {
+        final targetDivId = selectedDivision.id;
+        final targetDivName = selectedDivision.nameEn.isNotEmpty
+            ? selectedDivision.nameEn
+            : selectedDivision.nameBn;
+        final divisionMigrated = savedDivisionId != targetDivId;
+        if (divisionMigrated) {
           widget.controller.setDivision(
-            id: selectedDivision.id,
-            name: selectedDivision.nameEn.isNotEmpty
-                ? selectedDivision.nameEn
-                : selectedDivision.nameBn,
+            id: targetDivId,
+            name: targetDivName,
           );
         }
-        final dists = await _repo.getDistricts(divisionId: selectedDivision.id);
+
+        final seq = ++_districtLoadSeq;
+        final dists = await _repo.getDistricts(divisionId: targetDivId);
         final sortedDistricts = AppSorter.sortBy<DistrictModel>(
           dists,
           (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
         );
-        if (mounted) {
-          setState(() {
-            _districts = sortedDistricts;
-          });
-          final currentDistrictMatches = sortedDistricts.any(
-            (d) => d.id == widget.controller.districtId,
-          );
-          if (sortedDistricts.isNotEmpty && !currentDistrictMatches) {
-            final firstDist = sortedDistricts.first;
+        if (!mounted ||
+            seq != _districtLoadSeq ||
+            widget.controller.divisionId != targetDivId) {
+          return;
+        }
+        setState(() {
+          _districts = sortedDistricts;
+        });
+        if (sortedDistricts.isNotEmpty) {
+          // Only fall back to saved district if the active division didn't change
+          // from one saved division to a different division.
+          final canReuseSavedDistrict =
+              !divisionMigrated ||
+              (savedDivisionName != null &&
+                  savedDivisionName.trim().toLowerCase() ==
+                      targetDivName.trim().toLowerCase());
+          final matchedDistrict = canReuseSavedDistrict
+              ? _matchLocation<DistrictModel>(
+                  sortedDistricts,
+                  id: savedDistrictId,
+                  name: savedDistrictName,
+                  getId: (d) => d.id,
+                  getNameEn: (d) => d.nameEn,
+                  getNameBn: (d) => d.nameBn,
+                )
+              : null;
+          final targetDistrict = matchedDistrict ?? sortedDistricts.first;
+          if (widget.controller.districtId != targetDistrict.id) {
             widget.controller.setDistrict(
-              id: firstDist.id,
-              name: firstDist.nameEn.isNotEmpty
-                  ? firstDist.nameEn
-                  : firstDist.nameBn,
+              id: targetDistrict.id,
+              name: targetDistrict.nameEn.isNotEmpty
+                  ? targetDistrict.nameEn
+                  : targetDistrict.nameBn,
             );
           }
         }
@@ -173,6 +211,32 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  T? _matchLocation<T>(
+    List<T> items, {
+    required String? id,
+    required String? name,
+    required String Function(T) getId,
+    required String Function(T) getNameEn,
+    required String Function(T) getNameBn,
+  }) {
+    final normalizedId = id?.trim();
+    if (normalizedId != null && normalizedId.isNotEmpty) {
+      for (final item in items) {
+        if (getId(item) == normalizedId) return item;
+      }
+    }
+    final normalizedName = name?.trim().toLowerCase();
+    if (normalizedName != null && normalizedName.isNotEmpty) {
+      for (final item in items) {
+        if (getNameEn(item).trim().toLowerCase() == normalizedName ||
+            getNameBn(item).trim().toLowerCase() == normalizedName) {
+          return item;
+        }
+      }
+    }
+    return null;
   }
 
   void _onDivisionChanged(String? divId) async {
@@ -188,27 +252,33 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
           : selectedDiv.nameBn,
     );
 
+    final seq = ++_districtLoadSeq;
     if (divId != null) {
       final dists = await _repo.getDistricts(divisionId: divId);
       final sortedDists = AppSorter.sortBy<DistrictModel>(
         dists,
         (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
       );
-      if (mounted) {
-        setState(() {
-          _districts = sortedDists;
-        });
-        if (sortedDists.isNotEmpty) {
-          widget.controller.setDistrict(
-            id: sortedDists.first.id,
-            name: sortedDists.first.nameEn.isNotEmpty
-                ? sortedDists.first.nameEn
-                : sortedDists.first.nameBn,
-          );
-        }
+      if (!mounted ||
+          seq != _districtLoadSeq ||
+          widget.controller.divisionId != divId) {
+        return;
+      }
+      setState(() {
+        _districts = sortedDists;
+      });
+      if (sortedDists.isNotEmpty) {
+        widget.controller.setDistrict(
+          id: sortedDists.first.id,
+          name: sortedDists.first.nameEn.isNotEmpty
+              ? sortedDists.first.nameEn
+              : sortedDists.first.nameBn,
+        );
       }
     } else {
-      if (mounted) setState(() => _districts = []);
+      if (mounted && seq == _districtLoadSeq) {
+        setState(() => _districts = []);
+      }
     }
   }
 
