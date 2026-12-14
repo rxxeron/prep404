@@ -179,14 +179,14 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
         setState(() {
           _districts = sortedDistricts;
         });
+        // Only fall back to saved district if the active division didn't change
+        // from one saved division to a different division.
+        final canReuseSavedDistrict =
+            !divisionMigrated ||
+            (savedDivisionName != null &&
+                savedDivisionName.trim().toLowerCase() ==
+                    targetDivName.trim().toLowerCase());
         if (sortedDistricts.isNotEmpty) {
-          // Only fall back to saved district if the active division didn't change
-          // from one saved division to a different division.
-          final canReuseSavedDistrict =
-              !divisionMigrated ||
-              (savedDivisionName != null &&
-                  savedDivisionName.trim().toLowerCase() ==
-                      targetDivName.trim().toLowerCase());
           final matchedDistrict = canReuseSavedDistrict
               ? _matchLocation<DistrictModel>(
                   sortedDistricts,
@@ -206,6 +206,13 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                   : targetDistrict.nameBn,
             );
           }
+        } else if (divisionMigrated &&
+            canReuseSavedDistrict &&
+            (savedDistrictId != null || savedDistrictName != null)) {
+          widget.controller.setDistrict(
+            id: savedDistrictId,
+            name: savedDistrictName,
+          );
         }
       }
     } catch (_) {
