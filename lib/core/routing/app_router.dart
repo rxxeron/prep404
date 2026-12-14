@@ -15,6 +15,8 @@ import '../../core/theme/app_theme.dart';
 import '../localization/app_strings.dart';
 import '../../features/ai_tutor/services/ai_socratic_tutor.dart';
 import '../../features/practice/presentation/widgets/dynamic_practice_view.dart';
+import '../../features/insights/presentation/screens/learning_insights_screen.dart';
+import '../../features/insights/presentation/screens/focused_practice_screen.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
 import '../../features/battle/presentation/controllers/battle_controller.dart';
 import '../../features/battle/presentation/widgets/battle_arena_view.dart';
@@ -99,6 +101,8 @@ class AppRoutes {
   static const String examHistory = '/exams/history';
   static const String examScriptReview = '/exams/review';
   static const String mistakeVault = '/exams/vault';
+  static const String insights = '/insights';
+  static const String insightsPractice = '/insights/practice';
 
   // Practice & Roadmap
   static const String hikingRoadmap = '/roadmap';
@@ -737,6 +741,23 @@ final appRouterProvider =
                 );
               }
               return ExamScriptReviewScreen(item: item);
+            },
+          ),
+          GoRoute(
+            path: 'insights',
+            name: 'insights',
+            builder: (context, state) => const LearningInsightsScreen(),
+          ),
+          GoRoute(
+            path: 'insights/practice',
+            name: 'insightsPractice',
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? {};
+              final request = extra['request'] as Map<String, dynamic>? ??
+                  const {'mode': 'mixed', 'topicIds': <int>[], 'size': 10};
+              return FocusedPracticeScreen(
+                  request: request,
+                  title: extra['title'] as String? ?? 'Practice');
             },
           ),
           GoRoute(

@@ -330,6 +330,25 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
 
                     // Mistake Vault Banner
                     _buildMistakeVaultBanner(colors),
+                    const SizedBox(height: 10),
+                    // Where you stand: subject/topic insights + plan
+                    Material(
+                      color: colors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      child: ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: colors.borderSubtle),
+                        ),
+                        leading: Icon(Icons.insights_rounded, color: colors.tangerine),
+                        title: const Text('Where you stand',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        subtitle: Text('Weak subjects and topics, and what to practise next',
+                            style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.push(AppRoutes.insights),
+                      ),
+                    ),
                     const SizedBox(height: 14),
 
                     // Segmented Tabs
