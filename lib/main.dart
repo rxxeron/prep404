@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/services/supabase_service.dart';
 import 'core/services/api_client.dart';
@@ -27,11 +28,27 @@ export 'core/providers/app_providers.dart';
 export 'core/routing/app_router.dart';
 export 'features/dashboard/presentation/screens/main_dashboard_screen.dart';
 
+/// Loads `.env` assets when present without allowing an empty or missing `.env`
+/// file to abort startup when values come from compile-time `--dart-define`.
+Future<void> loadDotEnvSafely({
+  Future<void> Function()? loader,
+  bool? isInitializedOverride,
+}) async {
+  if (isInitializedOverride ?? dotenv.isInitialized) return;
+  try {
+    if (loader != null) {
+      await loader();
+    } else {
+      await dotenv.load(fileName: '.env');
+    }
+  } catch (e) {
+    debugPrint('Skipping optional .env load: $e');
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await dotenv.load(fileName: '.env');
-  } catch (_) {}
+  await loadDotEnvSafely();
   TelemetryService().init();
   runApp(
     const ProviderScope(
@@ -115,28 +132,50 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
         await widget.initializeApp!();
       } catch (_) {}
     } else {
+      await loadDotEnvSafely();
       try {
-        if (!dotenv.isInitialized) {
-          await dotenv.load(fileName: '.env');
-        }
         await SupabaseService().initialize();
-        unawaited(UniversityRoadmapService().syncFromDatabase());
-        unawaited(FcmService().initialize());
-        unawaited(AnalyticsService().init().then((_) async {
-          final uid = SupabaseService().currentUser?.id;
-          if (uid != null) {
-            await AnalyticsService().identify(uid, accountConsent: ApiClient().fetchAnalyticsConsent);
-          }
-          SupabaseService().authStateChanges.listen((state) {
-            final id = state.session?.user.id;
-            if (id != null) {
-              unawaited(AnalyticsService().identify(id, accountConsent: ApiClient().fetchAnalyticsConsent));
-            } else {
-              unawaited(AnalyticsService().reset());
+      } catch (e) {
+        debugPrint('Supabase initialization failed: $e');
+      }
+
+      if (SupabaseService().isInitialized) {
+        try {
+          unawaited(AnalyticsService().init().then((_) async {
+            final uid = SupabaseService().currentUser?.id;
+            if (uid != null) {
+              await AnalyticsService().identify(
+                uid,
+                accountConsent: ApiClient().fetchAnalyticsConsent,
+              );
             }
-          });
-        }));
-      } catch (_) {}
+            SupabaseService().authStateChanges.listen((state) {
+              final id = state.session?.user.id;
+              if (id != null) {
+                unawaited(AnalyticsService().identify(
+                  id,
+                  accountConsent: ApiClient().fetchAnalyticsConsent,
+                ));
+              } else {
+                unawaited(AnalyticsService().reset());
+              }
+              if (state.event == AuthChangeEvent.signedIn &&
+                  state.session != null &&
+                  mounted &&
+                  !_isAuthenticated) {
+                _restoreSession();
+                _syncWithRiverpod();
+                setState(() {});
+              }
+            });
+          }));
+        } catch (e) {
+          debugPrint('Auth/analytics listener setup failed: $e');
+        }
+      }
+
+      unawaited(UniversityRoadmapService().syncFromDatabase());
+      unawaited(FcmService().initialize());
 
       await CacheService().init();
       AppTheme.init();

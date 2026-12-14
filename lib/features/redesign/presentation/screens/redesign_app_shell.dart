@@ -4,6 +4,7 @@ import '../../../../core/models/user_profile.dart';
 import '../../../../core/providers/app_providers.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import 'ask_bhaiya_redesign_screen.dart';
 import 'practice_topics_screen.dart';
@@ -28,6 +29,7 @@ class RedesignAppShell extends ConsumerStatefulWidget {
 }
 
 class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
+  final GlobalKey _tabContentKey = GlobalKey();
   late int _tabIndex = widget.initialTab.clamp(0, 3);
   int _todayRefreshNonce = 0;
   int _practiceSessionNonce = 0;
@@ -75,52 +77,285 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
     );
   }
 
+  static const double _desktopBreakpoint = 900.0;
+
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
     final profile = ref.watch(userProfileProvider);
 
-    return Scaffold(
-      backgroundColor: c.bgPage,
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(
-          index: _tabIndex,
+    final tabContent = KeyedSubtree(
+      key: _tabContentKey,
+      child: IndexedStack(
+        index: _tabIndex,
+        children: [
+          TodayScreen(
+            profile: profile,
+            refreshNonce: _todayRefreshNonce,
+            onStartSession: () => setState(() => _tabIndex = 1),
+            onStartNextStep: _handleStartNextStep,
+            onOpenReview: () => setState(() => _tabIndex = 2),
+            onOpenGoalPicker: _openGoalPicker,
+          ),
+          RedesignPracticeTopicsScreen(
+            key: ValueKey('practice_$_practiceSessionNonce'),
+          ),
+          const ReviewScreen(),
+          ProgressScreen(
+            profile: profile,
+            onOpenProfile: () => _openProfile(profile),
+          ),
+        ],
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= _desktopBreakpoint;
+        return Scaffold(
+          backgroundColor: c.bgPage,
+          body: SafeArea(
+            bottom: false,
+            child: isDesktop
+                ? Row(
+                    children: [
+                      _DesktopNavSidebar(
+                        selectedIndex: _tabIndex,
+                        onSelect: (index) => setState(() => _tabIndex = index),
+                        onAskBhaiya: _openBhaiyaChat,
+                        onOpenProfile: () => _openProfile(profile),
+                        profileName: profile?.name ?? 'Candidate',
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1080),
+                            child: tabContent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : tabContent,
+          ),
+          floatingActionButton: isDesktop
+              ? null
+              : Semantics(
+                  button: true,
+                  label: 'Ask Bhaiya',
+                  child: FloatingActionButton(
+                    backgroundColor: c.surfaceHero,
+                    foregroundColor: c.textOnDark,
+                    shape: const CircleBorder(),
+                    elevation: 4,
+                    onPressed: _openBhaiyaChat,
+                    child:
+                        const Icon(Icons.chat_bubble_outline_rounded, size: 24),
+                  ),
+                ),
+          bottomNavigationBar: isDesktop
+              ? null
+              : RedesignBottomNav(
+                  selectedIndex: _tabIndex,
+                  onItemSelected: (index) => setState(() => _tabIndex = index),
+                ),
+        );
+      },
+    );
+  }
+}
+
+class _DesktopNavSidebar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAskBhaiya;
+  final VoidCallback onOpenProfile;
+  final String profileName;
+
+  const _DesktopNavSidebar({
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onAskBhaiya,
+    required this.onOpenProfile,
+    required this.profileName,
+  });
+
+  static const _items = [
+    (label: 'Today', icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny_rounded),
+    (label: 'Practice', icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded),
+    (label: 'Review', icon: Icons.replay_circle_filled_outlined, activeIcon: Icons.replay_circle_filled_rounded),
+    (label: 'Progress', icon: Icons.insights_outlined, activeIcon: Icons.insights_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 244,
+      color: const Color(0xFF2E1426),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight:
+                  (constraints.maxHeight - 48).clamp(0.0, double.infinity),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Prep404Logo(height: 36, onDark: true),
+                          SizedBox(height: 6),
+                          Text(
+                            'Student Web App · app.prep404.app',
+                            style: TextStyle(
+                              color: Color(0xFFC4B5C0),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    for (var i = 0; i < _items.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: _SidebarNavTile(
+                          label: _items[i].label,
+                          icon: selectedIndex == i
+                              ? _items[i].activeIcon
+                              : _items[i].icon,
+                          selected: selectedIndex == i,
+                          onTap: () => onSelect(i),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: onAskBhaiya,
+                      icon: const Icon(Icons.chat_bubble_outline_rounded,
+                          size: 18),
+                      label: const Text('Ask Bhaiya AI'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF7A36),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+                InkWell(
+                  onTap: onOpenProfile,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: const Color(0xFFFF7A36),
+                          child: Text(
+                            profileName.trim().isEmpty
+                                ? 'S'
+                                : profileName.trim()[0].toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            profileName.trim().isEmpty
+                                ? 'Candidate'
+                                : profileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.settings_outlined,
+                          color: Color(0xFFC4B5C0),
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarNavTile extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SidebarNavTile({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFF7A36) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
           children: [
-            TodayScreen(
-              profile: profile,
-              refreshNonce: _todayRefreshNonce,
-              onStartSession: () => setState(() => _tabIndex = 1),
-              onStartNextStep: _handleStartNextStep,
-              onOpenReview: () => setState(() => _tabIndex = 2),
-              onOpenGoalPicker: _openGoalPicker,
+            Icon(
+              icon,
+              size: 19,
+              color: selected ? Colors.white : const Color(0xFFE5DCE2),
             ),
-            RedesignPracticeTopicsScreen(
-              key: ValueKey('practice_$_practiceSessionNonce'),
-            ),
-            const ReviewScreen(),
-            ProgressScreen(
-              profile: profile,
-              onOpenProfile: () => _openProfile(profile),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.white : const Color(0xFFE5DCE2),
+                fontSize: 13.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ],
         ),
-      ),
-      floatingActionButton: Semantics(
-        button: true,
-        label: 'Ask Bhaiya',
-        child: FloatingActionButton(
-          backgroundColor: c.surfaceHero,
-          foregroundColor: c.textOnDark,
-          shape: const CircleBorder(),
-          elevation: 4,
-          onPressed: _openBhaiyaChat,
-          child: const Icon(Icons.chat_bubble_outline_rounded, size: 24),
-        ),
-      ),
-      bottomNavigationBar: RedesignBottomNav(
-        selectedIndex: _tabIndex,
-        onItemSelected: (index) => setState(() => _tabIndex = index),
       ),
     );
   }
