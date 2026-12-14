@@ -111,11 +111,12 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
       final boards = await _repo.getDynamicAcademicBoards();
 
       if (!mounted) return;
+      final sortedDivisions = AppSorter.sortBy<DivisionModel>(
+        divs,
+        (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
+      );
       setState(() {
-        _divisions = AppSorter.sortBy<DivisionModel>(
-          divs,
-          (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
-        );
+        _divisions = sortedDivisions;
         _sscYearOptions = AppSorter.sortStrings(
             sscYears.isNotEmpty ? sscYears : _repo.getSscPassingYears(baseYear));
         _hscBatchOptions = AppSorter.sortStrings(hscBatches.isNotEmpty
@@ -133,18 +134,40 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
         _isLoading = false;
       });
 
-      // Load districts for current division
-      final currentDivId = widget.controller.divisionId ??
-          (divs.isNotEmpty ? divs.first.id : null);
-      if (currentDivId != null) {
-        final dists = await _repo.getDistricts(divisionId: currentDivId);
+      // Load districts for current (or first sorted) division
+      final selectedDivision = sortedDivisions.where(
+        (d) => d.id == widget.controller.divisionId,
+      ).firstOrNull ?? (sortedDivisions.isNotEmpty ? sortedDivisions.first : null);
+      if (selectedDivision != null) {
+        if (widget.controller.divisionId != selectedDivision.id) {
+          widget.controller.setDivision(
+            id: selectedDivision.id,
+            name: selectedDivision.nameEn.isNotEmpty
+                ? selectedDivision.nameEn
+                : selectedDivision.nameBn,
+          );
+        }
+        final dists = await _repo.getDistricts(divisionId: selectedDivision.id);
+        final sortedDistricts = AppSorter.sortBy<DistrictModel>(
+          dists,
+          (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
+        );
         if (mounted) {
           setState(() {
-            _districts = AppSorter.sortBy<DistrictModel>(
-              dists,
-              (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
-            );
+            _districts = sortedDistricts;
           });
+          final currentDistrictMatches = sortedDistricts.any(
+            (d) => d.id == widget.controller.districtId,
+          );
+          if (sortedDistricts.isNotEmpty && !currentDistrictMatches) {
+            final firstDist = sortedDistricts.first;
+            widget.controller.setDistrict(
+              id: firstDist.id,
+              name: firstDist.nameEn.isNotEmpty
+                  ? firstDist.nameEn
+                  : firstDist.nameBn,
+            );
+          }
         }
       }
     } catch (_) {
@@ -401,10 +424,15 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               child: DropdownButton<String?>(
                                 dropdownColor: colors.surface,
                                 isExpanded: true,
-                                value: widget.controller.divisionId ??
-                                    (_divisions.isNotEmpty
+                                value: _divisions.any((d) =>
+                                        d.id == widget.controller.divisionId)
+                                    ? widget.controller.divisionId
+                                    : (_divisions.isNotEmpty
                                         ? _divisions.first.id
                                         : null),
+                                hint: Text(strings.selectDivisionHint,
+                                    style: TextStyle(
+                                        color: colors.textMuted, fontSize: 12)),
                                 style: TextStyle(
                                     color: colors.textPrimary,
                                     fontSize: 13,
@@ -454,8 +482,10 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               child: DropdownButton<String?>(
                                 dropdownColor: colors.surface,
                                 isExpanded: true,
-                                value: widget.controller.districtId ??
-                                    (_districts.isNotEmpty
+                                value: _districts.any((d) =>
+                                        d.id == widget.controller.districtId)
+                                    ? widget.controller.districtId
+                                    : (_districts.isNotEmpty
                                         ? _districts.first.id
                                         : null),
                                 hint: Text(strings.selectDistrictHint,
