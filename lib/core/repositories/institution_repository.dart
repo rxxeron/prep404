@@ -18,10 +18,21 @@ class DivisionModel {
   });
 
   factory DivisionModel.fromJson(Map<String, dynamic> json) {
+    final nameEn = (json['name_en'] as String? ??
+            json['divisionName'] as String? ??
+            json['name'] as String? ??
+            '')
+        .trim();
+    final nameBn = (json['name_bn'] as String? ??
+            json['divisionNameBn'] as String? ??
+            '')
+        .trim();
+    final rawId = json['id']?.toString().trim();
+    final id = (rawId != null && rawId.isNotEmpty) ? rawId : nameEn;
     return DivisionModel(
-      id: json['id'].toString(),
-      nameEn: json['name_en'] as String? ?? json['divisionName'] as String? ?? '',
-      nameBn: json['name_bn'] as String? ?? json['divisionNameBn'] as String? ?? '',
+      id: id,
+      nameEn: nameEn.isNotEmpty ? nameEn : id,
+      nameBn: nameBn,
       code: json['code']?.toString() ?? json['divisionCode']?.toString(),
     );
   }
@@ -41,11 +52,26 @@ class DistrictModel {
   });
 
   factory DistrictModel.fromJson(Map<String, dynamic> json) {
+    final nameEn = (json['name_en'] as String? ??
+            json['districtName'] as String? ??
+            json['name'] as String? ??
+            '')
+        .trim();
+    final nameBn = (json['name_bn'] as String? ??
+            json['districtNameBn'] as String? ??
+            '')
+        .trim();
+    final rawId = json['id']?.toString().trim();
+    final id = (rawId != null && rawId.isNotEmpty) ? rawId : nameEn;
     return DistrictModel(
-      id: json['id'].toString(),
-      divisionId: json['division_id']?.toString() ?? json['divisionId']?.toString() ?? '',
-      nameEn: json['name_en'] as String? ?? json['districtName'] as String? ?? '',
-      nameBn: json['name_bn'] as String? ?? json['districtNameBn'] as String? ?? '',
+      id: id,
+      divisionId: (json['division_id']?.toString() ??
+              json['divisionId']?.toString() ??
+              json['division']?.toString() ??
+              '')
+          .trim(),
+      nameEn: nameEn.isNotEmpty ? nameEn : id,
+      nameBn: nameBn,
     );
   }
 }
@@ -166,12 +192,15 @@ class InstitutionRepository {
   Future<List<DivisionModel>> getDivisions() async {
     const cacheKey = 'geo_divisions';
 
-    // 1. Try Live Supabase fetch first
+    // 1. Try Live API fetch first
     try {
       final raw = await _supabase.fetchDivisions();
-      if (raw.isNotEmpty) {
+      final models = raw
+          .map(DivisionModel.fromJson)
+          .where((d) => d.nameEn.isNotEmpty || d.nameBn.isNotEmpty)
+          .toList();
+      if (models.isNotEmpty) {
         _cache.write(cacheKey, jsonEncode(raw));
-        final models = raw.map(DivisionModel.fromJson).toList();
         return AppSorter.sortBy<DivisionModel>(
           models,
           (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
@@ -186,8 +215,11 @@ class InstitutionRepository {
     if (cached != null) {
       try {
         final list = (jsonDecode(cached) as List).cast<Map<String, dynamic>>();
-        if (list.isNotEmpty) {
-          final models = list.map(DivisionModel.fromJson).toList();
+        final models = list
+            .map(DivisionModel.fromJson)
+            .where((d) => d.nameEn.isNotEmpty || d.nameBn.isNotEmpty)
+            .toList();
+        if (models.isNotEmpty) {
           return AppSorter.sortBy<DivisionModel>(
             models,
             (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
@@ -203,12 +235,15 @@ class InstitutionRepository {
   Future<List<DistrictModel>> getDistricts({String? divisionId}) async {
     final cacheKey = 'geo_districts_${divisionId ?? 'all'}';
 
-    // 1. Try Live Supabase fetch first
+    // 1. Try Live API fetch first
     try {
       final raw = await _supabase.fetchDistricts(divisionId: divisionId);
-      if (raw.isNotEmpty) {
+      final models = raw
+          .map(DistrictModel.fromJson)
+          .where((d) => d.nameEn.isNotEmpty || d.nameBn.isNotEmpty)
+          .toList();
+      if (models.isNotEmpty) {
         _cache.write(cacheKey, jsonEncode(raw));
-        final models = raw.map(DistrictModel.fromJson).toList();
         return AppSorter.sortBy<DistrictModel>(
           models,
           (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
@@ -223,8 +258,11 @@ class InstitutionRepository {
     if (cached != null) {
       try {
         final list = (jsonDecode(cached) as List).cast<Map<String, dynamic>>();
-        if (list.isNotEmpty) {
-          final models = list.map(DistrictModel.fromJson).toList();
+        final models = list
+            .map(DistrictModel.fromJson)
+            .where((d) => d.nameEn.isNotEmpty || d.nameBn.isNotEmpty)
+            .toList();
+        if (models.isNotEmpty) {
           return AppSorter.sortBy<DistrictModel>(
             models,
             (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,

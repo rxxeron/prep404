@@ -112,6 +112,64 @@ class SupabaseService {
     return fetchAdmissionPatterns();
   }
 
+  Map<String, dynamic> _normalizeLocationItem(
+    dynamic item, {
+    String? fallbackDivisionId,
+  }) {
+    if (item is Map) {
+      final map = Map<String, dynamic>.from(item);
+      final name = (map['name_en'] ??
+              map['divisionName'] ??
+              map['districtName'] ??
+              map['name'] ??
+              map['id'] ??
+              '')
+          .toString()
+          .trim();
+      final division = (map['division_id'] ??
+              map['divisionId'] ??
+              map['division'] ??
+              fallbackDivisionId ??
+              '')
+          .toString()
+          .trim();
+      final id = (map['id'] ?? name).toString().trim();
+      return {
+        ...map,
+        'id': id,
+        'name': name.isNotEmpty ? name : id,
+        'name_en': (map['name_en']?.toString().trim().isNotEmpty ?? false)
+            ? map['name_en'].toString().trim()
+            : (name.isNotEmpty ? name : id),
+        if (division.isNotEmpty) 'division_id': division,
+      };
+    }
+    final value = item.toString().trim();
+    const divisionBnAliases = <String, String>{
+      'barishal': 'বরিশাল',
+      'barisal': 'বরিশাল',
+      'chattogram': 'চট্টগ্রাম',
+      'chittagong': 'চট্টগ্রাম',
+      'dhaka': 'ঢাকা',
+      'khulna': 'খুলনা',
+      'mymensingh': 'ময়মনসিংহ',
+      'rajshahi': 'রাজশাহী',
+      'rangpur': 'রংপুর',
+      'sylhet': 'সিলেট',
+    };
+    final bnAlias = (fallbackDivisionId == null)
+        ? divisionBnAliases[value.toLowerCase()]
+        : null;
+    return {
+      'id': value,
+      'name': value,
+      'name_en': value,
+      if (bnAlias != null) 'name_bn': bnAlias,
+      if (fallbackDivisionId != null && fallbackDivisionId.isNotEmpty)
+        'division_id': fallbackDivisionId,
+    };
+  }
+
   /// Fetch all 8 Administrative Divisions of Bangladesh via Gateway `/api/v2/catalog/locations`
   Future<List<Map<String, dynamic>>> fetchDivisions() async {
     try {
@@ -123,7 +181,8 @@ class SupabaseService {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['divisions'] is List) {
           return (decoded['divisions'] as List)
-              .map((e) => e is Map ? Map<String, dynamic>.from(e) : {'id': e.toString(), 'name': e.toString()})
+              .map((e) => _normalizeLocationItem(e))
+              .where((e) => (e['id'] as String).isNotEmpty)
               .toList();
         }
       }
@@ -145,7 +204,8 @@ class SupabaseService {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['districts'] is List) {
           return (decoded['districts'] as List)
-              .map((e) => e is Map ? Map<String, dynamic>.from(e) : {'id': e.toString(), 'name': e.toString()})
+              .map((e) => _normalizeLocationItem(e, fallbackDivisionId: divisionId))
+              .where((e) => (e['id'] as String).isNotEmpty)
               .toList();
         }
       }
