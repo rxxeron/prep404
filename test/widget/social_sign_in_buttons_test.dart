@@ -22,11 +22,31 @@ void main() {
     );
 
     expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) => widget is Image && widget.image is NetworkImage,
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('hides Facebook button when callback is omitted',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SocialSignInButtons(
+            strings: const AppStrings(),
+            isLoading: false,
+            onGoogleSignIn: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Facebook'), findsNothing);
   });
 }

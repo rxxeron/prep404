@@ -27,6 +27,12 @@ void main() {
           );
           expect(textField.decoration?.labelText, equals(label));
         }
+        expect(find.text('Google'), findsOneWidget);
+        expect(find.text('Facebook'), findsNothing);
+        expect(
+          find.text('Prefer Mobile SMS? Sign in with Phone'),
+          findsNothing,
+        );
       } finally {
         semantics.dispose();
       }
@@ -44,6 +50,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AuthScreen(
+            enablePhoneOtpAuth: true,
             onAuthSuccess: (token, user) {
               authenticated = true;
             },
