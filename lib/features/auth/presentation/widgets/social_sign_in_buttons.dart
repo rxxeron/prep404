@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Social OAuth sign-in buttons for Google and Facebook placed cleanly side by side
+/// Social OAuth sign-in buttons (Google, and optional Facebook when enabled)
 class SocialSignInButtons extends StatelessWidget {
   final AppStrings strings;
   final bool isLoading;
   final VoidCallback onGoogleSignIn;
-  final VoidCallback onFacebookSignIn;
+  final VoidCallback? onFacebookSignIn;
 
   const SocialSignInButtons({
     super.key,
     required this.strings,
     required this.isLoading,
     required this.onGoogleSignIn,
-    required this.onFacebookSignIn,
+    this.onFacebookSignIn,
   });
 
   @override
@@ -59,43 +59,45 @@ class SocialSignInButtons extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        if (onFacebookSignIn != null) ...[
+          const SizedBox(width: 12),
 
-        // Facebook OAuth Button (Right)
-        Expanded(
-          child: ElevatedButton(
-            onPressed: isLoading ? null : onFacebookSignIn,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1877F2), // Official Facebook Blue
-              foregroundColor: Colors.white,
-              elevation: 2,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          // Facebook OAuth Button (Right)
+          Expanded(
+            child: ElevatedButton(
+              onPressed: isLoading ? null : onFacebookSignIn,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1877F2), // Official Facebook Blue
+                foregroundColor: Colors.white,
+                elevation: 2,
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                shadowColor: const Color(0xFF1877F2).withValues(alpha: 0.3),
               ),
-              shadowColor: const Color(0xFF1877F2).withValues(alpha: 0.3),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.facebook,
-                  color: Colors.white,
-                  size: 20,
-                ),
-                SizedBox(width: 6),
-                Text(
-                  'Facebook',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.facebook,
                     color: Colors.white,
+                    size: 20,
                   ),
-                ),
-              ],
+                  SizedBox(width: 6),
+                  Text(
+                    'Facebook',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

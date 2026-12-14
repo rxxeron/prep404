@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/localization/app_strings.dart';
@@ -26,12 +27,16 @@ class AuthScreen extends StatefulWidget {
   final AppLanguage language;
   final ValueChanged<AppLanguage>? onLanguageChanged;
   final Function(String token, Map<String, dynamic> user) onAuthSuccess;
+  final bool? enableFacebookAuth;
+  final bool? enablePhoneOtpAuth;
 
   const AuthScreen({
     super.key,
     this.language = AppLanguage.english,
     this.onLanguageChanged,
     required this.onAuthSuccess,
+    this.enableFacebookAuth,
+    this.enablePhoneOtpAuth,
   });
 
   @override
@@ -42,6 +47,11 @@ class _AuthScreenState extends State<AuthScreen> {
   late AppLanguage _language;
   AuthMode _mode = AuthMode.register;
   bool _usePhoneAuth = false;
+
+  bool get _facebookEnabled =>
+      widget.enableFacebookAuth ?? AppConfig.enableFacebookAuth;
+  bool get _phoneOtpEnabled =>
+      widget.enablePhoneOtpAuth ?? AppConfig.enablePhoneOtpAuth;
   bool _isOtpSent = false;
   bool _isLoading = false;
   bool _authSuccessHandled = false;
@@ -619,13 +629,14 @@ class _AuthScreenState extends State<AuthScreen> {
                                           ),
                                           const SizedBox(height: 18),
 
-                                          // 2. Direct Social OAuth (Side by Side: Google | Facebook)
+                                          // 2. Direct Social OAuth (Google, plus Facebook when enabled)
                                           SocialSignInButtons(
                                             strings: strings,
                                             isLoading: _isLoading,
                                             onGoogleSignIn: _handleGoogleSignIn,
-                                            onFacebookSignIn:
-                                                _handleFacebookSignIn,
+                                            onFacebookSignIn: _facebookEnabled
+                                                ? _handleFacebookSignIn
+                                                : null,
                                           ),
                                           const SizedBox(height: 16),
 
@@ -841,8 +852,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                             ),
                                           ],
 
-                                          // Toggle between Email & Phone
-                                          if (!_isOtpSent) ...[
+                                          // Toggle between Email & Phone (only when phone SMS OTP is enabled)
+                                          if (_phoneOtpEnabled && !_isOtpSent) ...[
                                             const SizedBox(height: 12),
                                             Center(
                                               child: TextButton(

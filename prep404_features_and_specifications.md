@@ -88,19 +88,18 @@ The monorepo includes zero-config development orchestration scripts (`start_all.
 
 The learner application is organized cleanly under a feature-first architecture supporting high responsiveness, offline caching, and instant interaction feedback.
 
-### **2.1 Authentication & Identity Setup (`features/auth/` Primary Flutter Mobile App)**
-- **Side-by-Side Direct Social OAuth Buttons**:
-  - Direct native in-app **Google Sign-In** (`google_sign_in: ^6.2.2`) via Google Play Services Credential Manager bottom sheet.
-  - Direct **Facebook Sign-In** (`signInWithFacebook()`).
-  - Positioned side-by-side in a responsive horizontal row (`Expanded` flex buttons).
+### **2.1 Authentication & Identity Setup (`features/auth/` Primary Flutter App)**
+- **Social OAuth (Feature-Flagged)**:
+  - Direct **Google Sign-In** (`google_sign_in` + Supabase Web OAuth for `app.prep404.app`), active by default.
+  - **Facebook Sign-In** (`signInWithFacebook()`), hidden behind `ENABLE_FACEBOOK_AUTH` (`false` by default until Facebook OAuth credentials are configured).
 - **Segmented Sign In / Sign Up Mode Switcher**:
   - One-tap animated toggle between **Sign In** and **Sign Up** modes.
 - **Manual Email & Password Authentication with 6-Digit Verification Code**:
   - **Sign Up Mode**: Candidate inputs Full Name, Student Email, Password, and Confirm Password (with visibility toggle). Registration dispatches an email confirmation with a **6-digit verification code**.
   - **Sign In Mode**: Candidate inputs Email and Password for direct authentication. If unconfirmed or 2FA required, prompts for the 6-digit verification code.
   - **6-Digit OTP Verification Screen (`OtpVerificationCard`)**: Clean digit entry box with 6-digit validation, auto-paste, change destination option, and instant token exchange.
-- **Bangladeshi Mobile Phone (+880 SMS) Fallback**:
-  - Quick toggle to switch between Email/Password and Mobile SMS OTP (`+880` fixed prefix with 10-digit validation).
+- **Bangladeshi Mobile Phone (+880 SMS) Fallback (Feature-Flagged)**:
+  - Hidden behind `ENABLE_PHONE_OTP_AUTH` (`false` by default until SMS OTP gateway billing is enabled); when enabled, toggles between Email/Password and Mobile SMS OTP (`+880` fixed prefix with 10-digit validation).
 - **3-Stage Root Flow & Route Protection Engine (`RootFlowController`)**:
   - **Stage 1 (Entry Splash)**: `Prep404EntrySplash` displays the 60fps animated Prep404 squircle brand logo, warm glow, and status text.
   - **Stage 2 (Session Verification)**: Inspects Supabase PKCE session and local persistent cache. If unauthenticated, routes immediately to `/auth`.
