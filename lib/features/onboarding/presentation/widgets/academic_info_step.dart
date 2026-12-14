@@ -180,12 +180,16 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
           _districts = sortedDistricts;
         });
         // Only fall back to saved district if the active division didn't change
-        // from one saved division to a different division.
+        // from one saved division to a different division (English or Bangla name).
+        final savedDivisionKey = savedDivisionName?.trim().toLowerCase();
         final canReuseSavedDistrict =
             !divisionMigrated ||
-            (savedDivisionName != null &&
-                savedDivisionName.trim().toLowerCase() ==
-                    targetDivName.trim().toLowerCase());
+            (savedDivisionKey != null &&
+                savedDivisionKey.isNotEmpty &&
+                (savedDivisionKey ==
+                        selectedDivision.nameEn.trim().toLowerCase() ||
+                    savedDivisionKey ==
+                        selectedDivision.nameBn.trim().toLowerCase()));
         if (sortedDistricts.isNotEmpty) {
           final matchedDistrict = canReuseSavedDistrict
               ? _matchLocation<DistrictModel>(
