@@ -157,64 +157,85 @@ class _RedesignPracticeTopicsScreenState
     final c = RedesignColors.of(context);
     final items = _visibleTopics;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        RedesignSpacing.s20,
-        RedesignSpacing.s16,
-        RedesignSpacing.s20,
-        RedesignSpacing.s32,
-      ),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 680;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            isWide ? RedesignSpacing.s32 : RedesignSpacing.s20,
+            isWide ? RedesignSpacing.s24 : RedesignSpacing.s16,
+            isWide ? RedesignSpacing.s32 : RedesignSpacing.s20,
+            RedesignSpacing.s32,
+          ),
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Practice topics',
-                  style: RedesignTypography.displayH2(c.textPrimary),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Practice topics',
+                      style: RedesignTypography.displayH2(c.textPrimary),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pick one weak topic for a focused 10-question drill.',
+                      style: RedesignTypography.bodyCaption(c.textSecondary),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Pick one weak topic for a focused 10-question drill.',
-                  style: RedesignTypography.bodyCaption(c.textSecondary),
-                ),
+                const Prep404Logo(height: 22),
               ],
             ),
-            const Prep404Logo(height: 22),
+            const SizedBox(height: RedesignSpacing.s16),
+            SizedBox(
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _subjects.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(width: RedesignSpacing.s8),
+                itemBuilder: (context, index) {
+                  final subj = _subjects[index];
+                  final selected = _selectedSubject == subj;
+                  return ChoiceChip(
+                    label: Text(subj),
+                    selected: selected,
+                    selectedColor: c.surfaceHero,
+                    backgroundColor: c.bgSubtle,
+                    side: BorderSide(
+                      color: selected ? c.surfaceHero : c.borderDefault,
+                    ),
+                    labelStyle: RedesignTypography.bodyCaption(
+                      selected ? c.textOnDark : c.textSecondary,
+                    ),
+                    onSelected: (_) => setState(() => _selectedSubject = subj),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: RedesignSpacing.s20),
+            if (isWide)
+              for (var i = 0; i < items.length; i += 2)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _buildTopicCard(c, items[i])),
+                    const SizedBox(width: RedesignSpacing.s16),
+                    Expanded(
+                      child: i + 1 < items.length
+                          ? _buildTopicCard(c, items[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                )
+            else
+              ...items.map((topic) => _buildTopicCard(c, topic)),
           ],
-        ),
-        const SizedBox(height: RedesignSpacing.s16),
-        SizedBox(
-          height: 40,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _subjects.length,
-            separatorBuilder: (_, __) => const SizedBox(width: RedesignSpacing.s8),
-            itemBuilder: (context, index) {
-              final subj = _subjects[index];
-              final selected = _selectedSubject == subj;
-              return ChoiceChip(
-                label: Text(subj),
-                selected: selected,
-                selectedColor: c.surfaceHero,
-                backgroundColor: c.bgSubtle,
-                side: BorderSide(
-                  color: selected ? c.surfaceHero : c.borderDefault,
-                ),
-                labelStyle: RedesignTypography.bodyCaption(
-                  selected ? c.textOnDark : c.textSecondary,
-                ),
-                onSelected: (_) => setState(() => _selectedSubject = subj),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: RedesignSpacing.s20),
-        ...items.map((topic) => _buildTopicCard(c, topic)),
-      ],
-    ).animate().fadeIn(duration: 240.ms);
+        ).animate().fadeIn(duration: 240.ms);
+      },
+    );
   }
 
   Widget _buildTopicCard(RedesignColors c, PracticeTopicSummary topic) {

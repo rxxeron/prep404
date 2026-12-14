@@ -4,6 +4,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/animated_bubble_background.dart';
 import '../../../../core/widgets/app_language_menu_button.dart';
+import '../../../../core/widgets/prep404_logo.dart';
 import '../controllers/onboarding_controller.dart';
 import '../widgets/medium_selector_step.dart';
 import '../widgets/academic_info_step.dart';
@@ -39,6 +40,8 @@ class OnboardingFlowScreen extends StatefulWidget {
 }
 
 class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
+  static const double _desktopBreakpoint = 900.0;
+  final GlobalKey _stepsHostKey = GlobalKey();
   late final OnboardingController _controller;
 
   @override
@@ -63,240 +66,416 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     final strings = AppStrings(widget.language);
     final colors = context.colors;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.surface,
-        elevation: 0.5,
-        centerTitle: false,
-        leading: widget.isEditing
-            ? IconButton(
-                icon: Icon(Icons.arrow_back, color: colors.textPrimary),
-                tooltip: 'Back',
-                onPressed: () => Navigator.pop(context),
-              )
-            : null,
-        title: Row(
+    final stepsContent = KeyedSubtree(
+      key: _stepsHostKey,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => IndexedStack(
+          index: _controller.currentStep,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFF7A36), Color(0xFF542747)],
-                ),
-                borderRadius: BorderRadius.circular(8),
+            MediumSelectorStep(
+              controller: _controller,
+              language: widget.language,
+            ),
+            AcademicInfoStep(
+              controller: _controller,
+              language: widget.language,
+            ),
+            UniversitySelectionStep(
+              controller: _controller,
+              language: widget.language,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= _desktopBreakpoint;
+        if (isDesktop) {
+          return Scaffold(
+            backgroundColor: colors.background,
+            body: SafeArea(
+              child: Row(
+                children: [
+                  _buildDesktopStepSidebar(strings, colors),
+                  Expanded(
+                    child: AnimatedBubbleBackground(
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 820),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(color: colors.border),
+                                boxShadow: colors.cardShadow,
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          28, 24, 28, 8),
+                                      child: stepsContent,
+                                    ),
+                                  ),
+                                  _buildActionFooter(strings, colors),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: const Text(
-                '404',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
+            ),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: colors.background,
+          appBar: AppBar(
+            backgroundColor: colors.surface,
+            elevation: 0.5,
+            centerTitle: false,
+            leading: widget.isEditing
+                ? IconButton(
+                    icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.pop(context),
+                  )
+                : null,
+            title: Row(
+              children: [
+                const Prep404Logo(height: 24),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    widget.isEditing
+                        ? strings.editAdmissionProfile
+                        : strings.onboardingTitle,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              const ThemeToggleIconButton(),
+              if (widget.onLanguageChanged != null)
+                AppLanguageMenuButton(
+                  language: widget.language,
+                  onChanged: widget.onLanguageChanged!,
+                ),
+              if (widget.onSignOut != null && !widget.isEditing)
+                IconButton(
+                  icon: Icon(Icons.logout_rounded,
+                      color: colors.textSecondary, size: 20),
+                  tooltip: 'Sign Out / Back to Login',
+                  onPressed: _confirmSignOut,
+                ),
+              const SizedBox(width: 8),
+            ],
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(4),
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  return LinearProgressIndicator(
+                    value: (_controller.currentStep + 1) / 3.0,
+                    backgroundColor: colors.surfaceElevated,
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
+                    minHeight: 3,
+                  );
+                },
+              ),
+            ),
+          ),
+          body: AnimatedBubbleBackground(
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) {
+                      return Column(
+                        children: [
+                          // Step Indicator Badges
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 14),
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: _buildStepPill(
+                                      stepIndex: 0,
+                                      title: strings.step1Title,
+                                      colors: colors),
+                                ),
+                                _buildStepDivider(colors),
+                                Flexible(
+                                  child: _buildStepPill(
+                                      stepIndex: 1,
+                                      title: strings.step2Title,
+                                      colors: colors),
+                                ),
+                                _buildStepDivider(colors),
+                                Flexible(
+                                  child: _buildStepPill(
+                                      stepIndex: 2,
+                                      title: strings.step3Title,
+                                      colors: colors),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Main Step Body
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20, vertical: 4),
+                              child: stepsContent,
+                            ),
+                          ),
+
+                          _buildActionFooter(strings, colors),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            Text(
-              widget.isEditing
-                  ? strings.editAdmissionProfile
-                  : strings.onboardingTitle,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: colors.textPrimary,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildActionFooter(AppStrings strings, AppColors colors) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(
+            top: BorderSide(color: colors.border),
+          ),
+          boxShadow: colors.cardShadow,
+        ),
+        child: Row(
+          children: [
+            if (_controller.currentStep > 0)
+              OutlinedButton(
+                onPressed: _controller.prevStep,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colors.textSecondary,
+                  side: BorderSide(color: colors.border),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(strings.prevBtn),
+              ),
+            if (_controller.currentStep > 0) const SizedBox(width: 12),
+            Expanded(
+              child: ElevatedButton(
+                onPressed: _onNextOrComplete,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: 3,
+                  shadowColor: colors.primary.withValues(alpha: 0.35),
+                ),
+                child: _controller.isSubmitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2),
+                      )
+                    : Text(
+                        _controller.currentStep == 2
+                            ? (widget.isEditing
+                                ? 'Save Changes'
+                                : strings.startPrepBtn)
+                            : strings.nextBtn,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
               ),
             ),
           ],
         ),
-        actions: [
-          const ThemeToggleIconButton(),
-          if (widget.onLanguageChanged != null)
-            AppLanguageMenuButton(
-              language: widget.language,
-              onChanged: widget.onLanguageChanged!,
+      ),
+    );
+  }
+
+  Widget _buildDesktopStepSidebar(AppStrings strings, AppColors colors) {
+    final steps = [
+      (title: strings.step1Title, subtitle: 'Curriculum & medium'),
+      (title: strings.step2Title, subtitle: 'Division, district & GPA'),
+      (title: strings.step3Title, subtitle: 'Universities & target dates'),
+    ];
+    return Container(
+      width: 288,
+      color: const Color(0xFF2E1426),
+      child: LayoutBuilder(
+        builder: (context, sidebarConstraints) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight:
+                  (sidebarConstraints.maxHeight - 56).clamp(0.0, double.infinity),
             ),
-          if (widget.onSignOut != null && !widget.isEditing)
-            IconButton(
-              icon: Icon(Icons.logout_rounded,
-                  color: colors.textSecondary, size: 20),
-              tooltip: 'Sign Out / Back to Login',
-              onPressed: () async {
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('Sign Out'),
-                    content: const Text(
-                        'Do you want to return to the login screen?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('Cancel'),
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) => Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Prep404Logo(height: 36, onDark: true),
+                      const SizedBox(height: 20),
+                      Text(
+                        widget.isEditing
+                            ? strings.editAdmissionProfile
+                            : strings.onboardingTitle,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Sign Out',
-                            style: TextStyle(color: Colors.redAccent)),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Step ${_controller.currentStep + 1} of 3 · Personalized setup',
+                        style: const TextStyle(
+                          color: Color(0xFFC4B5C0),
+                          fontSize: 12,
+                        ),
                       ),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: (_controller.currentStep + 1) / 3.0,
+                          backgroundColor: Colors.white.withValues(alpha: 0.14),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFFFF7A36)),
+                          minHeight: 5,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      for (var i = 0; i < steps.length; i++) ...[
+                        _DesktopOnboardingStepItem(
+                          index: i,
+                          title: steps[i].title,
+                          subtitle: steps[i].subtitle,
+                          isActive: _controller.currentStep == i,
+                          isDone: _controller.currentStep > i,
+                          onTap: () => _controller.jumpToStep(i),
+                        ),
+                        if (i < steps.length - 1) const SizedBox(height: 8),
+                      ],
+                      const SizedBox(height: 20),
                     ],
                   ),
-                );
-                if (confirm == true) {
-                  widget.onSignOut!();
-                }
-              },
-            ),
-          const SizedBox(width: 8),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(4),
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              return LinearProgressIndicator(
-                value: (_controller.currentStep + 1) / 3.0,
-                backgroundColor: colors.surfaceElevated,
-                valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
-                minHeight: 3,
-              );
-            },
-          ),
-        ),
-      ),
-      body: AnimatedBubbleBackground(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  return Column(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Step Indicator Badges
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 14),
-                        child: Row(
-                          children: [
-                            _buildStepPill(
-                                stepIndex: 0,
-                                title: strings.step1Title,
-                                colors: colors),
-                            _buildStepDivider(colors),
-                            _buildStepPill(
-                                stepIndex: 1,
-                                title: strings.step2Title,
-                                colors: colors),
-                            _buildStepDivider(colors),
-                            _buildStepPill(
-                                stepIndex: 2,
-                                title: strings.step3Title,
-                                colors: colors),
-                          ],
-                        ),
-                      ),
-
-                      // Main Step Body
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 4),
-                          child: IndexedStack(
-                            index: _controller.currentStep,
-                            children: [
-                              MediumSelectorStep(
-                                controller: _controller,
-                                language: widget.language,
-                              ),
-                              AcademicInfoStep(
-                                controller: _controller,
-                                language: widget.language,
-                              ),
-                              UniversitySelectionStep(
-                                controller: _controller,
-                                language: widget.language,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // Bottom Action Bar
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 16),
-                        decoration: BoxDecoration(
-                          color: colors.surface,
-                          border: Border(
-                            top: BorderSide(
-                              color: colors.border,
-                            ),
-                          ),
-                          boxShadow: colors.cardShadow,
-                        ),
-                        child: Row(
-                          children: [
-                            if (_controller.currentStep > 0)
-                              OutlinedButton(
-                                onPressed: _controller.prevStep,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: colors.textSecondary,
-                                  side: BorderSide(color: colors.border),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 20, vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
-                                ),
-                                child: Text(strings.prevBtn),
-                              ),
-                            if (_controller.currentStep > 0)
-                              const SizedBox(width: 12),
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: _onNextOrComplete,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: colors.primary,
-                                  foregroundColor: Colors.white,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
-                                  elevation: 3,
-                                  shadowColor:
-                                      colors.primary.withValues(alpha: 0.35),
-                                ),
-                                child: _controller.isSubmitting
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                            color: Colors.white,
-                                            strokeWidth: 2),
-                                      )
-                                    : Text(
-                                        _controller.currentStep == 2
-                                            ? (widget.isEditing
-                                                ? 'Save Changes'
-                                                : strings.startPrepBtn)
-                                            : strings.nextBtn,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15),
-                                      ),
-                              ),
+                      Row(
+                        children: [
+                          const ThemeToggleIconButton(),
+                          if (widget.onLanguageChanged != null) ...[
+                            const SizedBox(width: 8),
+                            AppLanguageMenuButton(
+                              language: widget.language,
+                              onChanged: widget.onLanguageChanged!,
                             ),
                           ],
-                        ),
+                        ],
                       ),
+                      if (widget.isEditing) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                          label: const Text('Back'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.2)),
+                            minimumSize: const Size.fromHeight(42),
+                          ),
+                        ),
+                      ] else if (widget.onSignOut != null) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _confirmSignOut,
+                          icon: const Icon(Icons.logout_rounded, size: 18),
+                          label: const Text('Sign Out'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.2)),
+                            minimumSize: const Size.fromHeight(42),
+                          ),
+                        ),
+                      ],
                     ],
-                  );
-                },
+                  ),
+                ],
               ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign Out'),
+        content: const Text('Do you want to return to the login screen?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sign Out',
+                style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      widget.onSignOut?.call();
+    }
   }
 
   void _onNextOrComplete() async {
@@ -383,14 +562,18 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               Icon(Icons.check, size: 12, color: colors.accentEmerald),
               const SizedBox(width: 4),
             ],
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive
-                    ? colors.primary
-                    : (isDone ? colors.accentEmerald : colors.textMuted),
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                  color: isActive
+                      ? colors.primary
+                      : (isDone ? colors.accentEmerald : colors.textMuted),
+                ),
               ),
             ),
           ],
@@ -404,6 +587,101 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Divider(color: colors.border, thickness: 1.5),
+      ),
+    );
+  }
+}
+
+class _DesktopOnboardingStepItem extends StatelessWidget {
+  final int index;
+  final String title;
+  final String subtitle;
+  final bool isActive;
+  final bool isDone;
+  final VoidCallback onTap;
+
+  const _DesktopOnboardingStepItem({
+    required this.index,
+    required this.title,
+    required this.subtitle,
+    required this.isActive,
+    required this.isDone,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: isActive
+              ? const Color(0xFFFF7A36)
+              : Colors.white.withValues(alpha: isDone ? 0.09 : 0.04),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isActive
+                ? const Color(0xFFFF7A36)
+                : Colors.white.withValues(alpha: 0.1),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isActive
+                    ? Colors.white
+                    : (isDone
+                        ? const Color(0xFF10B981)
+                        : Colors.white.withValues(alpha: 0.12)),
+              ),
+              child: Center(
+                child: isDone
+                    ? const Icon(Icons.check, size: 15, color: Colors.white)
+                    : Text(
+                        '${index + 1}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: isActive
+                              ? const Color(0xFFFF7A36)
+                              : Colors.white,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: isActive
+                          ? Colors.white.withValues(alpha: 0.9)
+                          : const Color(0xFFC4B5C0),
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

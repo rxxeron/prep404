@@ -110,280 +110,322 @@ class _TodayScreenState extends State<TodayScreen> {
         : 0.0;
     final daysLeft = widget.profile?.daysUntilEarliestExam;
 
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      color: c.actionPrimary,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: RedesignSpacing.s20,
-          vertical: RedesignSpacing.s16,
-        ),
+    final heroCard = Container(
+      padding: const EdgeInsets.all(RedesignSpacing.s20),
+      decoration: BoxDecoration(
+        color: c.surfaceHero,
+        borderRadius: BorderRadius.circular(RedesignRadii.lg),
+        boxShadow: RedesignShadows.raised,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Brand Logo + Offline Banner (A07)
-          Row(
-            children: [
-              const Prep404Logo(height: 26),
-              const Spacer(),
-              if (_isLoading)
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(c.actionPrimary),
-                  ),
-                ),
-            ],
+          Text(
+            isFirstDay ? 'START HERE' : 'YOUR NEXT STEP',
+            style: RedesignTypography.labelOverline(c.textOnDark),
           ),
-          if (_snapshot.isOfflineFallback) ...[
-            const SizedBox(height: RedesignSpacing.s12),
-            const RedesignBanner(
-              tone: RedesignBannerTone.offline,
-              message: 'You’re offline. Downloaded sets and review still work.',
+          const SizedBox(height: RedesignSpacing.s12),
+          Text(
+            _nextStepTitle(_snapshot.nextStep),
+            style: RedesignTypography.displayH2(c.textOnDark),
+          ),
+          const SizedBox(height: RedesignSpacing.s4),
+          Text(
+            _nextStepSubtitle(_snapshot.nextStep),
+            style: RedesignTypography.bodyRegular(
+              c.textOnDark.withValues(alpha: 0.9),
             ),
-          ],
+          ),
           const SizedBox(height: RedesignSpacing.s16),
+          RedesignButton(
+            label: isFirstDay ? 'Start check-in' : 'Start session',
+            loadingLabel: 'Opening…',
+            isLoading: _isStarting,
+            onPressed: () {
+              setState(() => _isStarting = true);
+              if (widget.onStartNextStep != null) {
+                widget.onStartNextStep!(_snapshot.nextStep);
+              } else {
+                widget.onStartSession?.call();
+              }
+              if (mounted) setState(() => _isStarting = false);
+            },
+          ),
+        ],
+      ),
+    ).animate().fadeIn(delay: 60.ms, duration: 280.ms).slideY(begin: 0.05, end: 0);
 
-          // Header: Date + Greeting + Streak Pill
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _formattedDate(),
-                      style: RedesignTypography.bodyCaption(c.textMuted),
-                    ),
-                    const SizedBox(height: RedesignSpacing.s4),
-                    Text(
-                      isFirstDay ? 'Welcome to Prep404' : _greetingText(),
-                      style: RedesignTypography.displayH2(c.textPrimary),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: RedesignSpacing.s12,
-                  vertical: RedesignSpacing.s8,
-                ),
-                decoration: BoxDecoration(
-                  color: c.surfacePrimarySoft,
-                  borderRadius: BorderRadius.circular(RedesignRadii.full),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: PrepRive(
-                        assetPath: 'assets/animations/streak_flame.riv',
-                        width: 18,
-                        height: 18,
-                        fallback: Icon(
-                          Icons.local_fire_department_rounded,
-                          size: 18,
-                          color: c.textLink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: RedesignSpacing.s4),
-                    Text(
-                      '${_snapshot.streak.current} days',
-                      style: RedesignTypography.labelButton(c.textLink),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ).animate().fadeIn(duration: 240.ms).slideY(begin: 0.04, end: 0),
-
-          const SizedBox(height: RedesignSpacing.s20),
-
-          // Plum Hero Next Step Card (R03 / A06)
-          Container(
-            padding: const EdgeInsets.all(RedesignSpacing.s20),
-            decoration: BoxDecoration(
-              color: c.surfaceHero,
-              borderRadius: BorderRadius.circular(RedesignRadii.lg),
-              boxShadow: RedesignShadows.raised,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final goalCard = InkWell(
+      onTap: widget.onOpenGoalPicker,
+      borderRadius: BorderRadius.circular(RedesignRadii.lg),
+      child: Container(
+        padding: const EdgeInsets.all(RedesignSpacing.s20),
+        decoration: BoxDecoration(
+          color: c.surfaceCard,
+          borderRadius: BorderRadius.circular(RedesignRadii.lg),
+          border: Border.all(color: c.borderDefault),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Text(
-                  isFirstDay ? 'START HERE' : 'YOUR NEXT STEP',
-                  style: RedesignTypography.labelOverline(c.textOnDark),
-                ),
-                const SizedBox(height: RedesignSpacing.s12),
-                Text(
-                  _nextStepTitle(_snapshot.nextStep),
-                  style: RedesignTypography.displayH2(c.textOnDark),
-                ),
-                const SizedBox(height: RedesignSpacing.s4),
-                Text(
-                  _nextStepSubtitle(_snapshot.nextStep),
-                  style: RedesignTypography.bodyRegular(
-                    c.textOnDark.withValues(alpha: 0.9),
+                Expanded(
+                  child: Text(
+                    'Today’s goal',
+                    style: RedesignTypography.labelButton(c.textPrimary),
                   ),
                 ),
-                const SizedBox(height: RedesignSpacing.s16),
-                RedesignButton(
-                  label: isFirstDay ? 'Start check-in' : 'Start session',
-                  loadingLabel: 'Opening…',
-                  isLoading: _isStarting,
-                  onPressed: () {
-                    setState(() => _isStarting = true);
-                    if (widget.onStartNextStep != null) {
-                      widget.onStartNextStep!(_snapshot.nextStep);
-                    } else {
-                      widget.onStartSession?.call();
-                    }
-                    if (mounted) setState(() => _isStarting = false);
-                  },
+                Text(
+                  '${_snapshot.goal.doneMinutes} of ${_snapshot.goal.dailyMinutes} min',
+                  style: RedesignTypography.bodyRegular(c.textSecondary),
                 ),
               ],
             ),
-          ).animate().fadeIn(delay: 60.ms, duration: 280.ms).slideY(begin: 0.05, end: 0),
+            const SizedBox(height: RedesignSpacing.s12),
+            RedesignProgressBar(
+              value: goalProgress,
+              tone: RedesignProgressTone.primary,
+            ),
+            const SizedBox(height: RedesignSpacing.s12),
+            Text(
+              _snapshot.goal.met
+                  ? 'Today’s goal is done. Great consistency!'
+                  : 'One more short session finishes today’s goal.',
+              style: RedesignTypography.bodyCaption(c.textMuted),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(delay: 110.ms, duration: 260.ms);
 
-          const SizedBox(height: RedesignSpacing.s16),
-
-          // Daily Goal Card
-          InkWell(
-            onTap: widget.onOpenGoalPicker,
-            borderRadius: BorderRadius.circular(RedesignRadii.lg),
-            child: Container(
-              padding: const EdgeInsets.all(RedesignSpacing.s20),
+    final reviewCard = InkWell(
+      onTap: widget.onOpenReview,
+      borderRadius: BorderRadius.circular(RedesignRadii.lg),
+      child: Container(
+        padding: const EdgeInsets.all(RedesignSpacing.s20),
+        decoration: BoxDecoration(
+          color: c.surfaceReviewSoft,
+          borderRadius: BorderRadius.circular(RedesignRadii.lg),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: c.surfaceCard,
-                borderRadius: BorderRadius.circular(RedesignRadii.lg),
-                border: Border.all(color: c.borderDefault),
+                borderRadius: BorderRadius.circular(RedesignRadii.full),
               ),
+              child: Icon(
+                Icons.style_rounded,
+                size: 20,
+                color: c.textReview,
+              ),
+            ),
+            const SizedBox(width: RedesignSpacing.s12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Today’s goal',
-                          style: RedesignTypography.labelButton(c.textPrimary),
-                        ),
-                      ),
-                      Text(
-                        '${_snapshot.goal.doneMinutes} of ${_snapshot.goal.dailyMinutes} min',
-                        style: RedesignTypography.bodyRegular(c.textSecondary),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: RedesignSpacing.s12),
-                  RedesignProgressBar(
-                    value: goalProgress,
-                    tone: RedesignProgressTone.primary,
-                  ),
-                  const SizedBox(height: RedesignSpacing.s12),
                   Text(
-                    _snapshot.goal.met
-                        ? 'Today’s goal is done. Great consistency!'
-                        : 'One more short session finishes today’s goal.',
-                    style: RedesignTypography.bodyCaption(c.textMuted),
+                    _snapshot.review.due > 0
+                        ? '${_snapshot.review.due} cards to review'
+                        : 'Your review list is empty',
+                    style: RedesignTypography.labelButton(c.textPrimary),
+                  ),
+                  const SizedBox(height: RedesignSpacing.s4),
+                  Text(
+                    _snapshot.review.due > 0
+                        ? 'About ${_snapshot.review.minutes} min. Reviewing now keeps them in memory.'
+                        : 'Questions you miss will show up here, timed so you remember them.',
+                    style: RedesignTypography.bodyCaption(c.textSecondary),
                   ),
                 ],
               ),
             ),
-          ).animate().fadeIn(delay: 110.ms, duration: 260.ms),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 24,
+              color: c.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(delay: 150.ms, duration: 260.ms);
 
-          const SizedBox(height: RedesignSpacing.s16),
-
-          // Review Due Card (Teal Soft #EFFCF9)
-          InkWell(
-            onTap: widget.onOpenReview,
-            borderRadius: BorderRadius.circular(RedesignRadii.lg),
-            child: Container(
-              padding: const EdgeInsets.all(RedesignSpacing.s20),
-              decoration: BoxDecoration(
-                color: c.surfaceReviewSoft,
-                borderRadius: BorderRadius.circular(RedesignRadii.lg),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: c.surfaceCard,
-                      borderRadius: BorderRadius.circular(RedesignRadii.full),
-                    ),
-                    child: Icon(
-                      Icons.style_rounded,
-                      size: 20,
-                      color: c.textReview,
-                    ),
+    final examCountdown = (daysLeft != null && daysLeft > 0)
+        ? Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: RedesignSpacing.s16,
+              vertical: RedesignSpacing.s12,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(RedesignRadii.md),
+              border: Border.all(color: c.borderDefault),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.track_changes_rounded,
+                    size: 20, color: c.textSecondary),
+                const SizedBox(width: RedesignSpacing.s12),
+                Expanded(
+                  child: Text(
+                    'Admission test in $daysLeft days',
+                    style: RedesignTypography.bodyRegular(c.textSecondary),
                   ),
-                  const SizedBox(width: RedesignSpacing.s12),
+                ),
+              ],
+            ),
+          )
+        : null;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 680;
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          color: c.actionPrimary,
+          child: ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? RedesignSpacing.s32 : RedesignSpacing.s20,
+              vertical: isWide ? RedesignSpacing.s24 : RedesignSpacing.s16,
+            ),
+            children: [
+              // Brand Logo Strip + Loading indicator
+              Row(
+                children: [
+                  const Prep404Logo(height: 26),
+                  const Spacer(),
+                  if (_isLoading)
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(c.actionPrimary),
+                      ),
+                    ),
+                ],
+              ),
+              if (_snapshot.isOfflineFallback) ...[
+                const SizedBox(height: RedesignSpacing.s12),
+                const RedesignBanner(
+                  tone: RedesignBannerTone.offline,
+                  message:
+                      'You’re offline. Downloaded sets and review still work.',
+                ),
+              ],
+              const SizedBox(height: RedesignSpacing.s16),
+
+              // Header: Date + Greeting + Streak Pill
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _snapshot.review.due > 0
-                              ? '${_snapshot.review.due} cards to review'
-                              : 'Your review list is empty',
-                          style: RedesignTypography.labelButton(c.textPrimary),
+                          _formattedDate(),
+                          style: RedesignTypography.bodyCaption(c.textMuted),
                         ),
                         const SizedBox(height: RedesignSpacing.s4),
                         Text(
-                          _snapshot.review.due > 0
-                              ? 'About ${_snapshot.review.minutes} min. Reviewing now keeps them in memory.'
-                              : 'Questions you miss will show up here, timed so you remember them.',
-                          style: RedesignTypography.bodyCaption(c.textSecondary),
+                          isFirstDay ? 'Welcome to Prep404' : _greetingText(),
+                          style: RedesignTypography.displayH2(c.textPrimary),
                         ),
                       ],
                     ),
                   ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 24,
-                    color: c.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-          ).animate().fadeIn(delay: 150.ms, duration: 260.ms),
-
-          if (daysLeft != null && daysLeft > 0) ...[
-            const SizedBox(height: RedesignSpacing.s16),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: RedesignSpacing.s16,
-                vertical: RedesignSpacing.s12,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(RedesignRadii.md),
-                border: Border.all(color: c.borderDefault),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.track_changes_rounded,
-                      size: 20, color: c.textSecondary),
-                  const SizedBox(width: RedesignSpacing.s12),
-                  Expanded(
-                    child: Text(
-                      'Admission test in $daysLeft days',
-                      style: RedesignTypography.bodyRegular(c.textSecondary),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: RedesignSpacing.s12,
+                      vertical: RedesignSpacing.s8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surfacePrimarySoft,
+                      borderRadius: BorderRadius.circular(RedesignRadii.full),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: PrepRive(
+                            assetPath: 'assets/animations/streak_flame.riv',
+                            width: 18,
+                            height: 18,
+                            fallback: Icon(
+                              Icons.local_fire_department_rounded,
+                              size: 18,
+                              color: c.textLink,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: RedesignSpacing.s4),
+                        Text(
+                          '${_snapshot.streak.current} days',
+                          style: RedesignTypography.labelButton(c.textLink),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
+              ).animate().fadeIn(duration: 240.ms).slideY(begin: 0.04, end: 0),
 
-          const SizedBox(height: 80),
-        ],
-      ),
+              const SizedBox(height: RedesignSpacing.s20),
+
+              if (isWide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          heroCard,
+                          if (examCountdown != null) ...[
+                            const SizedBox(height: RedesignSpacing.s16),
+                            examCountdown,
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: RedesignSpacing.s20),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          goalCard,
+                          const SizedBox(height: RedesignSpacing.s16),
+                          reviewCard,
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                heroCard,
+                const SizedBox(height: RedesignSpacing.s16),
+                goalCard,
+                const SizedBox(height: RedesignSpacing.s16),
+                reviewCard,
+                if (examCountdown != null) ...[
+                  const SizedBox(height: RedesignSpacing.s16),
+                  examCountdown,
+                ],
+              ],
+
+              const SizedBox(height: 80),
+            ],
+          ),
+        );
+      },
     );
   }
 }
