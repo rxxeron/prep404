@@ -29,6 +29,7 @@ class RedesignAppShell extends ConsumerStatefulWidget {
 }
 
 class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
+  final GlobalKey _tabContentKey = GlobalKey();
   late int _tabIndex = widget.initialTab.clamp(0, 3);
   int _todayRefreshNonce = 0;
   int _practiceSessionNonce = 0;
@@ -83,26 +84,29 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
     final c = RedesignColors.of(context);
     final profile = ref.watch(userProfileProvider);
 
-    final tabContent = IndexedStack(
-      index: _tabIndex,
-      children: [
-        TodayScreen(
-          profile: profile,
-          refreshNonce: _todayRefreshNonce,
-          onStartSession: () => setState(() => _tabIndex = 1),
-          onStartNextStep: _handleStartNextStep,
-          onOpenReview: () => setState(() => _tabIndex = 2),
-          onOpenGoalPicker: _openGoalPicker,
-        ),
-        RedesignPracticeTopicsScreen(
-          key: ValueKey('practice_$_practiceSessionNonce'),
-        ),
-        const ReviewScreen(),
-        ProgressScreen(
-          profile: profile,
-          onOpenProfile: () => _openProfile(profile),
-        ),
-      ],
+    final tabContent = KeyedSubtree(
+      key: _tabContentKey,
+      child: IndexedStack(
+        index: _tabIndex,
+        children: [
+          TodayScreen(
+            profile: profile,
+            refreshNonce: _todayRefreshNonce,
+            onStartSession: () => setState(() => _tabIndex = 1),
+            onStartNextStep: _handleStartNextStep,
+            onOpenReview: () => setState(() => _tabIndex = 2),
+            onOpenGoalPicker: _openGoalPicker,
+          ),
+          RedesignPracticeTopicsScreen(
+            key: ValueKey('practice_$_practiceSessionNonce'),
+          ),
+          const ReviewScreen(),
+          ProgressScreen(
+            profile: profile,
+            onOpenProfile: () => _openProfile(profile),
+          ),
+        ],
+      ),
     );
 
     return LayoutBuilder(
@@ -188,101 +192,122 @@ class _DesktopNavSidebar extends StatelessWidget {
     return Container(
       width: 244,
       color: const Color(0xFF2E1426),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight:
+                  (constraints.maxHeight - 48).clamp(0.0, double.infinity),
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Prep404Logo(height: 36, onDark: true),
-                SizedBox(height: 6),
-                Text(
-                  'Student Web App · app.prep404.app',
-                  style: TextStyle(
-                    color: Color(0xFFC4B5C0),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Prep404Logo(height: 36, onDark: true),
+                          SizedBox(height: 6),
+                          Text(
+                            'Student Web App · app.prep404.app',
+                            style: TextStyle(
+                              color: Color(0xFFC4B5C0),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    for (var i = 0; i < _items.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: _SidebarNavTile(
+                          label: _items[i].label,
+                          icon: selectedIndex == i
+                              ? _items[i].activeIcon
+                              : _items[i].icon,
+                          selected: selectedIndex == i,
+                          onTap: () => onSelect(i),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: onAskBhaiya,
+                      icon: const Icon(Icons.chat_bubble_outline_rounded,
+                          size: 18),
+                      label: const Text('Ask Bhaiya AI'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF7A36),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+                InkWell(
+                  onTap: onOpenProfile,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: const Color(0xFFFF7A36),
+                          child: Text(
+                            profileName.trim().isEmpty
+                                ? 'S'
+                                : profileName.trim()[0].toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            profileName.trim().isEmpty
+                                ? 'Candidate'
+                                : profileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.settings_outlined,
+                          color: Color(0xFFC4B5C0),
+                          size: 18,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          for (var i = 0; i < _items.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: _SidebarNavTile(
-                label: _items[i].label,
-                icon: selectedIndex == i ? _items[i].activeIcon : _items[i].icon,
-                selected: selectedIndex == i,
-                onTap: () => onSelect(i),
-              ),
-            ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: onAskBhaiya,
-            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-            label: const Text('Ask Bhaiya AI'),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFFF7A36),
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const Spacer(),
-          InkWell(
-            onTap: onOpenProfile,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: const Color(0xFFFF7A36),
-                    child: Text(
-                      profileName.trim().isEmpty
-                          ? 'S'
-                          : profileName.trim()[0].toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      profileName.trim().isEmpty ? 'Candidate' : profileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.settings_outlined,
-                    color: Color(0xFFC4B5C0),
-                    size: 18,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

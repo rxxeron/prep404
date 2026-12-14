@@ -39,6 +39,7 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final GlobalKey _shellHostKey = GlobalKey();
   late UserProfile _currentProfile;
   int _activeStreakDays = 0;
   int _unreadNotificationCount = 0;
@@ -139,6 +140,11 @@ class _AppShellState extends State<AppShell> {
       (label: strings.navHistory, icon: Icons.history_rounded),
       (label: 'Ranks', icon: Icons.emoji_events_rounded),
     ];
+
+    final shellContent = KeyedSubtree(
+      key: _shellHostKey,
+      child: widget.navigationShell,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -257,169 +263,214 @@ class _AppShellState extends State<AppShell> {
                     Container(
                       width: 244,
                       color: const Color(0xFF2E1426),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 22),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: LayoutBuilder(
+                        builder: (context, sidebarConstraints) =>
+                            SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 22),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: (sidebarConstraints.maxHeight - 44)
+                                  .clamp(0.0, double.infinity),
+                            ),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Prep404Logo(height: 34, onDark: true),
-                                SizedBox(height: 6),
-                                Text(
-                                  'Web Dashboard · app.prep404.app',
-                                  style: TextStyle(
-                                    color: Color(0xFFC4B5C0),
-                                    fontSize: 11,
-                                  ),
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(horizontal: 8),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Prep404Logo(height: 34, onDark: true),
+                                          SizedBox(height: 6),
+                                          Text(
+                                            'Web Dashboard · app.prep404.app',
+                                            style: TextStyle(
+                                              color: Color(0xFFC4B5C0),
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 18),
+                                    for (var i = 0; i < navItems.length; i++)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 4),
+                                        child: InkWell(
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            widget.navigationShell.goBranch(
+                                              i,
+                                              initialLocation: i ==
+                                                  widget.navigationShell
+                                                      .currentIndex,
+                                            );
+                                          },
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          child: Container(
+                                            height: 42,
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12),
+                                            decoration: BoxDecoration(
+                                              color: widget.navigationShell
+                                                          .currentIndex ==
+                                                      i
+                                                  ? const Color(0xFFFF7A36)
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  navItems[i].icon,
+                                                  size: 18,
+                                                  color: widget.navigationShell
+                                                              .currentIndex ==
+                                                          i
+                                                      ? Colors.white
+                                                      : const Color(0xFFE5DCE2),
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Text(
+                                                  navItems[i].label,
+                                                  style: TextStyle(
+                                                    color: widget
+                                                                .navigationShell
+                                                                .currentIndex ==
+                                                            i
+                                                        ? Colors.white
+                                                        : const Color(
+                                                            0xFFE5DCE2),
+                                                    fontWeight: widget
+                                                                .navigationShell
+                                                                .currentIndex ==
+                                                            i
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                    fontSize: 13.5,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    const SizedBox(height: 10),
+                                    FilledButton.icon(
+                                      onPressed: () {
+                                        HapticFeedback.lightImpact();
+                                        Navigator.of(context,
+                                                rootNavigator: true)
+                                            .push(
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const AiMentorChatScreen(),
+                                          ),
+                                        );
+                                      },
+                                      icon: const Icon(
+                                          Icons.psychology_alt_rounded,
+                                          size: 18),
+                                      label: const Text('Ask Bhaiya AI'),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFFFF7A36),
+                                        foregroundColor: Colors.white,
+                                        minimumSize: const Size.fromHeight(42),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
+                                ),
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const ThemeToggleIconButton(),
+                                        const SizedBox(width: 6),
+                                        IconButton(
+                                          tooltip: 'Notifications',
+                                          color: Colors.white,
+                                          onPressed:
+                                              widget.onOpenNotifications,
+                                          icon: const Icon(
+                                            Icons.notifications_outlined,
+                                            size: 20,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        TextButton.icon(
+                                          onPressed: widget.onOpenStreak,
+                                          icon: const Icon(
+                                            Icons.local_fire_department_rounded,
+                                            color: Color(0xFFFFD166),
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            '$displayStreak',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    OutlinedButton.icon(
+                                      onPressed: widget.onOpenProfile,
+                                      icon: const Icon(
+                                          Icons.person_outline_rounded,
+                                          size: 18),
+                                      label: Text(
+                                        _currentProfile.name.trim().isEmpty
+                                            ? 'Account'
+                                            : _currentProfile.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        side: BorderSide(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.2),
+                                        ),
+                                        minimumSize: const Size.fromHeight(40),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 18),
-                          for (var i = 0; i < navItems.length; i++)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: InkWell(
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  widget.navigationShell.goBranch(
-                                    i,
-                                    initialLocation: i ==
-                                        widget.navigationShell.currentIndex,
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  height: 42,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        widget.navigationShell.currentIndex == i
-                                            ? const Color(0xFFFF7A36)
-                                            : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        navItems[i].icon,
-                                        size: 18,
-                                        color: widget.navigationShell
-                                                    .currentIndex ==
-                                                i
-                                            ? Colors.white
-                                            : const Color(0xFFE5DCE2),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Text(
-                                        navItems[i].label,
-                                        style: TextStyle(
-                                          color: widget.navigationShell
-                                                      .currentIndex ==
-                                                  i
-                                              ? Colors.white
-                                              : const Color(0xFFE5DCE2),
-                                          fontWeight: widget.navigationShell
-                                                      .currentIndex ==
-                                                  i
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          fontSize: 13.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const SizedBox(height: 10),
-                          FilledButton.icon(
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              Navigator.of(context, rootNavigator: true).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const AiMentorChatScreen(),
-                                ),
-                              );
-                            },
-                            icon:
-                                const Icon(Icons.psychology_alt_rounded, size: 18),
-                            label: const Text('Ask Bhaiya AI'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFFF7A36),
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size.fromHeight(42),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          Row(
-                            children: [
-                              const ThemeToggleIconButton(),
-                              const SizedBox(width: 6),
-                              IconButton(
-                                tooltip: 'Notifications',
-                                color: Colors.white,
-                                onPressed: widget.onOpenNotifications,
-                                icon: const Icon(
-                                    Icons.notifications_outlined,
-                                    size: 20),
-                              ),
-                              const Spacer(),
-                              TextButton.icon(
-                                onPressed: widget.onOpenStreak,
-                                icon: const Icon(
-                                  Icons.local_fire_department_rounded,
-                                  color: Color(0xFFFFD166),
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  '$displayStreak',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          OutlinedButton.icon(
-                            onPressed: widget.onOpenProfile,
-                            icon: const Icon(Icons.person_outline_rounded,
-                                size: 18),
-                            label: Text(
-                              _currentProfile.name.trim().isEmpty
-                                  ? 'Account'
-                                  : _currentProfile.name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(
-                                color: Colors.white.withValues(alpha: 0.2),
-                              ),
-                              minimumSize: const Size.fromHeight(40),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     Expanded(
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 1080),
-                          child: SizedBox.expand(child: widget.navigationShell),
+                          child: SizedBox.expand(child: shellContent),
                         ),
                       ),
                     ),
@@ -428,7 +479,7 @@ class _AppShellState extends State<AppShell> {
               : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 960),
-                    child: SizedBox.expand(child: widget.navigationShell),
+                    child: SizedBox.expand(child: shellContent),
                   ),
                 ),
           floatingActionButton: isDesktop

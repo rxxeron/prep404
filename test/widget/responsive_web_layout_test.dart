@@ -56,6 +56,11 @@ void main() {
     expect(find.text('Student Web App · app.prep404.app'), findsOneWidget);
     expect(find.byType(RedesignBottomNav), findsNothing);
 
+    tester.view.physicalSize = const Size(1280, 340);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Student Web App · app.prep404.app'), findsOneWidget);
+
     tester.view.physicalSize = const Size(400, 800);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
