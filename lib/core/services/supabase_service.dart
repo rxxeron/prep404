@@ -145,10 +145,26 @@ class SupabaseService {
       };
     }
     final value = item.toString().trim();
+    const divisionBnAliases = <String, String>{
+      'barishal': 'বরিশাল',
+      'barisal': 'বরিশাল',
+      'chattogram': 'চট্টগ্রাম',
+      'chittagong': 'চট্টগ্রাম',
+      'dhaka': 'ঢাকা',
+      'khulna': 'খুলনা',
+      'mymensingh': 'ময়মনসিংহ',
+      'rajshahi': 'রাজশাহী',
+      'rangpur': 'রংপুর',
+      'sylhet': 'সিলেট',
+    };
+    final bnAlias = (fallbackDivisionId == null)
+        ? divisionBnAliases[value.toLowerCase()]
+        : null;
     return {
       'id': value,
       'name': value,
       'name_en': value,
+      if (bnAlias != null) 'name_bn': bnAlias,
       if (fallbackDivisionId != null && fallbackDivisionId.isNotEmpty)
         'division_id': fallbackDivisionId,
     };
