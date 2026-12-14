@@ -326,12 +326,16 @@ class MediumSelectorStep extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? colors.primary : colors.textPrimary,
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isSelected ? colors.primary : colors.textPrimary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -397,18 +401,24 @@ class MediumSelectorStep extends StatelessWidget {
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : colors.textPrimary,
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: isSelected ? Colors.white : colors.textPrimary,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                if (isSelected)
+                if (isSelected) ...[
+                  const SizedBox(width: 4),
                   const Icon(Icons.check_circle_rounded, size: 14, color: Colors.white),
+                ],
               ],
             ),
             const SizedBox(height: 2),

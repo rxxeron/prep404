@@ -72,123 +72,140 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ? ((_progress.correct / _progress.answered) * 100).round()
         : 0;
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      color: c.actionPrimary,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(
-          horizontal: RedesignSpacing.s20,
-          vertical: RedesignSpacing.s16,
-        ),
+    final statsCard = Container(
+      padding: const EdgeInsets.all(RedesignSpacing.s20),
+      decoration: BoxDecoration(
+        color: c.surfaceCard,
+        borderRadius: BorderRadius.circular(RedesignRadii.lg),
+        border: Border.all(color: c.borderDefault),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            'YOUR PROGRESS',
+            style: RedesignTypography.labelOverline(c.textBrand),
+          ),
+          const SizedBox(height: RedesignSpacing.s12),
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Progress',
-                  style: RedesignTypography.displayH2(c.textPrimary),
-                ),
+              _StatCell(
+                label: 'Streak',
+                value: '${_progress.currentStreak}d',
               ),
-              if (widget.onOpenProfile != null)
-                IconButton(
-                  icon: Icon(Icons.person_outline_rounded, color: c.textPrimary),
-                  tooltip: 'Profile & settings',
-                  onPressed: widget.onOpenProfile,
-                ),
+              _StatCell(
+                label: 'Accuracy',
+                value: '$accuracy%',
+              ),
+              _StatCell(
+                label: 'Answered',
+                value: '${_progress.answered}',
+              ),
+              _StatCell(
+                label: 'XP',
+                value: '${_progress.xp}',
+              ),
             ],
           ),
-          if (_loadFailed) ...[
-            const SizedBox(height: RedesignSpacing.s12),
-            const RedesignBanner(
-              message: 'Could not refresh your progress. Pull down to retry.',
-              tone: RedesignBannerTone.offline,
-            ),
-          ],
-          if (_loading) ...[
-            const SizedBox(height: RedesignSpacing.s8),
-            const RedesignProgressBar(
-                value: 0.4, tone: RedesignProgressTone.brand),
-          ],
-          const SizedBox(height: RedesignSpacing.s16),
-
-          // You first: Personal Stats Card
-          Container(
-            padding: const EdgeInsets.all(RedesignSpacing.s20),
-            decoration: BoxDecoration(
-              color: c.surfaceCard,
-              borderRadius: BorderRadius.circular(RedesignRadii.lg),
-              border: Border.all(color: c.borderDefault),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'YOUR PROGRESS',
-                  style: RedesignTypography.labelOverline(c.textBrand),
-                ),
-                const SizedBox(height: RedesignSpacing.s12),
-                Row(
-                  children: [
-                    _StatCell(
-                      label: 'Streak',
-                      value: '${_progress.currentStreak}d',
-                    ),
-                    _StatCell(
-                      label: 'Accuracy',
-                      value: '$accuracy%',
-                    ),
-                    _StatCell(
-                      label: 'Answered',
-                      value: '${_progress.answered}',
-                    ),
-                    _StatCell(
-                      label: 'XP',
-                      value: '${_progress.xp}',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: RedesignSpacing.s12),
-                Text(
-                  'Longest streak: ${_progress.longestStreak} days · ${_progress.freezes} freeze(s) ready',
-                  style: RedesignTypography.bodyCaption(c.textSecondary),
-                ),
-              ],
-            ),
-          ).animate().fadeIn(duration: 240.ms).slideY(begin: 0.03, end: 0),
-
-          const SizedBox(height: RedesignSpacing.s16),
-
-          // Weekly League Card (L10)
-          Container(
-            padding: const EdgeInsets.all(RedesignSpacing.s20),
-            decoration: BoxDecoration(
-              color: c.surfacePlumSoft,
-              borderRadius: BorderRadius.circular(RedesignRadii.lg),
-              border: Border.all(color: c.borderDefault),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'THIS WEEK’S LEAGUE',
-                  style: RedesignTypography.labelOverline(c.textBrand),
-                ),
-                const SizedBox(height: RedesignSpacing.s8),
-                Text(
-                  'Top 10 move up on Sunday night',
-                  style: RedesignTypography.labelButton(c.textPrimary),
-                ),
-                const SizedBox(height: RedesignSpacing.s4),
-                Text(
-                  'Points come from correct answers, not time spent.',
-                  style: RedesignTypography.bodyCaption(c.textSecondary),
-                ),
-              ],
-            ),
-          ).animate().fadeIn(delay: 80.ms, duration: 240.ms),
+          const SizedBox(height: RedesignSpacing.s12),
+          Text(
+            'Longest streak: ${_progress.longestStreak} days · ${_progress.freezes} freeze(s) ready',
+            style: RedesignTypography.bodyCaption(c.textSecondary),
+          ),
         ],
       ),
+    ).animate().fadeIn(duration: 240.ms).slideY(begin: 0.03, end: 0);
+
+    final leagueCard = Container(
+      padding: const EdgeInsets.all(RedesignSpacing.s20),
+      decoration: BoxDecoration(
+        color: c.surfacePlumSoft,
+        borderRadius: BorderRadius.circular(RedesignRadii.lg),
+        border: Border.all(color: c.borderDefault),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'THIS WEEK’S LEAGUE',
+            style: RedesignTypography.labelOverline(c.textBrand),
+          ),
+          const SizedBox(height: RedesignSpacing.s8),
+          Text(
+            'Top 10 move up on Sunday night',
+            style: RedesignTypography.labelButton(c.textPrimary),
+          ),
+          const SizedBox(height: RedesignSpacing.s4),
+          Text(
+            'Points come from correct answers, not time spent.',
+            style: RedesignTypography.bodyCaption(c.textSecondary),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(delay: 80.ms, duration: 240.ms);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 680;
+        return RefreshIndicator(
+          onRefresh: _load,
+          color: c.actionPrimary,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? RedesignSpacing.s32 : RedesignSpacing.s20,
+              vertical: isWide ? RedesignSpacing.s24 : RedesignSpacing.s16,
+            ),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Progress',
+                      style: RedesignTypography.displayH2(c.textPrimary),
+                    ),
+                  ),
+                  if (widget.onOpenProfile != null)
+                    IconButton(
+                      icon: Icon(Icons.person_outline_rounded,
+                          color: c.textPrimary),
+                      tooltip: 'Profile & settings',
+                      onPressed: widget.onOpenProfile,
+                    ),
+                ],
+              ),
+              if (_loadFailed) ...[
+                const SizedBox(height: RedesignSpacing.s12),
+                const RedesignBanner(
+                  message:
+                      'Could not refresh your progress. Pull down to retry.',
+                  tone: RedesignBannerTone.offline,
+                ),
+              ],
+              if (_loading) ...[
+                const SizedBox(height: RedesignSpacing.s8),
+                const RedesignProgressBar(
+                    value: 0.4, tone: RedesignProgressTone.brand),
+              ],
+              const SizedBox(height: RedesignSpacing.s16),
+              if (isWide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: statsCard),
+                    const SizedBox(width: RedesignSpacing.s16),
+                    Expanded(flex: 5, child: leagueCard),
+                  ],
+                )
+              else ...[
+                statsCard,
+                const SizedBox(height: RedesignSpacing.s16),
+                leagueCard,
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

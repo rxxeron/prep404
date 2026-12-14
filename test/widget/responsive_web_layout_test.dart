@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/features/auth/presentation/screens/auth_screen.dart';
+import 'package:prep404/features/onboarding/presentation/screens/onboarding_flow_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/redesign_app_shell.dart';
+import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
 
 void main() {
   testWidgets('AuthScreen adapts between desktop Web split layout and mobile',
@@ -67,5 +69,54 @@ void main() {
 
     expect(find.text('Student Web App · app.prep404.app'), findsNothing);
     expect(find.byType(RedesignBottomNav), findsOneWidget);
+  });
+
+  testWidgets('OnboardingFlowScreen adapts between desktop sidebar and mobile',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OnboardingFlowScreen(
+          onCompleted: (_) {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Step 1 of 3 · Personalized setup'), findsOneWidget);
+    expect(find.text('Curriculum & medium'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Step 1 of 3 · Personalized setup'), findsNothing);
+    expect(find.text('1. Medium'), findsOneWidget);
+  });
+
+  testWidgets('TodayScreen places goal card beside hero card on wide desktop',
+      (tester) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: TodayScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final heroTopLeft = tester.getTopLeft(find.text('START HERE'));
+    final goalTopLeft = tester.getTopLeft(find.text('Today’s goal'));
+    expect(goalTopLeft.dx, greaterThan(heroTopLeft.dx));
+    expect((goalTopLeft.dy - heroTopLeft.dy).abs(), lessThan(80));
   });
 }
