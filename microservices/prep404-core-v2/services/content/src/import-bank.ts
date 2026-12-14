@@ -40,7 +40,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 const codeOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'general';
 /** Set codes are ≤63 chars; long ones keep a short hash so two similar papers never share a code. */
 export function setCode(raw: string): string {
-  const s = slug(raw);
+  const s = slug(raw).replace(/^([a-z0-9]+)-\1-/, '$1-');   // 'ewu-ewu-fbs' → 'ewu-fbs'
   if (s.length <= 63) return s;
   return `${s.slice(0, 54).replace(/-+$/, '')}-${createHash('sha256').update(s).digest('hex').slice(0, 8)}`;
 }
@@ -233,6 +233,8 @@ export async function importBank(t: Queryable, bank: Bank, opts: { staffId: stri
         VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING`,
         [qid, paper.institution, paper.year ?? 0, paper.title.slice(0, 200), paper.sourceKind, paper.session, no >= 1 && no <= 500 ? no : null]);
     }
+    // exams grade MCQs, so a paper of essays / drawings only (kept in the bank with sources) gets no set
+    if (!paper.sections.some((sec) => sec.items.some((x) => kindOf.get(x.id) === 'mcq' && canonical.has(x.id)))) continue;
     const { rows: [set] } = await t.query<{ id: string }>(`INSERT INTO question_sets (code, title, institution_code, source_kind, exam_year, session, created_by)
       VALUES ($1, $2, $3, $4, $5, $6, $7)
       ON CONFLICT (code) DO UPDATE SET title = EXCLUDED.title, exam_year = EXCLUDED.exam_year, session = EXCLUDED.session

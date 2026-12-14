@@ -77,7 +77,7 @@ test('import for review: curriculum, passages, dedupe, sources and sets; re-run 
     .map((s) => `${s.source_kind}/${s.exam_year}/${s.question_no}`), ['model_test/0/21', 'past_paper/2024/5']);
   const sets = await q(`SELECT code, status, session, exam_year, (SELECT count(*)::int FROM content.question_set_items i WHERE i.set_id = s.id) n
     FROM content.question_sets s ORDER BY code`);
-  assert.deepEqual(sets.map((s) => `${s.code}:${s.n}:${s.status}`), ['bracu-2024-fall:2:draft', 'bracu-mt-01:2:draft', 'nsu-nsu-spring-2024:1:draft']);
+  assert.deepEqual(sets.map((s) => `${s.code}:${s.n}:${s.status}`), ['bracu-2024-fall:2:draft', 'bracu-mt-01:2:draft', 'nsu-spring-2024:1:draft']);
   // the essay is in the bank but not in the exam set (exams grade MCQs)
   assert.equal((await q(`SELECT count(*)::int n FROM content.question_set_sections ss JOIN content.question_sets s ON s.id = ss.set_id WHERE s.code = 'bracu-mt-01'`))[0].n, 2);
   assert.equal((await q(`SELECT ss.title FROM content.question_set_sections ss JOIN content.question_sets s ON s.id = ss.set_id WHERE s.code = 'bracu-mt-01' ORDER BY ss.position`))[0].title,
