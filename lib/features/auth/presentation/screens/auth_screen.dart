@@ -11,6 +11,7 @@ import '../../../../core/widgets/prep_state_views.dart';
 import '../../../../core/animations/prep_animations.dart';
 import '../../../../core/widgets/prep_shake_error.dart';
 import '../../../../core/widgets/prep_bounce_tap.dart';
+import '../../../../core/widgets/prep404_logo.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/social_sign_in_buttons.dart';
 import '../widgets/otp_verification_card.dart';
@@ -79,7 +80,11 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _attachAuthSubscription() {
-    if (_authSubscription != null || !SupabaseService().isInitialized) return;
+    if (!mounted ||
+        _authSubscription != null ||
+        !SupabaseService().isInitialized) {
+      return;
+    }
     _authSubscription = SupabaseService().authStateChanges.listen((state) {
       if (state.event == AuthChangeEvent.signedIn && state.session != null) {
         _completeAuthenticatedSignIn();
@@ -477,6 +482,8 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  static const double _desktopBreakpoint = 900.0;
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings(_language);
@@ -487,57 +494,214 @@ class _AuthScreenState extends State<AuthScreen> {
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              return Column(
+              if (constraints.maxWidth >= _desktopBreakpoint) {
+                return _buildDesktopWebLayout(
+                  colors: colors,
+                  strings: strings,
+                  constraints: constraints,
+                );
+              }
+              return _buildMobileLayout(
+                colors: colors,
+                strings: strings,
+                constraints: constraints,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopWebLayout({
+    required AppColors colors,
+    required AppStrings strings,
+    required BoxConstraints constraints,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 5,
+          child: Container(
+            height: double.infinity,
+            color: const Color(0xFF2E1426),
+            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 40),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Pinned Top Action Bar
-                  Padding(
+                  const Prep404Logo(height: 52, onDark: true),
+                  const SizedBox(height: 36),
+                  Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const ThemeToggleIconButton(),
-                        AppLanguageMenuButton(
-                          language: _language,
-                          onChanged: _changeLanguage,
-                        ),
-                      ],
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF7A36).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'DU · BUET · MEDICAL · PRIVATE UNIVERSITIES',
+                      style: TextStyle(
+                        color: Color(0xFFFFB284),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Crack your admission test.\nOne question at a time.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      height: 1.18,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Your web workspace syncs seamlessly with your Android app — live model tests, adaptive mistake vault, 1v1 duels, and Bhaiya AI tutor.',
+                    style: TextStyle(
+                      color: Color(0xFFE5DCE2),
+                      fontSize: 14,
+                      height: 1.55,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  const _DesktopFeatureRow(
+                    icon: Icons.bolt_rounded,
+                    title: 'Live Model Tests & Arena',
+                    subtitle: '10 AM – 10 PM timed exams with nationwide rank.',
+                  ),
+                  const SizedBox(height: 14),
+                  const _DesktopFeatureRow(
+                    icon: Icons.replay_circle_filled_rounded,
+                    title: 'FSRS Mistake Vault',
+                    subtitle: 'Spaced review focused on your weakest chapters.',
+                  ),
+                  const SizedBox(height: 14),
+                  const _DesktopFeatureRow(
+                    icon: Icons.psychology_rounded,
+                    title: 'Bhaiya AI Socratic Tutor',
+                    subtitle: 'Step-by-step explanations in Bangla and English.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 6,
+          child: Column(
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    const ThemeToggleIconButton(),
+                    const SizedBox(width: 8),
+                    AppLanguageMenuButton(
+                      language: _language,
+                      onChanged: _changeLanguage,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(32, 8, 32, 32),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: _buildAuthFormCard(colors, strings),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
-                  // Fluid Body
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: (constraints.maxHeight - 60)
-                              .clamp(0.0, double.infinity),
-                        ),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 440),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 24, vertical: 8),
-                              child: IntrinsicHeight(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    const Spacer(flex: 1),
-                                    const SizedBox(height: 8),
+  Widget _buildMobileLayout({
+    required AppColors colors,
+    required AppStrings strings,
+    required BoxConstraints constraints,
+  }) {
+    return Column(
+      children: [
+        // Pinned Top Action Bar
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const ThemeToggleIconButton(),
+              AppLanguageMenuButton(
+                language: _language,
+                onChanged: _changeLanguage,
+              ),
+            ],
+          ),
+        ),
 
-                                    // Brand Header
-                                    AuthHeader(
-                                      language: _language,
-                                      strings: strings,
-                                      showControls: false,
-                                    ),
-                                    const SizedBox(height: 18),
+        // Fluid Body
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight:
+                    (constraints.maxHeight - 60).clamp(0.0, double.infinity),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 8,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Spacer(flex: 1),
+                          const SizedBox(height: 8),
 
-                                    // Card Container with Damped Recoil & Tactile Transitions
-                                    PrepShakeError(
+                          // Brand Header
+                          AuthHeader(
+                            language: _language,
+                            strings: strings,
+                            showControls: false,
+                          ),
+                          const SizedBox(height: 18),
+
+                          _buildAuthFormCard(colors, strings),
+
+                          const Spacer(flex: 2),
+                          const SizedBox(height: 8),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAuthFormCard(AppColors colors, AppStrings strings) {
+    return PrepShakeError(
                                       shakeTrigger: _shakeTrigger,
                                       child: Container(
                                         padding: const EdgeInsets.all(22),
@@ -898,24 +1062,66 @@ class _AuthScreenState extends State<AuthScreen> {
                                               milliseconds: 380),
                                           curve: Curves.easeOutCubic,
                                         ),
-                                  ),
+                                    );
+  }
+}
 
-                                    const Spacer(flex: 2),
-                                    const SizedBox(height: 8),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+class _DesktopFeatureRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _DesktopFeatureRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFF7A36).withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: const Color(0xFFFF9B66), size: 20),
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Color(0xFFC4B5C0),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

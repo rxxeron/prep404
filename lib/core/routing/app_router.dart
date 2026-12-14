@@ -168,7 +168,7 @@ final appRouterProvider =
     errorBuilder: (context, state) => Scaffold(
       backgroundColor: const Color(0xFFF8F5F2),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
@@ -182,7 +182,7 @@ final appRouterProvider =
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Prep404Logo(height: 44),
+                  const Prep404Logo(height: 44, onDark: false),
                   const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -241,6 +241,7 @@ final appRouterProvider =
       ),
     ),
     redirect: (context, state) {
+      if (state.error != null) return null;
       final auth = notifier.authState;
       final location = state.matchedLocation;
       final isEntry = location == AppRoutes.root || location == AppRoutes.auth;

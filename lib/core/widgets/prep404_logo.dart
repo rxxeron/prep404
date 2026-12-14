@@ -6,20 +6,26 @@ class Prep404Logo extends StatelessWidget {
   final double height;
   final double? width;
   final bool isSquare;
+  final bool? onDark;
 
   const Prep404Logo({
     super.key,
     this.height = 32,
     this.width,
     this.isSquare = false,
+    this.onDark,
     double? fontSize, // Kept for backwards compatibility
   });
 
   @override
   Widget build(BuildContext context) {
+    final useLightWordmark =
+        onDark ?? (Theme.of(context).brightness == Brightness.dark);
     final assetPath = isSquare
         ? 'assets/images/brand/prep404_square_logo_cream.png'
-        : 'assets/images/brand/prep404_horizontal_transparent.png';
+        : useLightWordmark
+            ? 'assets/images/brand/prep404_horizontal_light_text.png'
+            : 'assets/images/brand/prep404_horizontal_transparent.png';
 
     return Image.asset(
       assetPath,
