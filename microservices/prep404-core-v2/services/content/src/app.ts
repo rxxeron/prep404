@@ -9,15 +9,19 @@ import { ExamPublished, QuestionApproved, QuestionWithdrawn, BlueprintPublished,
 import { catalog } from './catalog.ts';
 import { contentAdmin } from './admin.ts';
 import { schedules } from './schedules.ts';
+import { questionSets } from './question-sets.ts';
 
 const QuestionIn = z.object({
   stem: z.string().min(1).max(10_000), explanation: z.string().max(20_000).nullish(),
   topicId: z.number().int(), difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
   passageId: z.string().uuid().nullish(),
+  passagePosition: z.number().int().min(1).max(50).nullish(),             // which blank / item of the passage
   hints: z.array(z.string().trim().min(1).max(2_000)).max(5).default([]),   // revealed one level at a time
   options: z.array(z.object({ body: z.string().min(1).max(2_000), isCorrect: z.boolean() })).min(2).max(6)
     .refine((o) => o.filter((x) => x.isCorrect).length === 1, 'exactly one option must be correct'),
-  sources: z.array(z.object({ institutionCode: z.string(), unitCode: z.string().nullish(), examYear: z.number().int().nullish(), bookRef: z.string().nullish() })).default([]),
+  sources: z.array(z.object({ institutionCode: z.string(), unitCode: z.string().nullish(), examYear: z.number().int().nullish(), bookRef: z.string().nullish(),
+    sourceKind: z.enum(['past_paper', 'model_test', 'book', 'original']).default('past_paper'),
+    session: z.enum(['spring', 'summer', 'fall']).nullish(), questionNo: z.number().int().min(1).max(500).nullish() })).default([]),
 });
 const ExamIn = z.object({
   slug: z.string().regex(/^[a-z0-9-]{3,80}$/), title: z.string().min(1).max(200), categorySlug: z.string(),
@@ -44,11 +48,12 @@ async function writeChildren(t: { query: Db['query'] }, qid: string, q: z.infer<
   for (const [i, o] of q.options.entries())
     await t.query(`INSERT INTO question_options VALUES ($1, $2, $3, $4)`, [qid, i + 1, o.body, o.isCorrect]);
   for (const s of q.sources)
-    await t.query(`INSERT INTO question_sources VALUES ($1, $2, $3, $4, $5)`, [qid, s.institutionCode, s.unitCode ?? null, s.examYear ?? 0, s.bookRef ?? null]);
+    await t.query(`INSERT INTO question_sources (question_id, institution_code, unit_code, exam_year, book_ref, source_kind, session, question_no)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [qid, s.institutionCode, s.unitCode ?? null, s.examYear ?? 0, s.bookRef ?? null, s.sourceKind, s.session ?? null, s.questionNo ?? null]);
 }
 const QUESTION_DETAIL = `SELECT q.id, q.kind, q.stem, q.explanation, q.topic_id, q.difficulty, q.status, q.passage_id, q.hints, q.version, q.approved_version, q.created_by, q.created_at, q.updated_at,
   (SELECT coalesce(json_agg(json_build_object('position', o.position, 'body', o.body, 'isCorrect', o.is_correct) ORDER BY o.position), '[]') FROM question_options o WHERE o.question_id = q.id) options,
-  (SELECT coalesce(json_agg(json_build_object('institutionCode', s.institution_code, 'unitCode', s.unit_code, 'examYear', nullif(s.exam_year, 0), 'bookRef', s.book_ref)), '[]') FROM question_sources s WHERE s.question_id = q.id) sources
+  (SELECT coalesce(json_agg(json_build_object('institutionCode', s.institution_code, 'unitCode', s.unit_code, 'examYear', nullif(s.exam_year, 0), 'bookRef', s.book_ref, 'sourceKind', s.source_kind, 'session', s.session, 'questionNo', s.question_no)), '[]') FROM question_sources s WHERE s.question_id = q.id) sources
   FROM questions q`;
 
 /** Freezes the working copy as an approved version (never changed again) and makes it the live one. */
@@ -78,16 +83,16 @@ async function emitApproved(t: Queryable, id: string) {
 
 export function createContent(deps: { db: Db; verify: Verifier; now?: () => Date }) {
   const { db } = deps; const app = buildApp('content', deps.verify);
-  catalog(app, { db }); contentAdmin(app, { db });
+  catalog(app, { db }); contentAdmin(app, { db }); questionSets(app, { db });
 
   app.post('/api/v2/management/questions', async (req, reply) => {
     const me = staff(req, 'content_lead', 'question_setter'); const q = QuestionIn.parse(req.body);
     const hash = contentHash(q);
     const id = await db.tx(async (t) => {
       const { rows } = await t.query<{ id: string }>(
-        `INSERT INTO questions (stem, explanation, topic_id, difficulty, passage_id, content_hash, created_by, status, hints)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'in_review', $8) RETURNING id`,
-        [q.stem, q.explanation ?? null, q.topicId, q.difficulty, q.passageId ?? null, hash, me.userId, q.hints]);
+        `INSERT INTO questions (stem, explanation, topic_id, difficulty, passage_id, passage_position, content_hash, created_by, status, hints)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'in_review', $9) RETURNING id`,
+        [q.stem, q.explanation ?? null, q.topicId, q.difficulty, q.passageId ?? null, q.passagePosition ?? null, hash, me.userId, q.hints]);
       await writeChildren(t, rows[0].id, q);
       return rows[0].id;
     });
@@ -181,13 +186,16 @@ export function createContent(deps: { db: Db; verify: Verifier; now?: () => Date
   const MAX_PAPER = 300;                               // assessment's limit on one paper (exam_projection.item_count)
   const items_over = (r: { rows: { n: number }[] }) => r.rows[0].n > MAX_PAPER;
   const BlueprintIn = z.object({ name: z.string().min(2).max(120), institutionCode: z.string().max(20).nullish(), unitCode: z.string().max(20).nullish(),
-    sections: z.array(z.object({ subjectCode: z.string().min(1).max(40), count: z.number().int().min(1).max(100) })).min(1).max(12)
+    sections: z.array(z.object({ subjectCode: z.string().min(1).max(40), count: z.number().int().min(1).max(100),
+      title: z.string().max(200).nullish(), marksPerCorrect: z.number().positive().max(99).nullish(), negativeMark: z.number().min(0).max(99).nullish(),
+      timeLimitSec: z.number().int().min(60).max(18_000).nullish(), onlyForTracks: z.array(z.string().max(40)).max(10).nullish() })).min(1).max(12)
       .refine((xs) => new Set(xs.map((x) => x.subjectCode)).size === xs.length, 'each subject once')
       .refine((xs) => xs.reduce((n, x) => n + x.count, 0) <= MAX_PAPER, `a paper has at most ${MAX_PAPER} questions`),
     isActive: z.boolean().default(true) });
   const BLUEPRINT_SELECT = `SELECT b.code, b.name, b.unit_id, b.is_active, b.version, b.updated_by, b.updated_at, i.code institution_code, u.code unit_code,
-      (SELECT json_agg(json_build_object('subjectCode', s.code, 'count', x.count) ORDER BY x.position) FROM blueprint_sections x JOIN subjects s ON s.id = x.subject_id
-        WHERE x.blueprint_code = b.code) sections
+      (SELECT json_agg(json_build_object('subjectCode', s.code, 'count', x.count, 'title', x.title, 'marksPerCorrect', x.marks_per_correct,
+        'negativeMark', x.negative_mark, 'timeLimitSec', x.time_limit_sec, 'onlyForTracks', x.only_for_tracks) ORDER BY x.position)
+        FROM blueprint_sections x JOIN subjects s ON s.id = x.subject_id WHERE x.blueprint_code = b.code) sections
     FROM blueprints b LEFT JOIN admission_units u ON u.id = b.unit_id LEFT JOIN institutions i ON i.id = u.institution_id`;
   const parseSections = (v: any) => (typeof v === 'string' ? JSON.parse(v) : v ?? []) as { subjectCode: string; count: number }[];
 
@@ -220,7 +228,9 @@ export function createContent(deps: { db: Db; verify: Verifier; now?: () => Date
           updated_by = EXCLUDED.updated_by, version = blueprints.version + 1, updated_at = now()`, [code, b.name, unitId, b.isActive, me.userId]);
       await t.query(`DELETE FROM blueprint_sections WHERE blueprint_code = $1`, [code]);
       for (const [i, x] of b.sections.entries())
-        await t.query(`INSERT INTO blueprint_sections VALUES ($1, $2, $3, $4)`, [code, i + 1, known.find((k) => k.code === x.subjectCode)!.id, x.count]);
+        await t.query(`INSERT INTO blueprint_sections (blueprint_code, position, subject_id, count, title, marks_per_correct, negative_mark, time_limit_sec, only_for_tracks)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, [code, i + 1, known.find((k) => k.code === x.subjectCode)!.id, x.count,
+          x.title ?? null, x.marksPerCorrect ?? null, x.negativeMark ?? null, x.timeLimitSec ?? null, x.onlyForTracks ?? null]);
       const { rows: [bp] } = await t.query<any>(`${BLUEPRINT_SELECT} WHERE b.code = $1`, [code]);
       await emit(t, Topics.blueprintPublished, keyUuid(`blueprint:${code}`), BlueprintPublished.parse({ code, version: bp.version, name: bp.name, unitId: bp.unit_id,
         institutionCode: bp.institution_code, unitCode: bp.unit_code, sections: parseSections(bp.sections), isActive: bp.is_active }));

@@ -5,7 +5,7 @@ import { consumeOnce, audit, type Bus, type EventEnvelope } from '../../../packa
 import { buildApp, user, staff, notFound, AppError, type Verifier } from '../../../packages/platform/src/http.ts';
 import { settingsStore, CONFIG_TOPIC } from '../../../packages/platform/src/settings.ts';
 import { newCard, review as fsrsReview, preview as fsrsPreview, Ratings, type Card } from './fsrs.ts';
-import { AttemptGraded, PracticeGraded, UserRegistered, UserDeleted, ConsentChanged, Topics, BattleFinished, BattleTopics } from '../../../packages/platform/src/contracts.ts';
+import { QuestionApproved, AttemptGraded, PracticeGraded, UserRegistered, UserDeleted, ConsentChanged, Topics, BattleFinished, BattleTopics } from '../../../packages/platform/src/contracts.ts';
 
 const DHAKA_OFFSET_MS = 6 * 3_600_000;                       // Asia/Dhaka has no DST
 export const dhakaDay = (d: Date) => new Date(d.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
@@ -179,6 +179,12 @@ export function createProgress(deps: { db: Db; bus: Bus; verify: Verifier; now?:
   async function onEvent(e: EventEnvelope) {
     await consumeOnce(db, e, async (env, q) => {
       if (env.topic === CONFIG_TOPIC) return cfg.apply(q, env.payload);
+      if (env.topic === Topics.questionApproved) {                       // topic -> subject, for subject-level insights
+        const v = QuestionApproved.parse(env.payload);
+        await q.query(`INSERT INTO topic_subjects (topic_id, subject_code) VALUES ($1, $2)
+          ON CONFLICT (topic_id) DO UPDATE SET subject_code = EXCLUDED.subject_code`, [v.topicId, v.subjectCode]);
+        return;
+      }
       const uid = (env.payload as any)?.userId;
       if (env.topic !== Topics.userDeleted && uid &&
           (await q.query(`SELECT 1 FROM deleted_users WHERE user_id = $1`, [uid])).rows.length) return;   // tombstoned
@@ -229,7 +235,7 @@ export function createProgress(deps: { db: Db; bus: Bus; verify: Verifier; now?:
       }
     });
   }
-  deps.bus.subscribe('progress', [Topics.attemptGraded, Topics.practiceGraded, BattleTopics.battleFinished, Topics.userRegistered, Topics.userDeleted,
+  deps.bus.subscribe('progress', [Topics.questionApproved, Topics.attemptGraded, Topics.practiceGraded, BattleTopics.battleFinished, Topics.userRegistered, Topics.userDeleted,
     Topics.consentChanged, CONFIG_TOPIC], onEvent);
 
   // ---------- learner API ----------
@@ -388,6 +394,47 @@ export function createProgress(deps: { db: Db; bus: Bus; verify: Verifier; now?:
     const level = (r: any) => r.seen < 5 ? 'new' : r.ewma >= 0.85 ? 'mastered' : r.ewma >= 0.6 ? 'strong' : r.ewma >= 0.35 ? 'learning' : 'weak';
     return { nodes: rows.map((r) => ({ topicId: r.topic_id, seen: r.seen, correct: r.correct, mastery: Math.round(r.ewma * 100) / 100,
       level: level(r), openMistakes: r.open_mistakes, lastPractisedAt: r.updated_at })) };
+  });
+
+  /** Where the learner is lacking and what to do next: per subject, then per topic, each weak spot paired with a
+   *  ready practice request (POST /api/v2/practice/sessions body). Topic names come from GET /api/v2/curriculum. */
+  app.get('/api/v2/me/insights', async (req) => {
+    const me = user(req);
+    const { rows } = await db.query<any>(`SELECT m.topic_id, coalesce(ts.subject_code, 'unknown') subject_code, m.seen, m.correct, m.ewma, m.updated_at,
+        (SELECT count(*)::int FROM mistake_vault v WHERE v.user_id = m.user_id AND v.topic_id = m.topic_id AND v.resolved_at IS NULL) open_mistakes
+      FROM topic_mastery m LEFT JOIN topic_subjects ts ON ts.topic_id = m.topic_id WHERE m.user_id = $1`, [me.userId]);
+    const level = (r: any) => r.seen < 5 ? 'new' : r.ewma >= 0.85 ? 'mastered' : r.ewma >= 0.6 ? 'strong' : r.ewma >= 0.35 ? 'learning' : 'weak';
+    const pct = (a: number, b: number) => b ? Math.round((a / b) * 100) : null;
+    const topics = rows.map((r) => ({ topicId: r.topic_id, subjectCode: r.subject_code, seen: r.seen, correct: r.correct,
+      accuracy: pct(r.correct, r.seen), mastery: Math.round(r.ewma * 100), level: level(r), openMistakes: r.open_mistakes, lastPractisedAt: r.updated_at }));
+
+    const bySubject = new Map<string, typeof topics>();
+    for (const t of topics) bySubject.set(t.subjectCode, [...(bySubject.get(t.subjectCode) ?? []), t]);
+    const subjects = [...bySubject.entries()].map(([code, ts]) => {
+      const seen = ts.reduce((n, t) => n + t.seen, 0), correct = ts.reduce((n, t) => n + t.correct, 0);
+      const mastery = Math.round(ts.reduce((n, t) => n + t.mastery * t.seen, 0) / Math.max(1, seen));   // weighted by questions answered
+      const weak = ts.filter((t) => t.level === 'weak' || t.level === 'learning').sort((a, b) => a.mastery - b.mastery);
+      return { subjectCode: code, seen, correct, accuracy: pct(correct, seen), mastery, topicsPractised: ts.length,
+        weakTopicIds: weak.map((t) => t.topicId), openMistakes: ts.reduce((n, t) => n + t.openMistakes, 0) };
+    }).sort((a, b) => a.mastery - b.mastery);
+
+    // the plan: fix open mistakes, then weakest topics, then the weakest subject as a whole, then untested ground
+    const weakTopics = topics.filter((t) => t.seen >= 5 && (t.level === 'weak' || t.level === 'learning')).sort((a, b) => a.mastery - b.mastery);
+    const recommendations: any[] = [];
+    const mistakes = topics.filter((t) => t.openMistakes > 0).sort((a, b) => b.openMistakes - a.openMistakes);
+    if (mistakes.length) recommendations.push({ kind: 'review_mistakes', reason: `${mistakes.reduce((n, t) => n + t.openMistakes, 0)} questions you got wrong are waiting`,
+      topicId: mistakes[0].topicId, practice: null });   // the app fetches ids from GET /api/v2/me/vault for mode 'vault'
+    for (const t of weakTopics.slice(0, 3)) recommendations.push({ kind: 'practice_topic', topicId: t.topicId, subjectCode: t.subjectCode,
+      reason: `${t.accuracy}% correct over ${t.seen} questions`, practice: { mode: 'topic', topicId: t.topicId, size: 10 } });
+    const worst = subjects.find((s) => s.subjectCode !== 'unknown' && s.seen >= 10 && s.mastery < 60);
+    if (worst) recommendations.push({ kind: 'practice_subject', subjectCode: worst.subjectCode, reason: `${worst.subjectCode} is your weakest subject (${worst.mastery}% mastery)`,
+      practice: { mode: 'subject', subjectCode: worst.subjectCode, size: 15, weakTopicIds: worst.weakTopicIds.slice(0, 20) } });
+    const fresh = topics.filter((t) => t.level === 'new').map((t) => t.topicId);
+    if (fresh.length) recommendations.push({ kind: 'build_baseline', reason: 'answer a few more to measure these topics',
+      practice: { mode: 'mixed', topicIds: fresh.slice(0, 20), size: 10 } });
+
+    const strengths = topics.filter((t) => t.level === 'mastered' || t.level === 'strong').sort((a, b) => b.mastery - a.mastery).slice(0, 5);
+    return { subjects, weakTopics: weakTopics.slice(0, 10), strengths, recommendations };
   });
 
   app.get('/api/v2/me/league', async (req) => {

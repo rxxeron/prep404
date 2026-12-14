@@ -13,6 +13,10 @@ import { grade } from './grading.ts';
 const StartIn = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('topic'), topicId: z.number().int(), size: z.number().int().min(1).max(50).default(10),
     difficulty: z.enum(['easy', 'medium', 'hard']).optional() }),
+  // subject: a whole subject (e.g. "english" for a private-university English section); weakTopicIds (from
+  // GET /api/v2/me/insights) are drawn first so the session leans on what the learner is missing
+  z.object({ mode: z.literal('subject'), subjectCode: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/), size: z.number().int().min(1).max(50).default(15),
+    difficulty: z.enum(['easy', 'medium', 'hard']).optional(), weakTopicIds: z.array(z.number().int()).max(20).default([]) }),
   z.object({ mode: z.literal('mixed'), topicIds: z.array(z.number().int()).min(1).max(20), size: z.number().int().min(1).max(50).default(20) }),
   // vault: the client sends question ids from GET /api/v2/me/vault (progress owns the vault; practice is unranked, so ownership is not a risk)
   z.object({ mode: z.literal('vault'), questionIds: z.array(z.string().uuid()).min(1).max(50) }),
@@ -95,6 +99,12 @@ export function practice(app: FastifyInstance, deps: { db: Db; now: () => Date }
       ({ rows } = await db.query(`SELECT b.question_id, b.version, b.topic_id FROM question_versions b
         WHERE b.question_id = ANY($2::uuid[]) AND b.is_current AND ${NOT_RESERVED}`, [t, b.questionIds]));
       const order = new Map(b.questionIds.map((id, i) => [id, i])); rows.sort((x, y) => order.get(x.question_id)! - order.get(y.question_id)!);
+    } else if (b.mode === 'subject') {
+      ({ rows } = await db.query(`SELECT b.question_id, b.version, b.topic_id FROM question_versions b
+        WHERE b.subject_code = $2 AND b.is_current AND ($3::text IS NULL OR b.difficulty = $3) AND ${NOT_RESERVED}
+        ORDER BY b.topic_id = ANY($6::int[]) DESC, EXISTS (SELECT 1 FROM practice_items pi WHERE pi.question_id = b.question_id AND pi.session_id IN
+          (SELECT id FROM practice_sessions WHERE user_id = $4 ORDER BY started_at DESC LIMIT 20)), random()
+        LIMIT $5`, [t, b.subjectCode, b.difficulty ?? null, me.userId, b.size, b.weakTopicIds]));
     } else {
       const topics = b.mode === 'topic' ? [b.topicId] : b.topicIds;
       // prefer questions this learner has not practised in their last 20 sessions, then random
@@ -107,10 +117,10 @@ export function practice(app: FastifyInstance, deps: { db: Db; now: () => Date }
     if (!rows.length) throw new AppError(409, 'no_questions', 'no practice questions are available for this selection yet');
     const id = randomUUID();
     const s = await db.tx(async (q) => {
-      const { rows: [s] } = await q.query<any>(`INSERT INTO practice_sessions (id, user_id, mode, topic_ids, item_count, idempotency_key, started_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING *`,
+      const { rows: [s] } = await q.query<any>(`INSERT INTO practice_sessions (id, user_id, mode, topic_ids, item_count, idempotency_key, started_at, subject_code)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING *`,
         [id, me.userId, b.mode, b.mode === 'topic' ? [b.topicId] : b.mode === 'mixed' ? b.topicIds : [...new Set(rows.map((r) => r.topic_id))],
-         rows.length, idem ?? null, t]);
+         rows.length, idem ?? null, t, b.mode === 'subject' ? b.subjectCode : null]);
       if (s) for (const [i, r] of rows.entries()) await q.query(`INSERT INTO practice_items VALUES ($1,$2,$3,$4)`, [id, i + 1, r.question_id, r.version]);
       return s;
     });
