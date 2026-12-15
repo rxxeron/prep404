@@ -182,6 +182,16 @@ void main() {
 
       ctrl.setStudentDetails(name: 'Nadia', phone: '12345');
       expect(ctrl.validateStep2Error(), isNotNull);
+      expect(ctrl.jumpToStep(2), isFalse);
+      expect(ctrl.currentStep, 0);
+
+      ctrl.setStudentDetails(name: 'Nadia', phone: '01712345678');
+      expect(ctrl.jumpToStep(2), isTrue);
+      expect(ctrl.currentStep, 2);
+
+      ctrl.setStudentDetails(name: 'Nadia', phone: '12345');
+      expect(ctrl.jumpToStep(1), isTrue);
+      expect(ctrl.currentStep, 1);
     });
   });
 }

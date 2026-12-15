@@ -601,12 +601,20 @@ class OnboardingController extends ChangeNotifier {
     }
   }
 
-  void jumpToStep(int step) {
-    if (step >= 0 && step <= 2) {
-      _currentStep = step;
-      _autoSaveDraft();
-      notifyListeners();
+  bool jumpToStep(int step) {
+    if (step < 0 || step > 2) return false;
+    if (step > _currentStep && step > 1) {
+      final step2Err = validateStep2Error();
+      if (step2Err != null) {
+        _lastErrorMessage = step2Err;
+        return false;
+      }
     }
+    _lastErrorMessage = null;
+    _currentStep = step;
+    _autoSaveDraft();
+    notifyListeners();
+    return true;
   }
 
   /// Finalizes Onboarding and submits to server/cache
