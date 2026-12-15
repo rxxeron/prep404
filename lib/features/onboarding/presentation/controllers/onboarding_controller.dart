@@ -61,6 +61,7 @@ class OnboardingController extends ChangeNotifier {
   // Map of University ID -> Set of Discipline IDs
   final Map<String, Set<String>> _targetSelections = {};
   bool _isSubmitting = false;
+  String? _lastErrorMessage;
 
   String? _existingUserId;
   int _existingStudyStreak = 0;
@@ -359,6 +360,7 @@ class OnboardingController extends ChangeNotifier {
 
   Map<String, Set<String>> get targetSelections => _targetSelections;
   bool get isSubmitting => _isSubmitting;
+  String? get lastErrorMessage => _lastErrorMessage;
 
   // Setters & Actions
   void setMedium(StudentMedium val) {
@@ -561,6 +563,26 @@ class OnboardingController extends ChangeNotifier {
     return true;
   }
 
+  /// Validates optional/entered Step 2 details before advancing so malformed
+  /// mobile numbers do not wait until final submission to report an error.
+  String? validateStep2Error() {
+    final trimmed = _phone.trim();
+    if (trimmed.isEmpty) return null;
+    final ascii = trimmed.replaceAllMapped(
+      RegExp('[০-৯]'),
+      (m) => String.fromCharCode(m.group(0)!.codeUnitAt(0) - 0x09E6 + 48),
+    );
+    final compact = ascii.replaceAll(RegExp(r'[\s().-]'), '');
+    final valid = RegExp(r'^01[3-9]\d{8}$').hasMatch(compact) ||
+        RegExp(r'^1[3-9]\d{8}$').hasMatch(compact) ||
+        RegExp(r'^(?:\+?880)0?1[3-9]\d{8}$').hasMatch(compact) ||
+        RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(compact);
+    if (!valid) {
+      return 'Please enter a valid 11-digit mobile number (e.g., 01712345678).';
+    }
+    return null;
+  }
+
   bool get canComplete => _targetSelections.isNotEmpty;
 
   void nextStep() {
@@ -579,17 +601,26 @@ class OnboardingController extends ChangeNotifier {
     }
   }
 
-  void jumpToStep(int step) {
-    if (step >= 0 && step <= 2) {
-      _currentStep = step;
-      _autoSaveDraft();
-      notifyListeners();
+  bool jumpToStep(int step) {
+    if (step < 0 || step > 2) return false;
+    if (step > _currentStep && step > 1) {
+      final step2Err = validateStep2Error();
+      if (step2Err != null) {
+        _lastErrorMessage = step2Err;
+        return false;
+      }
     }
+    _lastErrorMessage = null;
+    _currentStep = step;
+    _autoSaveDraft();
+    notifyListeners();
+    return true;
   }
 
   /// Finalizes Onboarding and submits to server/cache
   Future<UserProfile?> completeOnboarding() async {
     _isSubmitting = true;
+    _lastErrorMessage = null;
     notifyListeners();
 
     final profile = UserProfile(
@@ -657,6 +688,9 @@ class OnboardingController extends ChangeNotifier {
     final saved = await _apiClient.submitOnboarding(profile);
     if (saved) {
       await OfflineStorageService().clearOnboardingDraft();
+    } else {
+      _lastErrorMessage = _apiClient.lastOnboardingError ??
+          'Your profile could not be saved. Check your connection and try again.';
     }
     _isSubmitting = false;
     notifyListeners();

@@ -18,6 +18,7 @@ class ApiClient {
   final String baseUrl;
   final http.Client _httpClient;
   final CacheService _cache;
+  String? lastOnboardingError;
 
   ApiClient({
     String? baseUrl,
@@ -39,6 +40,7 @@ class ApiClient {
 
   /// Submit Onboarding profile through Resilient Core API (with direct Supabase fallback + pending-sync tracking)
   Future<bool> submitOnboarding(UserProfile profile) async {
+    lastOnboardingError = null;
     final token = _cache.read<String>('auth_token') ??
         SupabaseService().currentAccessToken;
     if ((token != null && token.startsWith('guest-')) ||
@@ -63,6 +65,7 @@ class ApiClient {
         }
         if (response.statusCode >= 400 && response.statusCode < 500) {
           debugPrint('Core API onboarding rejected (${response.statusCode}): ${response.body}');
+          lastOnboardingError = _extractOnboardingError(response.statusCode, response.body);
           return false;
         }
       }
@@ -84,6 +87,38 @@ class ApiClient {
     _cache.write('profile_needs_cloud_sync', true);
     _cache.saveProfile(profile);
     return true;
+  }
+
+  String _extractOnboardingError(int statusCode, String body) {
+    if (statusCode == 401) {
+      return 'Your session has expired. Please sign out and sign in again.';
+    }
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        final msg = decoded['message']?.toString().trim();
+        if (msg != null && msg.isNotEmpty) return msg;
+        final issues = decoded['issues'];
+        if (issues is List && issues.isNotEmpty && issues.first is Map) {
+          final first = issues.first as Map;
+          final pathList = first['path'];
+          final field = (pathList is List && pathList.isNotEmpty)
+              ? pathList.first.toString()
+              : '';
+          if (field == 'phone') {
+            return 'Please enter a valid 11-digit mobile number (e.g., 01712345678).';
+          }
+          if (field == 'displayName') {
+            return 'Please enter a valid full name (1–60 characters).';
+          }
+          if (field.isNotEmpty) {
+            final issueMsg = first['message']?.toString() ?? 'invalid value';
+            return 'Invalid $field: $issueMsg';
+          }
+        }
+      }
+    } catch (_) {}
+    return 'Your profile could not be saved (HTTP $statusCode). Please check your details and try again.';
   }
 
   /// Automatically syncs any local-only profile (or pending cloud sync) up to Supabase public.users
