@@ -522,7 +522,11 @@ class OnboardingController extends ChangeNotifier {
     if (_targetSelections.containsKey(uni.id)) {
       _targetSelections.remove(uni.id);
     } else {
-      _targetSelections[uni.id] = {uni.disciplines.first.id};
+      _targetSelections[uni.id] = {
+        uni.disciplines.isNotEmpty
+            ? uni.disciplines.first.id
+            : '${uni.code}_general',
+      };
     }
     _autoSaveDraft();
     notifyListeners();

@@ -12,6 +12,8 @@ class OtpVerificationCard extends StatelessWidget {
   final AppLanguage language;
   final VoidCallback onChangeDestination;
   final VoidCallback onVerify;
+  final VoidCallback? onResend;
+  final VoidCallback? onCheckConfirmedLink;
 
   const OtpVerificationCard({
     super.key,
@@ -23,6 +25,8 @@ class OtpVerificationCard extends StatelessWidget {
     required this.language,
     required this.onChangeDestination,
     required this.onVerify,
+    this.onResend,
+    this.onCheckConfirmedLink,
   });
 
   @override
@@ -154,6 +158,41 @@ class OtpVerificationCard extends StatelessWidget {
                   ),
                 ),
         ),
+        if (onResend != null || onCheckConfirmedLink != null) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (onResend != null)
+                TextButton(
+                  onPressed: isLoading ? null : onResend,
+                  child: Text(
+                    'Resend code / link',
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              if (onCheckConfirmedLink != null && isEmail)
+                Flexible(
+                  child: TextButton(
+                    onPressed: isLoading ? null : onCheckConfirmedLink,
+                    child: Text(
+                      'Confirmed via email link? Continue',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

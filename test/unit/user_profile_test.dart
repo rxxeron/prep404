@@ -134,5 +134,40 @@ void main() {
       final restored = UserProfile.fromJson(json);
       expect(restored.englishCurriculum, EnglishCurriculum.cambridge);
     });
+
+    test('UserProfile.fromJson restores v2 /api/v2/me snake_case payloads', () {
+      final restored = UserProfile.fromJson({
+        'user_id': 'usr-v2-1',
+        'display_name': 'Nadia Rahman',
+        'phone_e164': '+8801712345678',
+        'curriculum': 'nctb_english_version',
+        'hsc_batch': 2026,
+        'district': 'Dhaka',
+        'hscInstitution': 'NOTRE DAME COLLEGE',
+        'target_selections': {
+          'brac': ['BRACU_cse'],
+        },
+      });
+      expect(restored.id, 'usr-v2-1');
+      expect(restored.name, 'Nadia Rahman');
+      expect(restored.phone, '+8801712345678');
+      expect(restored.medium, StudentMedium.bangla);
+      expect(restored.nctbVersion, NctbVersion.english);
+      expect(restored.hscBatch, "HSC '26");
+      expect(restored.targetSelections['brac'], ['BRACU_cse']);
+    });
+
+    test('PrivateUniversity.fromJson provides safe fallback discipline when programs list is empty', () {
+      final uni = PrivateUniversity.fromJson({
+        'id': 'u-nsu',
+        'code': 'NSU',
+        'name': 'North South University',
+        'campus': 'Bashundhara R/A, Dhaka',
+        'programs': const [],
+      });
+      expect(uni.fullName, 'North South University');
+      expect(uni.location, 'Bashundhara R/A, Dhaka');
+      expect(uni.disciplines, isNotEmpty);
+    });
   });
 }

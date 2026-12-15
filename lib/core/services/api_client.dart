@@ -55,18 +55,22 @@ class ApiClient {
         timeout: const Duration(seconds: 7),
       );
 
-      if (response != null &&
-          response.statusCode >= 200 &&
-          response.statusCode < 300) {
-        _cache.write('profile_needs_cloud_sync', false);
-        _cache.saveProfile(profile);
-        return true;
+      if (response != null) {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          _cache.write('profile_needs_cloud_sync', false);
+          _cache.saveProfile(profile);
+          return true;
+        }
+        if (response.statusCode >= 400 && response.statusCode < 500) {
+          debugPrint('Core API onboarding rejected (${response.statusCode}): ${response.body}');
+          return false;
+        }
       }
     } catch (e) {
-      debugPrint('Core API onboarding submission failed, trying direct Supabase fallback: $e');
+      debugPrint('Core API onboarding submission failed, checking offline fallback: $e');
     }
 
-    // Fallback directly to Supabase if the local server is unreachable
+    // Fallback to direct Gateway helper only if unreachable / 5xx
     try {
       final saved = await SupabaseService().saveUserProfile(profile);
       if (saved) {
@@ -111,7 +115,7 @@ class ApiClient {
     } catch (_) {}
   }
 
-  /// Fetch Candidate Profile strictly through Fastify Core API (with Supabase fallback)
+  /// Fetch Candidate Profile via Gateway `/api/v2/me`
   Future<UserProfile?> fetchUserProfile() async {
     final token = _cache.read<String>('auth_token') ??
         SupabaseService().currentAccessToken;
@@ -120,16 +124,19 @@ class ApiClient {
     }
 
     try {
-      final response = await _httpClient
-          .get(
-            Uri.parse('$baseUrl/user/profile'),
-            headers: _headers(token),
-          )
-          .timeout(const Duration(seconds: 5));
+      final response = await ResilientApiClient().getWithFallback(
+        '/api/v2/me',
+        headers: _headers(token),
+        timeout: const Duration(seconds: 5),
+      );
 
-      if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response != null &&
+          response.statusCode >= 200 &&
+          response.statusCode < 300) {
         final body = jsonDecode(response.body);
-        if (body is Map && body['profile'] != null) {
+        if (body is Map &&
+            body['onboarded'] == true &&
+            body['profile'] is Map) {
           return UserProfile.fromJson(
               Map<String, dynamic>.from(body['profile'] as Map));
         }
