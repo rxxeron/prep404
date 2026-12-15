@@ -164,6 +164,7 @@ class AppBootstrapRepository {
   final CacheService _cache = CacheService();
 
   Map<String, dynamic>? _memorySnapshot;
+  bool _hasCompleteBootstrap = false;
   List<PrivateUniversity> _typedUniversities = [];
 
   List<PrivateUniversity> get cachedTypedUniversities {
@@ -250,7 +251,7 @@ class AppBootstrapRepository {
   }
 
   Future<Map<String, dynamic>> fetchBootstrap({bool forceRefresh = false}) async {
-    if (!forceRefresh && _memorySnapshot != null) {
+    if (!forceRefresh && _hasCompleteBootstrap && _memorySnapshot != null) {
       return _memorySnapshot!;
     }
 
@@ -277,7 +278,7 @@ class AppBootstrapRepository {
             decoded['universities'] = existingUnis;
           }
           _cache.write(_cacheKey, jsonEncode(decoded));
-          _hydrateFromSnapshot(decoded);
+          _hydrateFromSnapshot(decoded, complete: true);
           return decoded;
         }
       }
@@ -310,8 +311,11 @@ class AppBootstrapRepository {
     _hydrateFromSnapshot(current);
   }
 
-  void _hydrateFromSnapshot(Map<String, dynamic> snap) {
+  void _hydrateFromSnapshot(Map<String, dynamic> snap, {bool complete = false}) {
     _memorySnapshot = snap;
+    if (complete) {
+      _hasCompleteBootstrap = true;
+    }
     final rawUnis = snap['universities'];
     if (rawUnis is List) {
       _typedUniversities = rawUnis
