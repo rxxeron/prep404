@@ -5,6 +5,7 @@ import '../models/university_target.dart';
 import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
 import '../utils/app_sorter.dart';
+import 'app_bootstrap_repository.dart';
 
 /// Dynamic Private University & Programs Catalog Repository
 /// Exclusively pulls from Supabase PostgreSQL database tables: universities, academic_units, programs.
@@ -24,8 +25,14 @@ class UniversityRepository {
       final cached = _cache.read<String>(cacheKey);
       if (cached != null) {
         try {
-          final list = jsonDecode(cached) as List;
-          final mapped = list.map((u) => _mapJsonToUniversity(u as Map<String, dynamic>)).toList();
+          final list = (jsonDecode(cached) as List)
+              .whereType<Map>()
+              .map((u) => Map<String, dynamic>.from(u))
+              .toList();
+          if (list.isNotEmpty && AppBootstrapRepository().rawUniversities.isEmpty) {
+            AppBootstrapRepository().cacheFallbackUniversities(list);
+          }
+          final mapped = list.map(_mapJsonToUniversity).toList();
           mapped.sort((a, b) => AppSorter.compareAZ09(a.fullName, b.fullName));
           return Result.success(mapped);
         } catch (e) {

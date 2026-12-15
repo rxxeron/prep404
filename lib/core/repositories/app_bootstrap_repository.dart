@@ -269,7 +269,14 @@ class AppBootstrapRepository {
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
-          _cache.write(_cacheKey, res.body);
+          final existingUnis = (_memorySnapshot ?? _readCachedSnapshot())?['universities'];
+          final incomingUnis = decoded['universities'];
+          if ((incomingUnis is! List || incomingUnis.isEmpty) &&
+              existingUnis is List &&
+              existingUnis.isNotEmpty) {
+            decoded['universities'] = existingUnis;
+          }
+          _cache.write(_cacheKey, jsonEncode(decoded));
           _hydrateFromSnapshot(decoded);
           return decoded;
         }
@@ -293,6 +300,14 @@ class AppBootstrapRepository {
       if (decoded is Map<String, dynamic>) return decoded;
     } catch (_) {}
     return null;
+  }
+
+  void cacheFallbackUniversities(List<Map<String, dynamic>> rawUniversities) {
+    if (rawUniversities.isEmpty) return;
+    final current = Map<String, dynamic>.from(_memorySnapshot ?? _readCachedSnapshot() ?? const {});
+    current['universities'] = rawUniversities;
+    _cache.write(_cacheKey, jsonEncode(current));
+    _hydrateFromSnapshot(current);
   }
 
   void _hydrateFromSnapshot(Map<String, dynamic> snap) {

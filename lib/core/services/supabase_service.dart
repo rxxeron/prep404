@@ -82,10 +82,14 @@ class SupabaseService {
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['institutions'] is List) {
-          return (decoded['institutions'] as List)
+          final list = (decoded['institutions'] as List)
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList();
+          if (list.isNotEmpty) {
+            AppBootstrapRepository().cacheFallbackUniversities(list);
+          }
+          return list;
         }
       }
     } catch (_) {}

@@ -107,12 +107,14 @@ class UserProfile {
 
   /// Calculates minimum days remaining until the nearest targeted exam
   int get daysUntilEarliestExam {
+    final unis = UniversityCatalog.universities;
+    if (unis.isEmpty) return 35;
     final now = DateTime.now();
     int minDays = 999;
     for (final uniId in targetSelections.keys) {
-      final uni = UniversityCatalog.universities.firstWhere(
+      final uni = unis.firstWhere(
         (u) => u.id == uniId,
-        orElse: () => UniversityCatalog.universities.first,
+        orElse: () => unis.first,
       );
       final diff = uni.estimatedExamDate.difference(now).inDays;
       if (diff >= 0 && diff < minDays) {
@@ -125,6 +127,7 @@ class UserProfile {
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
+    'displayName': name,
     'phone': phone,
     'gender': gender,
     'divisionId': divisionId,
