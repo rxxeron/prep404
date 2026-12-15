@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/university_target.dart';
 import 'package:prep404/core/models/user_profile.dart';
 import 'package:prep404/core/services/cache_service.dart';
+import 'package:prep404/features/onboarding/presentation/controllers/onboarding_controller.dart';
 
 void main() {
   group('UserProfile & UniversityCatalog Tests', () {
@@ -168,6 +169,19 @@ void main() {
       expect(uni.fullName, 'North South University');
       expect(uni.location, 'Bashundhara R/A, Dhaka');
       expect(uni.disciplines, isNotEmpty);
+    });
+
+    test('OnboardingController validates optional mobile number cleanly', () {
+      final ctrl = OnboardingController(initialName: 'Nadia');
+      expect(ctrl.validateStep2Error(), isNull);
+
+      for (final valid in ['01712345678', '1712345678', '+880 017-1234-5678', '০১৭১২৩৪৫৬৭৮', '+1 415 555 1234']) {
+        ctrl.setStudentDetails(name: 'Nadia', phone: valid);
+        expect(ctrl.validateStep2Error(), isNull, reason: 'expected valid: $valid');
+      }
+
+      ctrl.setStudentDetails(name: 'Nadia', phone: '12345');
+      expect(ctrl.validateStep2Error(), isNotNull);
     });
   });
 }

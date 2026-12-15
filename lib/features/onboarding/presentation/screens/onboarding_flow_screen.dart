@@ -492,6 +492,16 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         );
         return;
       }
+      final step2Err = _controller.validateStep2Error();
+      if (step2Err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(step2Err),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+        return;
+      }
       _controller.nextStep();
     } else {
       if (!_controller.canComplete) {
@@ -519,10 +529,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         }
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-                'Your profile could not be saved. Check your connection and try again.'),
-            backgroundColor: Color(0xFFEF4444),
+              _controller.lastErrorMessage ??
+                  'Your profile could not be saved. Check your connection and try again.',
+            ),
+            backgroundColor: const Color(0xFFEF4444),
           ),
         );
       }
