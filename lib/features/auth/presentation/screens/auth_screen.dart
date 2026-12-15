@@ -360,6 +360,56 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _resendVerificationCode() async {
+    setState(() => _isLoading = true);
+    try {
+      if (_usePhoneAuth) {
+        final sent = await SupabaseService().sendOtp(_phoneController.text.trim());
+        if (sent) {
+          _showSuccess('SMS verification code re-sent.');
+        } else {
+          _showError('Could not resend SMS code.');
+        }
+      } else {
+        final email = (_pendingEmail ?? _emailController.text).trim().toLowerCase();
+        final sent = await SupabaseService().resendEmailVerification(email);
+        if (sent) {
+          _showSuccess('Verification email re-sent to $email. Check inbox or spam.');
+        } else {
+          _showError('Could not resend verification email right now. Wait a moment and retry.');
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _checkConfirmedLinkAndSignIn() async {
+    final email = (_pendingEmail ?? _emailController.text).trim().toLowerCase();
+    final password = _passwordController.text;
+    if (email.isEmpty || password.isEmpty) {
+      setState(() {
+        _isOtpSent = false;
+        _mode = AuthMode.login;
+      });
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final result = await SupabaseService().signInWithPassword(
+        email: email,
+        password: password,
+      );
+      if (result.success && result.token != null) {
+        _completeAuthenticatedSignIn(overrideToken: result.token);
+      } else {
+        _showError(result.errorMessage ?? 'Email not confirmed yet. Enter the 6-digit code or click the link in your inbox.');
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   Widget _buildInputField({
     required TextEditingController controller,
     required String label,
@@ -853,6 +903,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                                   setState(() =>
                                                       _isOtpSent = false),
                                               onVerify: _verifyOtpAndProceed,
+                                              onResend: _resendVerificationCode,
+                                              onCheckConfirmedLink:
+                                                  _checkConfirmedLinkAndSignIn,
                                             ),
                                           ] else if (!_usePhoneAuth) ...[
                                             // Manual Email & Password Flow
