@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
+import '../../../../core/services/analytics_service.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
 
@@ -54,6 +55,13 @@ class _PracticeFeedbackScreenState extends State<PracticeFeedbackScreen> {
   void initState() {
     super.initState();
     _stopwatch.start();
+    AnalyticsService().screen('practice_feedback');
+    if (widget.items.isNotEmpty) {
+      AnalyticsService().trackQuestionViewed(
+        questionId: widget.items[0].id,
+        mode: 'practice',
+      );
+    }
   }
 
   @override
@@ -65,9 +73,15 @@ class _PracticeFeedbackScreenState extends State<PracticeFeedbackScreen> {
   void _checkAnswer() {
     if (_selectedOption == null || _checked) return;
     final item = widget.items[_index];
+    final isRight = _selectedOption == item.correctIndex;
+    AnalyticsService().trackQuestionAnswered(
+      questionId: item.id,
+      isCorrect: isRight,
+      mode: 'practice',
+    );
     setState(() {
       _checked = true;
-      if (_selectedOption == item.correctIndex) {
+      if (isRight) {
         _correctCount++;
       } else {
         _missedTopics.add(item.topicTag);
@@ -78,10 +92,20 @@ class _PracticeFeedbackScreenState extends State<PracticeFeedbackScreen> {
   void _nextQuestion() {
     if (_index + 1 >= widget.items.length) {
       _stopwatch.stop();
+      AnalyticsService().track('practice_completed', {
+        'total_questions': widget.items.length,
+        'correct_count': _correctCount,
+        'duration_ms': _stopwatch.elapsedMilliseconds,
+      });
       setState(() => _index = widget.items.length);
     } else {
+      final nextIdx = _index + 1;
+      AnalyticsService().trackQuestionViewed(
+        questionId: widget.items[nextIdx].id,
+        mode: 'practice',
+      );
       setState(() {
-        _index++;
+        _index = nextIdx;
         _selectedOption = null;
         _checked = false;
       });
@@ -153,7 +177,14 @@ class _PracticeFeedbackScreenState extends State<PracticeFeedbackScreen> {
                       state: state,
                       onTap: _checked
                           ? null
-                          : () => setState(() => _selectedOption = i),
+                          : () {
+                              AnalyticsService().trackQuestionOptionSelected(
+                                questionId: item.id,
+                                optionIndex: i,
+                                mode: 'practice',
+                              );
+                              setState(() => _selectedOption = i);
+                            },
                     ),
                   );
                 }),

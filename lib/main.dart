@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/services/supabase_service.dart';
@@ -57,9 +58,21 @@ void main() async {
     debugPrint('Supabase initialization skipped at startup: $e');
   }
   TelemetryService().init();
-  runApp(
-    const Prep404App(),
-  );
+  const compileSentryDsn = String.fromEnvironment('SENTRY_DSN');
+  final envSentryDsn = dotenv.isInitialized ? (dotenv.env['SENTRY_DSN'] ?? '') : '';
+  final sentryDsn = compileSentryDsn.isNotEmpty ? compileSentryDsn : envSentryDsn;
+  if (sentryDsn.isNotEmpty) {
+    await SentryFlutter.init(
+      (options) {
+        options.dsn = sentryDsn;
+        options.tracesSampleRate = 0.2;
+        options.sendDefaultPii = false;
+      },
+      appRunner: () => runApp(const Prep404App()),
+    );
+  } else {
+    runApp(const Prep404App());
+  }
 }
 
 class Prep404App extends StatelessWidget {
