@@ -551,6 +551,23 @@ class ApiClient {
     }
   }
 
+  /// Submit batched first-party learner behavior & answering-time events.
+  Future<bool> submitBehaviorEvents(List<Map<String, dynamic>> events) async {
+    if (events.isEmpty) return true;
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/telemetry/events'),
+            headers: _headers(),
+            body: jsonEncode({'events': events}),
+          )
+          .timeout(const Duration(seconds: 6));
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Close client
   void dispose() {
     _httpClient.close();
