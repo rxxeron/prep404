@@ -12,7 +12,7 @@ Prep404 uses **1 Master Umbrella Repository** connected to **12 Private Microser
 URL: `https://github.com/rxxeron/prep404.git`  
 Contains:
 - **Flutter client:** `lib/`, `android/`, `web/`, `assets/`, `shaders/`, `test/`, `pubspec.yaml`, `pubspec.lock`
-- **Database & docs:** `supabase/migrations/`, `docs/`, `.planning/`, `prep404_features_and_specifications.md`, `README.md`, `INDEX.md`
+- **Docs:** `docs/`, `.planning/`, `prep404_features_and_specifications.md`, `README.md`, `INDEX.md`
 - **Pipelines & scripts:** `question_pipeline/`, `tools/` scripts, `Brand Identity/`, `public/`, `.github/`, `.agents/`, `zero-to-launch/`
 - **Submodule pointers:** [.gitmodules](file:///f:/01_Development_Projects/Prep404/.gitmodules)
 

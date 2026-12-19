@@ -64,15 +64,24 @@ class _RedesignPracticeTopicsScreenState
     setState(() {
       _liveTopics = raw
           .map(
-            (m) => PracticeTopicSummary(
-              id: m['id']?.toString() ?? '',
-              subject: m['subject']?.toString() ?? 'Physics',
-              title: m['title']?.toString() ?? 'Topic Drill',
-              mastery: ((m['mastery'] as num?)?.toDouble() ?? 0.5)
-                  .clamp(0.0, 1.0),
-              dueMistakes: (m['dueMistakes'] as num?)?.toInt() ?? 0,
-              questionCount: (m['questionCount'] as num?)?.toInt() ?? 20,
-            ),
+            (m) {
+              final id = m['id']?.toString() ?? m['topicId']?.toString() ?? '';
+              final topicNum = m['topicId'];
+              return PracticeTopicSummary(
+                id: id,
+                subject: m['subject']?.toString() ?? 'Mixed',
+                title: m['title']?.toString() ??
+                    (topicNum != null ? 'Topic #$topicNum' : 'Topic Drill'),
+                mastery: ((m['mastery'] as num?)?.toDouble() ?? 0.0)
+                    .clamp(0.0, 1.0),
+                dueMistakes: (m['dueMistakes'] as num?)?.toInt() ??
+                    (m['openMistakes'] as num?)?.toInt() ??
+                    0,
+                questionCount: (m['questionCount'] as num?)?.toInt() ??
+                    (m['seen'] as num?)?.toInt() ??
+                    20,
+              );
+            },
           )
           .where((t) => t.id.isNotEmpty)
           .toList();

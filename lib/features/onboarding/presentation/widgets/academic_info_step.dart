@@ -60,6 +60,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
 
   bool _isHscAppearing = false;
   bool _isALevelAppearing = false;
+  int _districtLoadSeq = 0;
 
   @override
   void initState() {
@@ -111,11 +112,12 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
       final boards = await _repo.getDynamicAcademicBoards();
 
       if (!mounted) return;
+      final sortedDivisions = AppSorter.sortBy<DivisionModel>(
+        divs,
+        (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
+      );
       setState(() {
-        _divisions = AppSorter.sortBy<DivisionModel>(
-          divs,
-          (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
-        );
+        _divisions = sortedDivisions;
         _sscYearOptions = AppSorter.sortStrings(
             sscYears.isNotEmpty ? sscYears : _repo.getSscPassingYears(baseYear));
         _hscBatchOptions = AppSorter.sortStrings(hscBatches.isNotEmpty
@@ -133,23 +135,119 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
         _isLoading = false;
       });
 
-      // Load districts for current division
-      final currentDivId = widget.controller.divisionId ??
-          (divs.isNotEmpty ? divs.first.id : null);
-      if (currentDivId != null) {
-        final dists = await _repo.getDistricts(divisionId: currentDivId);
-        if (mounted) {
-          setState(() {
-            _districts = AppSorter.sortBy<DistrictModel>(
-              dists,
-              (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
+      // Preserve restored draft values before setDivision clears district fields
+      final savedDivisionId = widget.controller.divisionId;
+      final savedDivisionName = widget.controller.divisionName;
+      final savedDistrictId = widget.controller.districtId;
+      final savedDistrictName = widget.controller.districtName;
+
+      // Resolve restored division (v2 ID first, then legacy name) before defaulting
+      final selectedDivision = _matchLocation<DivisionModel>(
+            sortedDivisions,
+            id: savedDivisionId,
+            name: savedDivisionName,
+            getId: (d) => d.id,
+            getNameEn: (d) => d.nameEn,
+            getNameBn: (d) => d.nameBn,
+          ) ??
+          sortedDivisions.firstOrNull;
+
+      if (selectedDivision != null) {
+        final targetDivId = selectedDivision.id;
+        final targetDivName = selectedDivision.nameEn.isNotEmpty
+            ? selectedDivision.nameEn
+            : selectedDivision.nameBn;
+        final divisionMigrated = savedDivisionId != targetDivId;
+        if (divisionMigrated) {
+          widget.controller.setDivision(
+            id: targetDivId,
+            name: targetDivName,
+          );
+        }
+
+        final seq = ++_districtLoadSeq;
+        final dists = await _repo.getDistricts(divisionId: targetDivId);
+        final sortedDistricts = AppSorter.sortBy<DistrictModel>(
+          dists,
+          (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
+        );
+        if (!mounted ||
+            seq != _districtLoadSeq ||
+            widget.controller.divisionId != targetDivId) {
+          return;
+        }
+        setState(() {
+          _districts = sortedDistricts;
+        });
+        // Only fall back to saved district if the active division didn't change
+        // from one saved division to a different division (English or Bangla name).
+        final savedDivisionKey = savedDivisionName?.trim().toLowerCase();
+        final canReuseSavedDistrict =
+            !divisionMigrated ||
+            (savedDivisionKey != null &&
+                savedDivisionKey.isNotEmpty &&
+                (savedDivisionKey ==
+                        selectedDivision.nameEn.trim().toLowerCase() ||
+                    savedDivisionKey ==
+                        selectedDivision.nameBn.trim().toLowerCase()));
+        if (sortedDistricts.isNotEmpty) {
+          final matchedDistrict = canReuseSavedDistrict
+              ? _matchLocation<DistrictModel>(
+                  sortedDistricts,
+                  id: savedDistrictId,
+                  name: savedDistrictName,
+                  getId: (d) => d.id,
+                  getNameEn: (d) => d.nameEn,
+                  getNameBn: (d) => d.nameBn,
+                )
+              : null;
+          final targetDistrict = matchedDistrict ?? sortedDistricts.first;
+          if (widget.controller.districtId != targetDistrict.id) {
+            widget.controller.setDistrict(
+              id: targetDistrict.id,
+              name: targetDistrict.nameEn.isNotEmpty
+                  ? targetDistrict.nameEn
+                  : targetDistrict.nameBn,
             );
-          });
+          }
+        } else if (divisionMigrated &&
+            canReuseSavedDistrict &&
+            (savedDistrictId != null || savedDistrictName != null)) {
+          widget.controller.setDistrict(
+            id: savedDistrictId,
+            name: savedDistrictName,
+          );
         }
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  T? _matchLocation<T>(
+    List<T> items, {
+    required String? id,
+    required String? name,
+    required String Function(T) getId,
+    required String Function(T) getNameEn,
+    required String Function(T) getNameBn,
+  }) {
+    final normalizedId = id?.trim();
+    if (normalizedId != null && normalizedId.isNotEmpty) {
+      for (final item in items) {
+        if (getId(item) == normalizedId) return item;
+      }
+    }
+    final normalizedName = name?.trim().toLowerCase();
+    if (normalizedName != null && normalizedName.isNotEmpty) {
+      for (final item in items) {
+        if (getNameEn(item).trim().toLowerCase() == normalizedName ||
+            getNameBn(item).trim().toLowerCase() == normalizedName) {
+          return item;
+        }
+      }
+    }
+    return null;
   }
 
   void _onDivisionChanged(String? divId) async {
@@ -165,27 +263,33 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
           : selectedDiv.nameBn,
     );
 
+    final seq = ++_districtLoadSeq;
     if (divId != null) {
       final dists = await _repo.getDistricts(divisionId: divId);
       final sortedDists = AppSorter.sortBy<DistrictModel>(
         dists,
         (d) => d.nameEn.isNotEmpty ? d.nameEn : d.nameBn,
       );
-      if (mounted) {
-        setState(() {
-          _districts = sortedDists;
-        });
-        if (sortedDists.isNotEmpty) {
-          widget.controller.setDistrict(
-            id: sortedDists.first.id,
-            name: sortedDists.first.nameEn.isNotEmpty
-                ? sortedDists.first.nameEn
-                : sortedDists.first.nameBn,
-          );
-        }
+      if (!mounted ||
+          seq != _districtLoadSeq ||
+          widget.controller.divisionId != divId) {
+        return;
+      }
+      setState(() {
+        _districts = sortedDists;
+      });
+      if (sortedDists.isNotEmpty) {
+        widget.controller.setDistrict(
+          id: sortedDists.first.id,
+          name: sortedDists.first.nameEn.isNotEmpty
+              ? sortedDists.first.nameEn
+              : sortedDists.first.nameBn,
+        );
       }
     } else {
-      if (mounted) setState(() => _districts = []);
+      if (mounted && seq == _districtLoadSeq) {
+        setState(() => _districts = []);
+      }
     }
   }
 
@@ -401,10 +505,15 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               child: DropdownButton<String?>(
                                 dropdownColor: colors.surface,
                                 isExpanded: true,
-                                value: widget.controller.divisionId ??
-                                    (_divisions.isNotEmpty
+                                value: _divisions.any((d) =>
+                                        d.id == widget.controller.divisionId)
+                                    ? widget.controller.divisionId
+                                    : (_divisions.isNotEmpty
                                         ? _divisions.first.id
                                         : null),
+                                hint: Text(strings.selectDivisionHint,
+                                    style: TextStyle(
+                                        color: colors.textMuted, fontSize: 12)),
                                 style: TextStyle(
                                     color: colors.textPrimary,
                                     fontSize: 13,
@@ -454,8 +563,10 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               child: DropdownButton<String?>(
                                 dropdownColor: colors.surface,
                                 isExpanded: true,
-                                value: widget.controller.districtId ??
-                                    (_districts.isNotEmpty
+                                value: _districts.any((d) =>
+                                        d.id == widget.controller.districtId)
+                                    ? widget.controller.districtId
+                                    : (_districts.isNotEmpty
                                         ? _districts.first.id
                                         : null),
                                 hint: Text(strings.selectDistrictHint,

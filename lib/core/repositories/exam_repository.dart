@@ -25,7 +25,7 @@ class ExamRepository {
   final Map<String, String> _subjectSlugCache = {};
 
   Map<String, String> get _appAuthHeaders => {
-        'X-Prep404-App-Client': 'prep404-mobile-app',
+        'X-Prep404-App-Client': AppConfig.appClientHeader,
         'Accept': 'application/json',
         if (SupabaseService().currentAccessToken != null)
           'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',
@@ -249,7 +249,59 @@ class ExamRepository {
     return null;
   }
 
-  /// Fetch active and scheduled live exams for private universities via Gateway `/api/v1/exam/live`
+  /// Fetch the best active or upcoming `daily_live` exam for a university from `/api/v2/exams/feed`.
+  /// Falls back to global `daily_live` when the university has no dedicated daily exam.
+  Future<Map<String, dynamic>?> fetchActiveExamForUniversity(
+      String uniCode) async {
+    final cleanCode = uniCode.trim().toUpperCase();
+    final queries = <String>[
+      if (cleanCode.isNotEmpty && cleanCode != 'ALL')
+        '/api/v2/exams/feed?institutionCode=$cleanCode&category=daily_live',
+      '/api/v2/exams/feed?category=daily_live',
+    ];
+
+    for (final path in queries) {
+      try {
+        final res = await _getWithFallback(path);
+        if (res == null || res.statusCode != 200) continue;
+        final data = jsonDecode(res.body);
+        if (data is! Map<String, dynamic>) continue;
+        final rawExams = (data['exams'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        if (rawExams.isEmpty) continue;
+        final chosen = rawExams.firstWhere(
+          (e) => e['state'] == 'live',
+          orElse: () => rawExams.first,
+        );
+        final questionCount = (chosen['questionCount'] as num?)?.toInt() ??
+            (chosen['item_count'] as num?)?.toInt() ??
+            0;
+        final durationSec = (chosen['duration_sec'] as num?)?.toInt() ?? 0;
+        final durationMinutes = (chosen['durationMinutes'] as num?)?.toInt() ??
+            (durationSec > 0 ? (durationSec / 60).round() : 30);
+        return {
+          ...chosen,
+          'examId': chosen['slug']?.toString() ?? chosen['id']?.toString(),
+          'id': chosen['id']?.toString(),
+          'slug': chosen['slug']?.toString(),
+          'totalQuestions': questionCount,
+          'questionCount': questionCount,
+          'durationMinutes': durationMinutes,
+          'totalMarks': (chosen['totalMarks'] as num?)?.toDouble() ??
+              questionCount.toDouble(),
+          'negativeMark': (chosen['negativeMark'] as num?)?.toDouble() ??
+              (chosen['negative_mark'] as num?)?.toDouble() ??
+              0.0,
+          'exams': rawExams,
+        };
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Fetch active and scheduled live exams for private universities via Gateway `/api/v2/exams/feed`
   Future<List<Map<String, dynamic>>> fetchLiveExams({
     String? universityCode,
     String? examType,
@@ -263,16 +315,18 @@ class ExamRepository {
       final uri = Uri.parse('/api/v2/exams/feed').replace(
         queryParameters: {
           if (cleanUni != null && cleanUni != 'ALL')
-            'universityCode': cleanUni,
-          if (examType != null && examType != 'all') 'examType': examType,
-          'limit': limit.toString(),
+            'institutionCode': cleanUni,
+          if (examType != null && examType != 'all') 'category': examType,
         },
       );
       final res = await _getWithFallback(uri.toString());
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final examList =
-            (data['exams'] as List? ?? []).cast<Map<String, dynamic>>();
+        final examList = (data['exams'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .take(limit)
+            .toList();
         if (examList.isNotEmpty) {
           _cache.write(cacheKey, jsonEncode(examList));
           return examList;
@@ -290,7 +344,7 @@ class ExamRepository {
     return [];
   }
 
-  /// Fetch university specific exams breakdown via Gateway `/api/v1/exam/university/:code/breakdown`
+  /// Fetch university specific exams breakdown via Gateway `/api/v2/exams/feed`
   Future<Map<String, dynamic>> fetchUniversityExamBreakdown(
       String universityCode) async {
     final cleanCode = universityCode.trim().toUpperCase();
@@ -301,8 +355,43 @@ class ExamRepository {
           await _getWithFallback('/api/v2/exams/feed?institutionCode=$cleanCode');
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        _cache.write(cacheKey, res.body);
-        return data;
+        final exams = (data['exams'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        final modelTests = data['modelTests'] is List
+            ? List<Map<String, dynamic>>.from(data['modelTests'] as List)
+            : exams
+                .where((e) =>
+                    e['categorySlug'] == 'model_test' ||
+                    e['category_slug'] == 'model_test' ||
+                    e['categorySlug'] == 'uni_exam' ||
+                    e['category_slug'] == 'uni_exam')
+                .toList();
+        final pastPapers = data['pastPapers'] is List
+            ? List<Map<String, dynamic>>.from(data['pastPapers'] as List)
+            : exams
+                .where((e) =>
+                    e['categorySlug'] == 'past_paper' ||
+                    e['category_slug'] == 'past_paper')
+                .toList();
+        final sectionExams = data['sectionExams'] is List
+            ? List<Map<String, dynamic>>.from(data['sectionExams'] as List)
+            : exams
+                .where((e) =>
+                    !modelTests.contains(e) && !pastPapers.contains(e))
+                .toList();
+        final normalized = <String, dynamic>{
+          ...data,
+          'universityCode': cleanCode,
+          'exams': exams,
+          'modelTests': modelTests,
+          'pastPapers': pastPapers,
+          'sectionExams': sectionExams,
+          'totalCount': (data['totalCount'] as num?)?.toInt() ?? exams.length,
+        };
+        _cache.write(cacheKey, jsonEncode(normalized));
+        return normalized;
       }
     } catch (_) {}
 
@@ -596,8 +685,10 @@ class ExamRepository {
   }) async {
     final uri = Uri.parse('$baseUrl/api/v2/exams/feed')
         .replace(queryParameters: {
-          'institutionCode': universityCode.toUpperCase(),
-          'status': 'closed',
+          if (universityCode.trim().isNotEmpty &&
+              universityCode.trim().toUpperCase() != 'ALL')
+            'institutionCode': universityCode.trim().toUpperCase(),
+          'view': 'past',
         });
     try {
       final res = await http
@@ -605,8 +696,12 @@ class ExamRepository {
           .timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        if (data['success'] == true && data['pastExams'] is List) {
-          return List<Map<String, dynamic>>.from(data['pastExams'] as List);
+        final rawList = data['exams'] ?? data['pastExams'];
+        if (rawList is List) {
+          return rawList
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         }
       }
     } catch (_) {}
@@ -725,8 +820,28 @@ class ExamRepository {
       final res = await _getWithFallback(path);
       if (res != null && res.statusCode == 200) {
         final parsed = jsonDecode(res.body) as Map<String, dynamic>;
-        _cachedStreakDetails = parsed;
-        return parsed;
+        final rawStreak = parsed['streak'] is Map
+            ? Map<String, dynamic>.from(parsed['streak'] as Map)
+            : <String, dynamic>{};
+        final current = (rawStreak['currentStreak'] as num?)?.toInt() ??
+            (rawStreak['current'] as num?)?.toInt() ??
+            0;
+        final longest = (rawStreak['longestStreak'] as num?)?.toInt() ??
+            (rawStreak['longest'] as num?)?.toInt() ??
+            0;
+        final normalized = <String, dynamic>{
+          ...parsed,
+          'success': true,
+          'streak': {
+            ...rawStreak,
+            'current': current,
+            'currentStreak': current,
+            'longest': longest,
+            'longestStreak': longest,
+          },
+        };
+        _cachedStreakDetails = normalized;
+        return normalized;
       }
     } catch (e) {
       AppLogger.warn('Failed to fetch user streak details from database', e);

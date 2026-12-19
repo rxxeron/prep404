@@ -36,13 +36,19 @@ class DuelUniversity {
   });
 
   factory DuelUniversity.fromJson(Map<String, dynamic> json) {
-    final rawPatterns = (json['patterns'] as List? ?? []);
-    final programList = rawPatterns.map((p) => DuelProgram.fromJson(p as Map<String, dynamic>)).toList();
+    final rawPatterns =
+        (json['patterns'] as List? ?? json['formats'] as List? ?? []);
+    final programList = rawPatterns
+        .whereType<Map>()
+        .map((p) => DuelProgram.fromJson(Map<String, dynamic>.from(p)))
+        .toList();
+    final code =
+        (json['code'] ?? json['institutionCode'] ?? '').toString();
     return DuelUniversity(
-      id: (json['id'] ?? '').toString(),
-      code: (json['code'] ?? '').toString(),
-      shortName: (json['short_name'] ?? json['code'] ?? '').toString(),
-      fullName: (json['full_name'] ?? '').toString(),
+      id: (json['id'] ?? code).toString(),
+      code: code,
+      shortName: (json['short_name'] ?? code).toString(),
+      fullName: (json['full_name'] ?? code).toString(),
       programs: programList,
     );
   }
@@ -64,14 +70,16 @@ class DuelProgram {
   factory DuelProgram.fromJson(Map<String, dynamic> json) {
     final rawSections = (json['sections'] as List? ?? []);
     final secNames = rawSections.map((s) {
-      if (s is Map) return (s['name'] ?? 'Section').toString();
+      if (s is Map) {
+        return (s['name'] ?? s['subjectCode'] ?? 'Section').toString();
+      }
       return s.toString();
     }).toList();
 
     return DuelProgram(
-      id: (json['id'] ?? '').toString(),
+      id: (json['id'] ?? json['code'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
-      slug: (json['slug'] ?? '').toString(),
+      slug: (json['slug'] ?? json['code'] ?? '').toString(),
       sections: secNames,
     );
   }
@@ -425,10 +433,30 @@ class BattleController extends ChangeNotifier {
       );
       if (res.statusCode == 200) {
         final body = json.decode(res.body);
-        if (body['success'] == true) {
-          final summaryJson = body['summary'] as Map<String, dynamic>? ?? {};
-          final historyList = (body['history'] as List? ?? [])
-              .map((item) => BattleHistoryItem.fromJson(item as Map<String, dynamic>))
+        if (body is Map<String, dynamic>) {
+          final rawRating = body['rating'] is Map
+              ? Map<String, dynamic>.from(body['rating'] as Map)
+              : null;
+          final summaryJson = body['summary'] is Map
+              ? Map<String, dynamic>.from(body['summary'] as Map)
+              : <String, dynamic>{
+                  'totalBattles': (rawRating?['matches'] as num?)?.toInt() ?? 0,
+                  'wins': (rawRating?['wins'] as num?)?.toInt() ?? 0,
+                  'losses': ((rawRating?['matches'] as num?)?.toInt() ?? 0) -
+                      ((rawRating?['wins'] as num?)?.toInt() ?? 0),
+                  'draws': 0,
+                  'winRate': ((rawRating?['matches'] as num?)?.toInt() ?? 0) > 0
+                      ? ((((rawRating?['wins'] as num?)?.toInt() ?? 0) * 100) /
+                              ((rawRating?['matches'] as num?)?.toInt() ?? 1))
+                          .round()
+                      : 0,
+                };
+          final rawHistory =
+              (body['history'] as List? ?? body['matches'] as List? ?? []);
+          final historyList = rawHistory
+              .whereType<Map>()
+              .map((item) =>
+                  BattleHistoryItem.fromJson(Map<String, dynamic>.from(item)))
               .toList();
           _state = _state.copyWith(
             matchSummary: BattleSummary.fromJson(summaryJson),
@@ -457,16 +485,22 @@ class BattleController extends ChangeNotifier {
   Future<void> loadUniversityPrograms() async {
     try {
       final response = await http.get(
-        Uri.parse('$_apiBaseUrl/battle/university-programs'),
+        Uri.parse('$_apiBaseUrl/battle/formats'),
         headers: {
-          'X-Prep404-App-Client': 'prep404-mobile-app',
+          'X-Prep404-App-Client': AppConfig.appClientHeader,
           'Accept': 'application/json',
         },
       );
       if (response.statusCode == 200) {
         final body = json.decode(response.body);
-        if (body['success'] == true && body['data'] is List) {
-          final list = (body['data'] as List).map((u) => DuelUniversity.fromJson(u)).toList();
+        final rawList = body is Map<String, dynamic>
+            ? (body['institutions'] ?? body['data'])
+            : null;
+        if (rawList is List) {
+          final list = rawList
+              .whereType<Map>()
+              .map((u) => DuelUniversity.fromJson(Map<String, dynamic>.from(u)))
+              .toList();
           DuelUniversity? defUni;
           DuelProgram? defProg;
           if (list.isNotEmpty) {

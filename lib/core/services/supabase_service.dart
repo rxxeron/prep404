@@ -69,10 +69,31 @@ class SupabaseService {
     }
   }
 
-  /// Fetch private university catalog via Gateway `/api/v1/app/bootstrap`
+  /// Fetch private university catalog via Gateway `/api/v2/app/bootstrap` or `/api/v2/catalog/institutions`
   Future<List<Map<String, dynamic>>> fetchUniversities() async {
     await AppBootstrapRepository().fetchBootstrap();
-    return AppBootstrapRepository().rawUniversities;
+    final bootstrapped = AppBootstrapRepository().rawUniversities;
+    if (bootstrapped.isNotEmpty) return bootstrapped;
+    try {
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v2/catalog/institutions',
+        headers: _gatewayHeaders,
+      );
+      if (res != null && res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic> && decoded['institutions'] is List) {
+          final list = (decoded['institutions'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+          if (list.isNotEmpty) {
+            AppBootstrapRepository().cacheFallbackUniversities(list);
+          }
+          return list;
+        }
+      }
+    } catch (_) {}
+    return const [];
   }
 
   /// Fetch community social links via Gateway `/api/v1/app/bootstrap`
@@ -112,6 +133,64 @@ class SupabaseService {
     return fetchAdmissionPatterns();
   }
 
+  Map<String, dynamic> _normalizeLocationItem(
+    dynamic item, {
+    String? fallbackDivisionId,
+  }) {
+    if (item is Map) {
+      final map = Map<String, dynamic>.from(item);
+      final name = (map['name_en'] ??
+              map['divisionName'] ??
+              map['districtName'] ??
+              map['name'] ??
+              map['id'] ??
+              '')
+          .toString()
+          .trim();
+      final division = (map['division_id'] ??
+              map['divisionId'] ??
+              map['division'] ??
+              fallbackDivisionId ??
+              '')
+          .toString()
+          .trim();
+      final id = (map['id'] ?? name).toString().trim();
+      return {
+        ...map,
+        'id': id,
+        'name': name.isNotEmpty ? name : id,
+        'name_en': (map['name_en']?.toString().trim().isNotEmpty ?? false)
+            ? map['name_en'].toString().trim()
+            : (name.isNotEmpty ? name : id),
+        if (division.isNotEmpty) 'division_id': division,
+      };
+    }
+    final value = item.toString().trim();
+    const divisionBnAliases = <String, String>{
+      'barishal': 'বরিশাল',
+      'barisal': 'বরিশাল',
+      'chattogram': 'চট্টগ্রাম',
+      'chittagong': 'চট্টগ্রাম',
+      'dhaka': 'ঢাকা',
+      'khulna': 'খুলনা',
+      'mymensingh': 'ময়মনসিংহ',
+      'rajshahi': 'রাজশাহী',
+      'rangpur': 'রংপুর',
+      'sylhet': 'সিলেট',
+    };
+    final bnAlias = (fallbackDivisionId == null)
+        ? divisionBnAliases[value.toLowerCase()]
+        : null;
+    return {
+      'id': value,
+      'name': value,
+      'name_en': value,
+      if (bnAlias != null) 'name_bn': bnAlias,
+      if (fallbackDivisionId != null && fallbackDivisionId.isNotEmpty)
+        'division_id': fallbackDivisionId,
+    };
+  }
+
   /// Fetch all 8 Administrative Divisions of Bangladesh via Gateway `/api/v2/catalog/locations`
   Future<List<Map<String, dynamic>>> fetchDivisions() async {
     try {
@@ -123,7 +202,8 @@ class SupabaseService {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['divisions'] is List) {
           return (decoded['divisions'] as List)
-              .map((e) => e is Map ? Map<String, dynamic>.from(e) : {'id': e.toString(), 'name': e.toString()})
+              .map((e) => _normalizeLocationItem(e))
+              .where((e) => (e['id'] as String).isNotEmpty)
               .toList();
         }
       }
@@ -145,7 +225,8 @@ class SupabaseService {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['districts'] is List) {
           return (decoded['districts'] as List)
-              .map((e) => e is Map ? Map<String, dynamic>.from(e) : {'id': e.toString(), 'name': e.toString()})
+              .map((e) => _normalizeLocationItem(e, fallbackDivisionId: divisionId))
+              .where((e) => (e['id'] as String).isNotEmpty)
               .toList();
         }
       }
@@ -413,6 +494,7 @@ class SupabaseService {
       final res = await client.auth.signUp(
         email: cleanEmail,
         password: password,
+        emailRedirectTo: kIsWeb ? Uri.base.origin : AppConfig.authRedirectUri,
         data: fullName != null && fullName.isNotEmpty
             ? {'full_name': fullName.trim()}
             : null,
@@ -422,6 +504,15 @@ class SupabaseService {
           success: true,
           token: res.session!.accessToken,
           needsVerification: false,
+        );
+      }
+      if (res.user != null &&
+          (res.user!.identities == null || res.user!.identities!.isEmpty)) {
+        return const AuthResult(
+          success: false,
+          needsVerification: false,
+          errorMessage:
+              'An account with this email already exists. Switch to Sign In to continue.',
         );
       }
       return const AuthResult(
@@ -440,6 +531,21 @@ class SupabaseService {
         needsVerification: false,
         errorMessage: e.toString(),
       );
+    }
+  }
+
+  /// Resend email verification link / OTP
+  Future<bool> resendEmailVerification(String email) async {
+    try {
+      await ensureInitialized();
+      await client.auth.resend(
+        type: OtpType.signup,
+        email: email.trim().toLowerCase(),
+        emailRedirectTo: kIsWeb ? Uri.base.origin : AppConfig.authRedirectUri,
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -601,7 +707,9 @@ class SupabaseService {
       );
       if (res != null && res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        if (body is Map<String, dynamic> && body['profile'] is Map) {
+        if (body is Map<String, dynamic> &&
+            body['onboarded'] == true &&
+            body['profile'] is Map) {
           return UserProfile.fromJson(
               Map<String, dynamic>.from(body['profile'] as Map));
         }

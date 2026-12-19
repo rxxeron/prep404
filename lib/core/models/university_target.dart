@@ -126,27 +126,33 @@ class PrivateUniversity {
       UniversityLogo.officialLogos[id.toLowerCase()];
 
   factory PrivateUniversity.fromJson(Map<String, dynamic> json) {
-    final rawUnits = (json['academic_units'] ?? json['academicUnits']) as List? ?? [];
+    final rawUnits =
+        (json['academic_units'] ?? json['academicUnits'] ?? json['units']) as List? ?? [];
     final Map<String, String> unitMap = {};
     for (final u in rawUnits) {
       if (u is Map) {
         final uId = u['id']?.toString() ?? '';
         final uName = u['name']?.toString() ?? '';
-        final sCode = (u['short_code'] ?? u['shortCode'])?.toString() ?? '';
+        final sCode = (u['short_code'] ?? u['shortCode'] ?? u['code'])?.toString() ?? '';
         unitMap[uId] = sCode.isNotEmpty ? '$uName ($sCode)' : uName;
       }
     }
+
+    final codeVal = json['code']?.toString() ?? 'UNI';
+    final defaultDeptLabel =
+        (json['default_department_label'] ?? json['defaultDepartmentLabel'])?.toString() ??
+            'Faculty of Engineering & Sciences';
 
     final rawPrograms = (json['programs'] as List? ?? []);
     final disciplines = rawPrograms.whereType<Map>().map((p) {
       final progMap = Map<String, dynamic>.from(p);
       final unitId = (progMap['academic_unit_id'] ?? progMap['academicUnitId'])?.toString() ?? '';
       final department = unitMap[unitId] ?? '';
-      final catStr = ((progMap['track_category'] ?? progMap['trackCategory']) as String? ?? 'engineering').toLowerCase();
+      final catStr = ((progMap['track_category'] ?? progMap['trackCategory'] ?? progMap['track']) as String? ?? 'engineering').toLowerCase();
       DisciplineCategory cat = DisciplineCategory.engineering;
       if (catStr.contains('business') || catStr.contains('bba') || catStr.contains('econ')) {
         cat = DisciplineCategory.business;
-      } else if (catStr.contains('pharm') || catStr.contains('bio') || catStr.contains('life') || catStr.contains('health') || catStr.contains('sciences')) {
+      } else if (catStr.contains('pharm') || catStr.contains('bio') || catStr.contains('life') || catStr.contains('health') || catStr.contains('sciences') || catStr.contains('med')) {
         cat = DisciplineCategory.pharmacy;
       } else if (catStr.contains('arch')) {
         cat = DisciplineCategory.architecture;
@@ -162,7 +168,19 @@ class PrivateUniversity {
         examSections: const ['General English', 'Mathematics', 'Aptitude'],
       );
     }).toList();
-    disciplines.sort((a, b) => AppSorter.compareAZ09(a.name, b.name));
+    if (disciplines.isEmpty) {
+      disciplines.add(
+        UniversityDiscipline(
+          id: '${codeVal}_general',
+          name: 'General Undergraduate Admission',
+          department: defaultDeptLabel,
+          category: DisciplineCategory.engineering,
+          examSections: const ['General English', 'Mathematics', 'Aptitude'],
+        ),
+      );
+    } else {
+      disciplines.sort((a, b) => AppSorter.compareAZ09(a.name, b.name));
+    }
 
     final rawCycles = (json['admission_cycles'] ?? json['admissionCycles']) as List? ?? [];
     final cycles = rawCycles
@@ -212,9 +230,9 @@ class PrivateUniversity {
 
     return PrivateUniversity(
       id: (json['slug'] ?? json['id'])?.toString() ?? 'uni',
-      code: json['code']?.toString() ?? 'UNI',
-      fullName: (json['full_name'] ?? json['fullName'])?.toString() ?? 'University',
-      location: (json['campus_location'] ?? json['campusLocation'])?.toString() ?? 'Dhaka, Bangladesh',
+      code: codeVal,
+      fullName: (json['full_name'] ?? json['fullName'] ?? json['name'])?.toString() ?? 'University',
+      location: (json['campus_location'] ?? json['campusLocation'] ?? json['campus'])?.toString() ?? 'Dhaka, Bangladesh',
       logoUrl: (json['logo_url'] ?? json['logoUrl'])?.toString(),
       estimatedExamDate: estDate,
       disciplines: disciplines,
@@ -225,8 +243,7 @@ class PrivateUniversity {
           ? rawGrad.map((e) => e.toString()).toList()
           : const ['#542747', '#7A3667', '#FF7A36'],
       accentColorHex: (json['accent_color_hex'] ?? json['accentColorHex'])?.toString() ?? '#FF7A36',
-      defaultDepartmentLabel: (json['default_department_label'] ?? json['defaultDepartmentLabel'])?.toString() ??
-          'Faculty of Engineering & Sciences',
+      defaultDepartmentLabel: defaultDeptLabel,
     );
   }
 }
