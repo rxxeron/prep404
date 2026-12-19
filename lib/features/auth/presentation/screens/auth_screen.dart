@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/app_config.dart';
@@ -85,10 +86,61 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     _authSubscription = SupabaseService().authStateChanges.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        _showPasswordRecoveryDialog();
+        return;
+      }
       if (state.event == AuthChangeEvent.signedIn && state.session != null) {
         _completeAuthenticatedSignIn();
       }
     });
+  }
+
+  Future<void> _showPasswordRecoveryDialog() async {
+    if (!mounted) return;
+    final newPassController = TextEditingController();
+    final isBn = _language == AppLanguage.bangla;
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text(isBn ? 'নতুন পাসওয়ার্ড সেট করুন' : 'Set a new password'),
+          content: TextField(
+            controller: newPassController,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: isBn ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)' : 'New password (min 6 chars)',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: Text(isBn ? 'বাতিল' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final pwd = newPassController.text;
+                if (pwd.length < 6) {
+                  _showError(isBn ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে।' : 'Password must be at least 6 characters.');
+                  return;
+                }
+                try {
+                  await SupabaseService().client.auth.updateUser(UserAttributes(password: pwd));
+                  if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                  _showSuccess(isBn ? 'পাসওয়ার্ড আপডেট হয়েছে। এখন সাইন ইন করুন।' : 'Password updated. You can now sign in.');
+                } catch (_) {
+                  _showError(isBn ? 'পাসওয়ার্ড আপডেট করা যায়নি।' : 'Could not update password. Please try again.');
+                }
+              },
+              child: Text(isBn ? 'সংরক্ষণ করুন' : 'Save password'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      newPassController.dispose();
+    }
   }
 
   @override
@@ -955,16 +1007,20 @@ class _AuthScreenState extends State<AuthScreen> {
                                                       ? null
                                                       : () async {
                                                           final email = _emailController.text.trim().toLowerCase();
+                                                          final isBn = _language == AppLanguage.bangla;
                                                           if (email.isEmpty || !email.contains('@')) {
-                                                            _showError('Enter your email above to reset your password.');
+                                                            _showError(isBn ? 'রিসেট করতে উপরে ইমেইল লিখুন।' : 'Enter your email above to reset your password.');
                                                             return;
                                                           }
                                                           setState(() => _isLoading = true);
                                                           try {
-                                                            await SupabaseService().client.auth.resetPasswordForEmail(email);
-                                                            _showSuccess('Password reset link sent to $email');
+                                                            await SupabaseService().client.auth.resetPasswordForEmail(
+                                                              email,
+                                                              redirectTo: kIsWeb ? Uri.base.origin : null,
+                                                            );
+                                                            _showSuccess(isBn ? 'পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে: $email' : 'Password reset link sent to $email');
                                                           } catch (_) {
-                                                            _showError('Could not send reset email. Please try again.');
+                                                            _showError(isBn ? 'রিসেট ইমেইল পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Could not send reset email. Please try again.');
                                                           } finally {
                                                             if (mounted) setState(() => _isLoading = false);
                                                           }
