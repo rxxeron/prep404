@@ -254,17 +254,24 @@ class AiMentorRepository {
         );
       }
 
+      final startedAt = DateTime.now();
       final contentType = (streamed.headers['content-type'] ?? '').toLowerCase();
       if (!contentType.contains('text/event-stream')) {
-        final rawBody = await streamed.stream.bytesToString();
+        final rawBody = await streamed.stream
+            .bytesToString()
+            .timeout(const Duration(seconds: 70));
         final data = jsonDecode(rawBody) as Map<String, dynamic>;
         final reply = data['reply']?.toString() ?? '';
         if (reply.isNotEmpty) {
-          yield {'type': 'token', 'text': reply};
+          yield {'type': 'token', 'token': reply};
         }
+        final msgId = data['messageId']?.toString();
         yield {
           'type': 'done',
-          'messageId': data['messageId']?.toString(),
+          'assistantMessageId': msgId,
+          'messageId': msgId,
+          'latencyMs': (data['latencyMs'] as num?)?.toInt() ??
+              DateTime.now().difference(startedAt).inMilliseconds,
           'remainingToday': data['remainingToday'],
           if (data['handover'] is Map) 'handover': Map<String, dynamic>.from(data['handover'] as Map),
         };
@@ -272,7 +279,9 @@ class AiMentorRepository {
       }
 
       String buffer = '';
-      await for (final chunk in streamed.stream.transform(utf8.decoder)) {
+      await for (final chunk in streamed.stream
+          .transform(utf8.decoder)
+          .timeout(const Duration(seconds: 70))) {
         buffer += chunk;
         final parts = buffer.split('\n\n');
         buffer = parts.removeLast();
