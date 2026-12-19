@@ -133,12 +133,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final card = _cards[_index];
     final progress = (_index + 1) / _cards.length;
 
-    return ListView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RedesignSpacing.s20,
-        vertical: RedesignSpacing.s16,
-      ),
-      children: [
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: RedesignSpacing.s20,
+            vertical: RedesignSpacing.s16,
+          ),
+          children: [
         Text(
           'Review · ${_index + 1} of ${_cards.length}',
           style: RedesignTypography.displayH3(c.textPrimary),
@@ -263,6 +266,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
         ],
       ],
+        ),
+      ),
     );
   }
 }

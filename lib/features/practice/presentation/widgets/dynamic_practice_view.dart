@@ -181,14 +181,22 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
     final attemptId = _pendingAttemptId!;
     setState(() => _isScoringAnswer = true);
     try {
+      final optionIdx = question.options.indexWhere((o) => o.id == optionId);
       final result = await _api.submitPracticeAttempt(
         questionId: question.id,
         selectedOptionId: optionId,
+        selectedOptionPosition: optionIdx >= 0 ? optionIdx + 1 : null,
         attemptId: attemptId,
       );
       if (!mounted) return;
+      final correctPos = (result['correctOption'] as num?)?.toInt();
+      final resolvedCorrectId = (correctPos != null &&
+              correctPos >= 1 &&
+              correctPos <= question.options.length)
+          ? question.options[correctPos - 1].id
+          : (result['correctOptionId']?.toString() ?? '');
       final scored = question.copyWith(
-        correctOptionId: result['correctOptionId']?.toString() ?? '',
+        correctOptionId: resolvedCorrectId,
         explanation: result['explanation']?.toString() ?? '',
       );
       setState(() {

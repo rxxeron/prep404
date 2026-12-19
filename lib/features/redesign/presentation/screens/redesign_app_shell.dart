@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/models/user_profile.dart';
@@ -215,7 +216,9 @@ class _DesktopNavSidebar extends StatelessWidget {
                           Prep404Logo(height: 36, onDark: true),
                           SizedBox(height: 6),
                           Text(
-                            'Student Web App · app.prep404.app',
+                            kIsWeb
+                                ? 'Student Web App · app.prep404.app'
+                                : 'Student Workspace · Prep404',
                             style: TextStyle(
                               color: Color(0xFFC4B5C0),
                               fontSize: 11,

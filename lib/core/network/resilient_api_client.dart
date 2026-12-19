@@ -18,7 +18,7 @@ class ResilientApiClient {
   static final ValueNotifier<bool> offlineNotifier = ValueNotifier<bool>(false);
 
   Map<String, String> get defaultHeaders => {
-        'X-Prep404-App-Client': 'prep404-mobile-app',
+        'X-Prep404-App-Client': AppConfig.appClientHeader,
         'Accept': 'application/json',
       };
 

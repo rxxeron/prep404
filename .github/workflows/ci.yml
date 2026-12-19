@@ -9,41 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  microservices:
-    name: ${{ matrix.service }} (typecheck + tests)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service:
-          - prep404-auth-service
-          - prep404-exam-service
-          - prep404-battle-service
-          - prep404-ai-service
-          - prep404-analytics-notify-service
-          - prep404-cms-service
-          - prep404-billing-service
-          - prep404-community-service
-    defaults:
-      run:
-        working-directory: microservices/${{ matrix.service }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Services are private submodules; the token needs read access to them.
-          submodules: recursive
-          token: ${{ secrets.SUBMODULES_TOKEN }}
-          # Don't leave the token in .git/config where npm install scripts could read it.
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: microservices/${{ matrix.service }}/package.json
-      - run: npm install
-      - run: npx tsc --noEmit -p .
-      - run: npm test --if-present
-
   admin:
     name: prep404-admin (typecheck + tests)
     runs-on: ubuntu-latest

@@ -46,7 +46,6 @@ Each folder inside `microservices/` is an **independent Git repository** ready f
 | **`Brand Identity/`** | Official Prep404 design tokens, logos, mascots, and visual guidelines |
 | **`remote_ai_service/`** | Remote GPU Ollama / AI inference service configuration |
 | **`tools/`** | Scraping, ingestion, verification, and maintenance scripts |
-| **`supabase/`** | Supabase SQL schema snapshots (`supabase/migrations/001_prep404_schema.sql`) |
 | **`pitch_video/`** | Video production & demo pipeline assets |
 | **`graphify-out/`** | AST code knowledge graph (`graph.json`, `graph.html`, `GRAPH_REPORT.md`) |
 

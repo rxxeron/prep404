@@ -223,10 +223,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
-  Future<void> signOut() async {
-    try {
-      await _supabase.signOut();
-    } catch (_) {}
+  /// Clears cached account data and local Riverpod auth state without calling
+  /// `SupabaseService.signOut()` (safe to invoke from `onAuthStateChange`).
+  void clearLocalSession() {
     _cache.clearAccountData();
     state = const AuthState(
       isInitialized: true,
@@ -235,6 +234,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       candidateName: '',
       candidatePhone: '',
     );
+  }
+
+  Future<void> signOut() async {
+    try {
+      await _supabase.signOut();
+    } catch (_) {}
+    clearLocalSession();
   }
 
   Future<void> deleteAccount(String reason) async {

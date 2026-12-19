@@ -164,6 +164,7 @@ class AppBootstrapRepository {
   final CacheService _cache = CacheService();
 
   Map<String, dynamic>? _memorySnapshot;
+  bool _hasCompleteBootstrap = false;
   List<PrivateUniversity> _typedUniversities = [];
 
   List<PrivateUniversity> get cachedTypedUniversities {
@@ -250,7 +251,7 @@ class AppBootstrapRepository {
   }
 
   Future<Map<String, dynamic>> fetchBootstrap({bool forceRefresh = false}) async {
-    if (!forceRefresh && _memorySnapshot != null) {
+    if (!forceRefresh && _hasCompleteBootstrap && _memorySnapshot != null) {
       return _memorySnapshot!;
     }
 
@@ -269,8 +270,15 @@ class AppBootstrapRepository {
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
-          _cache.write(_cacheKey, res.body);
-          _hydrateFromSnapshot(decoded);
+          final existingUnis = (_memorySnapshot ?? _readCachedSnapshot())?['universities'];
+          final incomingUnis = decoded['universities'];
+          if ((incomingUnis is! List || incomingUnis.isEmpty) &&
+              existingUnis is List &&
+              existingUnis.isNotEmpty) {
+            decoded['universities'] = existingUnis;
+          }
+          _cache.write(_cacheKey, jsonEncode(decoded));
+          _hydrateFromSnapshot(decoded, complete: true);
           return decoded;
         }
       }
@@ -295,8 +303,19 @@ class AppBootstrapRepository {
     return null;
   }
 
-  void _hydrateFromSnapshot(Map<String, dynamic> snap) {
+  void cacheFallbackUniversities(List<Map<String, dynamic>> rawUniversities) {
+    if (rawUniversities.isEmpty) return;
+    final current = Map<String, dynamic>.from(_memorySnapshot ?? _readCachedSnapshot() ?? const {});
+    current['universities'] = rawUniversities;
+    _cache.write(_cacheKey, jsonEncode(current));
+    _hydrateFromSnapshot(current);
+  }
+
+  void _hydrateFromSnapshot(Map<String, dynamic> snap, {bool complete = false}) {
     _memorySnapshot = snap;
+    if (complete) {
+      _hasCompleteBootstrap = true;
+    }
     final rawUnis = snap['universities'];
     if (rawUnis is List) {
       _typedUniversities = rawUnis

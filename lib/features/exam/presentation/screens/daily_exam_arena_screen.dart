@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/question.dart';
@@ -7,8 +6,6 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/services/university_roadmap_service.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/network/resilient_api_client.dart';
-import '../../../../core/services/supabase_service.dart';
 import 'live_model_test_screen.dart';
 import '../widgets/university_leaderboard_view.dart';
 import '../widgets/national_leaderboard_view.dart';
@@ -141,23 +138,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
 
   Future<Map<String, dynamic>?> _fetchDailyTestFromBackend(
       String uniCode) async {
-    try {
-      final res = await ResilientApiClient().getWithFallback(
-        '/api/v2/exams/feed?institutionCode=${uniCode.toUpperCase()}&category=daily_live',
-        headers: {
-          if (SupabaseService().currentAccessToken != null)
-            'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',
-        },
-        timeout: const Duration(milliseconds: 2500),
-      );
-      if (res != null && res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        if (data['success'] == true) {
-          return data;
-        }
-      }
-    } catch (_) {}
-    return null;
+    return _repository.fetchActiveExamForUniversity(uniCode);
   }
 
   void _launchLiveTest({
