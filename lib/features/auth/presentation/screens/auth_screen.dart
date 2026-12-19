@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/app_config.dart';
@@ -10,7 +11,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_state_views.dart';
 import '../../../../core/animations/prep_animations.dart';
 import '../../../../core/widgets/prep_shake_error.dart';
-import '../../../../core/widgets/prep_bounce_tap.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/social_sign_in_buttons.dart';
@@ -86,10 +86,61 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     _authSubscription = SupabaseService().authStateChanges.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        _showPasswordRecoveryDialog();
+        return;
+      }
       if (state.event == AuthChangeEvent.signedIn && state.session != null) {
         _completeAuthenticatedSignIn();
       }
     });
+  }
+
+  Future<void> _showPasswordRecoveryDialog() async {
+    if (!mounted) return;
+    final newPassController = TextEditingController();
+    final isBn = _language == AppLanguage.bangla;
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text(isBn ? 'নতুন পাসওয়ার্ড সেট করুন' : 'Set a new password'),
+          content: TextField(
+            controller: newPassController,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: isBn ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)' : 'New password (min 6 chars)',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: Text(isBn ? 'বাতিল' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final pwd = newPassController.text;
+                if (pwd.length < 6) {
+                  _showError(isBn ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে।' : 'Password must be at least 6 characters.');
+                  return;
+                }
+                try {
+                  await SupabaseService().client.auth.updateUser(UserAttributes(password: pwd));
+                  if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                  _showSuccess(isBn ? 'পাসওয়ার্ড আপডেট হয়েছে। এখন সাইন ইন করুন।' : 'Password updated. You can now sign in.');
+                } catch (_) {
+                  _showError(isBn ? 'পাসওয়ার্ড আপডেট করা যায়নি।' : 'Could not update password. Please try again.');
+                }
+              },
+              child: Text(isBn ? 'সংরক্ষণ করুন' : 'Save password'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      newPassController.dispose();
+    }
   }
 
   @override
@@ -506,24 +557,30 @@ class _AuthScreenState extends State<AuthScreen> {
     return Semantics(
       button: true,
       selected: isActive,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: isActive ? colors.primary : Colors.transparent,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(10),
-          ),
-          child: Center(
-            child: Text(
-              title,
-              style: TextStyle(
-                color: isActive ? Colors.white : colors.textSecondary,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: isActive ? colors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: isActive ? Colors.white : colors.textSecondary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
               ),
             ),
           ),
@@ -820,7 +877,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                               children: [
                                                 Expanded(
                                                   child: _buildSegmentButton(
-                                                    title: 'Sign In',
+                                                    title: _language == AppLanguage.bangla ? 'সাইন ইন' : 'Sign In',
                                                     isActive: _mode ==
                                                         AuthMode.login,
                                                     onTap: () => setState(() {
@@ -832,7 +889,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                                 ),
                                                 Expanded(
                                                   child: _buildSegmentButton(
-                                                    title: 'Sign Up',
+                                                    title: _language == AppLanguage.bangla ? 'সাইন আপ' : 'Sign Up',
                                                     isActive: _mode ==
                                                         AuthMode.register,
                                                     onTap: () => setState(() {
@@ -923,7 +980,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
                                             _buildInputField(
                                               controller: _emailController,
-                                              label: 'Email Address',
+                                              label: _language == AppLanguage.bangla ? 'ইমেইল ঠিকানা' : 'Email Address',
                                               hint: 'student@example.com',
                                               icon: Icons.mail_outline_rounded,
                                               keyboardType:
@@ -934,14 +991,46 @@ class _AuthScreenState extends State<AuthScreen> {
 
                                             _buildPasswordField(
                                               controller: _passwordController,
-                                              label: 'Password',
-                                              hint: 'At least 6 characters',
+                                              label: _language == AppLanguage.bangla ? 'পাসওয়ার্ড' : 'Password',
+                                              hint: _language == AppLanguage.bangla ? 'কমপক্ষে ৬ অক্ষর' : 'At least 6 characters',
                                               obscure: _obscurePassword,
                                               onToggleObscure: () => setState(
                                                   () => _obscurePassword =
                                                       !_obscurePassword),
                                               colors: colors,
                                             ),
+                                            if (_mode == AuthMode.login)
+                                              Align(
+                                                alignment: Alignment.centerRight,
+                                                child: TextButton(
+                                                  onPressed: _isLoading
+                                                      ? null
+                                                      : () async {
+                                                          final email = _emailController.text.trim().toLowerCase();
+                                                          final isBn = _language == AppLanguage.bangla;
+                                                          if (email.isEmpty || !email.contains('@')) {
+                                                            _showError(isBn ? 'রিসেট করতে উপরে ইমেইল লিখুন।' : 'Enter your email above to reset your password.');
+                                                            return;
+                                                          }
+                                                          setState(() => _isLoading = true);
+                                                          try {
+                                                            await SupabaseService().client.auth.resetPasswordForEmail(
+                                                              email,
+                                                              redirectTo: kIsWeb ? Uri.base.origin : null,
+                                                            );
+                                                            _showSuccess(isBn ? 'পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে: $email' : 'Password reset link sent to $email');
+                                                          } catch (_) {
+                                                            _showError(isBn ? 'রিসেট ইমেইল পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Could not send reset email. Please try again.');
+                                                          } finally {
+                                                            if (mounted) setState(() => _isLoading = false);
+                                                          }
+                                                        },
+                                                  child: Text(
+                                                    _language == AppLanguage.bangla ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?',
+                                                    style: TextStyle(color: colors.primary, fontSize: 12, fontWeight: FontWeight.w600),
+                                                  ),
+                                                ),
+                                              ),
                                             const SizedBox(height: 12),
 
                                             if (_mode ==
@@ -949,8 +1038,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                               _buildPasswordField(
                                                 controller:
                                                     _confirmPasswordController,
-                                                label: 'Confirm Password',
-                                                hint: 'Re-enter your password',
+                                                label: _language == AppLanguage.bangla ? 'পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm Password',
+                                                hint: _language == AppLanguage.bangla ? 'পাসওয়ার্ড পুনরায় লিখুন' : 'Re-enter your password',
                                                 obscure:
                                                     _obscureConfirmPassword,
                                                 onToggleObscure: () => setState(
@@ -963,50 +1052,45 @@ class _AuthScreenState extends State<AuthScreen> {
                                             ],
 
                                             const SizedBox(height: 6),
-                                            PrepBounceTap(
-                                              onTap: _isLoading
+                                            ElevatedButton(
+                                              onPressed: _isLoading
                                                   ? null
                                                   : _handleManualSubmit,
-                                              child: ElevatedButton(
-                                                onPressed: _isLoading
-                                                    ? null
-                                                    : _handleManualSubmit,
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor:
-                                                      colors.primary,
-                                                  foregroundColor: Colors.white,
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                          vertical: 14),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(14),
-                                                  ),
-                                                  elevation: 3,
-                                                  shadowColor: colors.primary
-                                                      .withValues(alpha: 0.35),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    colors.primary,
+                                                foregroundColor: Colors.white,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 14),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
                                                 ),
-                                                child: _isLoading
-                                                    ? const SizedBox(
-                                                        height: 20,
-                                                        width: 20,
-                                                        child:
-                                                            CircularProgressIndicator(
-                                                          strokeWidth: 2,
-                                                          color: Colors.white,
-                                                        ),
-                                                      )
-                                                    : Text(
-                                                        _mode == AuthMode.register
-                                                            ? 'Create Account'
-                                                            : 'Sign In',
-                                                        style: const TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 15,
-                                                        ),
-                                                      ),
+                                                elevation: 3,
+                                                shadowColor: colors.primary
+                                                    .withValues(alpha: 0.35),
                                               ),
+                                              child: _isLoading
+                                                  ? const SizedBox(
+                                                      height: 20,
+                                                      width: 20,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        color: Colors.white,
+                                                      ),
+                                                    )
+                                                  : Text(
+                                                      _mode == AuthMode.register
+                                                          ? (_language == AppLanguage.bangla ? 'অ্যাকাউন্ট তৈরি করুন' : 'Create Account')
+                                                          : (_language == AppLanguage.bangla ? 'সাইন ইন' : 'Sign In'),
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 15,
+                                                      ),
+                                                    ),
                                             ),
                                           ] else ...[
                                             // Phone SMS OTP Flow
