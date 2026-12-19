@@ -23,14 +23,17 @@ class AiChatSessionItem {
   });
 
   factory AiChatSessionItem.fromJson(Map<String, dynamic> json) {
+    final preview = json['preview'] is Map ? Map<String, dynamic>.from(json['preview'] as Map) : null;
     return AiChatSessionItem(
-      id: json['id']?.toString() ?? '',
-      title: json['title']?.toString() ?? 'Chat with Bhaiya',
-      contextType: json['contextType']?.toString() ?? 'general',
+      id: (json['id'] ?? json['conversationId'])?.toString() ?? '',
+      title: json['title']?.toString() ??
+          preview?['text']?.toString() ??
+          (json['persona'] == 'bhaiya_mentor' ? 'Chat with Bhaiya' : 'Socratic AI Tutor'),
+      contextType: (json['contextType'] ?? json['persona'])?.toString() ?? 'tutor',
       detectedLanguage: json['detectedLanguage']?.toString() ?? 'en',
-      messageCount: (json['messageCount'] as num?)?.toInt() ?? 0,
-      lastMessageAt: json['lastMessageAt'] != null
-          ? DateTime.tryParse(json['lastMessageAt'].toString())
+      messageCount: ((json['messageCount'] ?? json['messages']) as num?)?.toInt() ?? 0,
+      lastMessageAt: (json['lastMessageAt'] ?? json['lastAt'] ?? json['createdAt']) != null
+          ? DateTime.tryParse((json['lastMessageAt'] ?? json['lastAt'] ?? json['createdAt']).toString())
           : null,
     );
   }
@@ -82,11 +85,37 @@ class AiChatMessageItem {
     return AiChatMessageItem(
       id: json['id']?.toString() ?? '',
       role: json['role']?.toString() ?? 'assistant',
-      content: json['content']?.toString() ?? '',
-      modelUsed: json['modelUsed']?.toString(),
-      nodeName: json['nodeName']?.toString(),
-      latencyMs: (json['latencyMs'] as num?)?.toInt(),
+      content: (json['content'] ?? json['body'] ?? json['reply'])?.toString() ?? '',
+      modelUsed: (json['modelUsed'] ?? json['model'])?.toString(),
+      nodeName: (json['nodeName'] ?? json['node_id'])?.toString(),
+      latencyMs: ((json['latencyMs'] ?? json['latency_ms']) as num?)?.toInt(),
       feedback: json['feedback']?.toString(),
+    );
+  }
+}
+
+class AiHandoverSuggestion {
+  final bool recommended;
+  final String reason;
+  final String priority;
+  final String targetRoute;
+  final String prefillSummary;
+
+  const AiHandoverSuggestion({
+    required this.recommended,
+    required this.reason,
+    required this.priority,
+    required this.targetRoute,
+    required this.prefillSummary,
+  });
+
+  factory AiHandoverSuggestion.fromJson(Map<String, dynamic> json) {
+    return AiHandoverSuggestion(
+      recommended: json['recommended'] == true,
+      reason: json['reason']?.toString() ?? 'none',
+      priority: json['priority']?.toString() ?? 'normal',
+      targetRoute: json['targetRoute']?.toString() ?? '/mentors',
+      prefillSummary: json['prefillSummary']?.toString() ?? '',
     );
   }
 }
@@ -142,12 +171,14 @@ class AiMentorRepository {
     String? contextRefId,
     Map<String, dynamic>? contextPayload,
   }) async {
+    final v2Persona = (contextType == 'bhaiya_mentor' || contextType == 'general')
+        ? 'bhaiya_mentor'
+        : 'tutor';
     final res = await ResilientApiClient().postWithFallback(
       '/api/v2/ai/conversations',
       headers: _authHeaders(),
       body: jsonEncode({
-        if (title != null) 'title': title,
-        'persona': contextType == 'general' ? 'socratic' : contextType,
+        'persona': v2Persona,
         if (contextRefId != null) 'questionId': contextRefId,
       }),
       timeout: const Duration(seconds: 8),
@@ -178,7 +209,8 @@ class AiMentorRepository {
         .toList();
   }
 
-  /// Streams SSE events (`meta`, `token`, `done`) from the least-busy Lab PC.
+  /// Sends a chat turn to `/api/v2/ai/conversations/:id/messages` and yields
+  /// normalized (`token`, `done`) events for both JSON and SSE responses.
   Stream<Map<String, dynamic>> streamMessage({
     required String sessionId,
     required String content,
@@ -194,9 +226,9 @@ class AiMentorRepository {
           final req = http.Request('POST', uri);
           req.headers.addAll({
             ..._authHeaders(),
-            'Accept': 'text/event-stream',
+            'Accept': 'application/json, text/event-stream',
           });
-          req.body = jsonEncode({'content': content});
+          req.body = jsonEncode({'body': content});
 
           final res = await client.send(req).timeout(const Duration(seconds: 70));
           if (res.statusCode == 200) {
@@ -206,7 +238,7 @@ class AiMentorRepository {
           final errBody = await res.stream.bytesToString();
           try {
             final parsed = jsonDecode(errBody) as Map<String, dynamic>;
-            lastError = parsed['error']?.toString() ?? 'HTTP ${res.statusCode}';
+            lastError = parsed['message']?.toString() ?? parsed['error']?.toString() ?? 'HTTP ${res.statusCode}';
           } catch (_) {
             lastError = 'HTTP ${res.statusCode}';
           }
@@ -218,12 +250,38 @@ class AiMentorRepository {
 
       if (streamed == null) {
         throw Exception(
-          lastError ?? 'Lab AI server is currently unavailable. Please try again.',
+          lastError ?? 'Prep404 AI server is currently unavailable. Please try again.',
         );
       }
 
+      final startedAt = DateTime.now();
+      final contentType = (streamed.headers['content-type'] ?? '').toLowerCase();
+      if (!contentType.contains('text/event-stream')) {
+        final rawBody = await streamed.stream
+            .bytesToString()
+            .timeout(const Duration(seconds: 70));
+        final data = jsonDecode(rawBody) as Map<String, dynamic>;
+        final reply = data['reply']?.toString() ?? '';
+        if (reply.isNotEmpty) {
+          yield {'type': 'token', 'token': reply};
+        }
+        final msgId = data['messageId']?.toString();
+        yield {
+          'type': 'done',
+          'assistantMessageId': msgId,
+          'messageId': msgId,
+          'latencyMs': (data['latencyMs'] as num?)?.toInt() ??
+              DateTime.now().difference(startedAt).inMilliseconds,
+          'remainingToday': data['remainingToday'],
+          if (data['handover'] is Map) 'handover': Map<String, dynamic>.from(data['handover'] as Map),
+        };
+        return;
+      }
+
       String buffer = '';
-      await for (final chunk in streamed.stream.transform(utf8.decoder)) {
+      await for (final chunk in streamed.stream
+          .transform(utf8.decoder)
+          .timeout(const Duration(seconds: 70))) {
         buffer += chunk;
         final parts = buffer.split('\n\n');
         buffer = parts.removeLast();
@@ -246,6 +304,93 @@ class AiMentorRepository {
     } finally {
       client.close();
     }
+  }
+
+  /// Escalates an AI conversation to a human mentor or support ticket (1-tap handover).
+  Future<Map<String, dynamic>> escalateToHumanMentor({
+    required String sessionId,
+    String reason = 'explicit_human_request',
+    String priority = 'high',
+    String targetRoute = '/mentors',
+    String? note,
+  }) async {
+    final res = await ResilientApiClient().postWithFallback(
+      '/api/v2/ai/conversations/$sessionId/handover',
+      headers: _authHeaders(),
+      body: jsonEncode({
+        'reason': reason,
+        'priority': priority,
+        'targetRoute': targetRoute,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      }),
+      timeout: const Duration(seconds: 10),
+    );
+    if (res == null || res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('Could not create human mentor handover ticket.');
+    }
+    return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+  }
+
+  /// Fetches official university subject marking distributions & 7-day no-repeat config.
+  Future<Map<String, dynamic>> fetchAiBlueprints() async {
+    final res = await ResilientApiClient().getWithFallback(
+      '/api/v2/ai/blueprints',
+      headers: _authHeaders(),
+      timeout: const Duration(seconds: 8),
+    );
+    if (res == null || res.statusCode != 200) {
+      return {'noRepeatWindowDays': 7, 'blueprints': []};
+    }
+    return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+  }
+
+  /// Records a learner mistake/exposure so AI personalizes future drills and enforces 7-day no-repeat.
+  Future<bool> recordMistakeSignal({
+    required String universityCode,
+    required String subjectName,
+    required String topicName,
+    String? questionRef,
+    String? stem,
+    bool isWrong = true,
+  }) async {
+    final res = await ResilientApiClient().postWithFallback(
+      '/api/v2/ai/mistakes/record',
+      headers: _authHeaders(),
+      body: jsonEncode({
+        'universityCode': universityCode,
+        'subjectName': subjectName,
+        'topicName': topicName,
+        if (questionRef != null) 'questionRef': questionRef,
+        if (stem != null && stem.trim().length >= 5) 'stem': stem.trim(),
+        'isWrong': isWrong,
+      }),
+      timeout: const Duration(seconds: 8),
+    );
+    return res != null && res.statusCode >= 200 && res.statusCode < 300;
+  }
+
+  /// Generates a personalized drill/exam from Mistake Vault + Graph RAG prerequisites (7-day no-repeat).
+  Future<Map<String, dynamic>> generatePersonalizedExam({
+    String universityCode = 'BUET',
+    int totalQuestions = 6,
+    String difficulty = 'medium',
+    String language = 'mixed',
+  }) async {
+    final res = await ResilientApiClient().postWithFallback(
+      '/api/v2/ai/personalized-exam',
+      headers: _authHeaders(),
+      body: jsonEncode({
+        'universityCode': universityCode,
+        'totalQuestions': totalQuestions,
+        'difficulty': difficulty,
+        'language': language,
+      }),
+      timeout: const Duration(seconds: 70),
+    );
+    if (res == null || res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('Could not generate personalized exam right now.');
+    }
+    return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
   }
 
   Future<void> sendFeedback(String messageId, String feedback) async {
