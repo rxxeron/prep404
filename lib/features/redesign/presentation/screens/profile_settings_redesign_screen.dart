@@ -64,9 +64,12 @@ class _RedesignProfileSettingsScreenState
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(RedesignSpacing.s20),
-          children: [
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(RedesignSpacing.s20),
+              children: [
             Container(
               padding: const EdgeInsets.all(RedesignSpacing.s20),
               decoration: BoxDecoration(
@@ -223,7 +226,9 @@ class _RedesignProfileSettingsScreenState
                 onPressed: widget.onSignOut,
               ),
           ],
-        ).animate().fadeIn(duration: 240.ms),
+            ).animate().fadeIn(duration: 240.ms),
+          ),
+        ),
       ),
     );
   }

@@ -273,17 +273,20 @@ class BillingRepository {
     required String payerAccount,
     String? providerTrxId,
   }) async {
+    final lower = paymentMethod.trim().toLowerCase();
+    final isManualWallet = lower == 'bkash' || lower == 'nagad' || lower == 'rocket';
+    final provider = isManualWallet ? 'manual' : lower;
     final res = await ResilientApiClient().postWithFallback(
       '/api/v2/billing/checkout',
       headers: _authHeaders,
       body: jsonEncode({
         'planCode': planSlug,
-        'planSlug': planSlug,
-        'provider': paymentMethod,
-        'paymentMethod': paymentMethod,
-        'payerAccount': payerAccount,
+        'provider': provider,
+        if (isManualWallet) 'wallet': lower,
+        if (isManualWallet && payerAccount.trim().isNotEmpty)
+          'phone': payerAccount.trim(),
         if (providerTrxId != null && providerTrxId.isNotEmpty)
-          'providerTrxId': providerTrxId,
+          'txnId': providerTrxId.trim().toUpperCase(),
       }),
     );
 

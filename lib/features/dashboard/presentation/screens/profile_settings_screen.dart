@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../../../core/services/analytics_service.dart';
 import 'package:go_router/go_router.dart';
@@ -241,7 +242,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     try {
       final oauth = await service.client.auth.getLinkIdentityUrl(
         provider,
-        redirectTo: AppConfig.authRedirectUri,
+        redirectTo: kIsWeb ? Uri.base.origin : AppConfig.authRedirectUri,
       );
       final opened = await launchUrl(
         Uri.parse(oauth.url),

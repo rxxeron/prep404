@@ -2,7 +2,7 @@ import 'api_client.dart';
 import 'cache_service.dart';
 import 'supabase_service.dart';
 
-/// Question Report Service — 100% Gateway API-driven (`/api/v1/user/question-reports`)
+/// Question Report Service — 100% Gateway API-driven (`/api/v2/question-reports`, `/api/v2/me/question-reports`)
 /// with zero direct client-to-Supabase table queries.
 class QuestionReportService {
   static const categories = <String, String>{
