@@ -15,7 +15,7 @@ import 'core/models/user_profile.dart';
 import 'core/services/cache_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/prep404_entry_splash.dart';
-import 'core/providers/app_providers.dart';
+import 'core/providers/app_providers.dart' hide AuthState;
 import 'core/localization/app_strings.dart';
 import 'core/routing/app_router.dart';
 import 'features/auth/presentation/screens/auth_screen.dart';
@@ -49,11 +49,16 @@ Future<void> loadDotEnvSafely({
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadDotEnvSafely();
+  await CacheService().init();
+  AppTheme.init();
+  try {
+    await SupabaseService().initialize();
+  } catch (e) {
+    debugPrint('Supabase initialization skipped at startup: $e');
+  }
   TelemetryService().init();
   runApp(
-    const ProviderScope(
-      child: Prep404App(),
-    ),
+    const Prep404App(),
   );
 }
 
@@ -72,16 +77,53 @@ class Prep404App extends StatelessWidget {
   }
 }
 
-class _Prep404AppBody extends ConsumerWidget {
+class _Prep404AppBody extends ConsumerStatefulWidget {
   final Future<void> Function()? initializeApp;
 
   const _Prep404AppBody({this.initializeApp});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Prep404AppBody> createState() => _Prep404AppBodyState();
+}
+
+class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
+  StreamSubscription<AuthState>? _authSub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initializeApp == null && SupabaseService().isInitialized) {
+      _authSub = SupabaseService().authStateChanges.listen((state) {
+        if (!mounted) return;
+        if (state.event == AuthChangeEvent.signedOut) {
+          ref.read(authStateProvider.notifier).clearLocalSession();
+          ref.read(userProfileProvider.notifier).clear();
+        } else if (state.event == AuthChangeEvent.signedIn &&
+            state.session != null) {
+          final authUser = state.session!.user;
+          ref.read(authStateProvider.notifier).setSession(
+                token: state.session!.accessToken,
+                name: authUser.userMetadata?['full_name'] as String? ??
+                    authUser.userMetadata?['name'] as String? ??
+                    '',
+                phone: authUser.phone ?? '',
+              );
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final appLanguage = ref.watch(appLanguageProvider);
-    final router = ref.watch(appRouterProvider(initializeApp));
+    final router = ref.watch(appRouterProvider(widget.initializeApp));
 
     return MaterialApp.router(
       title: 'Prep404 • Exam Prep Platform',

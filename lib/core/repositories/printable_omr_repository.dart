@@ -80,19 +80,28 @@ class PrintableOmrPack {
     final pack = (json['pack'] as Map<String, dynamic>? ?? json);
     final rawKey = (pack['answerKey'] as Map? ?? {});
     final rawQuestions = (pack['questions'] as List? ?? []);
-    final rawAttempts = (json['previousAttempts'] as List? ?? []);
+    final rawAttempts =
+        (json['previousAttempts'] as List? ?? json['attempts'] as List? ?? []);
+    final shortCode =
+        pack['shortCode']?.toString() ?? pack['code']?.toString() ?? '';
+    final durationSec = (pack['durationSec'] as num?)?.toInt() ??
+        (pack['duration_sec'] as num?)?.toInt() ??
+        0;
+    final durationMinutes = (pack['durationMinutes'] as num?)?.toInt() ??
+        (durationSec > 0 ? (durationSec / 60).round() : 30);
     return PrintableOmrPack(
-      id: pack['id']?.toString() ?? '',
-      shortCode: pack['shortCode']?.toString() ?? '',
-      qrPayload: pack['qrPayload']?.toString() ??
-          'prep404://omr/${pack['shortCode'] ?? ''}',
+      id: pack['id']?.toString() ?? shortCode,
+      shortCode: shortCode,
+      qrPayload: pack['qrPayload']?.toString() ?? 'prep404://omr/$shortCode',
       examId: pack['examId']?.toString(),
       title: pack['title']?.toString() ?? 'Prep404 Practice Set',
       universityCode: pack['universityCode']?.toString(),
       setLabel: pack['setLabel']?.toString() ?? 'SET-A',
-      durationMinutes: (pack['durationMinutes'] as num?)?.toInt() ?? 30,
+      durationMinutes: durationMinutes,
       negativeMark: (pack['negativeMark'] as num?)?.toDouble() ?? 0.0,
-      totalQuestions: (pack['totalQuestions'] as num?)?.toInt() ?? rawQuestions.length,
+      totalQuestions: (pack['totalQuestions'] as num?)?.toInt() ??
+          (pack['total'] as num?)?.toInt() ??
+          rawQuestions.length,
       scanCount: (pack['scanCount'] as num?)?.toInt() ?? 0,
       answerKey: rawKey.map((k, v) => MapEntry(k.toString(), v.toString())),
       questions: rawQuestions
@@ -114,7 +123,7 @@ class PrintableOmrRepository {
 
   Map<String, String> _authHeaders() {
     final headers = <String, String>{'Content-Type': 'application/json'};
-    final token = SupabaseService().client.auth.currentSession?.accessToken;
+    final token = SupabaseService().currentAccessToken;
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
@@ -155,10 +164,12 @@ class PrintableOmrRepository {
     }
 
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 200 && res.statusCode < 300 && data['success'] == true) {
+    if (res.statusCode >= 200 && res.statusCode < 300) {
       return PrintableOmrPack.fromApiResponse(data);
     }
-    throw Exception(data['error']?.toString() ?? 'Failed to generate printable OMR pack.');
+    throw Exception(data['message']?.toString() ??
+        data['error']?.toString() ??
+        'Failed to generate printable OMR pack.');
   }
 
   /// Resolves a scanned QR payload or set code to its exact questions & answer key.
@@ -179,10 +190,12 @@ class PrintableOmrRepository {
     }
 
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 200 && res.statusCode < 300 && data['success'] == true) {
+    if (res.statusCode >= 200 && res.statusCode < 300) {
       return PrintableOmrPack.fromApiResponse(data);
     }
-    throw Exception(data['error']?.toString() ?? 'Set not found for code "$code".');
+    throw Exception(data['message']?.toString() ??
+        data['error']?.toString() ??
+        'Set not found for code "$code".');
   }
 
   /// Saves a student's offline paper answers to `public.printable_omr_attempts`.
@@ -208,10 +221,15 @@ class PrintableOmrRepository {
     }
 
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode >= 200 && res.statusCode < 300 && data['success'] == true) {
-      return Map<String, dynamic>.from(data['attempt'] as Map? ?? {});
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      if (data['attempt'] is Map) {
+        return Map<String, dynamic>.from(data['attempt'] as Map);
+      }
+      return data;
     }
-    throw Exception(data['error']?.toString() ?? 'Failed to save offline practice record.');
+    throw Exception(data['message']?.toString() ??
+        data['error']?.toString() ??
+        'Failed to save offline practice record.');
   }
 
   /// Fetches the student's generated printable sets and recorded offline attempts.
@@ -227,8 +245,9 @@ class PrintableOmrRepository {
     }
 
     final data = jsonDecode(res.body) as Map<String, dynamic>;
+    final rawPacks = (data['packs'] as List? ?? data['items'] as List? ?? []);
     return {
-      'packs': (data['packs'] as List? ?? [])
+      'packs': rawPacks
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList(),

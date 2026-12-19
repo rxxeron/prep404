@@ -54,7 +54,7 @@ import '../../features/redesign/presentation/screens/welcome_screen.dart';
 class AppRoutes {
   static const bool useRedesignAsDefault = bool.fromEnvironment(
     'USE_REDESIGN_SHELL',
-    defaultValue: true,
+    defaultValue: false,
   );
 
   static const String root = '/';
@@ -427,7 +427,11 @@ final appRouterProvider =
                   if (context.canPop()) {
                     context.pop(profile);
                   } else {
-                    context.go(AppRoutes.dashboard);
+                    context.go(
+                      AppRoutes.useRedesignAsDefault
+                          ? AppRoutes.redesign
+                          : AppRoutes.dashboard,
+                    );
                   }
                 },
               );
@@ -847,7 +851,15 @@ final appRouterProvider =
       GoRoute(
         path: AppRoutes.redesign,
         name: 'redesign',
-        builder: (context, state) => const RedesignAppShell(),
+        builder: (context, state) => RedesignAppShell(
+          onResetProfile: () async {
+            await notifier.authNotifier.signOut();
+            notifier.profileNotifier.clear();
+            if (context.mounted) {
+              context.go(AppRoutes.auth);
+            }
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.redesignWelcome,
@@ -905,7 +917,13 @@ final appRouterProvider =
         path: AppRoutes.redesignDeleteAccount,
         name: 'redesignDeleteAccount',
         builder: (context, state) => RedesignDeleteAccountScreen(
-          onDeleted: () => context.go(AppRoutes.auth),
+          onDeleted: () async {
+            await notifier.authNotifier.signOut();
+            notifier.profileNotifier.clear();
+            if (context.mounted) {
+              context.go(AppRoutes.auth);
+            }
+          },
         ),
       ),
       GoRoute(
@@ -918,7 +936,13 @@ final appRouterProvider =
         name: 'redesignProfile',
         builder: (context, state) => RedesignProfileSettingsScreen(
           profile: notifier.userProfile,
-          onSignOut: () => context.go(AppRoutes.auth),
+          onSignOut: () async {
+            await notifier.authNotifier.signOut();
+            notifier.profileNotifier.clear();
+            if (context.mounted) {
+              context.go(AppRoutes.auth);
+            }
+          },
         ),
       ),
       GoRoute(

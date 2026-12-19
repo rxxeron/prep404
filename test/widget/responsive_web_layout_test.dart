@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,19 +56,22 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('Student Web App · app.prep404.app'), findsOneWidget);
+    const expectedSubtitle = kIsWeb
+        ? 'Student Web App · app.prep404.app'
+        : 'Student Workspace · Prep404';
+    expect(find.text(expectedSubtitle), findsOneWidget);
     expect(find.byType(RedesignBottomNav), findsNothing);
 
     tester.view.physicalSize = const Size(1280, 340);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Student Web App · app.prep404.app'), findsOneWidget);
+    expect(find.text(expectedSubtitle), findsOneWidget);
 
     tester.view.physicalSize = const Size(400, 800);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('Student Web App · app.prep404.app'), findsNothing);
+    expect(find.text(expectedSubtitle), findsNothing);
     expect(find.byType(RedesignBottomNav), findsOneWidget);
   });
 
