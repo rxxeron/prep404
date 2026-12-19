@@ -37,11 +37,33 @@ void main() {
       addTearDown(() => tester.view.resetPhysicalSize());
 
       final studyHints = SocraticStudyHintService();
-      final practiceApi = ApiClient(httpClient: MockClient((request) async =>
-          http.Response(jsonEncode({
-            'correctOptionId': 'B',
-            'explanation': 'x = 2, so (2+1)^2 = 9',
-          }), 200, headers: {'content-type': 'application/json'})));
+      final practiceApi = ApiClient(httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/practice/sessions') &&
+            request.method == 'POST') {
+          return http.Response(
+            jsonEncode({'id': 'sess_test_1'}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path.endsWith('/items/1') && request.method == 'PUT') {
+          return http.Response(
+            jsonEncode({
+              'position': 1,
+              'correct': true,
+              'correctOption': 2,
+              'explanation': 'x = 2, so (2+1)^2 = 9',
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response(
+          jsonEncode({'status': 'graded'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }));
 
       await tester.pumpWidget(
         MaterialApp(

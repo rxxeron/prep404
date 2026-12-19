@@ -63,8 +63,11 @@ class _RedesignWeeklyLeagueScreenState
           rank: (m['rank'] as num?)?.toInt() ?? (i + 1),
           displayName: m['displayName']?.toString() ??
               m['name']?.toString() ??
+              m['user_id']?.toString() ??
               'Learner',
-          xp: (m['xp'] as num?)?.toInt() ?? 0,
+          xp: (m['xp'] as num?)?.toInt() ??
+              (m['weekly_xp'] as num?)?.toInt() ??
+              0,
           isCurrentUser: m['isCurrentUser'] == true,
         );
       });

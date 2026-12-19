@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -291,7 +292,9 @@ class _AppShellState extends State<AppShell> {
                                           Prep404Logo(height: 34, onDark: true),
                                           SizedBox(height: 6),
                                           Text(
-                                            'Web Dashboard · app.prep404.app',
+                                            kIsWeb
+                                                ? 'Web · app.prep404.app'
+                                                : 'Admission Prep Workspace',
                                             style: TextStyle(
                                               color: Color(0xFFC4B5C0),
                                               fontSize: 11,

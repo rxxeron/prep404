@@ -25,7 +25,7 @@ class ExamRepository {
   final Map<String, String> _subjectSlugCache = {};
 
   Map<String, String> get _appAuthHeaders => {
-        'X-Prep404-App-Client': 'prep404-mobile-app',
+        'X-Prep404-App-Client': AppConfig.appClientHeader,
         'Accept': 'application/json',
         if (SupabaseService().currentAccessToken != null)
           'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',

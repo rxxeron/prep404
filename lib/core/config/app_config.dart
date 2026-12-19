@@ -50,6 +50,10 @@ class AppConfig {
     return defaultValue;
   }
 
+  /// Platform-accurate client header for API requests.
+  static String get appClientHeader =>
+      kIsWeb ? 'prep404-web-app' : 'prep404-mobile-app';
+
   /// Feature flags for optional auth methods (off until provider/SMS setup is enabled)
   static bool get enableFacebookAuth => _getBool('ENABLE_FACEBOOK_AUTH');
   static bool get enablePhoneOtpAuth => _getBool('ENABLE_PHONE_OTP_AUTH');

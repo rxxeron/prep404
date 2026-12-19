@@ -239,7 +239,7 @@ class ApiClient {
   Future<bool?> fetchAnalyticsConsent() async {
     try {
       final response = await _httpClient
-          .get(Uri.parse('$baseUrl/user/analytics-consent'), headers: _headers())
+          .get(Uri.parse('$baseUrl/me/analytics-consent'), headers: _headers())
           .timeout(const Duration(seconds: 8));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final body = jsonDecode(response.body);
@@ -252,7 +252,7 @@ class ApiClient {
 
   Future<bool> updateAnalyticsConsent(bool enabled) async {
     final response = await _httpClient
-        .put(Uri.parse('$baseUrl/user/analytics-consent'),
+        .put(Uri.parse('$baseUrl/me/analytics-consent'),
             headers: _headers(), body: jsonEncode({'enabled': enabled}))
         .timeout(const Duration(seconds: 8));
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -269,19 +269,33 @@ class ApiClient {
     return true;
   }
 
+  static String _mapReportReason(String category) {
+    return switch (category) {
+      'incorrect_answer' || 'wrong_key' => 'wrong_key',
+      'typo' => 'typo',
+      'unclear' => 'unclear',
+      'out_of_syllabus' => 'out_of_syllabus',
+      'duplicate' => 'duplicate',
+      _ => 'other',
+    };
+  }
+
   Future<List<Map<String, dynamic>>> fetchLearnerQuestionReports(
       {String? userId}) async {
     try {
-      final uri = Uri.parse('$baseUrl/user/question-reports').replace(
-        queryParameters: userId != null ? {'userId': userId} : null,
-      );
+      final uri = Uri.parse('$baseUrl/me/question-reports');
       final response = await _httpClient
           .get(uri, headers: _headers())
           .timeout(const Duration(seconds: 8));
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final body = jsonDecode(response.body);
-        if (body is Map && body['reports'] is List) {
-          return List<Map<String, dynamic>>.from(body['reports']);
+        final list =
+            body is Map ? (body['items'] ?? body['reports']) : null;
+        if (list is List) {
+          return list
+              .whereType<Map>()
+              .map((row) => Map<String, dynamic>.from(row))
+              .toList();
         }
       }
     } catch (_) {}
@@ -293,17 +307,21 @@ class ApiClient {
     required String category,
     required String description,
     String? userId,
+    int? version,
+    String? examId,
   }) async {
     try {
+      final note = description.trim();
       final response = await _httpClient
           .post(
-            Uri.parse('$baseUrl/user/question-reports'),
+            Uri.parse('$baseUrl/question-reports'),
             headers: _headers(),
             body: jsonEncode({
               'questionId': questionId,
-              'category': category,
-              'description': description.trim(),
-              if (userId != null) 'userId': userId,
+              if (version != null) 'version': version,
+              if (examId != null && examId.isNotEmpty) 'examId': examId,
+              'reason': _mapReportReason(category),
+              if (note.isNotEmpty) 'note': note,
             }),
           )
           .timeout(const Duration(seconds: 8));
@@ -327,7 +345,7 @@ class ApiClient {
       final locale =
           ui.PlatformDispatcher.instance.locale.toLanguageTag().toLowerCase();
       await _httpClient
-          .post(Uri.parse('$baseUrl/user/analytics-events/app-open'),
+          .post(Uri.parse('$baseUrl/me/events/app-open'),
               headers: _headers(),
               body: jsonEncode({
                 'deviceType': deviceType,
@@ -340,40 +358,121 @@ class ApiClient {
     }
   }
 
+  static int? _resolveOptionPosition(String selectedOptionId) {
+    final trimmed = selectedOptionId.trim();
+    if (trimmed.isEmpty) return null;
+    final asInt = int.tryParse(trimmed);
+    if (asInt != null && asInt >= 1 && asInt <= 6) return asInt;
+    if (trimmed.length == 1) {
+      final code = trimmed.toUpperCase().codeUnitAt(0);
+      if (code >= 65 && code <= 70) return code - 64; // A..F -> 1..6
+    }
+    final optMatch = RegExp(r'^opt[_-]?([a-f1-6])$', caseSensitive: false)
+        .firstMatch(trimmed);
+    if (optMatch != null) {
+      final token = optMatch.group(1)!.toUpperCase();
+      final numToken = int.tryParse(token);
+      if (numToken != null && numToken >= 1 && numToken <= 6) return numToken;
+      return token.codeUnitAt(0) - 64;
+    }
+    return null;
+  }
+
   Future<Map<String, dynamic>> submitPracticeAttempt({
     required String questionId,
     required String selectedOptionId,
+    int? selectedOptionPosition,
+    int answerMs = 0,
     String? attemptId,
   }) async {
-    final response = await _httpClient
+    final chosen = selectedOptionPosition ??
+        _resolveOptionPosition(selectedOptionId) ??
+        1;
+    final idempotencyKey =
+        (attemptId != null && attemptId.length >= 8) ? attemptId : _uuid.v4();
+    final headers = {
+      ..._headers(),
+      'Idempotency-Key': idempotencyKey,
+    };
+
+    // 1. Start a single-question v2 practice session (vault mode accepts any approved non-reserved UUID).
+    final startRes = await _httpClient
         .post(
-          Uri.parse('$baseUrl/practice/attempts'),
-          headers: _headers(),
+          Uri.parse('$baseUrl/practice/sessions'),
+          headers: headers,
           body: jsonEncode({
-            'attemptId': attemptId ?? _uuid.v4(),
-            'questionId': questionId,
-            'selectedOptionId': selectedOptionId,
+            'mode': 'vault',
+            'questionIds': [questionId],
           }),
         )
         .timeout(const Duration(seconds: 12));
-    final body = jsonDecode(response.body);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      final message = body is Map ? body['error']?.toString() : null;
+    final startBody =
+        startRes.body.isNotEmpty ? jsonDecode(startRes.body) : null;
+    if (startRes.statusCode < 200 || startRes.statusCode >= 300) {
+      final message = startBody is Map
+          ? (startBody['message'] ?? startBody['error'])?.toString()
+          : null;
       throw StateError(
           message ?? 'Your answer could not be scored. Try again.');
     }
-    if (body is! Map<String, dynamic>) {
+    if (startBody is! Map<String, dynamic> || startBody['id'] == null) {
       throw StateError('The practice service returned an invalid response.');
     }
-    return body;
+    final sessionId = startBody['id'].toString();
+
+    // 2. Grade item #1 immediately for instant verdict + explanation.
+    final itemRes = await _httpClient
+        .put(
+          Uri.parse('$baseUrl/practice/sessions/$sessionId/items/1'),
+          headers: _headers(),
+          body: jsonEncode({
+            'chosen': chosen.clamp(1, 6),
+            'ms': answerMs.clamp(0, 3600000),
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    final itemBody = itemRes.body.isNotEmpty ? jsonDecode(itemRes.body) : null;
+    if (itemRes.statusCode < 200 || itemRes.statusCode >= 300) {
+      final message = itemBody is Map
+          ? (itemBody['message'] ?? itemBody['error'])?.toString()
+          : null;
+      throw StateError(
+          message ?? 'Your answer could not be scored. Try again.');
+    }
+
+    // 3. Submit session asynchronously so streak/XP/mastery/vault events fire.
+    try {
+      await _httpClient
+          .post(
+            Uri.parse('$baseUrl/practice/sessions/$sessionId/submit'),
+            headers: _headers(),
+            body: jsonEncode({
+              'answers': [chosen.clamp(1, 6)],
+              'answerMs': [answerMs.clamp(0, 3600000)],
+            }),
+          )
+          .timeout(const Duration(seconds: 6));
+    } catch (_) {}
+
+    if (itemBody is! Map<String, dynamic>) {
+      throw StateError('The practice service returned an invalid response.');
+    }
+    final correctPos = (itemBody['correctOption'] as num?)?.toInt();
+    return {
+      ...itemBody,
+      'sessionId': sessionId,
+      'isCorrect': itemBody['correct'],
+      if (correctPos != null)
+        'correctOptionId': itemBody['correctOptionId'] ??
+            String.fromCharCode(64 + correctPos), // 1 -> 'A'
+    };
   }
 
   Future<void> deleteAccount({required String reason}) async {
     final response = await _httpClient
         .delete(
-          Uri.parse('$baseUrl/user/account'),
+          Uri.parse('$baseUrl/me'),
           headers: _headers(),
-          body: jsonEncode({'reason': reason}),
         )
         .timeout(const Duration(seconds: 12));
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -393,29 +492,39 @@ class ApiClient {
     required String category,
     required String responseText,
     required String questionId,
+    int? messageId,
   }) async {
+    final reason = '$category: ${responseText.trim()}';
+    final trimmedReason =
+        reason.length > 500 ? reason.substring(0, 500) : reason;
+    if (messageId != null && messageId > 0) {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/ai/messages/$messageId/report'),
+            headers: _headers(),
+            body: jsonEncode({'reason': trimmedReason}),
+          )
+          .timeout(const Duration(seconds: 8));
+      final body = response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw StateError(body is Map
+            ? '${body['error'] ?? 'This response could not be reported.'}'
+            : 'This response could not be reported.');
+      }
+      return;
+    }
     if (!RegExp(
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
     ).hasMatch(questionId)) {
       throw StateError('This hint cannot be linked to a saved question.');
     }
-    final payload = <String, dynamic>{
-      'category': category,
-      'responseText': responseText,
-      'questionId': questionId,
-    };
-    final response = await _httpClient
-        .post(
-          Uri.parse('$baseUrl/ai/response-reports'),
-          headers: _headers(),
-          body: jsonEncode(payload),
-        )
-        .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(response.body);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(body is Map
-          ? '${body['error'] ?? 'This response could not be reported.'}'
-          : 'This response could not be reported.');
+    final ok = await submitLearnerQuestionReport(
+      questionId: questionId,
+      category: 'other',
+      description: 'AI hint ($category): ${responseText.trim()}',
+    );
+    if (!ok) {
+      throw StateError('This response could not be reported.');
     }
   }
 

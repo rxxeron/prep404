@@ -99,7 +99,7 @@ class AiMentorRepository {
   Map<String, String> _authHeaders() {
     final headers = <String, String>{
       'Content-Type': 'application/json',
-      'X-Prep404-App-Client': 'prep404-mobile-app',
+      'X-Prep404-App-Client': AppConfig.appClientHeader,
     };
     final token = SupabaseService().client.auth.currentSession?.accessToken;
     if (token != null && token.isNotEmpty) {

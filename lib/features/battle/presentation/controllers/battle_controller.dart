@@ -459,7 +459,7 @@ class BattleController extends ChangeNotifier {
       final response = await http.get(
         Uri.parse('$_apiBaseUrl/battle/university-programs'),
         headers: {
-          'X-Prep404-App-Client': 'prep404-mobile-app',
+          'X-Prep404-App-Client': AppConfig.appClientHeader,
           'Accept': 'application/json',
         },
       );
