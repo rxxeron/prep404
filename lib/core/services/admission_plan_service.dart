@@ -308,7 +308,9 @@ class AdmissionPlanService {
       );
       if (response != null && response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
-        if (data['success'] == true) {
+        if (data['success'] == true ||
+            data['milestones'] is List ||
+            data['items'] is List) {
           _cache.write(cacheKey, response.body);
           return _enrichWithLocalCompletion(AdmissionJourneyData.fromJson(data));
         }

@@ -59,18 +59,31 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Future<Map<String, dynamic>> _fetchUniversityStandings(String uniCode) async {
     try {
-      final res = await ResilientApiClient().getWithFallback(
-        '/api/v2/exams/feed?institutionCode=${uniCode.toUpperCase()}&category=daily_live',
-        headers: {
-          if (SupabaseService().currentAccessToken != null)
-            'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',
-        },
-        timeout: const Duration(seconds: 4),
-      );
-      if (res != null && res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        if (data['success'] == true) return data;
+      final activeExam =
+          await _examRepository.fetchActiveExamForUniversity(uniCode);
+      if (activeExam == null) return <String, dynamic>{};
+      final examId = activeExam['id']?.toString();
+      if (examId != null && examId.isNotEmpty) {
+        final lbRes = await ResilientApiClient().getWithFallback(
+          '/api/v2/exams/${Uri.encodeComponent(examId)}/leaderboard',
+          headers: {
+            if (SupabaseService().currentAccessToken != null)
+              'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',
+          },
+          timeout: const Duration(seconds: 4),
+        );
+        if (lbRes != null && lbRes.statusCode == 200) {
+          final lbData = jsonDecode(lbRes.body);
+          if (lbData is Map<String, dynamic>) {
+            return {
+              ...activeExam,
+              ...lbData,
+              'leaderboard': lbData['entries'] ?? lbData['leaderboard'] ?? const [],
+            };
+          }
+        }
       }
+      return activeExam;
     } catch (_) {}
     return <String, dynamic>{};
   }

@@ -4,8 +4,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:prep404/core/config/app_config.dart';
 import 'package:prep404/core/network/resilient_api_client.dart';
+import 'package:prep404/core/repositories/printable_omr_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/services/api_client.dart';
+import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
 class _FakeResilientClient implements ResilientApiClient {
   final Future<http.Response?> Function(String method, String path, Object? body)
@@ -262,5 +264,43 @@ void main() {
     expect(rank, 5);
     expect(submitBody?['answers'], [1, 3]);
     expect(submitBody?['answerMs'], [0, 0]);
+  });
+
+  test('PrintableOmrPack and DuelUniversity parse live v2 backend payloads', () {
+    final omr = PrintableOmrPack.fromApiResponse({
+      'code': 'P404-AB12CD',
+      'examId': 'exam-uuid-1',
+      'title': 'NSU SEPS Model Test',
+      'setLabel': 'SET-A',
+      'durationSec': 3600,
+      'negativeMark': 0.25,
+      'total': 50,
+      'questions': const [],
+      'attempts': const [
+        {'id': 'a1', 'score': 42.5}
+      ],
+    });
+    expect(omr.shortCode, 'P404-AB12CD');
+    expect(omr.durationMinutes, 60);
+    expect(omr.totalQuestions, 50);
+    expect(omr.previousAttempts.length, 1);
+
+    final uni = DuelUniversity.fromJson({
+      'institutionCode': 'BRACU',
+      'formats': [
+        {
+          'code': 'bracu-cse-eng',
+          'name': 'BRACU Engineering & Computing',
+          'unitCode': 'SDS',
+          'sections': [
+            {'count': 20, 'subjectCode': 'english'},
+            {'count': 15, 'subjectCode': 'physics'},
+          ],
+        }
+      ],
+    });
+    expect(uni.code, 'BRACU');
+    expect(uni.programs.single.slug, 'bracu-cse-eng');
+    expect(uni.programs.single.sections, ['english', 'physics']);
   });
 }
