@@ -96,7 +96,7 @@ class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
       _authSub = SupabaseService().authStateChanges.listen((state) {
         if (!mounted) return;
         if (state.event == AuthChangeEvent.signedOut) {
-          unawaited(ref.read(authStateProvider.notifier).signOut());
+          ref.read(authStateProvider.notifier).clearLocalSession();
           ref.read(userProfileProvider.notifier).clear();
         } else if (state.event == AuthChangeEvent.signedIn &&
             state.session != null) {

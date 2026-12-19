@@ -249,7 +249,7 @@ class ExamRepository {
     return null;
   }
 
-  /// Fetch the best active or upcoming exam for a university from `/api/v2/exams/feed`.
+  /// Fetch the best active or upcoming `daily_live` exam for a university from `/api/v2/exams/feed`.
   /// Falls back to global `daily_live` when the university has no dedicated daily exam.
   Future<Map<String, dynamic>?> fetchActiveExamForUniversity(
       String uniCode) async {
@@ -257,8 +257,6 @@ class ExamRepository {
     final queries = <String>[
       if (cleanCode.isNotEmpty && cleanCode != 'ALL')
         '/api/v2/exams/feed?institutionCode=$cleanCode&category=daily_live',
-      if (cleanCode.isNotEmpty && cleanCode != 'ALL')
-        '/api/v2/exams/feed?institutionCode=$cleanCode',
       '/api/v2/exams/feed?category=daily_live',
     ];
 

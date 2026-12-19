@@ -311,7 +311,13 @@ class ApiClient {
     String? examId,
   }) async {
     try {
-      final note = description.trim();
+      final reason = _mapReportReason(category);
+      final rawNote = description.trim();
+      final note = (reason == 'other' &&
+              category.trim().isNotEmpty &&
+              category.trim() != 'other')
+          ? (rawNote.isNotEmpty ? '[$category] $rawNote' : '[$category]')
+          : rawNote;
       final response = await _httpClient
           .post(
             Uri.parse('$baseUrl/question-reports'),
@@ -320,7 +326,7 @@ class ApiClient {
               'questionId': questionId,
               if (version != null) 'version': version,
               if (examId != null && examId.isNotEmpty) 'examId': examId,
-              'reason': _mapReportReason(category),
+              'reason': reason,
               if (note.isNotEmpty) 'note': note,
             }),
           )
