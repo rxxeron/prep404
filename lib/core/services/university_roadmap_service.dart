@@ -236,8 +236,8 @@ class UniversityRoadmapService {
       fullName: 'University Admission',
       department: 'Admission Preparation',
       summitScore: 0,
-      totalMarksInfo: '100 Marks',
-      durationInfo: '60 Mins',
+      totalMarksInfo: '',
+      durationInfo: '',
       gradient: LinearGradient(
         colors: [Color(0xFF542747), Color(0xFF7A3667), Color(0xFFFF7A36)],
         begin: Alignment.topLeft,
@@ -393,12 +393,13 @@ class UniversityRoadmapService {
 
       final patterns = u['admission_test_patterns'] as List? ?? [];
       final sections = <UniversitySectionPattern>[];
-      int totalMarks = 100;
-      int durationMins = 60;
+      // Unknown stays unknown: a made-up 100 marks / 60 mins contradicts the real test beside it.
+      int? totalMarks;
+      int? durationMins;
       if (patterns.isNotEmpty && patterns.first is Map) {
         final p0 = patterns.first as Map;
-        totalMarks = (p0['totalMarks'] ?? p0['total_marks'] as num?)?.toInt() ?? 100;
-        durationMins = (p0['durationMinutes'] ?? p0['duration_minutes'] as num?)?.toInt() ?? 60;
+        totalMarks = (p0['totalMarks'] ?? p0['total_marks'] as num?)?.toInt();
+        durationMins = (p0['durationMinutes'] ?? p0['duration_minutes'] as num?)?.toInt();
         final rawSec = p0['sections'] as List? ?? [];
         for (var i = 0; i < rawSec.length; i++) {
           if (rawSec[i] is Map) {
@@ -421,11 +422,11 @@ class UniversityRoadmapService {
         department: (u['defaultDepartmentLabel'] ?? u['default_department_label'] ?? 'Admission Preparation').toString(),
         logoUrl: (u['logoUrl'] ?? u['logo_url'])?.toString(),
         summitScore: existing?.summitScore ?? 0,
-        totalMarksInfo: '$totalMarks Marks',
-        durationInfo: '$durationMins Mins',
+        totalMarksInfo: totalMarks == null ? (existing?.totalMarksInfo ?? '') : '$totalMarks Marks',
+        durationInfo: durationMins == null ? (existing?.durationInfo ?? '') : '$durationMins Mins',
         gradient: parseGradientHex(u['themeGradientHex'] as List? ?? u['theme_gradient_hex'] as List?),
         dailyExamTitle: existing?.dailyExamTitle ?? '$shortCode Daily Model Test',
-        dailyExamDesc: existing?.dailyExamDesc ?? '$shortCode Official Pattern • $durationMins Mins',
+        dailyExamDesc: existing?.dailyExamDesc ?? (durationMins == null ? '$shortCode Official Pattern' : '$shortCode Official Pattern • $durationMins Mins'),
         dailyExamParticipants: existing?.dailyExamParticipants ?? 'Live $shortCode Arena Open',
         userRank: existing?.userRank ?? 'Unranked',
         sections: sections.isNotEmpty ? sections : (existing?.sections ?? const []),
@@ -476,8 +477,8 @@ class UniversityRoadmapService {
           .map((n) => HikingTrailNode.fromJson(Map<String, dynamic>.from(n)))
           .toList();
 
-      final totalMarks = pMap['totalMarks'] ?? 100;
-      final durationMinutes = pMap['durationMinutes'] ?? 60;
+      final totalMarks = (pMap['totalMarks'] as num?)?.toInt();
+      final durationMinutes = (pMap['durationMinutes'] as num?)?.toInt();
       final shortCode = (pMap['shortName'] ?? pMap['universityCode'] ?? key.toUpperCase()).toString();
       final existing = _catalog[key];
 
@@ -488,11 +489,11 @@ class UniversityRoadmapService {
         department: (pMap['defaultDepartmentLabel'] ?? existing?.department ?? 'Admission Preparation').toString(),
         logoUrl: pMap['logoUrl']?.toString() ?? existing?.logoUrl,
         summitScore: existing?.summitScore ?? 0,
-        totalMarksInfo: '$totalMarks Marks',
-        durationInfo: '$durationMinutes Mins',
+        totalMarksInfo: totalMarks == null ? (existing?.totalMarksInfo ?? '') : '$totalMarks Marks',
+        durationInfo: durationMinutes == null ? (existing?.durationInfo ?? '') : '$durationMinutes Mins',
         gradient: parseGradientHex(pMap['themeGradientHex'] as List?),
         dailyExamTitle: (pMap['dailyExamTitle'] ?? existing?.dailyExamTitle ?? '$shortCode Daily Model Test').toString(),
-        dailyExamDesc: (pMap['dailyExamDesc'] ?? existing?.dailyExamDesc ?? '$shortCode Official Pattern • $durationMinutes Mins').toString(),
+        dailyExamDesc: (pMap['dailyExamDesc'] ?? existing?.dailyExamDesc ?? (durationMinutes == null ? '$shortCode Official Pattern' : '$shortCode Official Pattern • $durationMinutes Mins')).toString(),
         dailyExamParticipants: (pMap['dailyExamParticipants'] ?? existing?.dailyExamParticipants ?? 'Live $shortCode Arena Open').toString(),
         userRank: existing?.userRank ?? 'Unranked',
         sections: sections.isNotEmpty ? sections : (existing?.sections ?? const []),
