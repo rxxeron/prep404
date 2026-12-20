@@ -331,8 +331,8 @@ class _CircleBattleScreenState extends State<CircleBattleScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 6),
           content: Text(bn
-              ? '${widget.opponentName ?? ''}-কে চ্যালেঞ্জ পাঠানো হয়েছে। এখানে থাকো, সে ৯০ সেকেন্ডের মধ্যে যোগ দিতে পারবে।'
-              : 'Challenge sent to ${widget.opponentName ?? 'your peer'}. Stay here: they have about 90 seconds to join.'),
+              ? '${widget.opponentName ?? ''}-কে চ্যালেঞ্জ পাঠানো হয়েছে। এখানে থাকো, সে যোগ দিলে ব্যাটল শুরু করো।'
+              : 'Challenge sent to ${widget.opponentName ?? 'your peer'}. Stay here, then start the battle once they join.'),
         ));
       }
     } catch (e) {

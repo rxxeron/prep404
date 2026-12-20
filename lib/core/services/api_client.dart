@@ -150,43 +150,6 @@ class ApiClient {
     } catch (_) {}
   }
 
-  /// Fetch Candidate Profile via Gateway `/api/v2/me`
-  Future<UserProfile?> fetchUserProfile() async {
-    final token = _cache.read<String>('auth_token') ??
-        SupabaseService().currentAccessToken;
-    if (token == null || token.isEmpty || token.startsWith('guest-')) {
-      return null;
-    }
-
-    try {
-      final response = await ResilientApiClient().getWithFallback(
-        '/api/v2/me',
-        headers: _headers(token),
-        timeout: const Duration(seconds: 5),
-      );
-
-      if (response != null &&
-          response.statusCode >= 200 &&
-          response.statusCode < 300) {
-        final body = jsonDecode(response.body);
-        if (body is Map &&
-            body['onboarded'] == true &&
-            body['profile'] is Map) {
-          return UserProfile.fromJson(
-              Map<String, dynamic>.from(body['profile'] as Map));
-        }
-      }
-    } catch (e) {
-      debugPrint('Core API profile fetch error: $e');
-    }
-
-    try {
-      return await SupabaseService().fetchUserProfile();
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Fetch Private University Catalog dynamically from database
   Future<List<PrivateUniversity>> fetchUniversityCatalog() async {
     return UniversityRepository().getUniversities();
@@ -196,15 +159,17 @@ class ApiClient {
     final response = await _httpClient
         .get(Uri.parse('$baseUrl/support/requests'), headers: _headers())
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(response.body);
+    final body = _decodeOrNull(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(body is Map
-          ? '${body['error'] ?? 'Support requests are unavailable.'}'
-          : 'Support requests are unavailable.');
+      throw StateError(
+          _supportError(body, 'Support requests are unavailable right now.'));
     }
-    final requests = body is Map ? body['requests'] : null;
+    final requests = body is Map ? (body['items'] ?? body['requests']) : null;
     return requests is List
-        ? requests.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+        ? requests
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList()
         : <Map<String, dynamic>>[];
   }
 
@@ -217,22 +182,39 @@ class ApiClient {
     final response = await _httpClient
         .post(
           Uri.parse('$baseUrl/support/requests'),
-          headers: _headers(),
+          headers: {..._headers(), 'Idempotency-Key': idempotencyKey},
           body: jsonEncode({
             'category': category,
             'subject': subject.trim(),
-            'message': message.trim(),
-            'idempotencyKey': idempotencyKey,
+            'body': message.trim(),
           }),
         )
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(body is Map
-          ? '${body['error'] ?? 'Your request could not be saved.'}'
-          : 'Your request could not be saved.');
+      throw StateError(_supportError(_decodeOrNull(response.body),
+          'Your request could not be sent. Please try again.'));
     }
   }
+
+  static dynamic _decodeOrNull(String body) {
+    try {
+      return jsonDecode(body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Error codes are for developers; learners get a sentence.
+  static String _supportError(dynamic body, String fallback) =>
+      switch (body is Map ? body['error'] : null) {
+        'too_many_open' =>
+          'You already have 5 open requests. We will reply to those first.',
+        'invalid_request' => 'Please check the subject and details, then try again.',
+        'unauthorized' ||
+        'unauthenticated' =>
+          'Your session has expired. Please sign in again.',
+        _ => fallback,
+      };
 
   /// The learner's saved analytics choice, or null if it couldn't be read.
   /// Callers must keep their last known choice on null, never assume "on".

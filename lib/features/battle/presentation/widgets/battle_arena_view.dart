@@ -18,6 +18,32 @@ class BattleArenaView extends StatefulWidget {
   State<BattleArenaView> createState() => _BattleArenaViewState();
 }
 
+/// The battle route: owns its controller, so a rebuild never drops the match.
+class BattleArenaPage extends StatefulWidget {
+  const BattleArenaPage({super.key});
+
+  @override
+  State<BattleArenaPage> createState() => _BattleArenaPageState();
+}
+
+class _BattleArenaPageState extends State<BattleArenaPage> {
+  final BattleController _controller = BattleController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BattleArenaView(controller: _controller);
+}
+
+String _trackLabel(BattleState state) => state.universityCode == null
+    ? 'Open battle'
+    : '${state.universityCode} • ${state.selectedProgram?.name ?? 'Any track'}';
+
 class _BattleArenaViewState extends State<BattleArenaView> {
   final TextEditingController _roomCodeInputController =
       TextEditingController();
@@ -103,7 +129,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                   border: Border.all(color: colors.border),
                 ),
                 child: Text(
-                  '${state.universityCode ?? "BRACU"} • ${state.programSlug?.toUpperCase() ?? "ENG"} Track',
+                  _trackLabel(state),
                   style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -131,20 +157,6 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                 ),
                 child: const Text('Cancel Search'),
               ),
-              const SizedBox(height: 16),
-              TextButton.icon(
-                onPressed: () =>
-                    widget.controller.startBotMatch(candidateName: 'You'),
-                icon:
-                    const Icon(Icons.bolt, size: 16, color: Color(0xFFFF7A36)),
-                label: const Text(
-                  'No waiting: Play Prep404 AI Engine now',
-                  style: TextStyle(
-                      color: Color(0xFFFF7A36),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12),
-                ),
-              ),
             ],
           ),
         ),
@@ -155,18 +167,14 @@ class _BattleArenaViewState extends State<BattleArenaView> {
   // 3. Room Created: Assembly Lobby View (2 - 8 Players, 1m 30s Timer, Ready Sync)
   Widget _buildRoomCreatedView(BuildContext context, BattleState state) {
     final colors = context.colors;
-    final code = state.roomCode ?? 'ROOM-404';
+    final code = state.roomCode ?? '';
     final isHost = state.isHost;
     final players = state.roomPlayers;
-    final maxPlayers = state.roomMaxPlayers;
-    final timeRemaining = state.roomTimeRemainingSeconds;
-    final isWarning = timeRemaining <= 20;
-    final timerColor = isWarning ? const Color(0xFFEF4444) : const Color(0xFFFF7A36);
-
-    // Host can start when at least 2 players are in and all non-host players are ready
-    final nonHostPlayers = players.where((p) => !p.isHost).toList();
-    final allClientsReady = nonHostPlayers.isNotEmpty && nonHostPlayers.every((p) => p.isReady);
-    final canHostStart = players.length >= 2 && allClientsReady;
+    // Only the host is told the capacity; a guest sees who has joined.
+    final maxPlayers = isHost && state.roomMaxPlayers > players.length
+        ? state.roomMaxPlayers
+        : players.length;
+    final canHostStart = players.length >= 2;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -219,7 +227,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${state.universityCode ?? "BRACU"} • ${state.programSlug?.toUpperCase() ?? "ENG"} Track',
+                _trackLabel(state),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -289,59 +297,6 @@ class _BattleArenaViewState extends State<BattleArenaView> {
               ),
               const SizedBox(height: 14),
 
-              // 1m 30s Countdown Timer Card
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: timerColor.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: timerColor.withValues(alpha: 0.4)),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.timer_outlined, size: 18, color: timerColor),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Assembly Window (1m 30s max)',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          _formatRemainingSeconds(timeRemaining),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            color: timerColor,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: (timeRemaining / 90.0).clamp(0.0, 1.0),
-                        backgroundColor: colors.border,
-                        valueColor: AlwaysStoppedAnimation<Color>(timerColor),
-                        minHeight: 5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
               // Players Joined Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -362,7 +317,9 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${players.length} / $maxPlayers PLAYERS',
+                      isHost
+                          ? '${players.length} / $maxPlayers PLAYERS'
+                          : '${players.length} PLAYERS',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -383,8 +340,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                 itemBuilder: (context, index) {
                   if (index < players.length) {
                     final p = players[index];
-                    final isMe = (p.id == widget.controller.state.myPlayer?.id) ||
-                        (p.name == (widget.controller.state.myPlayer?.name ?? 'You'));
+                    final isMe = p.id == state.myPlayer?.id;
 
                     return Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -394,8 +350,8 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                         border: Border.all(
                           color: p.isHost
                               ? const Color(0xFFFF7A36)
-                              : (p.isReady ? const Color(0xFF10B981) : colors.border),
-                          width: (p.isHost || p.isReady) ? 1.5 : 1,
+                              : colors.border,
+                          width: p.isHost ? 1.5 : 1,
                         ),
                       ),
                       child: Row(
@@ -404,15 +360,13 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                             radius: 18,
                             backgroundColor: p.isHost
                                 ? const Color(0xFFFF7A36).withValues(alpha: 0.2)
-                                : (p.isReady
-                                    ? const Color(0xFF10B981).withValues(alpha: 0.2)
-                                    : colors.surfaceElevated),
+                                : colors.surfaceElevated,
                             child: Icon(
                               p.isHost ? Icons.star : Icons.person,
                               size: 18,
                               color: p.isHost
                                   ? const Color(0xFFFF7A36)
-                                  : (p.isReady ? const Color(0xFF10B981) : colors.textSecondary),
+                                  : colors.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -430,7 +384,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                                         color: colors.textPrimary,
                                       ),
                                     ),
-                                    if (isMe)
+                                    if (isMe && p.name != 'You')
                                       Text(
                                         ' (You)',
                                         style: TextStyle(
@@ -440,13 +394,6 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                                         ),
                                       ),
                                   ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  p.college,
-                                  style: TextStyle(fontSize: 11, color: colors.textSecondary),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
@@ -474,47 +421,6 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                                 ],
                               ),
                             )
-                          else if (p.isReady)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFF10B981)),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.check_circle, size: 12, color: Color(0xFF10B981)),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'READY',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF10B981),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          else
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: colors.surfaceElevated,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: colors.border),
-                              ),
-                              child: Text(
-                                'NOT READY',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                     );
@@ -560,10 +466,8 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                   icon: const Icon(Icons.flash_on, size: 20),
                   label: Text(
                     canHostStart
-                        ? 'Start Battle (${players.length} Players Ready)'
-                        : (players.length < 2
-                            ? 'Waiting for Friends to Join (Min 2)'
-                            : 'Waiting for Clients to be Ready'),
+                        ? 'Start Battle (${players.length} Players)'
+                        : 'Waiting for Friends to Join (Min 2)',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -584,33 +488,13 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Disband Room'),
+                  child: const Text('Leave Room'),
                 ),
               ] else ...[
-                ElevatedButton.icon(
-                  onPressed: () => widget.controller.toggleReady(!state.isReady),
-                  icon: Icon(
-                    state.isReady ? Icons.check_circle : Icons.bolt,
-                    size: 18,
-                  ),
-                  label: Text(
-                    state.isReady ? 'You Are Ready ✓ (Tap to Unready)' : 'Click When Ready ⚡',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: state.isReady ? const Color(0xFF10B981) : const Color(0xFFFF7A36),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Text(
-                  state.isReady
-                      ? 'Waiting for host to launch the duel...'
-                      : 'Please mark yourself Ready so the host can start.',
+                  'You are in. The battle begins when the host starts it.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton(
@@ -629,12 +513,6 @@ class _BattleArenaViewState extends State<BattleArenaView> {
         ),
       ),
     );
-  }
-
-  String _formatRemainingSeconds(int seconds) {
-    final m = (seconds ~/ 60).toString().padLeft(2, '0');
-    final s = (seconds % 60).toString().padLeft(2, '0');
-    return '$m:$s';
   }
 
   // 4. Ready Countdown View
@@ -826,7 +704,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Enter the 4-8 character room code provided by your friend (e.g. BRACU-404):',
+              'Enter the 6-digit room code your friend sent you:',
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 16),
@@ -834,7 +712,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
               controller: _roomCodeInputController,
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
-                hintText: 'e.g. BRACU-582',
+                hintText: 'e.g. 482913',
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 contentPadding:

@@ -12,10 +12,11 @@ class LearnerSupportScreen extends StatefulWidget {
 
 class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
   static const _categories = <String>[
-    'account_access',
-    'profile_update',
-    'learning_progress',
-    'exam_access',
+    'account',
+    'payment',
+    'exam',
+    'content',
+    'bug',
     'other',
   ];
 
@@ -47,6 +48,15 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
     super.dispose();
   }
 
+  static List<String> _staffReplies(Map<String, dynamic> request) {
+    final replies = request['replies'];
+    if (replies is! List) return const [];
+    return [
+      for (final r in replies)
+        if (r is Map && r['fromStaff'] == true) '${r['body'] ?? ''}',
+    ];
+  }
+
   Future<void> _loadRequests() async {
     setState(() {
       _loading = true;
@@ -58,7 +68,9 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
       setState(() => _requests = requests);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+      setState(() => _error = error is StateError
+          ? error.message
+          : AppStrings.of(context).supportLoadError);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -91,7 +103,9 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
       await _loadRequests();
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+      setState(() => _error = error is StateError
+          ? error.message
+          : AppStrings.of(context).supportSendError);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -278,12 +292,11 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
                                 style: TextStyle(
                                     color: colors.primary, fontSize: 12)),
                             const SizedBox(height: 8),
-                            Text('${request['message'] ?? ''}',
+                            Text('${request['body'] ?? ''}',
                                 style: TextStyle(
                                     color: colors.onSurfaceVariant,
                                     height: 1.4)),
-                            if ((request['staffNote'] as String?)?.isNotEmpty ==
-                                true) ...[
+                            for (final note in _staffReplies(request)) ...[
                               const Divider(height: 24),
                               Text(strings.supportUpdate,
                                   style: TextStyle(
@@ -291,7 +304,7 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
                                       fontWeight: FontWeight.w700,
                                       fontSize: 12)),
                               const SizedBox(height: 4),
-                              Text('${request['staffNote']}',
+                              Text(note,
                                   style: TextStyle(
                                       color: colors.onSurfaceVariant,
                                       height: 1.4)),

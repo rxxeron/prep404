@@ -46,7 +46,7 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   late AppLanguage _language;
-  AuthMode _mode = AuthMode.register;
+  AuthMode _mode = AuthMode.login;
   bool _usePhoneAuth = false;
 
   bool get _facebookEnabled =>

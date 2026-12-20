@@ -18,7 +18,6 @@ import '../../features/practice/presentation/widgets/dynamic_practice_view.dart'
 import '../../features/insights/presentation/screens/learning_insights_screen.dart';
 import '../../features/insights/presentation/screens/focused_practice_screen.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
-import '../../features/battle/presentation/controllers/battle_controller.dart';
 import '../../features/battle/presentation/widgets/battle_arena_view.dart';
 import '../../features/dashboard/presentation/screens/about_us_screen.dart';
 import '../../features/dashboard/presentation/screens/app_shell.dart';
@@ -99,21 +98,66 @@ class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
   late AuthState authState;
   late UserProfile? userProfile;
+  late AsyncValue<UserProfile?> profileSync;
   late AppLanguage appLanguage;
   late final AuthNotifier authNotifier;
   late final UserProfileNotifier profileNotifier;
   late final AppLanguageNotifier languageNotifier;
 
+  /// The page asked for before sign-in and the profile were ready, so a
+  /// refresh or shared link returns there instead of Home.
+  String? _requestedLocation;
+  bool _hasBeenSignedIn = false;
+
+  /// The server confirmed that this learner still has to onboard.
+  bool get needsOnboarding =>
+      userProfile == null &&
+      profileSync.hasValue &&
+      !profileSync.isLoading &&
+      !profileSync.hasError &&
+      profileSync.value == null;
+
+  void rememberLocation(Uri uri) => _requestedLocation ??= uri.toString();
+
+  /// A link opened while signed out is kept for after sign-in; the page
+  /// someone signs out from is not.
+  void rememberSignedOutLocation(Uri uri) {
+    if (!_hasBeenSignedIn) rememberLocation(uri);
+  }
+
+  String? takeRequestedLocation() {
+    final location = _requestedLocation;
+    if (location != null) {
+      // Cleared after this frame: sign-in and the profile can each trigger a
+      // redirect before the router has reported the new location.
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _requestedLocation = null);
+    }
+    return location;
+  }
+
   RouterNotifier(this._ref) {
     authState = _ref.read(authStateProvider);
     userProfile = _ref.read(userProfileProvider);
+    profileSync = _ref.read(supabaseSyncProvider);
     appLanguage = _ref.read(appLanguageProvider);
     authNotifier = _ref.read(authStateProvider.notifier);
     profileNotifier = _ref.read(userProfileProvider.notifier);
     languageNotifier = _ref.read(appLanguageProvider.notifier);
 
+    _hasBeenSignedIn = authState.isAuthenticated;
+
+    _ref.listen<AsyncValue<UserProfile?>>(supabaseSyncProvider, (_, next) {
+      profileSync = next;
+      notifyListeners();
+    });
     _ref.listen<AuthState>(authStateProvider, (_, next) {
       authState = next;
+      if (next.isAuthenticated) {
+        _hasBeenSignedIn = true;
+      } else if (_hasBeenSignedIn) {
+        _requestedLocation = null;
+      }
       notifyListeners();
     });
     _ref.listen<UserProfile?>(userProfileProvider, (_, next) {
@@ -221,9 +265,17 @@ final appRouterProvider =
       final auth = notifier.authState;
       final location = state.matchedLocation;
       final isEntry = location == AppRoutes.root || location == AppRoutes.auth;
-      if (!auth.isInitialized) return null;
+      final profile = notifier.userProfile;
+      if (!auth.isInitialized) {
+        // Startup is still restoring the session; the root page does that.
+        if (isEntry || profile != null) return null;
+        notifier.rememberLocation(state.uri);
+        return AppRoutes.root;
+      }
       if (!auth.isAuthenticated) {
-        return isEntry ? null : AppRoutes.auth;
+        if (isEntry) return null;
+        notifier.rememberSignedOutLocation(state.uri);
+        return AppRoutes.auth;
       }
       if (state.uri.host == 'billing-return' || location == '/billing-return') {
         return AppRoutes.subscription;
@@ -232,14 +284,19 @@ final appRouterProvider =
         return AppRoutes.dashboard;
       }
       if (location == AppRoutes.dashboard) return AppRoutes.dashboardHome;
-      if (isEntry) {
-        final profile = notifier.userProfile;
-        if (profile == null) return AppRoutes.onboarding;
-        return AppRoutes.dashboard;
+
+      final isOnboarding = location == AppRoutes.onboarding;
+      if (profile == null) {
+        if (!isEntry && !isOnboarding) notifier.rememberLocation(state.uri);
+        if (notifier.needsOnboarding) {
+          return isOnboarding ? null : AppRoutes.onboarding;
+        }
+        // Still loading, or the load failed: the root page shows which.
+        return location == AppRoutes.root ? null : AppRoutes.root;
       }
-      if (location.startsWith(AppRoutes.dashboard) &&
-          notifier.userProfile == null) {
-        return AppRoutes.onboarding;
+      // Onboarding stays open for someone with a profile only when editing it.
+      if (isEntry || (isOnboarding && state.extra is! UserProfile)) {
+        return notifier.takeRequestedLocation() ?? AppRoutes.dashboard;
       }
       return null;
     },
@@ -380,6 +437,9 @@ final appRouterProvider =
                   name: userJson['name'] as String? ?? '',
                   phone: userJson['phone'] as String? ?? '',
                 );
+                ref
+                    .read(supabaseSyncProvider.notifier)
+                    .syncUser(ref.read(supabaseServiceProvider).currentUser);
               },
             ),
           ),
@@ -401,10 +461,9 @@ final appRouterProvider =
                 onSignOut: () => notifier.authNotifier.signOut(),
                 onCompleted: (profile) {
                   notifier.profileNotifier.setProfile(profile);
-                  if (context.canPop()) {
+                  // A first-time learner is moved on by the redirect.
+                  if (editProfile != null && context.canPop()) {
                     context.pop(profile);
-                  } else {
-                    context.go(AppRoutes.dashboard);
                   }
                 },
               );
@@ -807,7 +866,7 @@ final appRouterProvider =
                   onPressed: () => context.pop(),
                 ),
               ),
-              body: BattleArenaView(controller: BattleController()),
+              body: const BattleArenaPage(),
             ),
           ),
           GoRoute(

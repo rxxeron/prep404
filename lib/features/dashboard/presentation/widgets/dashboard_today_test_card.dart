@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/routing/app_router.dart';
+import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/dhaka_time.dart';
 import '../../../../core/services/university_roadmap_service.dart';
 import '../../../../core/widgets/university_logo.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
@@ -102,9 +106,12 @@ class DashboardTodayTestCard extends StatelessWidget {
             ? 'No Negative Marking'
             : 'Penalty: -${negativeMark.toStringAsFixed(2)}';
 
-        final nowHour = DateTime.now().hour;
+        final nowHour = DhakaTime.now().hour;
         final isLiveWindow = nowHour >= 10 && nowHour < 22;
-        final enrolledText = !isLiveWindow
+        final attempted = ExamRepository().hasUsedAttempt(examId);
+        final enrolledText = attempted
+            ? "You've used today's attempt"
+            : !isLiveWindow
             ? (nowHour < 10
                 ? '⏳ Opens Today at 10:00 AM for ${currentUni.shortCode}'
                 : '🔒 Today\'s Live Slot Closed for ${currentUni.shortCode}')
@@ -215,6 +222,12 @@ class DashboardTodayTestCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    if (attempted)
+                      TextButton(
+                        onPressed: () => context.push(AppRoutes.examHistory),
+                        child: const Text('See result'),
+                      )
+                    else
                     PrepBounceTap(
                       onTap: () => onLaunchExam(
                         title: examTitle,

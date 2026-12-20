@@ -1,8 +1,5 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../../../../core/network/resilient_api_client.dart';
 import '../../../../core/repositories/exam_repository.dart';
-import '../../../../core/services/supabase_service.dart';
 import '../../../../core/services/university_roadmap_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../widgets/daily_exam_university_filter.dart';
@@ -57,39 +54,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
   }
 
-  Future<Map<String, dynamic>> _fetchUniversityStandings(String uniCode) async {
-    try {
-      final activeExam =
-          await _examRepository.fetchActiveExamForUniversity(uniCode);
-      if (activeExam == null) return <String, dynamic>{};
-      final examId = activeExam['id']?.toString();
-      if (examId != null && examId.isNotEmpty) {
-        final lbRes = await ResilientApiClient().getWithFallback(
-          '/api/v2/exams/${Uri.encodeComponent(examId)}/leaderboard',
-          headers: {
-            if (SupabaseService().currentAccessToken != null)
-              'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',
-          },
-          timeout: const Duration(seconds: 4),
-        );
-        if (lbRes != null && lbRes.statusCode == 200) {
-          final lbData = jsonDecode(lbRes.body);
-          if (lbData is Map<String, dynamic>) {
-            return {
-              ...activeExam,
-              ...lbData,
-              'leaderboard': lbData['entries'] ?? lbData['leaderboard'] ?? const [],
-            };
-          }
-        }
-      }
-      return activeExam;
-    } catch (_) {}
-    return <String, dynamic>{};
-  }
-
   Future<void> _loadData() async {
-    final uniFuture = _fetchUniversityStandings(_activeUniKey);
+    final uniFuture = _examRepository.fetchUniversityStandings(_activeUniKey);
     final overallFuture = _examRepository.fetchOverallLeaderboard();
     if (mounted) {
       setState(() {

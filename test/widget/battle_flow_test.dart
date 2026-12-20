@@ -1,7 +1,49 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 import 'package:prep404/features/battle/presentation/widgets/battle_arena_view.dart';
+import 'package:stream_channel/stream_channel.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+/// Signed in, with a server that accepts the socket and then says nothing.
+BattleController waitingController() => BattleController(
+      accessToken: () => 'token',
+      userId: () => 'me',
+      connect: (_, __) => _QuietChannel(),
+    );
+
+class _QuietChannel extends StreamChannelMixin<dynamic>
+    implements WebSocketChannel {
+  final _controller = StreamController<dynamic>();
+
+  @override
+  Future<void> get ready => Future<void>.value();
+  @override
+  Stream<dynamic> get stream => _controller.stream;
+  @override
+  WebSocketSink get sink => _QuietSink();
+  @override
+  String? get protocol => null;
+  @override
+  int? get closeCode => null;
+  @override
+  String? get closeReason => null;
+}
+
+class _QuietSink implements WebSocketSink {
+  @override
+  void add(dynamic data) {}
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) {}
+  @override
+  Future<dynamic> addStream(Stream<dynamic> stream) async {}
+  @override
+  Future<dynamic> close([int? closeCode, String? closeReason]) async {}
+  @override
+  Future<dynamic> get done => Future<void>.value();
+}
 
 void main() {
   group('Battle PvP Flow Tests', () {
@@ -22,7 +64,7 @@ void main() {
     });
 
     testWidgets('BattleArenaView renders lobby and responds to find match', (WidgetTester tester) async {
-      final controller = BattleController();
+      final controller = waitingController();
       addTearDown(() => controller.dispose());
 
       await tester.pumpWidget(
@@ -76,7 +118,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final controller = BattleController();
+      final controller = waitingController();
       addTearDown(() => controller.dispose());
 
       await tester.pumpWidget(
@@ -112,12 +154,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Simulate room created state with 4 players capacity and 90s countdown
+      // Simulate room created state with 4 players capacity and two players
       controller.state = controller.state.copyWith(
         status: BattleStatus.roomCreated,
         roomCode: 'BRACU-777',
         roomMaxPlayers: 4,
-        roomTimeRemainingSeconds: 90,
         isHost: true,
         roomPlayers: const [
           BattleRoomParticipant(
@@ -125,14 +166,12 @@ void main() {
             name: 'Candidate Host',
             college: 'BRACU Aspirant',
             isHost: true,
-            isReady: true,
           ),
           BattleRoomParticipant(
             id: 'client-2',
             name: 'Friend Candidate',
             college: 'BRACU Aspirant',
             isHost: false,
-            isReady: false,
           ),
         ],
       );
@@ -141,36 +180,25 @@ void main() {
       // Verify Assembly Lobby elements
       expect(find.text('Duel Assembly Room'), findsOneWidget);
       expect(find.text('BRACU-777'), findsOneWidget);
-      expect(find.text('01:30'), findsOneWidget);
       expect(find.text('2 / 4 PLAYERS'), findsOneWidget);
       expect(find.text('Candidate Host'), findsOneWidget);
       expect(find.text('Friend Candidate'), findsOneWidget);
-      expect(find.text('Waiting for Clients to be Ready'), findsOneWidget);
+      expect(find.text('Start Battle (2 Players)'), findsOneWidget);
 
-      // Simulate friend marking Ready
+      // One player alone cannot start
       controller.state = controller.state.copyWith(
-        canHostStart: true,
         roomPlayers: const [
           BattleRoomParticipant(
             id: 'host-1',
             name: 'Candidate Host',
             college: 'BRACU Aspirant',
             isHost: true,
-            isReady: true,
-          ),
-          BattleRoomParticipant(
-            id: 'client-2',
-            name: 'Friend Candidate',
-            college: 'BRACU Aspirant',
-            isHost: false,
-            isReady: true,
           ),
         ],
       );
       await tester.pump();
 
-      // Host can now start battle
-      expect(find.text('Start Battle (2 Players Ready)'), findsOneWidget);
+      expect(find.text('Waiting for Friends to Join (Min 2)'), findsOneWidget);
     });
   });
 }

@@ -1,9 +1,13 @@
 import 'dart:async';
+import '../../domain/answer_autosaver.dart';
 import '../../domain/exam_integrity_tracker.dart';
 import '../../../../core/services/analytics_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
+import '../../../../core/models/exam_models.dart';
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/services/admission_plan_service.dart';
@@ -66,6 +70,10 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   bool _isLoading = true;
   String? _errorMessage;
+  bool _attemptUsed = false;
+  Duration? _serverTimeLeft;
+  final Stopwatch _sinceLoaded = Stopwatch();
+  late final AnswerAutosaver _autosaver = AnswerAutosaver(_saveAnswers);
   String? _submissionError;
   String? _examSessionId;
   late String _examTitle;
@@ -128,6 +136,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _attemptUsed = false;
     });
 
     try {
@@ -145,16 +154,31 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         setState(() {
           _examSessionId = startedSession?.sessionId;
           _questions = readyQuestions;
-          _examTitle = exam.title;
-          _durationMinutes = exam.durationMinutes;
-          _negativeMark = exam.negativeMark;
-          _remainingSeconds.reset(Duration(minutes: _durationMinutes));
+          if (startedSession == null || startedSession.hasExamDetails) {
+            _examTitle = exam.title;
+            _durationMinutes = exam.durationMinutes;
+            _negativeMark = exam.negativeMark;
+          }
+          _serverTimeLeft = startedSession?.timeLeft;
+          _sinceLoaded
+            ..reset()
+            ..start();
+          _restoreAnswers(startedSession?.savedAnswers ?? const {});
+          _remainingSeconds.reset(_timeAllowed);
           _isLoading = false;
         });
         if (widget.startInFocusMode) _startTimer();
       } else if (mounted) {
         setState(() {
           _errorMessage = 'Failed to load examination questions.';
+          _isLoading = false;
+        });
+      }
+    } on ExamAttemptUsedException {
+      if (mounted) {
+        setState(() {
+          _attemptUsed = true;
+          _errorMessage = ExamAttemptUsedException.message;
           _isLoading = false;
         });
       }
@@ -170,14 +194,54 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     }
   }
 
+  /// The server's deadline wins over the planned length: a resumed exam
+  /// continues with the time that is left, not a fresh clock.
+  Duration get _timeAllowed {
+    final server = _serverTimeLeft;
+    if (server == null) return Duration(minutes: _durationMinutes);
+    final left = server - _sinceLoaded.elapsed;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  void _restoreAnswers(Map<String, String> saved) {
+    if (saved.isEmpty) return;
+    _userAnswers.addAll(saved);
+    // After the build: a provider can't change while widgets are building.
+    Future.microtask(() {
+      if (!mounted) return;
+      final answers =
+          ref.read(examAnswersProvider(_submissionIdempotencyKey).notifier);
+      answers.state = {...answers.state, ...saved};
+    });
+  }
+
+  void _scheduleAutosave() {
+    if (_examSessionId == null || widget.isPracticeMode) return;
+    _autosaver.changed();
+  }
+
+  Future<bool> _saveAnswers() async {
+    final attemptId = _examSessionId;
+    if (attemptId == null || _isSubmitted) return true;
+    // Tried again later, in case the submission fails.
+    if (_isSubmitting) return false;
+    return _repository.saveAttemptAnswers(
+      attemptId: attemptId,
+      questions: _questions,
+      answers: Map.of(_userAnswers),
+      answerTiming: _integrity.answerTimingJson(),
+    );
+  }
+
   void _selectRunnerMode(ExamRunnerMode mode) {
     setState(() {
       _runnerMode = mode;
       _hasSelectedRunnerMode = true;
       // In OMR simulation mode, grant extra 15 minutes buffer
       if (mode == ExamRunnerMode.omrBubble) {
-        _durationMinutes += 15;
-        _remainingSeconds.reset(Duration(minutes: _durationMinutes));
+        // A ranked attempt ends at the server's deadline, so no extra there.
+        if (_serverTimeLeft == null) _durationMinutes += 15;
+        _remainingSeconds.reset(_timeAllowed);
         _showOmrSheet = true;
       }
     });
@@ -185,7 +249,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   }
 
   void _startTimer() {
-    _remainingSeconds.start(Duration(minutes: _durationMinutes));
+    _remainingSeconds.start(_timeAllowed);
     _integrity.start();
     AnalyticsService().track('exam_started', {
       'exam_id': widget.slug,
@@ -203,6 +267,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   @override
   void dispose() {
+    _autosaver.close();
     _integrity.stop();
     _remainingSeconds.dispose();
     _scrollController.dispose();
@@ -229,6 +294,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       final answerState =
           ref.read(examAnswersProvider(_submissionIdempotencyKey).notifier);
       answerState.state = {...answerState.state, questionId: optionId};
+      _scheduleAutosave();
       return;
     }
     setState(() {
@@ -238,6 +304,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         _userAnswers[questionId] = optionId;
       }
     });
+    _scheduleAutosave();
   }
 
   void _recordFingerRead(String questionId) {
@@ -419,7 +486,9 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     if (_isSubmitting || _isSubmitted) return;
     _remainingSeconds.stop();
     _integrity.stop();
-    final timeTaken = (_durationMinutes * 60) - _remainingSeconds.value;
+    final timeTaken = ((_durationMinutes * 60) - _remainingSeconds.value)
+        .clamp(0, 24 * 3600)
+        .toInt();
 
     setState(() {
       _isSubmitting = true;
@@ -443,6 +512,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         answerTiming: _integrity.answerTimingJson(),
       );
 
+      if (!widget.isPracticeMode) _repository.markAttemptUsed(widget.slug);
       // Only count a submission once the server has accepted it.
       AnalyticsService().track('exam_submitted', {
         'exam_id': widget.slug,
@@ -654,7 +724,14 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.wifi_off_rounded, size: 64, color: colors.dangerRed),
+                Icon(
+                    _attemptUsed
+                        ? Icons.task_alt_rounded
+                        : Icons.wifi_off_rounded,
+                    size: 64,
+                    color: _attemptUsed
+                        ? colors.accentEmerald
+                        : colors.dangerRed),
                 const SizedBox(height: 16),
                 Text(
                   _errorMessage ?? 'No questions found.',
@@ -663,9 +740,13 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton.icon(
-                  onPressed: _loadDynamicExam,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Try Again'),
+                  onPressed: _attemptUsed
+                      ? () => context.push(AppRoutes.examHistory)
+                      : _loadDynamicExam,
+                  icon: Icon(_attemptUsed
+                      ? Icons.assignment_turned_in_outlined
+                      : Icons.refresh),
+                  label: Text(_attemptUsed ? 'See my result' : 'Try Again'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors.primary,
                     foregroundColor: Colors.white,
