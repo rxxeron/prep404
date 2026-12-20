@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../main.dart';
 import '../models/user_profile.dart';
 import '../repositories/exam_repository.dart';
+import '../services/supabase_service.dart';
 import '../../features/analytics/data/models/exam_history_item.dart';
 import '../../features/analytics/presentation/screens/exam_history_screen.dart';
 import '../../features/analytics/presentation/screens/exam_script_review_screen.dart';
