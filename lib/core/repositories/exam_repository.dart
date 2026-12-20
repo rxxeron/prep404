@@ -558,6 +558,25 @@ class ExamRepository {
       try {
         final attemptKey = hasSessionId ? sessionId : slug;
         final path = '/api/v2/attempts/${Uri.encodeComponent(attemptKey)}/submit';
+        final hasSnapshot = questionsSnapshot != null && questionsSnapshot.isNotEmpty;
+        final orderedAnswers = hasSnapshot
+            ? questionsSnapshot.map((q) {
+                final picked = answers[q.id];
+                if (picked == null || picked.isEmpty) return 0;
+                final parsed = int.tryParse(picked);
+                if (parsed != null && parsed >= 0 && parsed <= 6) return parsed;
+                final idx = q.options.indexWhere((o) => o.id == picked);
+                return idx >= 0 ? idx + 1 : 0;
+              }).toList()
+            : null;
+        final orderedMs = hasSnapshot
+            ? questionsSnapshot.map((q) {
+                final ms = answerTiming?[q.id]?['timeSpentMs'] ??
+                    answerTiming?[q.id]?['durationMs'] ??
+                    0;
+                return ms < 0 ? 0 : ms;
+              }).toList()
+            : null;
         final requestBody = jsonEncode({
           if (hasSessionId) 'sessionId': sessionId,
           'userId': effectiveUserId,
@@ -565,9 +584,10 @@ class ExamRepository {
           'candidateInstitution': candidateInstitution,
           'universityCode': universityCode,
           'isPractice': isPractice,
-          'answers': answers,
+          'answers': orderedAnswers ?? answers,
+          if (orderedMs != null) 'answerMs': orderedMs,
           'timeTakenSeconds': timeTakenSeconds,
-          if (questionsSnapshot != null && questionsSnapshot.isNotEmpty)
+          if (hasSnapshot)
             'questionsSnapshot': questionsSnapshot.map((q) => q.toJson()).toList(),
           if (integrity != null) 'integrity': integrity,
           if (answerTiming != null && answerTiming.isNotEmpty)

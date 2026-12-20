@@ -538,11 +538,34 @@ class ApiClient {
   Future<bool> submitTelemetryLogs(List<Map<String, dynamic>> logs) async {
     if (logs.isEmpty) return true;
     try {
+      final entries = logs
+          .map((item) {
+            final rawLevel =
+                (item['level'] ?? item['severity'] ?? 'info').toString().toLowerCase();
+            final level = switch (rawLevel) {
+              'debug' || 'info' || 'warn' || 'error' || 'fatal' => rawLevel,
+              'warning' => 'warn',
+              _ => 'info',
+            };
+            final msg = (item['message'] ?? item['msg'] ?? item['error'] ?? 'client event')
+                .toString()
+                .trim();
+            final at = item['at'] ?? item['timestamp'];
+            return <String, dynamic>{
+              'level': level,
+              'message': msg.isEmpty ? 'client event' : msg,
+              if (item['context'] is Map) 'context': item['context'],
+              if (item['appVersion'] is String) 'appVersion': item['appVersion'],
+              if (at != null) 'at': at.toString(),
+            };
+          })
+          .take(50)
+          .toList();
       final response = await _httpClient
           .post(
             Uri.parse('$baseUrl/telemetry/logs'),
             headers: _headers(),
-            body: jsonEncode({'logs': logs}),
+            body: jsonEncode({'entries': entries}),
           )
           .timeout(const Duration(seconds: 4));
       return response.statusCode >= 200 && response.statusCode < 300;

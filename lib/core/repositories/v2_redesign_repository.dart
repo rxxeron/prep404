@@ -596,6 +596,7 @@ class V2RedesignRepository {
             '/api/v2/ai/conversations/$convId/messages',
             headers: _headers(),
             body: jsonEncode({'body': prompt}),
+            timeout: const Duration(seconds: 75),
           );
           if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
             final decoded = jsonDecode(res.body);

@@ -230,7 +230,7 @@ class AiMentorRepository {
           });
           req.body = jsonEncode({'body': content});
 
-          final res = await client.send(req).timeout(const Duration(seconds: 70));
+          final res = await client.send(req).timeout(const Duration(seconds: 75));
           if (res.statusCode == 200) {
             streamed = res;
             break;

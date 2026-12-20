@@ -21,6 +21,7 @@ import '../../../practice_map/presentation/screens/admission_hiking_roadmap_scre
 import '../../../question_bank/presentation/screens/question_bank_screen.dart';
 import '../../../exam/presentation/screens/daily_exam_arena_screen.dart';
 import '../../../exam/presentation/screens/leaderboard_screen.dart';
+import '../../../../core/services/remote_config_service.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../analytics/presentation/screens/exam_history_screen.dart';
 import '../../../analytics/presentation/screens/study_streak_detail_screen.dart';
@@ -501,22 +502,33 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'ask_bhaiya_fab',
-        onPressed: () {
-          HapticFeedback.lightImpact();
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AiMentorChatScreen()),
+      floatingActionButton: ListenableBuilder(
+        listenable: RemoteConfigService(),
+        builder: (context, _) {
+          if (!RemoteConfigService().isFeatureEnabled('aiBhaiya')) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: FloatingActionButton.extended(
+              heroTag: 'ask_bhaiya_fab',
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AiMentorChatScreen()),
+                );
+              },
+              backgroundColor: colors.deepPlum,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              icon: const Icon(Icons.psychology_alt_rounded, size: 18),
+              label: const Text(
+                'Ask Bhaiya',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            ),
           );
         },
-        backgroundColor: colors.deepPlum,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        icon: const Icon(Icons.psychology_alt_rounded, size: 20),
-        label: const Text(
-          'Ask Bhaiya',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-        ),
       ),
       bottomNavigationBar: SafeArea(
         bottom: true,
