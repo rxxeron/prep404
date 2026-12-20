@@ -178,29 +178,34 @@ class ExamRepository {
       throw StateError('Unable to reach exam server.');
     }
     final data = _tryDecodeResponse(response.body);
-    if (response.statusCode != 200 || data == null) {
+    if ((response.statusCode != 200 && response.statusCode != 201) || data == null) {
       throw StateError(
           (data?['error'] as String?) ?? 'Unable to start this exam session.');
     }
 
-    final sessionId = (data['sessionId'] ?? '').toString();
+    final sessionId = (data['attemptId'] ?? data['sessionId'] ?? '').toString();
     if (!RegExp(
             r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
             caseSensitive: false)
         .hasMatch(sessionId)) {
       throw StateError('The server returned an invalid exam session.');
     }
-    final examData = data['exam'];
-    final rawQuestions = data['questions'];
-    if (examData is! Map || rawQuestions is! List || rawQuestions.isEmpty) {
+    final examData = data['exam'] is Map
+        ? Map<String, dynamic>.from(data['exam'] as Map)
+        : <String, dynamic>{
+            'id': data['examId'] ?? slug,
+            'title': slug,
+          };
+    final rawQuestions = data['items'] ?? data['questions'];
+    if (rawQuestions is! List || rawQuestions.isEmpty) {
       throw StateError('This exam does not have a ready question set.');
     }
 
     final examJson = <String, dynamic>{
-      ...Map<String, dynamic>.from(examData),
+      ...examData,
       'id': data['examId'] ?? examData['id'],
       'slug': slug,
-      'negativeMark': examData['negativeMarking'],
+      'negativeMark': examData['negativeMarking'] ?? examData['negativeMark'],
       'shareableUrl': '${AppConfig.webBaseUrl}/m/$slug',
       'questions': rawQuestions,
     };
@@ -590,7 +595,7 @@ class ExamRepository {
             continue;
           }
 
-          if (response.statusCode == 200) {
+          if (response.statusCode == 200 || response.statusCode == 202) {
             final data = jsonDecode(response.body) as Map<String, dynamic>;
             return ExamSubmissionResult.fromJson(data);
           }
@@ -624,7 +629,7 @@ class ExamRepository {
           }
           break;
         }
-        if (response == null || response.statusCode != 200) {
+        if (response == null || (response.statusCode != 200 && response.statusCode != 202)) {
           throw StateError(
               'The server did not confirm your submission. Tap Retry to try again.');
         }

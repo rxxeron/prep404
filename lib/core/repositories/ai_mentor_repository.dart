@@ -130,7 +130,7 @@ class AiMentorRepository {
       'Content-Type': 'application/json',
       'X-Prep404-App-Client': AppConfig.appClientHeader,
     };
-    final token = SupabaseService().client.auth.currentSession?.accessToken;
+    final token = SupabaseService().currentAccessToken;
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }

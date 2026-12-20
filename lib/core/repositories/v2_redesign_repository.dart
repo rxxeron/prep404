@@ -583,18 +583,19 @@ class V2RedesignRepository {
         '/api/v2/ai/conversations',
         headers: _headers(),
         body: jsonEncode({
-          'persona': 'socratic',
-          if (topic != null && topic.isNotEmpty) 'title': topic,
+          'persona': 'bhaiya_mentor',
         }),
       );
       if (convRes != null && convRes.statusCode >= 200 && convRes.statusCode < 300) {
         final conv = jsonDecode(convRes.body);
-        final convId = conv is Map<String, dynamic> ? conv['id']?.toString() : null;
+        final convId = conv is Map<String, dynamic>
+            ? (conv['conversationId'] ?? conv['id'])?.toString()
+            : null;
         if (convId != null && convId.isNotEmpty) {
           final res = await _client.postWithFallback(
             '/api/v2/ai/conversations/$convId/messages',
             headers: _headers(),
-            body: jsonEncode({'content': prompt}),
+            body: jsonEncode({'body': prompt}),
           );
           if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
             final decoded = jsonDecode(res.body);
@@ -686,7 +687,10 @@ class V2RedesignRepository {
           List<int>.filled(orderedAnswers.length, 0);
       final res = await _client.postWithFallback(
         '/api/v2/attempts/$slug/submit',
-        headers: _headers(),
+        headers: {
+          ..._headers(),
+          'Idempotency-Key': 'attempt-$slug-${DateTime.now().millisecondsSinceEpoch}',
+        },
         body: jsonEncode({
           'answers': orderedAnswers,
           'answerMs': orderedMs,
