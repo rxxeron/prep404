@@ -313,12 +313,39 @@ class BillingRepository {
     final ent = decoded['entitlements'];
     if (ent is Map) {
       final features = (ent['features'] as List?) ?? const [];
-      final validUntil = ent['validUntil'] ?? ent['valid_until'];
-      if (features.isNotEmpty) {
+      final validUntilRaw = (ent['validUntil'] ?? ent['valid_until'])?.toString();
+      final validUntil = validUntilRaw != null ? DateTime.tryParse(validUntilRaw) : null;
+      final isUnexpired = validUntil == null || validUntil.isAfter(DateTime.now().toUtc());
+      if (features.isNotEmpty && isUnexpired) {
+        final rawPayments = (decoded['payments'] as List?) ??
+            (decoded['transactions'] as List?) ??
+            const [];
+        Map<String, dynamic>? latestPaid;
+        for (final item in rawPayments) {
+          if (item is Map) {
+            final status = item['status']?.toString().toLowerCase() ?? '';
+            if (status == 'succeeded' || status == 'verified' || status == 'active') {
+              latestPaid = Map<String, dynamic>.from(item);
+              break;
+            }
+          }
+        }
+        final planSlug = (latestPaid?['plan_code'] ?? latestPaid?['planCode'] ?? 'pro').toString();
+        final planName = (latestPaid?['plan_name'] ?? latestPaid?['planName'] ?? 'Prep404 Pro').toString();
+        final paymentMethod =
+            (latestPaid?['wallet'] ?? latestPaid?['provider'] ?? 'Verified').toString();
+        final amountPaisa = (latestPaid?['amount_paisa'] as num?)?.toInt();
+        final amountPaidBdt = amountPaisa != null
+            ? (amountPaisa / 100).round()
+            : ((latestPaid?['amountPaidBdt'] ?? latestPaid?['amount_bdt']) as num?)?.toInt() ?? 0;
         return UserSubscriptionModel.fromJson({
           'tier': 'pro',
+          'planSlug': planSlug,
+          'planName': planName,
           'status': 'active',
-          'expiresAt': validUntil,
+          'paymentMethod': paymentMethod,
+          'amountPaidBdt': amountPaidBdt,
+          'expiresAt': validUntilRaw,
           'features': features,
         });
       }

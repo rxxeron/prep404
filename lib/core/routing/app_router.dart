@@ -923,6 +923,11 @@ final appRouterProvider =
         path: AppRoutes.redesignPhoneOtp,
         name: 'redesignPhoneOtp',
         builder: (context, state) => RedesignPhoneOtpScreen(
+          onSendOtp: (phone) => SupabaseService().sendOtp(phone),
+          onVerifyOtp: (phone, code) async {
+            final token = await SupabaseService().verifyOtp(phone, code);
+            return token != null && token.isNotEmpty;
+          },
           onSuccess: () => context.go(AppRoutes.redesignReminder),
         ),
       ),
