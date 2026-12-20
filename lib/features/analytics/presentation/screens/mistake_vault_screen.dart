@@ -54,7 +54,9 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
 
     if (!mounted) return;
 
-    if (summary == null || summary['success'] != true) {
+    final hasV2Summary = summary != null &&
+        (summary['totals'] is Map || summary['topics'] is List);
+    if (summary == null || (summary['success'] != true && !hasV2Summary)) {
       setState(() {
         _isLoading = false;
         _errorMessage =
@@ -63,12 +65,18 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
       return;
     }
 
-    final rawWeakTopics = summary['weakTopics'] as List? ?? [];
+    final rawWeakTopics =
+        (summary['weakTopics'] as List?) ?? (summary['topics'] as List?) ?? [];
     final rawMistakes = summary['mistakes'] as List? ?? [];
     final rawSkipped = summary['skipped'] as List? ?? [];
+    final v2Totals = summary['totals'] is Map
+        ? Map<String, dynamic>.from(summary['totals'] as Map)
+        : const <String, dynamic>{};
 
     setState(() {
-      _totalMistakes = (summary['totalMistakes'] as num?)?.toInt() ?? 0;
+      _totalMistakes = (summary['totalMistakes'] as num?)?.toInt() ??
+          (v2Totals['open'] as num?)?.toInt() ??
+          0;
       _totalSkipped = (summary['totalSkipped'] as num?)?.toInt() ?? 0;
       _weakTopics = rawWeakTopics.map((t) => Map<String, dynamic>.from(t as Map)).toList();
       _mistakes = rawMistakes

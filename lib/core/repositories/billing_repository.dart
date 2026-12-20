@@ -227,10 +227,7 @@ class BillingRepository {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
           _cache.write(_mySubCacheKey, res.body);
-          final sub = decoded['subscription'] is Map
-              ? UserSubscriptionModel.fromJson(
-                  Map<String, dynamic>.from(decoded['subscription'] as Map))
-              : const UserSubscriptionModel();
+          final sub = _parseSubscriptionFromBillingPayload(decoded);
           final rawList = (decoded['transactions'] as List?) ?? (decoded['payments'] as List?) ?? const [];
           final trxs = rawList
               .whereType<Map>()
@@ -247,11 +244,9 @@ class BillingRepository {
       try {
         final decoded = jsonDecode(cached);
         if (decoded is Map<String, dynamic>) {
-          final sub = decoded['subscription'] is Map
-              ? UserSubscriptionModel.fromJson(
-                  Map<String, dynamic>.from(decoded['subscription'] as Map))
-              : const UserSubscriptionModel();
-          final trxs = (decoded['transactions'] as List? ?? const [])
+          final sub = _parseSubscriptionFromBillingPayload(decoded);
+          final rawList = (decoded['transactions'] as List?) ?? (decoded['payments'] as List?) ?? const [];
+          final trxs = rawList
               .whereType<Map>()
               .map((t) => PaymentTransactionModel.fromJson(Map<String, dynamic>.from(t)))
               .toList();
@@ -310,11 +305,59 @@ class BillingRepository {
     return (subscription: sub, transaction: trx);
   }
 
+  UserSubscriptionModel _parseSubscriptionFromBillingPayload(Map<String, dynamic> decoded) {
+    if (decoded['subscription'] is Map) {
+      return UserSubscriptionModel.fromJson(
+          Map<String, dynamic>.from(decoded['subscription'] as Map));
+    }
+    final ent = decoded['entitlements'];
+    if (ent is Map) {
+      final features = (ent['features'] as List?) ?? const [];
+      final validUntilRaw = (ent['validUntil'] ?? ent['valid_until'])?.toString();
+      final validUntil = validUntilRaw != null ? DateTime.tryParse(validUntilRaw) : null;
+      final isUnexpired = validUntil == null || validUntil.isAfter(DateTime.now().toUtc());
+      if (features.isNotEmpty && isUnexpired) {
+        final rawPayments = (decoded['payments'] as List?) ??
+            (decoded['transactions'] as List?) ??
+            const [];
+        Map<String, dynamic>? latestPaid;
+        for (final item in rawPayments) {
+          if (item is Map) {
+            final status = item['status']?.toString().toLowerCase() ?? '';
+            if (status == 'succeeded' || status == 'verified' || status == 'active') {
+              latestPaid = Map<String, dynamic>.from(item);
+              break;
+            }
+          }
+        }
+        final planSlug = (latestPaid?['plan_code'] ?? latestPaid?['planCode'] ?? 'pro').toString();
+        final planName = (latestPaid?['plan_name'] ?? latestPaid?['planName'] ?? 'Prep404 Pro').toString();
+        final paymentMethod =
+            (latestPaid?['wallet'] ?? latestPaid?['provider'] ?? 'Verified').toString();
+        final amountPaisa = (latestPaid?['amount_paisa'] as num?)?.toInt();
+        final amountPaidBdt = amountPaisa != null
+            ? (amountPaisa / 100).round()
+            : ((latestPaid?['amountPaidBdt'] ?? latestPaid?['amount_bdt']) as num?)?.toInt() ?? 0;
+        return UserSubscriptionModel.fromJson({
+          'tier': 'pro',
+          'planSlug': planSlug,
+          'planName': planName,
+          'status': 'active',
+          'paymentMethod': paymentMethod,
+          'amountPaidBdt': amountPaidBdt,
+          'expiresAt': validUntilRaw,
+          'features': features,
+        });
+      }
+    }
+    return const UserSubscriptionModel();
+  }
+
   Future<bool> cancelSubscription() async {
     final res = await ResilientApiClient().postWithFallback(
       '/api/v2/billing/cancel',
       headers: _authHeaders,
-      body: jsonEncode(const {}),
+      body: jsonEncode(const {'confirm': true}),
     );
     if (res != null && res.statusCode == 200) {
       _cache.write('user_subscription_tier', 'free');

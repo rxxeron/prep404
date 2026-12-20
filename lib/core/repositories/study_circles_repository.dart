@@ -162,7 +162,7 @@ class StudyCirclesRepository {
   final ResilientApiClient _client;
 
   Map<String, String> _headers() {
-    final token = SupabaseService().client.auth.currentSession?.accessToken;
+    final token = SupabaseService().currentAccessToken;
     return {
       'Content-Type': 'application/json',
       'X-Prep404-App-Client': AppConfig.appClientHeader,
