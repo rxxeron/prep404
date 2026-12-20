@@ -121,7 +121,7 @@ class UniversityLeaderboardView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           !isLoaded
-                              ? 'Rankings are loading or could not be reached. Tap Refresh rankings to try again.'
+                              ? 'Rankings are loading or could not be reached. Check your connection and open this page again.'
                               : 'Be the first ${activeUni.shortCode} candidate to take today\'s exam and claim the #1 spot!',
                           textAlign: TextAlign.center,
                           style: TextStyle(

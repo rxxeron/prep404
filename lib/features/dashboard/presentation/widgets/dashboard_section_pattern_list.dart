@@ -118,12 +118,14 @@ class DashboardSectionPatternList extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  Text(
-                                    '${sec.marks} • ${sec.chapters}',
-                                    style: TextStyle(fontSize: 9, color: colors.textSecondary),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                  // join only the parts that are stated; no subtitle when neither is
+                                  if ([sec.marks, sec.chapters].any((x) => x.trim().isNotEmpty))
+                                    Text(
+                                      [sec.marks, sec.chapters].where((x) => x.trim().isNotEmpty).join(' • '),
+                                      style: TextStyle(fontSize: 9, color: colors.textSecondary),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                 ],
                               ),
                             ),
