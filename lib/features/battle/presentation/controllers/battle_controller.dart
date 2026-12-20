@@ -588,7 +588,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: '',
       ),
     );
     notifyListeners();
@@ -614,7 +614,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: '',
       ),
     );
     notifyListeners();
@@ -645,7 +645,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: '',
       ),
     );
     notifyListeners();
@@ -670,7 +670,7 @@ class BattleController extends ChangeNotifier {
       myPlayer: BattlePlayer(
         id: _currentUserId,
         name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
+        avatarUrl: '',
       ),
     );
     notifyListeners();
@@ -915,7 +915,7 @@ class BattleController extends ChangeNotifier {
               id: (opp['id'] ?? 'opp').toString(),
               name: (opp['name'] ?? 'Candidate').toString(),
               college: (opp['college'] ?? 'Candidate').toString(),
-              avatarUrl: 'https://i.pravatar.cc/150?u=opp',
+              avatarUrl: '',
             ),
           );
           notifyListeners();
