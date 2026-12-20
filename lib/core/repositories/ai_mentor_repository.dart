@@ -137,17 +137,24 @@ class AiMentorRepository {
     return headers;
   }
 
-  Future<Map<String, dynamic>> fetchFleetStatus() async {
+  /// Whether Bhaiya can answer now. The v2 server sends only `available`.
+  static bool isFleetAvailable(Object? body) =>
+      body is Map && body['available'] == true;
+
+  Future<bool> fetchFleetAvailable() async {
     final res = await ResilientApiClient().getWithFallback(
       '/api/v2/ai/fleet/status',
       headers: _authHeaders(),
       timeout: const Duration(seconds: 6),
     );
     if (res == null || res.statusCode != 200) {
-      return {'onlineCount': 0, 'totalConfigured': 0, 'onlineNodes': []};
+      return false;
     }
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
-    return Map<String, dynamic>.from(data['fleet'] as Map? ?? data);
+    try {
+      return isFleetAvailable(jsonDecode(res.body));
+    } on FormatException {
+      return false;
+    }
   }
 
   Future<List<AiChatSessionItem>> fetchSessions() async {

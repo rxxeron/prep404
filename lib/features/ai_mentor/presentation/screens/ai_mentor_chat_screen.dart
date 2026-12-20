@@ -42,13 +42,13 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   List<AiChatMessageItem> _messages = [];
   bool _isLoadingHistory = true;
   bool _isStreaming = false;
-  int _onlineNodesCount = 0;
+  bool _fleetAvailable = false;
 
   /// A reply delivered just now proves Bhaiya is there, whatever the status
   /// check said. Old replies in a saved chat prove nothing.
   bool _replyDelivered = false;
 
-  bool get _bhaiyaReady => _onlineNodesCount > 0 || _replyDelivered;
+  bool get _bhaiyaReady => _fleetAvailable || _replyDelivered;
 
   List<Map<String, String>> get _starterPrompts {
     final dynamicPrompts = AppBootstrapRepository().aiStarterPrompts;
@@ -79,7 +79,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   Future<void> _bootstrap() async {
     setState(() => _isLoadingHistory = true);
     final bootstrapFuture = AppBootstrapRepository().fetchBootstrap();
-    final fleetFuture = _repo.fetchFleetStatus();
+    final fleetFuture = _repo.fetchFleetAvailable();
     final sessionsFuture = _repo.fetchSessions();
 
     await bootstrapFuture;
@@ -88,8 +88,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
     if (!mounted) return;
 
     setState(() {
-      _onlineNodesCount =
-          ((fleet['onlineNodes'] ?? fleet['onlineCount']) as num?)?.toInt() ?? 0;
+      _fleetAvailable = fleet;
       _sessions = sessions;
     });
 
