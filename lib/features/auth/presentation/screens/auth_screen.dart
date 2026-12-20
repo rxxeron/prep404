@@ -927,9 +927,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                                     const EdgeInsets.symmetric(
                                                         horizontal: 10),
                                                 child: Text(
-                                                  _usePhoneAuth
-                                                      ? 'or mobile sms'
-                                                      : 'or email & password',
+                                                  Localizations.localeOf(context).languageCode == 'bn'
+                                                      ? (_usePhoneAuth
+                                                          ? 'অথবা মোবাইল এসএমএস'
+                                                          : 'অথবা ইমেইল ও পাসওয়ার্ড')
+                                                      : (_usePhoneAuth
+                                                          ? 'or mobile sms'
+                                                          : 'or email & password'),
                                                   style: TextStyle(
                                                     color:
                                                         colors.textSecondary,

@@ -14,7 +14,9 @@ import 'core/services/university_roadmap_service.dart';
 import 'core/services/fcm_service.dart';
 import 'core/models/user_profile.dart';
 import 'core/services/cache_service.dart';
+import 'core/services/remote_config_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/maintenance_screen.dart';
 import 'core/widgets/prep404_entry_splash.dart';
 import 'core/providers/app_providers.dart' hide AuthState;
 import 'core/localization/app_strings.dart';
@@ -105,6 +107,9 @@ class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
   @override
   void initState() {
     super.initState();
+    if (widget.initializeApp == null) {
+      unawaited(RemoteConfigService().refresh());
+    }
     if (widget.initializeApp == null && SupabaseService().isInitialized) {
       _authSub = SupabaseService().authStateChanges.listen((state) {
         if (!mounted) return;
@@ -154,6 +159,22 @@ class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      builder: (context, child) {
+        return ListenableBuilder(
+          listenable: RemoteConfigService(),
+          builder: (context, _) {
+            final rc = RemoteConfigService();
+            if (rc.maintenanceEnabled) {
+              return MaintenanceScreen(
+                status: rc.maintenance,
+                isRefreshing: rc.isRefreshing,
+                onRetry: () => unawaited(rc.refresh()),
+              );
+            }
+            return child ?? const SizedBox.shrink();
+          },
+        );
+      },
     );
   }
 }
