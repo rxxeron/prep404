@@ -13,36 +13,6 @@ class BattleFinishedView extends StatelessWidget {
   });
 
   Future<void> _reportOpponent(BuildContext context) async {
-    final isBot = (state.opponentPlayer?.id.startsWith('bot_') ?? false) ||
-        (state.roomId?.startsWith('room_bot_') ?? false) ||
-        (state.opponentPlayer?.name == 'Prep404 AI Engine');
-
-    if (isBot) {
-      await showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Row(children: [
-            Icon(Icons.smart_toy_outlined, color: Color(0xFFFF7A36)),
-            SizedBox(width: 8),
-            Text('Automated AI Duel'),
-          ]),
-          content: const Text(
-            'This match was played against the automated Prep404 AI Engine (practice bot).\n\n'
-            'Practice bots cannot be reported for player misconduct (cheating/harassment).\n\n'
-            'If you found a flawed question or equation error, please use the Question Report button.',
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF7A36)),
-              child: const Text('Understood'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
     var category = 'cheating';
     final detailsController = TextEditingController();
     final report = await showDialog<Map<String, String>>(
@@ -59,8 +29,8 @@ class BattleFinishedView extends StatelessWidget {
                 decoration: const InputDecoration(labelText: 'Reason'),
                 items: const [
                   DropdownMenuItem(value: 'cheating', child: Text('Cheating or unfair play')),
-                  DropdownMenuItem(value: 'harassment', child: Text('Harassment')),
-                  DropdownMenuItem(value: 'inappropriate_name', child: Text('Inappropriate display name')),
+                  DropdownMenuItem(value: 'abuse', child: Text('Harassment')),
+                  DropdownMenuItem(value: 'name', child: Text('Inappropriate display name')),
                   DropdownMenuItem(value: 'other', child: Text('Other')),
                 ],
                 onChanged: (value) { if (value != null) setDialogState(() => category = value); },
@@ -104,10 +74,10 @@ class BattleFinishedView extends StatelessWidget {
 
     final title = isWin ? '🏆 VICTORY!' : (isDraw ? '🤝 DRAW!' : '⚡ DEFEAT');
     final subtitle = isWin
-        ? 'Outstanding performance! You earned +${state.xpEarned} XP and topped your admission tier!'
+        ? 'You finished ahead. Well played!'
         : (isDraw
-            ? 'Evenly matched! Earned +${state.xpEarned} XP.'
-            : 'Good effort! Review the sections and challenge again. Earned +${state.xpEarned} XP.');
+            ? 'Evenly matched!'
+            : 'Good effort! Review the questions you missed and try again.');
     final badgeColor = isWin
         ? const Color(0xFF10B981)
         : (isDraw ? const Color(0xFFFFD166) : colors.dangerRed);
@@ -250,12 +220,7 @@ class BattleFinishedView extends StatelessWidget {
               TextButton.icon(
                 onPressed: state.roomId == null ? null : () => _reportOpponent(context),
                 icon: const Icon(Icons.flag_outlined, size: 16),
-                label: Text(
-                  (state.opponentPlayer?.id.startsWith('bot_') ?? false) ||
-                          (state.roomId?.startsWith('room_bot_') ?? false)
-                      ? 'AI Practice Bot Match'
-                      : 'Report Opponent Misconduct',
-                ),
+                label: const Text('Report Opponent Misconduct'),
               ),
             ],
           ),

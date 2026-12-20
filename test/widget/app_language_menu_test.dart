@@ -56,9 +56,9 @@ void main() {
 
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
-    expect(find.text('অ্যাকাউন্টে প্রবেশ'), findsOneWidget);
+    expect(find.text('অ্যাকাউন্ট ও সাইন ইন'), findsOneWidget);
     expect(find.text('অন্যান্য'), findsNWidgets(2));
-    await tester.tap(find.text('অ্যাকাউন্টে প্রবেশ'));
+    await tester.tap(find.text('অ্যাকাউন্ট ও সাইন ইন'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await tester.pumpAndSettle();

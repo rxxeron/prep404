@@ -3,6 +3,44 @@ import '../network/resilient_api_client.dart';
 import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
 
+/// The server sends money in paisa, and Postgres bigints arrive as strings.
+int? _paisaToBdt(dynamic paisa) {
+  final n = paisa is num ? paisa : num.tryParse(paisa?.toString() ?? '');
+  return n == null ? null : (n / 100).round();
+}
+
+int? _asInt(dynamic v) =>
+    v is num ? v.toInt() : num.tryParse(v?.toString() ?? '')?.toInt();
+
+String _tierForPlanCode(String code) {
+  if (code.contains('elite')) return 'elite';
+  return code.isEmpty || code == 'free' ? 'free' : 'pro';
+}
+
+String _periodLabel(int days) {
+  if (days <= 0) return 'forever';
+  if (days <= 7) return 'weekly';
+  if (days <= 31) return 'monthly';
+  return days >= 360 ? 'yearly' : 'season';
+}
+
+const _featureLabels = {
+  'ai_tutor': 'AI tutor: Prep404 Bhaiya',
+  'unlimited_mocks': 'Unlimited model tests',
+  'omr_packs': 'Printable OMR packs',
+  'mistake_vault': 'Mistake Vault',
+  'mentor_priority': 'Priority mentor answers',
+};
+
+/// Turns a server feature code into words; text that isn't a code is kept.
+String _featureLabel(String code) {
+  final known = _featureLabels[code];
+  if (known != null) return known;
+  if (code.contains(' ') || code.isEmpty) return code;
+  final words = code.replaceAll('_', ' ');
+  return words[0].toUpperCase() + words.substring(1);
+}
+
 class SubscriptionPlanModel {
   final String slug;
   final String tier;
@@ -35,21 +73,27 @@ class SubscriptionPlanModel {
   factory SubscriptionPlanModel.fromJson(Map<String, dynamic> json) {
     final rawFeatures = json['features'];
     final parsedFeatures = rawFeatures is List
-        ? rawFeatures.map((e) => e.toString()).toList()
+        ? rawFeatures.map((e) => _featureLabel(e.toString())).toList()
         : <String>[];
     final rawEnt = json['entitlements'];
+    final slug = (json['slug'] ?? json['code'] ?? 'free').toString();
+    final days = _asInt(
+            json['durationDays'] ?? json['duration_days'] ?? json['period_days']) ??
+        30;
     return SubscriptionPlanModel(
-      slug: json['slug']?.toString() ?? 'free',
-      tier: json['tier']?.toString() ?? 'free',
+      slug: slug,
+      tier: json['tier']?.toString() ?? _tierForPlanCode(slug),
       name: json['name']?.toString() ?? 'Plan',
-      tagline: json['tagline']?.toString() ?? '',
-      priceBdt: (json['priceBdt'] ?? json['price_bdt'] as num?)?.toInt() ?? 0,
+      tagline: (json['tagline'] ?? json['description'] ?? '').toString(),
+      priceBdt: _asInt(json['priceBdt'] ?? json['price_bdt']) ??
+          _paisaToBdt(json['price_paisa']) ??
+          0,
       originalPriceBdt:
-          (json['originalPriceBdt'] ?? json['original_price_bdt'] as num?)?.toInt(),
+          _asInt(json['originalPriceBdt'] ?? json['original_price_bdt']),
       billingPeriod:
-          json['billingPeriod']?.toString() ?? json['billing_period']?.toString() ?? 'monthly',
-      durationDays:
-          (json['durationDays'] ?? json['duration_days'] as num?)?.toInt() ?? 30,
+          (json['billingPeriod'] ?? json['billing_period'])?.toString() ??
+              _periodLabel(days),
+      durationDays: days,
       badgeText: json['badgeText']?.toString() ?? json['badge_text']?.toString(),
       features: parsedFeatures,
       entitlements:
@@ -148,17 +192,25 @@ class PaymentTransactionModel {
   });
 
   factory PaymentTransactionModel.fromJson(Map<String, dynamic> json) {
+    final id = json['id']?.toString() ?? '';
+    final planSlug =
+        (json['planSlug'] ?? json['plan_code'] ?? 'pro_season').toString();
     return PaymentTransactionModel(
-      id: json['id']?.toString() ?? '',
-      invoiceNumber: json['invoiceNumber']?.toString() ?? 'INV-0000',
-      planSlug: json['planSlug']?.toString() ?? 'pro_season',
-      planName: json['planName']?.toString() ?? 'Prep404 Pass',
-      amountBdt: (json['amountBdt'] as num?)?.toInt() ?? 0,
-      paymentMethod: json['paymentMethod']?.toString() ?? 'bKash',
+      id: id,
+      invoiceNumber: json['invoiceNumber']?.toString() ??
+          (id.isEmpty ? 'INV-0000' : 'INV-${id.split('-').first.toUpperCase()}'),
+      planSlug: planSlug,
+      planName: (json['planName'] ?? json['plan_name'])?.toString() ??
+          (json['plan_code'] == null ? 'Prep404 Pass' : _featureLabel(planSlug)),
+      amountBdt:
+          _asInt(json['amountBdt']) ?? _paisaToBdt(json['amount_paisa']) ?? 0,
+      paymentMethod:
+          (json['paymentMethod'] ?? json['wallet'] ?? json['provider'] ?? 'bKash')
+              .toString(),
       payerAccount: json['payerAccount']?.toString(),
       providerTrxId: json['providerTrxId']?.toString(),
-      status: json['status']?.toString() ?? 'verified',
-      createdAt: json['createdAt']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'pending',
+      createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
     );
   }
 }
@@ -334,19 +386,18 @@ class BillingRepository {
         final planName = (latestPaid?['plan_name'] ?? latestPaid?['planName'] ?? 'Prep404 Pro').toString();
         final paymentMethod =
             (latestPaid?['wallet'] ?? latestPaid?['provider'] ?? 'Verified').toString();
-        final amountPaisa = (latestPaid?['amount_paisa'] as num?)?.toInt();
-        final amountPaidBdt = amountPaisa != null
-            ? (amountPaisa / 100).round()
-            : ((latestPaid?['amountPaidBdt'] ?? latestPaid?['amount_bdt']) as num?)?.toInt() ?? 0;
+        final amountPaidBdt = _paisaToBdt(latestPaid?['amount_paisa']) ??
+            _asInt(latestPaid?['amountPaidBdt'] ?? latestPaid?['amount_bdt']) ??
+            0;
         return UserSubscriptionModel.fromJson({
-          'tier': 'pro',
+          'tier': _tierForPlanCode(planSlug),
           'planSlug': planSlug,
           'planName': planName,
           'status': 'active',
           'paymentMethod': paymentMethod,
           'amountPaidBdt': amountPaidBdt,
           'expiresAt': validUntilRaw,
-          'features': features,
+          'features': features.map((f) => _featureLabel(f.toString())).toList(),
         });
       }
     }

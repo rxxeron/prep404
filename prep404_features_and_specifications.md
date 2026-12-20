@@ -252,14 +252,12 @@ stateDiagram-v2
 - **Room PIN Matchmaking & Custom Capacity (2 to 8 Players)**:
   - **Variable Room Sizes**: Host can configure room capacity between **2 and 8 players** (2-player 1v1 up to 8-player party clashes) before room creation.
   - **Live Participant Roster**: All contestants inside the room lobby observe live candidate entries in real-time, showing avatars, names, target track, host badge, and ready flags.
-  - **1 Minute 30 Seconds Assembly Timer**: Server-authoritative 90-second countdown with linear progress indicator and warning alerts. Unfilled rooms automatically disband upon expiry.
-  - **Flexible Dual-Launch Trigger**:
-    - **Auto-Start**: Triggers automatically as soon as full room capacity is reached and all participants are marked ready.
-    - **Host Manual Launch**: Host can tap **"Start Battle Now"** at any time once at least 2 competitors are assembled and all non-host candidates have marked themselves **"Ready ✓"**.
-  - **Client Ready Controls**: Non-host participants have an interactive **"Ready"** toggle button (`I am Ready ✓` / `Not Ready`) and live status feed.
+  - **Launch**: The room starts when it is full, or when the host taps **"Start Battle"** once at least 2 players have joined. The server has no ready flags or assembly timer.
+- **Connection (`/ws/v2/battle`)**: The access token is sent as the WebSocket subprotocol `['prep404.bearer', token]`, because browsers cannot set headers on a WebSocket. Server error codes are shown as plain sentences.
+- **Default Track**: The learner's own first target that has a battle format; otherwise an open battle.
 - **Public Queue Matchmaking**: Live radar sweep pairing students of comparable league rank.
 - **Server-Authoritative Round Timer**: 15 seconds per question with synchronized WebSocket round progression, live dual-avatar score HUD, and real admission questions sourced directly from the database.
-- **Podium & Rewards**: Winner receives XP boosts, rating points, and celebratory victory fanfare; loser receives encouraging mascot feedback and review links.
+- **Result Screen**: Final scores and rating-backed win, loss or draw. No XP is shown, because the server awards none.
 - **Player Duel Match History & Analytics (`GET /api/v1/battle/history`)**:
   - **Database-Backed Historical Ledger**: Queries completed human PvP duels from `public.battle_rooms` joined with opponent profiles in `public.users`.
   - **Aggregated Performance Metrics**: Displays lifetime duel stats: Total Duels, Victories, Defeats, Draws, and Win Rate %.
@@ -268,10 +266,18 @@ stateDiagram-v2
   - **Post-Match History Access**: Direct "View Player Duel History" button inside `BattleFinishedView` for immediate review after completing or forfeiting a duel.
 - **Opponent Moderation & Report System (`POST /api/v1/battle/reports`)**:
   - **Seamless Authentication**: Resilient credential verification resolving session tokens with fallback to cached JWTs (`CacheService`).
-  - **AI Bot Duel Protection**: Practice bot battles (`bot_prep404_engine` / `room_bot_*`) are intercepted client-side with informative guidance dialogs explaining bot practice mechanics, avoiding invalid UUID report submissions.
-  - **Server-Side Reporting Ledger**: Zod-validated reporter, offender, room ID, category (`cheating`, `inappropriate_behavior`, `afk_stalling`, `offensive_profile`), and moderation note logging to PostgreSQL.
+  - **Server-Side Reporting Ledger**: Zod-validated reporter, offender, room ID, reason (`cheating`, `abuse`, `name`, `other`), and moderation note logging to PostgreSQL.
 
 ---
+
+### **2.7.1 Ranked Exam Attempts, Resume & Daily Slot**
+- **Resume**: Starting an exam that is already running returns the same attempt with its saved answers and the server's remaining time. Once the attempt is used, the app says so and links to the result.
+- **Autosave (`PUT /api/v2/attempts/:id/answers`)**: Answers are saved 2 seconds after the last change and when leaving the exam.
+- **Daily Slot**: 10:00 AM to 10:00 PM Dhaka time (UTC+6) whatever the device's time zone.
+
+### **2.7.2 Profile Loading & Links**
+- **Onboarding** opens only when `/api/v2/me` confirms `onboarded: false`. While the profile loads the app shows a loading screen; if it fails, a retry screen.
+- **Refresh and shared links** return to the requested page after sign-in and profile load.
 
 ### **2.8 Analytics, Study Heatmap & Mistake Vault (`features/analytics/`)**
 - **Test History Hub & Multi-Attempt Snapshot Retention**: Cloud-synchronized ledger of all completed exams with score trajectories, time-taken metrics, and date stamps. Each student attempt creates an isolated, timestamped submission record with an immutable **Questions & Options Snapshot** (`questions_snapshot` JSONB in `exam_submissions`). If a user attempts an exam multiple times, every attempt retains its own distinct snapshot without overwriting or desynchronizing previous attempts.

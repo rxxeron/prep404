@@ -17,6 +17,8 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Sign Up'));
+        await tester.pump(const Duration(milliseconds: 300));
 
         for (final label in ['Full Name', 'Email Address']) {
           final field = find.widgetWithText(TextFormField, label);
@@ -58,6 +60,8 @@ void main() {
         ),
       );
 
+      await tester.pump();
+      await tester.tap(find.text('Sign Up'));
       await tester.pump();
 
       // Verify Auth screen elements in English

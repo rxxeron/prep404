@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,7 @@ import 'core/services/remote_config_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/maintenance_screen.dart';
 import 'core/widgets/prep404_entry_splash.dart';
+import 'core/widgets/profile_load_error_screen.dart';
 import 'core/providers/app_providers.dart' hide AuthState;
 import 'core/localization/app_strings.dart';
 import 'core/routing/app_router.dart';
@@ -51,6 +54,9 @@ Future<void> loadDotEnvSafely({
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Flutter web otherwise hides this behind an off-screen "Enable
+  // accessibility" button that keyboard users land on first.
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   await loadDotEnvSafely();
   await CacheService().init();
   AppTheme.init();
@@ -283,25 +289,9 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
     }
     final cachedProfile = _isAuthenticated ? cache.loadProfile() : null;
     _userProfile = cachedProfile?.id == authUser?.id ? cachedProfile : null;
-    if (_isAuthenticated && _userProfile == null && authUser != null) {
-      unawaited(_fetchRemoteProfile(authUser.id));
-    } else if (_isAuthenticated && _userProfile != null) {
+    if (_isAuthenticated && _userProfile != null) {
       unawaited(ApiClient().syncPendingProfileIfNeeded());
     }
-  }
-
-  Future<void> _fetchRemoteProfile(String uid) async {
-    try {
-      final remoteProfile = await ApiClient().fetchUserProfile() ??
-          await SupabaseService().fetchUserProfile(uid);
-      if (remoteProfile != null && mounted) {
-        CacheService().saveProfile(remoteProfile);
-        setState(() {
-          _userProfile = remoteProfile;
-        });
-        _syncWithRiverpod();
-      }
-    } catch (_) {}
   }
 
   void _syncWithRiverpod() {
@@ -396,16 +386,26 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
             message: 'Candidate authenticated successfully',
             metadata: {'name': _candidateName, 'phone': _candidatePhone},
           );
-          final uid = SupabaseService().currentUser?.id;
-          if (uid != null) {
-            unawaited(_fetchRemoteProfile(uid));
-          }
         },
       );
     }
 
-    // Stage 2: Onboarding Flow (Target Selection & Batch)
+    // Stage 2: Onboarding Flow (Target Selection & Batch), only once the
+    // server has confirmed that this learner has no profile yet.
     if (userProfile == null) {
+      final sync = ref.watch(supabaseSyncProvider);
+      if (sync.hasError) {
+        return ProfileLoadErrorScreen(
+          onRetry: () => ref
+              .read(supabaseSyncProvider.notifier)
+              .syncUser(SupabaseService().currentUser),
+          onSignOut: _handleSignOut,
+        );
+      }
+      if (sync.isLoading) {
+        return Prep404EntrySplash(
+            statusText: AppStrings(language).loadingProfile);
+      }
       return OnboardingFlowScreen(
         language: language,
         onLanguageChanged: ref.read(appLanguageProvider.notifier).setLanguage,

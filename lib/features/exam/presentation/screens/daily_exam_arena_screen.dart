@@ -1,3 +1,4 @@
+import '../../../../core/utils/dhaka_time.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +39,8 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
   final ExamRepository _repository = ExamRepository();
 
   Future<Map<String, dynamic>?>? _dailyTestFuture;
+  Future<Map<String, dynamic>> _standingsFuture =
+      Future.value(<String, dynamic>{});
   Future<List<Map<String, dynamic>>>? _pastExamsFuture;
   Future<List<Map<String, dynamic>>>? _overallLeaderboardFuture;
 
@@ -79,40 +82,24 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
   }
 
   void _updateRemainingTime() {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day, 10, 0, 0); // 10:00 AM
-    final end = DateTime(now.year, now.month, now.day, 22, 0, 0); // 10:00 PM
-
-    DailySlotState state;
-    String badge;
-    String timeStr;
-
-    if (now.isBefore(start)) {
-      state = DailySlotState.upcoming;
-      badge = 'OPENS AT 10:00 AM';
-      final diff = start.difference(now);
-      final hours = diff.inHours.toString().padLeft(2, '0');
-      final minutes = (diff.inMinutes % 60).toString().padLeft(2, '0');
-      final seconds = (diff.inSeconds % 60).toString().padLeft(2, '0');
-      timeStr = 'Opens in $hours:$minutes:$seconds';
-    } else if (now.isAfter(end)) {
-      state = DailySlotState.closed;
-      badge = 'SLOT CLOSED';
-      final tomorrowStart = start.add(const Duration(days: 1));
-      final diff = tomorrowStart.difference(now);
-      final hours = diff.inHours.toString().padLeft(2, '0');
-      final minutes = (diff.inMinutes % 60).toString().padLeft(2, '0');
-      final seconds = (diff.inSeconds % 60).toString().padLeft(2, '0');
-      timeStr = 'Next slot in $hours:$minutes:$seconds';
-    } else {
-      state = DailySlotState.live;
-      badge = 'LIVE NOW';
-      final diff = end.difference(now);
-      final hours = diff.inHours.toString().padLeft(2, '0');
-      final minutes = (diff.inMinutes % 60).toString().padLeft(2, '0');
-      final seconds = (diff.inSeconds % 60).toString().padLeft(2, '0');
-      timeStr = '$hours:$minutes:$seconds remaining';
-    }
+    final slot = DailySlot.at();
+    final (state, badge, timeStr) = switch (slot.phase) {
+      DailySlotPhase.upcoming => (
+          DailySlotState.upcoming,
+          'OPENS AT 10:00 AM',
+          'Opens in ${slot.clock}'
+        ),
+      DailySlotPhase.live => (
+          DailySlotState.live,
+          'LIVE NOW',
+          '${slot.clock} remaining'
+        ),
+      DailySlotPhase.closed => (
+          DailySlotState.closed,
+          'SLOT CLOSED',
+          'Next slot in ${slot.clock}'
+        ),
+    };
 
     if (mounted) {
       setState(() {
@@ -127,6 +114,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
     _lastFetchedKey = key;
     final code = key.toUpperCase();
     _dailyTestFuture = _fetchDailyTestFromBackend(code);
+    _standingsFuture = _repository.fetchUniversityStandings(code);
     _pastExamsFuture = _repository.fetchPastDailyTests(
       universityCode: code,
     );
@@ -339,9 +327,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
   Widget _buildUniversityLeaderboard(
       AppColors colors, UniversityRoadmapData activeUni) {
     return UniversityLeaderboardView(
-      leaderboardFuture:
-          _dailyTestFuture?.then((v) => v ?? <String, dynamic>{}) ??
-              Future.value(<String, dynamic>{}),
+      leaderboardFuture: _standingsFuture,
       activeUni: activeUni,
       colors: colors,
     );

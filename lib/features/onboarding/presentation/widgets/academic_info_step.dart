@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/repositories/institution_repository.dart';
@@ -7,6 +8,21 @@ import '../../../../core/utils/app_sorter.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../controllers/onboarding_controller.dart';
 import 'searchable_institution_dropdown.dart';
+
+/// Accepts a GPA from 0 to 5 with up to two decimals, and nothing else.
+class GpaInputFormatter extends TextInputFormatter {
+  const GpaInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = newValue.text;
+    if (text.isEmpty) return newValue;
+    final valid = RegExp(r'^[0-5](\.\d{0,2})?$').hasMatch(text) &&
+        double.parse(text.endsWith('.') ? '${text}0' : text) <= 5;
+    return valid ? newValue : oldValue;
+  }
+}
 
 /// Step 2: Comprehensive Education History & Demographic Profile
 /// Exclusively pulls dynamic batches, boards, divisions, districts and institutions
@@ -755,6 +771,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                     onChanged: (val) =>
                         widget.controller.setSscDetails(gpa: val),
                     label: strings.sscGpaLabel,
+                    inputFormatters: const [GpaInputFormatter()],
                     hint: 'e.g. 5.00',
                     icon: Icons.grade_rounded,
                     keyboardType:
@@ -1081,6 +1098,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                       }
                     },
                     label: strings.hscGpaLabel,
+                    inputFormatters: const [GpaInputFormatter()],
                     hint: _isHscAppearing
                         ? 'Result Awaited (Appearing)'
                         : 'e.g. 5.00',
@@ -1509,6 +1527,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
     TextInputType keyboardType = TextInputType.text,
     bool enabled = true,
     Widget? trailingWidget,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1531,6 +1550,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
           controller: controller,
           enabled: enabled,
           keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
           onChanged: onChanged,
           style: TextStyle(
             color: enabled ? colors.textPrimary : colors.textSecondary,

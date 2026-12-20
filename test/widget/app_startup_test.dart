@@ -20,7 +20,8 @@ void main() {
       initialization.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Create Account'), findsOneWidget);
+      // Opens on Sign In: the tab and the button.
+      expect(find.text('Sign In'), findsNWidgets(2));
     } finally {
       semantics.dispose();
     }

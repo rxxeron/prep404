@@ -732,7 +732,7 @@ class BillingPaymentRecord {
         id: json['id']?.toString() ?? '',
         planCode: json['plan_code']?.toString() ?? '',
         provider: json['provider']?.toString() ?? '',
-        amountPaisa: (json['amount_paisa'] as num?)?.toInt() ?? 0,
+        amountPaisa: num.tryParse('${json['amount_paisa']}')?.toInt() ?? 0,
         status: json['status']?.toString() ?? 'pending',
         createdAt: json['created_at']?.toString() ?? '',
       );

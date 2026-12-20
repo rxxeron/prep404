@@ -15,8 +15,8 @@ class QuestionOption {
 
   factory QuestionOption.fromJson(Map<String, dynamic> json) {
     return QuestionOption(
-      id: (json['key_original'] ?? json['id'] ?? '').toString(),
-      text: (json['text'] ?? '').toString(),
+      id: (json['key_original'] ?? json['id'] ?? json['pos'] ?? '').toString(),
+      text: (json['text'] ?? json['body'] ?? '').toString(),
       hasMath: json['has_math'] as bool? ?? json['hasMath'] as bool? ?? false,
       isCorrect: json['is_correct'] == true ||
           json['isCorrect'] == true ||
@@ -99,6 +99,7 @@ class Question {
             json['text'] ??
             json['question_text'] ??
             json['questionText'] ??
+            json['stem'] ??
             '')
         .toString();
     final hasMathDetected = json['has_math'] as bool? ??

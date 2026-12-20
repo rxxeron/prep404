@@ -698,26 +698,26 @@ class SupabaseService {
     return [];
   }
 
-  /// Fetch candidate profile via Gateway `/api/v2/me`
+  /// Fetch candidate profile via Gateway `/api/v2/me`.
+  ///
+  /// Null means the server confirmed this learner has not onboarded. Anything
+  /// else that stops the profile from loading throws, so a slow or failed
+  /// request is never mistaken for a new account.
   Future<UserProfile?> fetchUserProfile([String? uid]) async {
-    try {
-      final res = await ResilientApiClient().getWithFallback(
-        '/api/v2/me',
-        headers: _gatewayHeaders,
-      );
-      if (res != null && res.statusCode == 200) {
-        final body = jsonDecode(res.body);
-        if (body is Map<String, dynamic> &&
-            body['onboarded'] == true &&
-            body['profile'] is Map) {
-          return UserProfile.fromJson(
-              Map<String, dynamic>.from(body['profile'] as Map));
-        }
-      }
-    } catch (e) {
-      debugPrint('Failed to fetch user profile from Gateway: $e');
+    final res = await ResilientApiClient().getWithFallback(
+      '/api/v2/me',
+      headers: _gatewayHeaders,
+    );
+    if (res == null || res.statusCode != 200) {
+      throw StateError('Profile request failed (${res?.statusCode ?? 'offline'})');
     }
-    return null;
+    final body = jsonDecode(res.body);
+    if (body is Map && body['onboarded'] == true && body['profile'] is Map) {
+      return UserProfile.fromJson(
+          Map<String, dynamic>.from(body['profile'] as Map));
+    }
+    if (body is Map && body['onboarded'] == false) return null;
+    throw StateError('Profile response was not understood');
   }
 
   /// Save candidate profile via Gateway `/api/v2/me/profile`

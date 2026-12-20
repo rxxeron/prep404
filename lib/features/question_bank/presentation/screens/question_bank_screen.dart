@@ -251,7 +251,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                           ? 'Search subjects (Physics, Math, English...)'
                                           : (_selectedFilterPill == 2
                                               ? 'Search full model tests...'
-                                              : 'Search private universities (NSU, BRACU, AUST...)'),
+                                              : 'Search universities (BUET, DU, BRACU...)'),
                                       hintStyle: const TextStyle(
                                         color: Color(0xFF9CA3AF),
                                         fontSize: 13,
@@ -325,7 +325,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                               ? 'Subject-Wise Practice & Chapters'
                               : (_selectedFilterPill == 2
                                   ? 'Full Admission Model Tests'
-                                  : 'Private University Question Banks'),
+                                  : 'University Question Banks'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

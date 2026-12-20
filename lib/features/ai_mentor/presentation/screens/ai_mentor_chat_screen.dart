@@ -34,6 +34,8 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
+  static const _maxMessageLength = 2000;
+
   String? _sessionId;
   String _sessionTitle = 'Prep404 Bhaiya';
   List<AiChatSessionItem> _sessions = [];
@@ -41,6 +43,12 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   bool _isLoadingHistory = true;
   bool _isStreaming = false;
   int _onlineNodesCount = 0;
+
+  /// A delivered reply proves Bhaiya is there, whatever the status check said.
+  bool get _bhaiyaReady =>
+      _onlineNodesCount > 0 ||
+      _messages.any((m) =>
+          m.role == 'assistant' && !m.isStreaming && m.content.isNotEmpty);
 
   List<Map<String, String>> get _starterPrompts {
     final dynamicPrompts = AppBootstrapRepository().aiStarterPrompts;
@@ -402,14 +410,16 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                         height: 7,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _onlineNodesCount > 0
+                          color: _bhaiyaReady
                               ? colors.accentEmerald
                               : colors.accentAmber,
                         ),
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        _onlineNodesCount > 0
+                        _isStreaming
+                            ? 'Bhaiya is typing… this can take a minute'
+                            : _bhaiyaReady
                             ? 'Senior Mentor • English / বাংলা / Banglish'
                             : 'Connecting to Prep404 Bhaiya...',
                         style: TextStyle(
@@ -660,6 +670,14 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                 controller: _inputController,
                 minLines: 1,
                 maxLines: 4,
+                maxLength: _maxMessageLength,
+                buildCounter: (_,
+                        {required currentLength,
+                        required isFocused,
+                        maxLength}) =>
+                    currentLength < _maxMessageLength * 0.8
+                        ? null
+                        : Text('$currentLength/$maxLength'),
                 textInputAction: TextInputAction.send,
                 onSubmitted: _sendMessage,
                 decoration: InputDecoration(
