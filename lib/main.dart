@@ -27,7 +27,6 @@ import 'core/localization/app_strings.dart';
 import 'core/routing/app_router.dart';
 import 'features/auth/presentation/screens/auth_screen.dart';
 import 'features/onboarding/presentation/screens/onboarding_flow_screen.dart';
-import 'features/dashboard/presentation/screens/main_dashboard_screen.dart';
 
 export 'core/widgets/prep404_logo.dart';
 export 'core/widgets/prep404_entry_splash.dart';
@@ -335,30 +334,6 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
     } catch (_) {}
   }
 
-  Future<void> _handleDeleteAccount(String reason) async {
-    // Errors propagate to DeleteAccountDialog, which shows them with Retry.
-    await ApiClient().deleteAccount(reason: reason);
-    await SupabaseService().signOut();
-    CacheService().clearAccountData();
-    if (!mounted) return;
-    setState(() {
-      _isAuthenticated = false;
-      _userProfile = null;
-    });
-    try {
-      final container = ProviderScope.containerOf(context, listen: false);
-      container.read(authStateProvider.notifier).signOut();
-      container.read(userProfileProvider.notifier).clear();
-    } catch (_) {}
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content:
-            Text('Your account and study data have been permanently deleted.'),
-        backgroundColor: Color(0xFFDC2626),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_isReady) return const Prep404EntrySplash();
@@ -424,29 +399,14 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
       );
     }
 
-    // Stage 3: Main Application Dashboard Shell
-    return MainDashboardScreen(
-      profile: userProfile,
-      onProfileUpdated: (updatedProfile) {
-        CacheService().saveProfile(updatedProfile);
-        setState(() {
-          _userProfile = updatedProfile;
-        });
-        _syncWithRiverpod();
-      },
-      onResetProfile: () {
-        CacheService().clearAccountData();
-        setState(() {
-          _isAuthenticated = false;
-          _userProfile = null;
-        });
-        try {
-          final container = ProviderScope.containerOf(context, listen: false);
-          container.read(authStateProvider.notifier).signOut();
-          container.read(userProfileProvider.notifier).clear();
-        } catch (_) {}
-      },
-      onDeleteAccount: _handleDeleteAccount,
-    );
+    // Stage 3: the router opens Home in its shell as soon as it has the profile. This page used to show
+    // an older dashboard here, which has no desktop layout, whenever the cached profile arrived first.
+    if (profile == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || ref.read(userProfileProvider) != null) return;
+        ref.read(userProfileProvider.notifier).setProfile(userProfile);
+      });
+    }
+    return Prep404EntrySplash(statusText: AppStrings(language).loadingProfile);
   }
 }
