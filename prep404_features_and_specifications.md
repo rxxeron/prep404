@@ -272,7 +272,7 @@ stateDiagram-v2
 
 ### **2.7.1 Ranked Exam Attempts, Resume & Daily Slot**
 - **Resume**: Starting an exam that is already running returns the same attempt with its saved answers and the server's remaining time. Once the attempt is used, the app says so and links to the result.
-- **Autosave (`PUT /api/v2/attempts/:id/answers`)**: Answers are saved 2 seconds after the last change and when leaving the exam. A failed save is retried until the server has the answers.
+- **Autosave (`PUT /api/v2/attempts/:id/answers`)**: Answers are saved 2 seconds after the last change and when leaving the exam. While the exam is open, a failed save is retried. Leaving makes one last attempt; if that fails, the unsaved changes are lost.
 - **Daily Slot**: 10:00 AM to 10:00 PM Dhaka time (UTC+6) whatever the device's time zone.
 
 ### **2.7.2 Profile Loading & Links**
