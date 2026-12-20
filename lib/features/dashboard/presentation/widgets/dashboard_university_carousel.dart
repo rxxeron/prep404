@@ -235,7 +235,9 @@ class DashboardUniversityCarousel extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${uni.totalMarksInfo} • ${uni.durationInfo}',
+                              [uni.totalMarksInfo, uni.durationInfo]
+                                  .where((s) => s.isNotEmpty)
+                                  .join(' • '),
                               style: TextStyle(
                                 fontSize: 10,
                                 color: isSelected ? const Color(0xFFE2E8F0) : colors.textSecondary,
