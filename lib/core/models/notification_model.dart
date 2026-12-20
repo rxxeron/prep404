@@ -41,6 +41,13 @@ class AppNotification {
       }
     }
 
+    final readAtRaw = json['readAt'] ?? json['read_at'];
+    final readAt = readAtRaw != null ? DateTime.tryParse(readAtRaw.toString()) : null;
+    final createdRaw = json['createdAt'] ?? json['created_at'];
+    final kind = json['eventType'] ?? json['event_type'] ?? json['kind'];
+    final route = mapServerRoute(
+        json['targetRoute']?.toString() ?? json['target_route']?.toString());
+
     return AppNotification(
       id: json['id']?.toString() ?? '',
       userId: json['userId']?.toString() ?? json['user_id']?.toString(),
@@ -49,25 +56,50 @@ class AppNotification {
       title: json['title']?.toString() ?? '',
       body: json['body']?.toString() ?? '',
       imageUrl: json['imageUrl']?.toString() ?? json['image_url']?.toString(),
-      eventType: json['eventType']?.toString() ??
-          json['event_type']?.toString() ??
-          'announcement',
+      eventType: eventTypeForKind(kind?.toString()),
       actionType: json['actionType']?.toString() ??
           json['action_type']?.toString() ??
-          'deep_link',
-      targetRoute:
-          json['targetRoute']?.toString() ?? json['target_route']?.toString(),
+          (route != null
+              ? 'deep_link'
+              : (json['external_url'] != null ? 'web_link' : 'app_open')),
+      targetRoute: route,
       externalUrl:
           json['externalUrl']?.toString() ?? json['external_url']?.toString(),
       actions: parsedActions,
-      isRead: json['isRead'] == true || json['is_read'] == true,
-      readAt: json['readAt'] != null
-          ? DateTime.tryParse(json['readAt'].toString())
-          : null,
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+      // the API sends read_at (a time, or null when unread), not a boolean
+      isRead: json['isRead'] == true || json['is_read'] == true || readAt != null,
+      readAt: readAt,
+      createdAt: (createdRaw != null ? DateTime.tryParse(createdRaw.toString())?.toLocal() : null) ??
+          DateTime.now(),
     );
+  }
+
+  /// Server `kind` -> the app's event type, which drives the icon, label and filter
+  /// (the filters look for "exam", "streak", "system" in it).
+  static String eventTypeForKind(String? kind) {
+    switch (kind) {
+      case null:
+      case '':
+        return 'announcement';
+      case 'attempt_graded':
+        return 'exam_result';
+      case 'goal_reminder':
+        return 'streak_reminder';
+      case 'welcome':
+        return 'system';
+      default:
+        return kind;
+    }
+  }
+
+  /// Server target routes that have no screen of that name in the app.
+  /// `/attempts/<id>` (a graded result) opens exam history, where the attempt is listed;
+  /// `/today` opens the plan. Other routes are passed through unchanged.
+  static String? mapServerRoute(String? route) {
+    if (route == null || route.isEmpty) return null;
+    if (route.startsWith('/attempts/')) return '/exams/history';
+    if (route == '/today') return '/roadmap';
+    return route;
   }
 
   AppNotification copyWith({

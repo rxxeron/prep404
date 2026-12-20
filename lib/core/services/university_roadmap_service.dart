@@ -36,13 +36,16 @@ class UniversitySectionPattern {
     } catch (_) {
       parsedColor = defaultColor;
     }
-    final marksVal = json['marks']?.toString() ??
-        (json['questions'] != null ? '${json['questions']} Marks' : '25 Marks');
-    final formattedMarks =
-        marksVal.contains('Mark') ? marksVal : '$marksVal Marks';
+    // /api/v2/catalog/blueprints sends {subjectCode, subjectName, count} (count = questions); unknown marks stay
+    // empty rather than a made-up "25 Marks"
+    final questions = json['questions'] ?? json['count'];
+    final rawMarks = json['marks']?.toString();
+    final formattedMarks = rawMarks != null
+        ? (rawMarks.contains('Mark') ? rawMarks : '$rawMarks Marks')
+        : (questions != null ? '$questions Questions' : '');
 
     return UniversitySectionPattern(
-      name: json['name']?.toString() ?? 'Section',
+      name: (json['name'] ?? json['subjectName'] ?? json['subjectCode'])?.toString() ?? 'Section',
       marks: formattedMarks,
       progress: (json['progress'] as num?)?.toInt() ?? 0,
       weight: (json['weight'] as num?)?.toInt() ?? 25,
@@ -449,7 +452,10 @@ class UniversityRoadmapService {
     for (final p in patterns) {
       if (p is! Map) continue;
       final pMap = Map<String, dynamic>.from(p);
-      final uniCode = (pMap['universityCode'] ?? '').toString().toLowerCase();
+      // the API names the university institution_code; universityCode is the older field name
+      final uniCode = (pMap['universityCode'] ?? pMap['institutionCode'] ?? pMap['institution_code'] ?? '')
+          .toString()
+          .toLowerCase();
       final uniSlug = (pMap['universitySlug'] ?? '').toString().toLowerCase();
       final key = uniSlug.isNotEmpty
           ? uniSlug

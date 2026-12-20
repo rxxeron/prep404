@@ -561,6 +561,20 @@ class ExamRepository {
   }
 
   /// Fetch full directory metadata (universities, exam counts, subjects) via Gateway bootstrap & live exams
+  /// One exam from /api/v2/exams/feed, as the Question Bank directory counts it. The feed names the university
+  /// `institutionCode` and the kind `categorySlug`; reading `track` / `examType` alone counted every exam under no
+  /// university, so every card said "0 Exams" (second QA pass, 21 Dec).
+  static Map<String, String> directoryExamRow(Map<String, dynamic> e) {
+    final code = (e['institutionCode'] ?? e['institution_code'] ?? e['universityCode'] ?? e['track'] ?? '')
+        .toString()
+        .toUpperCase();
+    final cat = (e['examType'] ?? e['exam_type'] ?? e['categorySlug'] ?? e['category_slug'] ?? '')
+        .toString()
+        .toLowerCase();
+    final isModel = cat.contains('model') || cat.contains('mock') || cat.contains('live');
+    return {'track': code, 'exam_type': isModel ? 'model_test' : (cat.isEmpty ? 'exam' : cat)};
+  }
+
   Future<Map<String, dynamic>> fetchDirectoryMetadata() async {
     const cacheKey = 'directory_metadata_cache';
 
@@ -570,10 +584,7 @@ class ExamRepository {
       final subjects = AppBootstrapRepository().rawAcademicSubjects;
       final liveExams = await fetchLiveExams(limit: 500);
       final examRows = liveExams
-          .map((e) => {
-                'track': e['track'] ?? e['universityCode'] ?? '',
-                'exam_type': e['examType'] ?? e['exam_type'] ?? 'model_test',
-              })
+          .map(directoryExamRow)
           .toList();
 
       if (unis.isNotEmpty || subjects.isNotEmpty) {
