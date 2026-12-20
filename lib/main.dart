@@ -18,6 +18,7 @@ import 'core/models/user_profile.dart';
 import 'core/services/cache_service.dart';
 import 'core/services/remote_config_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/keyboard_focus_ring.dart';
 import 'core/widgets/maintenance_screen.dart';
 import 'core/widgets/prep404_entry_splash.dart';
 import 'core/widgets/profile_load_error_screen.dart';
@@ -166,7 +167,8 @@ class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
       ],
       routerConfig: router,
       builder: (context, child) {
-        return ListenableBuilder(
+        return KeyboardFocusRing(
+            child: ListenableBuilder(
           listenable: RemoteConfigService(),
           builder: (context, _) {
             final rc = RemoteConfigService();
@@ -179,7 +181,7 @@ class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
             }
             return child ?? const SizedBox.shrink();
           },
-        );
+        ));
       },
     );
   }

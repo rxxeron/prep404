@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/user_profile.dart';
@@ -5,6 +7,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/bangla_search.dart';
 import '../../../../core/widgets/university_logo.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/prep_staggered_list.dart';
@@ -35,6 +38,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   int _selectedFilterPill =
       0; // 0: University-wise, 1: Subject-wise, 2: Model Tests
   String _searchQuery = '';
+  final _searchController = TextEditingController();
   bool _isLoading = true;
 
   List<Map<String, dynamic>> _institutionCards = [];
@@ -45,6 +49,12 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   void initState() {
     super.initState();
     _loadDirectoryFromDb();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDirectoryFromDb() async {
@@ -204,14 +214,16 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     final colors = context.colors;
 
     final activeCards = _getActiveCards();
-    final filteredCards = _searchQuery.isEmpty
+    final query = _searchQuery.trim();
+    final filteredCards = query.isEmpty
         ? activeCards
-        : activeCards.where((c) {
-            final title = (c['title'] as String).toLowerCase();
-            final subtitle = (c['subtitle'] as String).toLowerCase();
-            final q = _searchQuery.toLowerCase();
-            return title.contains(q) || subtitle.contains(q);
-          }).toList();
+        : activeCards
+            .where((c) => matchesSearch(query, [
+                  c['title'] as String,
+                  c['subtitle'] as String,
+                  banglaNames((c['filterKey'] ?? c['slug'] ?? '') as String),
+                ]))
+            .toList();
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -244,6 +256,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: TextField(
+                                    controller: _searchController,
                                     onChanged: (val) =>
                                         setState(() => _searchQuery = val),
                                     decoration: InputDecoration(
@@ -266,7 +279,10 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                     width: 48,
                                     height: 48,
                                     child: InkWell(
-                                      onTap: () => setState(() => _searchQuery = ''),
+                                      onTap: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
                                       child: const Center(
                                         child: Icon(Icons.close_rounded,
                                             color: Color(0xFF9CA3AF), size: 18),
@@ -320,7 +336,8 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
+                        Expanded(
+                          child: Text(
                           _selectedFilterPill == 1
                               ? 'Subject-Wise Practice & Chapters'
                               : (_selectedFilterPill == 2
@@ -331,6 +348,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                             fontWeight: FontWeight.bold,
                             color: colors.textPrimary,
                           ),
+                        ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -462,16 +480,21 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                         ),
                       )
                     else
-                      GridView.builder(
+                      LayoutBuilder(
+                        // Two columns on a phone, more as the window widens.
+                        builder: (context, box) => GridView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: filteredCards.length,
                         gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount:
+                              math.max(2, (box.maxWidth / 300).ceil()),
                           crossAxisSpacing: 14,
                           mainAxisSpacing: 14,
-                          childAspectRatio: 1.12,
+                          // Fits the card's four lines of text at any width or text size.
+                          mainAxisExtent:
+                              88 + MediaQuery.textScalerOf(context).scale(70),
                         ),
                         itemBuilder: (context, index) {
                           final card = filteredCards[index];
@@ -481,6 +504,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                             child: _buildGlossyTrackCard(context, card),
                           );
                         },
+                      ),
                       ),
                     const SizedBox(height: 20),
                   ],

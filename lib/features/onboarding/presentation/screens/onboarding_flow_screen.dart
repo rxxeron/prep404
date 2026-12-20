@@ -217,6 +217,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 20, vertical: 14),
                             child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Flexible(
                                   child: _buildStepPill(
@@ -228,7 +229,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                                 Flexible(
                                   child: _buildStepPill(
                                       stepIndex: 1,
-                                      title: strings.step2Title,
+                                      title: strings.step2Short,
                                       colors: colors),
                                 ),
                                 _buildStepDivider(colors),
@@ -588,10 +589,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               const SizedBox(width: 4),
             ],
             Flexible(
-              child: Text(
+              // Shrinks on narrow phones rather than cutting the word.
+              child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
                 title,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
@@ -599,7 +602,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       ? colors.primary
                       : (isDone ? colors.accentEmerald : colors.textMuted),
                 ),
-              ),
+              )),
             ),
           ],
         ),
@@ -608,7 +611,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   }
 
   Widget _buildStepDivider(AppColors colors) {
-    return Expanded(
+    return SizedBox(
+      width: 20,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Divider(color: colors.border, thickness: 1.5),
