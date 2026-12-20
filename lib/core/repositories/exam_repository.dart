@@ -9,6 +9,7 @@ import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
 import '../network/resilient_api_client.dart';
 import 'app_bootstrap_repository.dart';
+import '../models/negative_marking.dart';
 
 /// Central Exam & Question Bank Repository
 /// Connected exclusively to the Prep404 Microservices API Gateway (:4040) with local cache resilience.
@@ -382,7 +383,7 @@ class ExamRepository {
             track: data['track'] as String? ?? 'private_uni',
             durationMinutes: (data['durationMinutes'] as num? ?? 30).toInt(),
             totalMarks: (data['totalMarks'] as num?)?.toDouble() ?? 50.0,
-            negativeMark: (data['negativeMark'] as num?)?.toDouble() ?? 0.25,
+            negativeMark: NegativeMarking.resolve(data),
             questionCount: questions.length,
             shareableUrl: '${AppConfig.webBaseUrl}/m/${data['examId']}',
             questions: questions,
