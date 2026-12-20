@@ -418,7 +418,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '61+ live university model tests',
+                                    'Live and practice university model tests',
                                     style: TextStyle(
                                         fontSize: 10, color: Color(0xFFFFF3E6)),
                                   ),

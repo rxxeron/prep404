@@ -108,7 +108,7 @@ class NationalLeaderboardView extends StatelessWidget {
                     final name = item['name']?.toString() ?? 'Candidate';
                     final badge = item['badge']?.toString() ?? 'HSC Candidate';
                     final targetUni = item['targetUni']?.toString() ?? '';
-                    final testsTaken = item['testsTaken'] ?? 0;
+                    final testsTaken = item['testsTaken'] ?? item['exams'] ?? 0;
                     final scoreText = item['score']?.toString() ?? '';
                     final prepRating = item['prepRating'] ?? 0;
 
