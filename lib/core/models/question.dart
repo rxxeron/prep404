@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'negative_marking.dart';
 
 class QuestionOption {
   final String id;
@@ -141,7 +142,7 @@ class Question {
           .map((h) => h.toString())
           .toList(),
       marks: (json['marks'] as num?)?.toDouble() ?? 1.0,
-      negativeMarks: (json['negative_marks'] ?? json['negativeMark'] as num?)?.toDouble() ?? 0.25,
+      negativeMarks: NegativeMarking.resolve(json),
       userAnswer: (json['userAnswer'] ??
               json['user_answer'] ??
               json['selectedOption'] ??

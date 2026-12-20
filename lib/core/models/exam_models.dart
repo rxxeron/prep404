@@ -1,5 +1,6 @@
 import '../config/app_config.dart';
 import 'question.dart';
+import 'negative_marking.dart';
 
 /// Metadata & full question set for a live or daily model test
 class DailyExamDetails {
@@ -44,7 +45,7 @@ class DailyExamDetails {
       track: (json['track'] ?? 'General').toString(),
       durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 30,
       totalMarks: (json['totalMarks'] as num?)?.toDouble() ?? 50.0,
-      negativeMark: (json['negativeMark'] as num?)?.toDouble() ?? 0.25,
+      negativeMark: NegativeMarking.resolve(json),
       questionCount: questionsList.length,
       shareableUrl:
           (json['shareableUrl'] ?? '${AppConfig.webBaseUrl}/m/${json['slug']}')
