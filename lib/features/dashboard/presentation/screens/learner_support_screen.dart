@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/readable_width.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/services/api_client.dart';
@@ -117,10 +118,12 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
     final strings = AppStrings.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(strings.learnerSupport)),
-      body: RefreshIndicator(
+      body: LayoutBuilder(
+        builder: (context, box) => RefreshIndicator(
         onRefresh: _loadRequests,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+              readableGutter(box.maxWidth), 12, readableGutter(box.maxWidth), 32),
           children: [
             Text(strings.supportHelpTitle,
                 style: Theme.of(context)
@@ -314,7 +317,7 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
                   )),
           ],
         ),
-      ),
+      )),
     );
   }
 }

@@ -78,6 +78,7 @@ class AppStrings {
       'বেসরকারি বিশ্ববিদ্যালয়ে ভর্তির প্রস্তুতি');
   String get step1Title => _text('1. Medium', '১. মাধ্যম');
   String get step2Title => _text('2. Education History', '২. শিক্ষাগত তথ্য');
+  String get step2Short => _text('2. Education', '২. শিক্ষা');
   String get step3Title => _text('3. Targets', '৩. পছন্দের বিষয়');
   String get chooseMediumTitle =>
       _text('Select Your Academic Medium', 'আপনার শিক্ষার মাধ্যম বেছে নিন');
