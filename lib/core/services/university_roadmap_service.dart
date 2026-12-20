@@ -236,8 +236,8 @@ class UniversityRoadmapService {
       fullName: 'University Admission',
       department: 'Admission Preparation',
       summitScore: 0,
-      totalMarksInfo: '100 Marks',
-      durationInfo: '60 Mins',
+      totalMarksInfo: '',
+      durationInfo: '',
       gradient: LinearGradient(
         colors: [Color(0xFF542747), Color(0xFF7A3667), Color(0xFFFF7A36)],
         begin: Alignment.topLeft,
@@ -380,6 +380,13 @@ class UniversityRoadmapService {
     _hydrateFromCacheSync();
   }
 
+  /// Reads a figure sent as a number or a numeric string; anything else is unknown.
+  static num? _figure(dynamic v) => v is num ? v : num.tryParse('$v');
+
+  /// '40 Marks', '42.5 Marks', or '' while the figure is unknown.
+  static String _label(num? v, String unit) =>
+      v == null ? '' : '${v % 1 == 0 ? v.toInt() : v} $unit';
+
   void _hydrateFromBootstrapUniversities(List<Map<String, dynamic>> rawUnis) {
     for (final u in rawUnis) {
       final code = (u['code'] ?? '').toString().toLowerCase();
@@ -393,12 +400,13 @@ class UniversityRoadmapService {
 
       final patterns = u['admission_test_patterns'] as List? ?? [];
       final sections = <UniversitySectionPattern>[];
-      int totalMarks = 100;
-      int durationMins = 60;
+      // Unknown stays unknown: a made-up 100 marks / 60 mins contradicts the real test beside it.
+      num? totalMarks;
+      num? durationMins;
       if (patterns.isNotEmpty && patterns.first is Map) {
         final p0 = patterns.first as Map;
-        totalMarks = (p0['totalMarks'] ?? p0['total_marks'] as num?)?.toInt() ?? 100;
-        durationMins = (p0['durationMinutes'] ?? p0['duration_minutes'] as num?)?.toInt() ?? 60;
+        totalMarks = _figure(p0['totalMarks'] ?? p0['total_marks']);
+        durationMins = _figure(p0['durationMinutes'] ?? p0['duration_minutes']);
         final rawSec = p0['sections'] as List? ?? [];
         for (var i = 0; i < rawSec.length; i++) {
           if (rawSec[i] is Map) {
@@ -421,11 +429,11 @@ class UniversityRoadmapService {
         department: (u['defaultDepartmentLabel'] ?? u['default_department_label'] ?? 'Admission Preparation').toString(),
         logoUrl: (u['logoUrl'] ?? u['logo_url'])?.toString(),
         summitScore: existing?.summitScore ?? 0,
-        totalMarksInfo: '$totalMarks Marks',
-        durationInfo: '$durationMins Mins',
+        totalMarksInfo: totalMarks == null ? (existing?.totalMarksInfo ?? '') : _label(totalMarks, 'Marks'),
+        durationInfo: durationMins == null ? (existing?.durationInfo ?? '') : _label(durationMins, 'Mins'),
         gradient: parseGradientHex(u['themeGradientHex'] as List? ?? u['theme_gradient_hex'] as List?),
         dailyExamTitle: existing?.dailyExamTitle ?? '$shortCode Daily Model Test',
-        dailyExamDesc: existing?.dailyExamDesc ?? '$shortCode Official Pattern • $durationMins Mins',
+        dailyExamDesc: existing?.dailyExamDesc ?? (durationMins == null ? '$shortCode Official Pattern' : '$shortCode Official Pattern • ${_label(durationMins, 'Mins')}'),
         dailyExamParticipants: existing?.dailyExamParticipants ?? 'Live $shortCode Arena Open',
         userRank: existing?.userRank ?? 'Unranked',
         sections: sections.isNotEmpty ? sections : (existing?.sections ?? const []),
@@ -476,8 +484,8 @@ class UniversityRoadmapService {
           .map((n) => HikingTrailNode.fromJson(Map<String, dynamic>.from(n)))
           .toList();
 
-      final totalMarks = pMap['totalMarks'] ?? 100;
-      final durationMinutes = pMap['durationMinutes'] ?? 60;
+      final totalMarks = _figure(pMap['totalMarks']);
+      final durationMinutes = _figure(pMap['durationMinutes']);
       final shortCode = (pMap['shortName'] ?? pMap['universityCode'] ?? key.toUpperCase()).toString();
       final existing = _catalog[key];
 
@@ -488,11 +496,11 @@ class UniversityRoadmapService {
         department: (pMap['defaultDepartmentLabel'] ?? existing?.department ?? 'Admission Preparation').toString(),
         logoUrl: pMap['logoUrl']?.toString() ?? existing?.logoUrl,
         summitScore: existing?.summitScore ?? 0,
-        totalMarksInfo: '$totalMarks Marks',
-        durationInfo: '$durationMinutes Mins',
+        totalMarksInfo: _label(totalMarks, 'Marks'),
+        durationInfo: _label(durationMinutes, 'Mins'),
         gradient: parseGradientHex(pMap['themeGradientHex'] as List?),
         dailyExamTitle: (pMap['dailyExamTitle'] ?? existing?.dailyExamTitle ?? '$shortCode Daily Model Test').toString(),
-        dailyExamDesc: (pMap['dailyExamDesc'] ?? existing?.dailyExamDesc ?? '$shortCode Official Pattern • $durationMinutes Mins').toString(),
+        dailyExamDesc: (pMap['dailyExamDesc'] ?? existing?.dailyExamDesc ?? (durationMinutes == null ? '$shortCode Official Pattern' : '$shortCode Official Pattern • ${_label(durationMinutes, 'Mins')}')).toString(),
         dailyExamParticipants: (pMap['dailyExamParticipants'] ?? existing?.dailyExamParticipants ?? 'Live $shortCode Arena Open').toString(),
         userRank: existing?.userRank ?? 'Unranked',
         sections: sections.isNotEmpty ? sections : (existing?.sections ?? const []),
