@@ -38,7 +38,7 @@ void main() {
       find.text('Crack your admission test.\nOne question at a time.'),
       findsNothing,
     );
-    expect(find.text('Sign In'), findsWidgets);
+    expect(find.widgetWithText(ElevatedButton, 'Sign In'), findsOneWidget);
   });
 
   testWidgets('RedesignAppShell switches between desktop sidebar and bottom nav',

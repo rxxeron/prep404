@@ -105,7 +105,7 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
       if (!mounted) return;
       setState(() => _error = error is StateError
           ? error.message
-          : AppStrings.of(context).supportLoadError);
+          : AppStrings.of(context).supportSendError);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

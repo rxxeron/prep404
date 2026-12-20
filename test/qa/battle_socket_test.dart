@@ -124,6 +124,34 @@ void main() {
     expect(battle.state.myPlayer!.score, 10);
   });
 
+  test('points won are right when another opponent takes the lead', () async {
+    final battle = create();
+    addTearDown(battle.dispose);
+    battle.joinQueue();
+    final socket = await connected.future.timeout(const Duration(seconds: 5));
+    void send(Map<String, dynamic> m) => socket.add(jsonEncode(m));
+    send({
+      'type': 'MATCH_FOUND',
+      'matchId': 'm1',
+      'rounds': 2,
+      'players': ['me', 'a', 'b'],
+    });
+    send({
+      'type': 'ROUND_RESULT',
+      'round': 0,
+      'scores': {'me': 0, 'a': 4, 'b': 3},
+    });
+    await until(() => battle.state.opponentPlayer?.score == 4);
+    send({
+      'type': 'ROUND_RESULT',
+      'round': 1,
+      'scores': {'me': 0, 'a': 4, 'b': 13},
+    });
+    await until(() => battle.state.opponentPlayer?.score == 13);
+    expect(battle.state.opponentPlayer!.id, 'b');
+    expect(battle.state.opponentPlayer!.roundPoints, 10);
+  });
+
   test('a refused sign-in shows a sentence, not an error code', () async {
     final battle = create(token: 'bad-token');
     addTearDown(battle.dispose);

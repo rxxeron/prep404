@@ -44,11 +44,11 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   bool _isStreaming = false;
   int _onlineNodesCount = 0;
 
-  /// A delivered reply proves Bhaiya is there, whatever the status check said.
-  bool get _bhaiyaReady =>
-      _onlineNodesCount > 0 ||
-      _messages.any((m) =>
-          m.role == 'assistant' && !m.isStreaming && m.content.isNotEmpty);
+  /// A reply delivered just now proves Bhaiya is there, whatever the status
+  /// check said. Old replies in a saved chat prove nothing.
+  bool _replyDelivered = false;
+
+  bool get _bhaiyaReady => _onlineNodesCount > 0 || _replyDelivered;
 
   List<Map<String, String>> get _starterPrompts {
     final dynamicPrompts = AppBootstrapRepository().aiStarterPrompts;
@@ -218,6 +218,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
           );
         }
         _isStreaming = false;
+        _replyDelivered = finalContent.isNotEmpty;
       });
       _scrollToBottom();
       _repo.fetchSessions().then((list) {
@@ -228,6 +229,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       setState(() {
         _messages.removeWhere((m) => m.isStreaming && m.content.isEmpty);
         _isStreaming = false;
+        _replyDelivered = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

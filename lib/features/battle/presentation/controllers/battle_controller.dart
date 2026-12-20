@@ -720,13 +720,15 @@ class BattleController extends ChangeNotifier {
     });
   }
 
+  /// Everyone's score after the last round, for the points won in this one.
+  Map<String, int> _lastScores = const {};
+
   /// The opponent shown on screen: whoever is ahead among the other players.
   BattlePlayer? _opponentFrom(Map<String, int> scores, {bool answered = false}) {
     final current = _state.opponentPlayer;
     final others = scores.entries.where((e) => e.key != _state.myPlayer?.id);
     if (others.isEmpty) return current;
     final top = others.reduce((a, b) => b.value > a.value ? b : a);
-    final sameId = top.key == current?.id;
     return BattlePlayer(
       id: top.key,
       name: others.length > 1 ? 'Top opponent' : 'Opponent',
@@ -734,7 +736,7 @@ class BattleController extends ChangeNotifier {
       avatarUrl: '',
       score: top.value,
       hasAnswered: answered,
-      roundPoints: sameId ? top.value - (current?.score ?? 0) : 0,
+      roundPoints: top.value - (_lastScores[top.key] ?? 0),
     );
   }
 
@@ -785,6 +787,7 @@ class BattleController extends ChangeNotifier {
           );
 
         case 'MATCH_FOUND':
+          _lastScores = const {};
           _state = _state.copyWith(
             status: BattleStatus.readyCountdown,
             roomId: msg['matchId']?.toString(),
@@ -838,6 +841,7 @@ class BattleController extends ChangeNotifier {
             ),
             opponentPlayer: _opponentFrom(scores, answered: true),
           );
+          _lastScores = scores;
 
         case 'MATCH_END':
           final scores = {

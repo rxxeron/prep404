@@ -362,6 +362,10 @@ class AppStrings {
   String get supportYourRequests => _text('Your requests', 'আপনার অনুরোধগুলো');
   String get supportRefreshRequests =>
       _text('Refresh requests', 'অনুরোধের তালিকা রিফ্রেশ করুন');
+  String get supportSendError => _text(
+        'Your request could not be sent. Check your connection and try again.',
+        'আপনার অনুরোধটি পাঠানো যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
+      );
   String get supportLoadError => _text(
         'Your requests could not be loaded. Check your connection and retry.',
         'আপনার অনুরোধগুলো লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',

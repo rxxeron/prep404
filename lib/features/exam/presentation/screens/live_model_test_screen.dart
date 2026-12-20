@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../domain/answer_autosaver.dart';
 import '../../domain/exam_integrity_tracker.dart';
 import '../../../../core/services/analytics_service.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +73,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   bool _attemptUsed = false;
   Duration? _serverTimeLeft;
   final Stopwatch _sinceLoaded = Stopwatch();
-  Timer? _autosave;
+  late final AnswerAutosaver _autosaver = AnswerAutosaver(_saveAnswers);
   String? _submissionError;
   String? _examSessionId;
   late String _examTitle;
@@ -216,21 +217,20 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   void _scheduleAutosave() {
     if (_examSessionId == null || widget.isPracticeMode) return;
-    _autosave?.cancel();
-    _autosave = Timer(const Duration(seconds: 2), _saveNow);
+    _autosaver.changed();
   }
 
-  void _saveNow() {
-    _autosave?.cancel();
-    _autosave = null;
+  Future<bool> _saveAnswers() async {
     final attemptId = _examSessionId;
-    if (attemptId == null || _isSubmitted || _isSubmitting) return;
-    unawaited(_repository.saveAttemptAnswers(
+    if (attemptId == null || _isSubmitted) return true;
+    // Tried again later, in case the submission fails.
+    if (_isSubmitting) return false;
+    return _repository.saveAttemptAnswers(
       attemptId: attemptId,
       questions: _questions,
       answers: Map.of(_userAnswers),
       answerTiming: _integrity.answerTimingJson(),
-    ));
+    );
   }
 
   void _selectRunnerMode(ExamRunnerMode mode) {
@@ -267,7 +267,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   @override
   void dispose() {
-    if (_autosave != null) _saveNow();
+    _autosaver.close();
     _integrity.stop();
     _remainingSeconds.dispose();
     _scrollController.dispose();
@@ -486,8 +486,6 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     if (_isSubmitting || _isSubmitted) return;
     _remainingSeconds.stop();
     _integrity.stop();
-    _autosave?.cancel();
-    _autosave = null;
     final timeTaken = ((_durationMinutes * 60) - _remainingSeconds.value)
         .clamp(0, 24 * 3600)
         .toInt();

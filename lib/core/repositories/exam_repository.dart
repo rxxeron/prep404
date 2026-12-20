@@ -240,7 +240,8 @@ class ExamRepository {
   static List<int> _orderedMs(
           List<Question> questions, Map<String, Map<String, int>>? timing) =>
       questions.map((q) {
-        final ms = timing?[q.id]?['timeSpentMs'] ??
+        final ms = timing?[q.id]?['ms'] ??
+            timing?[q.id]?['timeSpentMs'] ??
             timing?[q.id]?['durationMs'] ??
             0;
         return ms < 0 ? 0 : ms;
@@ -254,18 +255,17 @@ class ExamRepository {
     Map<String, Map<String, int>>? answerTiming,
   }) async {
     try {
-      final res = await http
-          .put(
-            Uri.parse(
-                '$baseUrl/api/v2/attempts/${Uri.encodeComponent(attemptId)}/answers'),
-            headers: {..._appAuthHeaders, 'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'answers': _orderedAnswers(questions, answers),
-              'answerMs': _orderedMs(questions, answerTiming),
-            }),
-          )
-          .timeout(const Duration(seconds: 8));
-      return res.statusCode >= 200 && res.statusCode < 300;
+      // Same host selection as starting and submitting the attempt.
+      final res = await ResilientApiClient().putWithFallback(
+        '/api/v2/attempts/${Uri.encodeComponent(attemptId)}/answers',
+        headers: _appAuthHeaders,
+        body: jsonEncode({
+          'answers': _orderedAnswers(questions, answers),
+          'answerMs': _orderedMs(questions, answerTiming),
+        }),
+        timeout: const Duration(seconds: 8),
+      );
+      return res != null && res.statusCode >= 200 && res.statusCode < 300;
     } catch (_) {
       return false;
     }
