@@ -40,8 +40,9 @@ class _FakeLiveRedesignRepo extends V2RedesignRepository {
 }
 
 void main() {
-  test('AppRoutes uses 6-tab AppShell as default entry', () {
-    expect(AppRoutes.useRedesignAsDefault, isFalse);
+  test('AppRoutes uses main 6-tab /dashboard shell as entry', () {
+    expect(AppRoutes.dashboard, '/dashboard');
+    expect(AppRoutes.dashboardHome, '/dashboard/home');
   });
 
   testWidgets('Phase 6 wires live V2RedesignRepository into Bhaiya, Practice, League, and LiveExam',

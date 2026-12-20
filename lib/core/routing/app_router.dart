@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../main.dart';
 import '../models/user_profile.dart';
 import '../repositories/exam_repository.dart';
-import '../services/supabase_service.dart';
 import '../../features/analytics/data/models/exam_history_item.dart';
 import '../../features/analytics/presentation/screens/exam_history_screen.dart';
 import '../../features/analytics/presentation/screens/exam_script_review_screen.dart';
@@ -42,24 +41,8 @@ import '../../features/practice_map/presentation/screens/admission_hiking_roadma
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
-import '../../features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
-import '../../features/redesign/presentation/screens/live_exam_redesign_screen.dart';
-import '../../features/redesign/presentation/screens/onboarding_auth_reminder_screen.dart';
-import '../../features/redesign/presentation/screens/payment_status_billing_screen.dart';
-import '../../features/redesign/presentation/screens/paywall_checkout_screen.dart';
-import '../../features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
-import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
-import '../../features/redesign/presentation/screens/redesign_utility_screens.dart';
-import '../../features/redesign/presentation/screens/weekly_league_screen.dart';
-import '../../features/redesign/presentation/screens/welcome_screen.dart';
-
 /// Central Declarative Routes for Prep404
 class AppRoutes {
-  static const bool useRedesignAsDefault = bool.fromEnvironment(
-    'USE_REDESIGN_SHELL',
-    defaultValue: false,
-  );
-
   static const String root = '/';
   static const String auth = '/auth';
   static const String onboarding = '/onboarding';
@@ -71,18 +54,6 @@ class AppRoutes {
   static const String dashboardHistory = '/dashboard/history';
   static const String dashboardRanks = '/dashboard/ranks';
   static const String focusMode = '/focus';
-  static const String redesign = '/redesign';
-  static const String redesignWelcome = '/redesign/welcome';
-  static const String redesignPaywall = '/redesign/paywall';
-  static const String redesignBilling = '/redesign/billing';
-  static const String redesignPaymentStatus = '/redesign/payment-status';
-  static const String redesignPhoneOtp = '/redesign/phone-otp';
-  static const String redesignReminder = '/redesign/reminder';
-  static const String redesignDeleteAccount = '/redesign/delete-account';
-  static const String redesignBhaiya = '/redesign/bhaiya';
-  static const String redesignProfile = '/redesign/profile';
-  static const String redesignLiveExam = '/redesign/live-exam';
-  static const String redesignLeague = '/redesign/league';
 
   // Profile and Settings
   static const String profile = '/profile';
@@ -257,13 +228,14 @@ final appRouterProvider =
       if (state.uri.host == 'billing-return' || location == '/billing-return') {
         return AppRoutes.subscription;
       }
+      if (location == '/redesign' || location.startsWith('/redesign/')) {
+        return AppRoutes.dashboard;
+      }
       if (location == AppRoutes.dashboard) return AppRoutes.dashboardHome;
       if (isEntry) {
         final profile = notifier.userProfile;
         if (profile == null) return AppRoutes.onboarding;
-        return AppRoutes.useRedesignAsDefault
-            ? AppRoutes.redesign
-            : AppRoutes.dashboard;
+        return AppRoutes.dashboard;
       }
       if (location.startsWith(AppRoutes.dashboard) &&
           notifier.userProfile == null) {
@@ -432,11 +404,7 @@ final appRouterProvider =
                   if (context.canPop()) {
                     context.pop(profile);
                   } else {
-                    context.go(
-                      AppRoutes.useRedesignAsDefault
-                          ? AppRoutes.redesign
-                          : AppRoutes.dashboard,
-                    );
+                    context.go(AppRoutes.dashboard);
                   }
                 },
               );
@@ -869,133 +837,6 @@ final appRouterProvider =
             },
           ),
         ],
-      ),
-      GoRoute(
-        path: AppRoutes.redesign,
-        name: 'redesign',
-        builder: (context, state) => RedesignAppShell(
-          onResetProfile: () async {
-            await notifier.authNotifier.signOut();
-            notifier.profileNotifier.clear();
-            if (context.mounted) {
-              context.go(AppRoutes.auth);
-            }
-          },
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignWelcome,
-        name: 'redesignWelcome',
-        builder: (context, state) => RedesignWelcomeScreen(
-          onTryFree: () => context.go(AppRoutes.redesign),
-          onSignIn: () => context.go(AppRoutes.auth),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignPaywall,
-        name: 'redesignPaywall',
-        builder: (context, state) => const RedesignPaywallScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignBilling,
-        name: 'redesignBilling',
-        builder: (context, state) => RedesignBillingHistoryScreen(
-          onUpgradeTap: () => context.push(AppRoutes.redesignPaywall),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignPaymentStatus,
-        name: 'redesignPaymentStatus',
-        builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>? ?? const {};
-          final status = extra['status'] as RedesignPaymentStatus? ??
-              RedesignPaymentStatus.confirming;
-          return RedesignPaymentStatusScreen(
-            status: status,
-            planName: extra['planName'] as String? ?? 'Pro Season',
-            trxId: extra['trxId'] as String?,
-            errorReason: extra['errorReason'] as String?,
-            onPrimaryAction: () => context.go(AppRoutes.redesign),
-            onSecondaryAction: () => context.push(AppRoutes.redesignBilling),
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.redesignPhoneOtp,
-        name: 'redesignPhoneOtp',
-        builder: (context, state) => RedesignPhoneOtpScreen(
-          onSendOtp: (phone) => SupabaseService().sendOtp(phone),
-          onVerifyOtp: (phone, code) async {
-            final token = await SupabaseService().verifyOtp(phone, code);
-            return token != null && token.isNotEmpty;
-          },
-          onSuccess: () => context.go(AppRoutes.redesignReminder),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignReminder,
-        name: 'redesignReminder',
-        builder: (context, state) => RedesignStudyReminderScreen(
-          onDone: () => context.go(AppRoutes.redesign),
-          onSkip: () => context.go(AppRoutes.redesign),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignDeleteAccount,
-        name: 'redesignDeleteAccount',
-        builder: (context, state) => RedesignDeleteAccountScreen(
-          onDeleted: () async {
-            await notifier.authNotifier.signOut();
-            notifier.profileNotifier.clear();
-            if (context.mounted) {
-              context.go(AppRoutes.auth);
-            }
-          },
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignBhaiya,
-        name: 'redesignBhaiya',
-        builder: (context, state) => const AskBhaiyaRedesignScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignProfile,
-        name: 'redesignProfile',
-        builder: (context, state) => RedesignProfileSettingsScreen(
-          profile: notifier.userProfile,
-          onSignOut: () async {
-            await notifier.authNotifier.signOut();
-            notifier.profileNotifier.clear();
-            if (context.mounted) {
-              context.go(AppRoutes.auth);
-            }
-          },
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignLiveExam,
-        name: 'redesignLiveExam',
-        builder: (context, state) => RedesignLiveExamScreen(
-          questions: RedesignLiveExamScreen.sampleQuestions(),
-          onBackToToday: () => context.go(AppRoutes.redesign),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignLeague,
-        name: 'redesignLeague',
-        builder: (context, state) => const RedesignWeeklyLeagueScreen(
-          entries: [
-            LeagueEntry(rank: 1, displayName: 'Nusrat J.', xp: 1240),
-            LeagueEntry(rank: 2, displayName: 'Tanvir A.', xp: 1180),
-            LeagueEntry(
-              rank: 3,
-              displayName: 'You',
-              xp: 1120,
-              isCurrentUser: true,
-            ),
-            LeagueEntry(rank: 4, displayName: 'Rafiq H.', xp: 980),
-          ],
-        ),
       ),
       GoRoute(
         path: AppRoutes.focusMode,
