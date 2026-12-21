@@ -25,6 +25,7 @@ import '../../../../core/services/remote_config_service.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../analytics/presentation/screens/exam_history_screen.dart';
 import '../../../analytics/presentation/screens/study_streak_detail_screen.dart';
+import '../../../analytics/presentation/widgets/streak_calendar.dart';
 import 'notification_center_screen.dart';
 import 'private_uni_dashboard_screen.dart';
 import 'profile_settings_screen.dart';
@@ -571,22 +572,22 @@ class StudyStreakModalContent extends StatefulWidget {
 
 class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
   late int _streakDays;
-  List<bool> _weeklyDaysActive = [];
+  /// Null until the server has answered.
+  int? _freezes;
+  Set<DateTime> _studied = {};
+
+  void _read(Map s) {
+    _streakDays = (s['currentStreak'] as num?)?.toInt() ?? _streakDays;
+    _freezes = (s['streakFreezesAvailable'] as num?)?.toInt() ?? 0;
+    _studied = (s['activeDays'] as List? ?? const []).cast<DateTime>().toSet();
+  }
 
   @override
   void initState() {
     super.initState();
-    final cached = ExamRepository.cachedStreak;
-    if (cached != null && cached['streak'] is Map) {
-      final s = cached['streak'] as Map<String, dynamic>;
-      _streakDays = (s['currentStreak'] as num?)?.toInt() ?? widget.streakDays;
-      final rawWeekly = s['weeklyDaysActive'] as List? ?? [];
-      if (rawWeekly.isNotEmpty) {
-        _weeklyDaysActive = rawWeekly.map((e) => e == true).toList();
-      }
-    } else {
-      _streakDays = widget.streakDays;
-    }
+    _streakDays = widget.streakDays;
+    final cached = ExamRepository.cachedStreak?['streak'];
+    if (cached is Map) _read(cached);
     _fetchLiveStreak();
   }
 
@@ -598,17 +599,7 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
       final res =
           await ExamRepository().fetchUserStreakDetails(userId: effectiveUid);
       if (res != null && res['success'] == true && res['streak'] is Map) {
-        final s = res['streak'] as Map<String, dynamic>;
-        final cur = (s['currentStreak'] as num?)?.toInt() ?? _streakDays;
-        final rawWeekly = s['weeklyDaysActive'] as List? ?? [];
-        if (mounted) {
-          setState(() {
-            _streakDays = cur;
-            if (rawWeekly.isNotEmpty) {
-              _weeklyDaysActive = rawWeekly.map((e) => e == true).toList();
-            }
-          });
-        }
+        if (mounted) setState(() => _read(res['streak'] as Map));
       }
     } catch (_) {}
   }
@@ -664,7 +655,9 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                   ),
                   Text(
                     _streakDays > 0
-                        ? '1.5x XP Boost Active'
+                        ? _studied.contains(DateUtils.dateOnly(DateTime.now()))
+                            ? 'Done for today. Come back tomorrow!'
+                            : 'Practise today to keep it going'
                         : 'Practice 1 question daily to begin your streak!',
                     style: const TextStyle(
                       fontSize: 13,
@@ -677,102 +670,15 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
             ],
           ),
           const SizedBox(height: 18),
-          Builder(builder: (context) {
-            final now = DateTime.now();
-            final currentDayIndex = now.weekday - 1; // 0 for Mon, 6 for Sun
-            final dayLetters = [
-              'Mon',
-              'Tue',
-              'Wed',
-              'Thu',
-              'Fri',
-              'Sat',
-              'Sun'
-            ];
-
-            return Container(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-              decoration: BoxDecoration(
-                color: colors.surfaceElevated,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: colors.borderSubtle),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: List.generate(7, (index) {
-                  final day = dayLetters[index];
-                  final isToday = index == currentDayIndex;
-                  final daysAgo = currentDayIndex - index;
-                  final hasDbActivity = _weeklyDaysActive.length > index &&
-                      _weeklyDaysActive[index];
-                  final isCompleted = hasDbActivity ||
-                      (_streakDays > 0 &&
-                          daysAgo > 0 &&
-                          daysAgo <= _streakDays);
-
-                  Color circleColor;
-                  Widget iconWidget;
-                  Border? circleBorder;
-
-                  if (isCompleted) {
-                    circleColor = const Color(0xFFF59E0B);
-                    iconWidget = const Icon(
-                      Icons.check,
-                      size: 18,
-                      color: Colors.white,
-                    );
-                  } else if (isToday) {
-                    circleColor = const Color(0xFFFEF3C7);
-                    circleBorder =
-                        Border.all(color: const Color(0xFFF59E0B), width: 1.5);
-                    iconWidget = const Icon(
-                      Icons.local_fire_department_rounded,
-                      size: 18,
-                      color: Color(0xFFF59E0B),
-                    );
-                  } else {
-                    circleColor = colors.surface;
-                    circleBorder = Border.all(color: colors.borderSubtle);
-                    iconWidget = Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: colors.textMuted.withValues(alpha: 0.35),
-                        shape: BoxShape.circle,
-                      ),
-                    );
-                  }
-
-                  return Column(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: circleColor,
-                          border: circleBorder,
-                        ),
-                        child: Center(child: iconWidget),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        day,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: isToday
-                              ? const Color(0xFFF59E0B)
-                              : colors.textSecondary,
-                          fontWeight:
-                              isToday ? FontWeight.w900 : FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  );
-                }),
-              ),
-            );
-          }),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.borderSubtle),
+            ),
+            child: StreakLastDays(studied: _studied),
+          ),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(10),
@@ -791,9 +697,11 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _streakDays > 0
-                        ? '1 Streak Freeze Protected • Practice 1 question daily to keep your flame!'
-                        : 'Streak Freeze Available • Practice 1 question today to begin your streak!',
+                    _freezes == null
+                        ? 'Practise a little every day to keep your streak.'
+                        : _freezes! > 0
+                        ? '$_freezes streak ${_freezes == 1 ? 'freeze' : 'freezes'} ready: one missed day will not break your streak.'
+                        : 'No streak freeze: a missed day starts your streak again.',
                     style: const TextStyle(
                       color: Color(0xFF065F46),
                       fontSize: 11,
@@ -820,7 +728,7 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
               ),
               icon: const Icon(Icons.insights_rounded, size: 17),
               label: const Text(
-                'View Streak Timeline & History ➔',
+                'View Calendar & Streak History ➔',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               onPressed: () {

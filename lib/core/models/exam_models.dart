@@ -102,6 +102,14 @@ class ExamAttemptUsedException implements Exception {
   String toString() => message;
 }
 
+/// The server has the answers but has not marked them yet, so they can no
+/// longer be changed. Asking again later brings the result.
+class ExamMarkingPendingException extends StateError {
+  ExamMarkingPendingException()
+      : super('Your answers are saved. Marking is taking longer than usual. '
+            'Tap Retry to see your result.');
+}
+
 /// Instant scoring and leaderboard ranking response from server
 class ExamSubmissionResult {
   final String? submissionId;
@@ -119,6 +127,14 @@ class ExamSubmissionResult {
   final bool isPractice;
   final bool submissionPersisted;
 
+  /// When the right answers open; null when they are already here.
+  final DateTime? reviewAvailableAt;
+
+  /// Set when an earlier submission of the same attempt is the one that
+  /// counted: its answers as the server has them, empty until they open. The
+  /// time it took is not known then either.
+  final Map<String, String>? earlierAnswers;
+
   const ExamSubmissionResult({
     this.submissionId,
     required this.candidateName,
@@ -134,6 +150,8 @@ class ExamSubmissionResult {
     required this.feedback,
     this.isPractice = false,
     this.submissionPersisted = false,
+    this.reviewAvailableAt,
+    this.earlierAnswers,
   });
 
   factory ExamSubmissionResult.fromJson(Map<String, dynamic> json) {

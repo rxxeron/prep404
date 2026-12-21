@@ -151,8 +151,10 @@ void main() {
 
       // Verify gamified modal contents
       expect(find.text('7 Days Study Streak!'), findsOneWidget);
-      expect(find.text('1.5x XP Boost Active'), findsOneWidget);
-      expect(find.textContaining('1 Streak Freeze Protected'), findsOneWidget);
+      expect(find.textContaining('XP Boost'), findsNothing);
+      expect(find.text('Practise today to keep it going'), findsOneWidget);
+      // No server here, so no claim about freezes.
+      expect(find.textContaining('freeze'), findsNothing);
       expect(find.text('Keep Practicing'), findsOneWidget);
 
       // Tap Keep Practicing to close

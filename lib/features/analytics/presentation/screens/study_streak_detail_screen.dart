@@ -5,6 +5,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../widgets/streak_calendar.dart';
 
 /// Representation of a distinct continuous study streak run
 class StreakPeriod {
@@ -47,9 +48,12 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
   int _lowestStreak = 0;
   int _totalActiveDays = 0;
   int _totalStreakCount = 0;
-  int _streakFreezes = 1;
+  int _streakFreezes = 0;
   int _totalQuestionsSolved = 0;
   List<bool> _weeklyDaysActive = [];
+
+  /// The year's study days are known, not only the last seven.
+  bool _fullHistory = false;
 
   final Set<DateTime> _activeDates = {};
   final List<StreakPeriod> _streakHistory = [];
@@ -73,7 +77,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         final low = (s['lowestStreak'] as num?)?.toInt() ?? 0;
         final activeDays = (s['totalActiveDays'] as num?)?.toInt() ?? 0;
         final cycles = (s['totalStreakCycles'] as num?)?.toInt() ?? 0;
-        final freezes = (s['streakFreezesAvailable'] as num?)?.toInt() ?? 1;
+        final freezes = (s['streakFreezesAvailable'] as num?)?.toInt() ?? 0;
 
         final rawTimeline = s['timeline'] as List? ?? [];
         final parsedTimeline = <StreakPeriod>[];
@@ -105,6 +109,9 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
 
         if (mounted) {
           setState(() {
+            _activeDates.addAll(
+                (s['activeDays'] as List? ?? const []).cast<DateTime>());
+            _fullHistory = dbData['fullHistory'] == true;
             _currentStreak = cur;
             _highestStreak = high;
             _lowestStreak = low;
@@ -168,26 +175,8 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
       _totalQuestionsSolved += qCount;
     }
 
-    // 4. Fallback or baseline from UserProfile
-    final profile = SupabaseService().currentUser;
-    int baselineStreak = 0;
-    if (profile != null) {
-      baselineStreak = (profile.userMetadata?['streak_days'] as num?)?.toInt() ??
-          (profile.userMetadata?['studyStreakDays'] as num?)?.toInt() ??
-          0;
-    }
-
-    // Ensure today or recent active days if profile has streak
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    if (_activeDates.isEmpty && baselineStreak > 0) {
-      for (int i = 0; i < baselineStreak; i++) {
-        final d = today.subtract(Duration(days: i));
-        _activeDates.add(d);
-        dayQuestionMap[d] = 15;
-        dayExamMap[d] = 1;
-      }
-    }
 
     // Sort active dates chronologically
     final sortedDates = _activeDates.toList()..sort((a, b) => a.compareTo(b));
@@ -253,15 +242,6 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         isActive: isFinalActive,
         usedFreeze: usedFreezeInChain,
       ));
-    } else if (baselineStreak > 0) {
-      periods.add(StreakPeriod(
-        startDate: today.subtract(Duration(days: baselineStreak - 1)),
-        endDate: today,
-        daysCount: baselineStreak,
-        questionsSolved: baselineStreak * 15,
-        examsCompleted: baselineStreak,
-        isActive: true,
-      ));
     }
 
     // 6. Compute requested metrics:
@@ -270,22 +250,20 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
     // - Lowest streak
     // - Total streak count
     int cur = 0;
-    int highest = baselineStreak;
-    int lowest = periods.isNotEmpty ? periods.first.daysCount : 0;
+    int highest = 0;
+    int lowest = 0;
 
     for (final p in periods) {
       if (p.isActive) {
         cur = p.daysCount;
       }
       if (p.daysCount > highest) highest = p.daysCount;
-      if (p.daysCount > 0 && (lowest == 0 || p.daysCount < lowest)) {
+      if (!p.isActive && (lowest == 0 || p.daysCount < lowest)) {
         lowest = p.daysCount;
       }
     }
 
-    if (baselineStreak > cur) cur = baselineStreak;
     if (cur > highest) highest = cur;
-    if (lowest == 0) lowest = cur > 0 ? cur : 0;
 
     int totalQuestionsFallback = 0;
     for (final count in dayQuestionMap.values) {
@@ -301,7 +279,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         _highestStreak = highest;
         _lowestStreak = lowest;
         _totalStreakCount = periods.length;
-        _totalQuestionsSolved = totalQuestionsFallback > 0 ? totalQuestionsFallback : (cur * 15);
+        _totalQuestionsSolved = totalQuestionsFallback;
         _streakHistory.clear();
         _streakHistory.addAll(periods);
         _isLoading = false;
@@ -349,7 +327,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                     color: Color(0xFF059669), size: 14),
                 const SizedBox(width: 4),
                 Text(
-                  '$_streakFreezes Freeze Active',
+                  '$_streakFreezes ${_streakFreezes == 1 ? 'Freeze' : 'Freezes'}',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -383,6 +361,13 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                   // 4. Weekly Streak Strip
                   _buildWeeklyStreakStrip(colors),
                   const SizedBox(height: 20),
+                  // A month of blank days would claim no study on days we
+                  // know nothing about.
+                  if (_fullHistory)
+                    StreakCalendar(studied: _activeDates)
+                  else
+                    _buildLastDays(colors),
+                  const SizedBox(height: 20),
 
                   // 5. Chronological Streaked Timeline
                   _buildStreakedTimelineSection(colors),
@@ -412,7 +397,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         : _currentStreak >= 7
             ? 'On fire! You have built a solid daily admission study habit.'
             : _currentStreak >= 3
-                ? 'Great momentum! 1.5x XP Boost active across all tests.'
+                ? 'Great momentum! Keep it going tomorrow.'
                 : 'Practice at least 1 question daily to keep your flame glowing!';
 
     return Container(
@@ -487,7 +472,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              '⚡ 1.5x Boost Active • $_totalQuestionsSolved Questions Practiced',
+              '$_totalQuestionsSolved Questions Practiced',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 11,
@@ -786,6 +771,32 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
   }
 
   // 3. Weekly Streak Strip
+  Widget _buildLastDays(AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Last 7 days',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.bold,
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          StreakLastDays(studied: _activeDates),
+        ],
+      ),
+    );
+  }
+
   Widget _buildWeeklyStreakStrip(AppColors colors) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
