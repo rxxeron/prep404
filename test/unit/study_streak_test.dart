@@ -33,7 +33,12 @@ void main() {
     final s = _streak(['2026-12-21', '2026-12-17', '2026-12-16'],
         current: 1, now: monday);
     expect((s['totalStreakCycles'], s['lowestStreak'], s['totalActiveDays']),
-        (2, 1, 3));
+        (2, 2, 3));
+  });
+
+  test('a run still going is not the lowest completed one', () {
+    final s = _streak(['2026-12-21', '2026-12-20'], current: 2, now: monday);
+    expect(s['lowestStreak'], 0);
   });
 
   test('a freeze carries the current run over one missed day', () {

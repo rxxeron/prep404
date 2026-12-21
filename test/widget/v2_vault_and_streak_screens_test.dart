@@ -10,6 +10,9 @@ import 'package:prep404/features/analytics/presentation/screens/study_streak_det
 import 'package:prep404/features/dashboard/presentation/screens/main_dashboard_screen.dart';
 
 /// The screens against answers in the shape the v2 services really send.
+/// What the study-days address answers; null = not available.
+List<Map<String, dynamic>>? _studyDays;
+
 String _day(int ago) {
   final n = DateTime.now();
   return DateTime(n.year, n.month, n.day - ago).toIso8601String().substring(0, 10);
@@ -74,6 +77,8 @@ Map<String, dynamic> _reply(Uri uri) {
           },
         ],
       };
+    case '/api/v2/me/progress/days' when _studyDays != null:
+      return {'days': _studyDays};
     case '/api/v2/me/progress':
       return {
         'xp': 40,
@@ -139,8 +144,23 @@ void main() {
     expect(find.text('0 Freezes'), findsOneWidget);
     expect(find.textContaining('23 Questions Practiced'), findsOneWidget);
     expect(find.textContaining('1.5x'), findsNothing);
+    // Only seven days are known, so no month that looks unstudied.
+    expect(find.text('Last 7 days'), findsOneWidget);
+    expect(find.byTooltip('Previous month'), findsNothing);
+  });
+
+  testWidgets('with the study days known, the streak page has the calendar',
+      (tester) async {
+    _studyDays = [
+      {'day': _day(0), 'questions': 5, 'correct': 1, 'xp': 2},
+      {'day': _day(1), 'questions': 3, 'correct': 1, 'xp': 2},
+    ];
+    addTearDown(() => _studyDays = null);
+    await _open(
+        tester, const Scaffold(body: StudyStreakDetailScreen(userId: 'u')));
     expect(find.byTooltip('Previous month'), findsOneWidget);
     expect(find.textContaining('studied'), findsOneWidget);
+    expect(find.text('Last 7 days'), findsNothing);
   });
 
   testWidgets('the streak sheet lights today and yesterday, whatever weekday',

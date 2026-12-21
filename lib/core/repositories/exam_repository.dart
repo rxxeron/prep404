@@ -789,8 +789,7 @@ class ExamRepository {
                 : await waitForGradedAttempt(() => _getWithFallback(
                     '/api/v2/attempts/${Uri.encodeComponent(attemptKey)}'));
             if (graded == null) {
-              throw StateError(
-                  'Your answers are saved. Marking is taking longer than usual. Tap Retry to see your result.');
+              throw ExamMarkingPendingException();
             }
             return submissionResultFromAttempt(
               graded,
@@ -798,6 +797,7 @@ class ExamRepository {
               totalMarks: (questionsSnapshot ?? const [])
                   .fold(0.0, (sum, q) => sum + q.marks),
               timeTakenSeconds: timeTakenSeconds,
+              earlierSubmission: alreadyIn,
             );
           }
 
@@ -930,8 +930,9 @@ class ExamRepository {
     return [];
   }
 
-  /// Fetch complete submission review with verified answers and predefined explanations
-  Future<List<Question>> fetchSubmissionReview(
+  /// The attempt's questions with right answers and explanations. While the
+  /// exam still runs there are none, and `opensAt` says when they open.
+  Future<({List<Question> questions, DateTime? opensAt})> fetchSubmissionReview(
     String submissionId, {
     String? examId,
   }) async {
@@ -941,7 +942,7 @@ class ExamRepository {
       try {
         final questions =
             reviewQuestions(jsonDecode(cached) as Map<String, dynamic>);
-        if (questions.isNotEmpty) return questions;
+        if (questions.isNotEmpty) return (questions: questions, opensAt: null);
       } catch (_) {}
     }
 
@@ -949,17 +950,15 @@ class ExamRepository {
       final uri = '/api/v2/attempts/$submissionId';
       final res = await _getWithFallback(uri);
       if (res != null && res.statusCode == 200) {
-        final questions =
-            reviewQuestions(jsonDecode(res.body) as Map<String, dynamic>);
-        if (questions.isNotEmpty) {
-          _cache.write(cacheKey, res.body);
-          return questions;
-        }
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final questions = reviewQuestions(data);
+        if (questions.isNotEmpty) _cache.write(cacheKey, res.body);
+        return (questions: questions, opensAt: reviewOpensAt(data));
       }
     } catch (e) {
       AppLogger.warn('Failed to fetch submission review for $submissionId', e);
     }
-    return [];
+    return (questions: const <Question>[], opensAt: null);
   }
 
   /// Open mistakes and skips per topic, with the topics' names.
@@ -992,8 +991,13 @@ class ExamRepository {
     final res = await _getWithFallback(
         '/api/v2/me/vault${query.isEmpty ? '' : '?$query'}');
     if (res == null || res.statusCode != 200) return null;
-    final items = _tryDecodeResponse(res.body)?['items'] as List? ?? const [];
-    return [for (final i in items.whereType<Map>()) '${i['question_id']}'];
+    // An answer without the list is a failed request, not an empty vault.
+    final items = _tryDecodeResponse(res.body)?['items'];
+    if (items is! List) return null;
+    return [
+      for (final i in items.whereType<Map>())
+        if (i['question_id'] != null) '${i['question_id']}',
+    ];
   }
 
   /// The vault's questions of one kind (`wrong` or `skipped`) with their right
@@ -1008,7 +1012,9 @@ class ExamRepository {
         final res = await _getWithFallback(
             '/api/v2/questions/review-cards?ids=${ids.skip(i).take(50).join(',')}');
         if (res == null || res.statusCode != 200) return null;
-        cards.addAll(_tryDecodeResponse(res.body)?['cards'] as List? ?? const []);
+        final batch = _tryDecodeResponse(res.body)?['cards'];
+        if (batch is! List) return null;
+        cards.addAll(batch);
       }
       return VaultQuestions.fromCards(cards);
     } catch (e) {
@@ -1036,9 +1042,12 @@ class ExamRepository {
         final normalized = <String, dynamic>{
           ...parsed,
           'success': true,
+          // False: only the last seven days are known.
+          'fullHistory': days is List,
           'streak': streakFromProgress(
               parsed,
-              ((days ?? parsed['last7Days']) as List? ?? const [])
+              ((days is List ? days : parsed['last7Days']) as List? ??
+                      const [])
                   .whereType<Map>()
                   .toList()),
         };

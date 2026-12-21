@@ -46,7 +46,9 @@ ExamSubmissionResult submissionResultFromAttempt(
   required String candidateName,
   required double totalMarks,
   required int timeTakenSeconds,
+  bool earlierSubmission = false,
 }) {
+  final review = reviewQuestions(data);
   int count(String key) => (data[key] as num?)?.toInt() ?? 0;
   return ExamSubmissionResult(
     submissionId: data['attemptId']?.toString(),
@@ -56,13 +58,13 @@ ExamSubmissionResult submissionResultFromAttempt(
     correctCount: count('correct'),
     wrongCount: count('wrong'),
     unansweredCount: count('skipped'),
-    timeTakenSeconds: timeTakenSeconds,
+    timeTakenSeconds: earlierSubmission ? 0 : timeTakenSeconds,
     // 0 = the server gave no rank or candidate count.
     rank: count('rank'),
     totalParticipants: 0,
     shareableResultText: '',
     feedback: [
-      for (final q in reviewQuestions(data))
+      for (final q in review)
         QuestionFeedback(
           questionId: q.id,
           selectedOption: q.userAnswer,
@@ -74,10 +76,19 @@ ExamSubmissionResult submissionResultFromAttempt(
     ],
     isPractice: data['isRanked'] == false,
     submissionPersisted: true,
-    reviewAvailableAt:
-        DateTime.tryParse(data['reviewAvailableAt']?.toString() ?? ''),
+    reviewAvailableAt: reviewOpensAt(data),
+    earlierAnswers: earlierSubmission
+        ? {
+            for (final q in review)
+              if (q.userAnswer case final answer?) q.id: answer,
+          }
+        : null,
   );
 }
+
+/// When the right answers open; null when they are already in [data].
+DateTime? reviewOpensAt(Map<String, dynamic> data) =>
+    DateTime.tryParse(data['reviewAvailableAt']?.toString() ?? '');
 
 /// The questions with right answers and explanations; empty until the exam
 /// window has closed.

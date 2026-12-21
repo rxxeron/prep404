@@ -27,6 +27,10 @@ class ExamScoreCard extends StatefulWidget {
   /// When the right answers open, while the exam is still running.
   final DateTime? reviewAvailableAt;
 
+  /// The result belongs to an earlier submission of this attempt, whose time
+  /// (and, until they open, answers) are not known here.
+  final bool earlierSubmission;
+
   const ExamScoreCard({
     super.key,
     required this.title,
@@ -44,6 +48,7 @@ class ExamScoreCard extends StatefulWidget {
     this.isPractice = false,
     this.negativeMark = 0.0,
     this.reviewAvailableAt,
+    this.earlierSubmission = false,
   });
 
   @override
@@ -208,7 +213,10 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Time Taken: ${widget.timeTakenSeconds ~/ 60}m ${widget.timeTakenSeconds % 60}s',
+                        widget.earlierSubmission
+                            ? 'This exam was already submitted. The earlier submission counts.'
+                            : 'Time Taken: ${widget.timeTakenSeconds ~/ 60}m ${widget.timeTakenSeconds % 60}s',
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 13,
@@ -331,7 +339,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                       const SizedBox(height: 10),
                       _buildRealMetricRow(
                         'Average Pace',
-                        answeredTotal > 0
+                        answeredTotal > 0 && !widget.earlierSubmission
                             ? '${(widget.timeTakenSeconds / answeredTotal).round()}s per question'
                             : '—',
                         colors,

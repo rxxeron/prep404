@@ -44,6 +44,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
   int _skippedCount = 0;
   List<ExamHistoryItem> _historyList = [];
   bool _isLoading = true;
+  int _latestLoad = 0;
   AnalyticsScope _selectedScope = AnalyticsScope.overall;
   String _selectedUniversityFilter = 'ALL';
 
@@ -63,6 +64,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
   }
 
   Future<void> _loadData() async {
+    final load = ++_latestLoad;
     final localScripts = CacheService().loadExamScripts();
     final items = <ExamHistoryItem>[];
     final seenIds = <String>{};
@@ -264,7 +266,8 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
       } catch (_) {}
     }
 
-    if (mounted) {
+    // A slower, older load must not replace a newer one.
+    if (mounted && load == _latestLoad) {
       setState(() {
         _historyList = items;
         _mistakeCount = mistakesCount;

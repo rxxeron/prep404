@@ -219,7 +219,7 @@ The exam runner is designed to build actual mental endurance and test temperamen
   - Sticky floating **`ExamTimerPill`** showing real-time countdown; pulses crimson when under 5 minutes remain.
   - Answers are submitted via `ResilientApiClient` with an `Idempotency-Key`, automatic server-side `public.users` sync, and local SQLite fallback queuing (`OfflineStorageService.enqueuePendingSubmission`) on network drop.
 - **Automated Marksheet & Scorecard (`ExamScoreCard`)**:
-  - The score is the server's. Submitting returns `202` ("grading"), so the app reads `GET /api/v2/attempts/:id` until the attempt is graded (about 11 seconds at most) before it shows a score. If marking takes longer, it says the answers are saved and offers Retry; it never shows a zero in the meantime. A retry after an accepted submission shows that submission's result.
+  - The score is the server's. Submitting returns `202` ("grading"), so the app reads `GET /api/v2/attempts/:id` until the attempt is graded (about 11 seconds at most) before it shows a score. If marking takes longer, the exam shows "Your answers are in": the accepted answers and their time are locked, and "See my result" asks again for the same submission; it never shows a zero in the meantime. When an earlier submission of the attempt is the one that counted, the scorecard says so and leaves out the time and the picks on this screen (its own answers appear once the exam closes). When the server did not take a submission, the student goes on editing with the countdown (same deadline) and integrity tracking running.
   - Penalties are each exam's own database value (`0.00` / **No Negative Marking** for all 8 Bangladeshi private universities; `-0.25` only where officially applicable).
   - **Answers stay locked until the exam closes**: the server sends right answers and explanations only after `closes_at`. Until then the score card and the script review say when they open, and no answer is marked wrong for want of a key. Without a rank from the server the card shows "—".
   - Real **Attempt Summary** (total marks, accuracy %, correct/wrong/skipped counts, subject-wise breakdown using actual negative-mark rules) and **Share Your Score Summary** (clipboard text share — no fabricated cut-offs or dead URLs).
@@ -318,12 +318,12 @@ stateDiagram-v2
 - **Study Streak (`study_streak_detail_screen.dart`, `/dashboard/streak-detail`)**:
   - **Source**: `GET /api/v2/me/progress` (current and longest streak, freezes, totals, last 7 days) and `GET /api/v2/me/progress/days` (the student's study days of the past year). Without the second one the screens show the last 7 days. Days are Dhaka days. A graded exam or practice session counts as study.
   - **Streak sheet (`StudyStreakModalContent`)**: the seven days ending today, with their dates, so a streak that began last week stays visible. It says whether today is done and how many freezes the student has.
-  - **Month calendar (`StreakCalendar`)**: every study day marked, one month at a time, back to the first known day.
+  - **Month calendar (`StreakCalendar`)**: every study day marked, one month at a time, back to the first known day. Shown only when the study days are available; otherwise the page shows the last 7 days.
   - There is no XP multiplier: the server awards none, so none is shown.
   - **6-Metric Performance Scoreboard**:
     - **Current Streak**: Unbroken chain of study days, from the server. It shows 0 once a day was missed without a freeze.
     - **Highest Streak**: The server's longest streak.
-    - **Lowest Streak**: Shortest completed streak cycle (from the known study days).
+    - **Lowest Streak**: Shortest completed streak cycle (from the known study days), without the streak still going; 0 when none is completed.
     - **Total Active Days**: Study days in the past year.
     - **Total Streak Cycles**: Separate streak runs in the known study days.
     - **Streak Freeze Shields**: How many the student has; each covers 1 missed day.

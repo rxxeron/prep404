@@ -52,6 +52,9 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
   int _totalQuestionsSolved = 0;
   List<bool> _weeklyDaysActive = [];
 
+  /// The year's study days are known, not only the last seven.
+  bool _fullHistory = false;
+
   final Set<DateTime> _activeDates = {};
   final List<StreakPeriod> _streakHistory = [];
 
@@ -108,6 +111,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
           setState(() {
             _activeDates.addAll(
                 (s['activeDays'] as List? ?? const []).cast<DateTime>());
+            _fullHistory = dbData['fullHistory'] == true;
             _currentStreak = cur;
             _highestStreak = high;
             _lowestStreak = low;
@@ -247,20 +251,19 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
     // - Total streak count
     int cur = 0;
     int highest = 0;
-    int lowest = periods.isNotEmpty ? periods.first.daysCount : 0;
+    int lowest = 0;
 
     for (final p in periods) {
       if (p.isActive) {
         cur = p.daysCount;
       }
       if (p.daysCount > highest) highest = p.daysCount;
-      if (p.daysCount > 0 && (lowest == 0 || p.daysCount < lowest)) {
+      if (!p.isActive && (lowest == 0 || p.daysCount < lowest)) {
         lowest = p.daysCount;
       }
     }
 
     if (cur > highest) highest = cur;
-    if (lowest == 0) lowest = cur > 0 ? cur : 0;
 
     int totalQuestionsFallback = 0;
     for (final count in dayQuestionMap.values) {
@@ -358,7 +361,12 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                   // 4. Weekly Streak Strip
                   _buildWeeklyStreakStrip(colors),
                   const SizedBox(height: 20),
-                  StreakCalendar(studied: _activeDates),
+                  // A month of blank days would claim no study on days we
+                  // know nothing about.
+                  if (_fullHistory)
+                    StreakCalendar(studied: _activeDates)
+                  else
+                    _buildLastDays(colors),
                   const SizedBox(height: 20),
 
                   // 5. Chronological Streaked Timeline
@@ -763,6 +771,32 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
   }
 
   // 3. Weekly Streak Strip
+  Widget _buildLastDays(AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Last 7 days',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.bold,
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          StreakLastDays(studied: _activeDates),
+        ],
+      ),
+    );
+  }
+
   Widget _buildWeeklyStreakStrip(AppColors colors) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);

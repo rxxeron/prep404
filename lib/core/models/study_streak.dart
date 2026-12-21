@@ -57,7 +57,10 @@ Map<String, dynamic> streakFromProgress(
   }
 
   final monday = DateTime(today.year, today.month, today.day - today.weekday + 1);
-  final lengths = runs.map((r) => r.length).toList()..sort();
+  // The run still going is not a completed one.
+  final completed = [
+    for (final run in runs.skip(alive ? 1 : 0)) run.length,
+  ]..sort();
   return {
     ...streak,
     'current': current,
@@ -65,7 +68,7 @@ Map<String, dynamic> streakFromProgress(
     'longest': read(streak, 'longest', 'longestStreak'),
     'longestStreak': read(streak, 'longest', 'longestStreak'),
     'highestStreak': read(streak, 'longest', 'longestStreak'),
-    'lowestStreak': lengths.isEmpty ? 0 : lengths.first,
+    'lowestStreak': completed.isEmpty ? 0 : completed.first,
     'totalActiveDays': sorted.length,
     'totalStreakCycles': runs.length,
     'streakFreezesAvailable': freezes,

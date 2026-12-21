@@ -21,6 +21,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
   ScriptFilter _filter = ScriptFilter.all;
   late List<Question> _questions;
   bool _isLoadingQuestions = false;
+  DateTime? _opensAt;
 
   @override
   void initState() {
@@ -38,13 +39,14 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
     try {
       // 1. Fetch submission review with verified answers & predefined explanations
       if (widget.item.id.isNotEmpty) {
-        final reviewQuestions = await ExamRepository().fetchSubmissionReview(
+        final review = await ExamRepository().fetchSubmissionReview(
           widget.item.id,
           examId: widget.item.examId,
         );
-        if (mounted && reviewQuestions.isNotEmpty) {
+        _opensAt = review.opensAt;
+        if (mounted && review.questions.isNotEmpty) {
           setState(() {
-            _questions = reviewQuestions;
+            _questions = review.questions;
             _isLoadingQuestions = false;
           });
           return;
@@ -159,9 +161,9 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
           ),
           const Divider(height: 1),
           if (!answersKnown && !_isLoadingQuestions)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: AnswersLockedNotice(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: AnswersLockedNotice(opensAt: _opensAt),
             ),
 
           // Question Scripts List
