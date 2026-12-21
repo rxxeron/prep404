@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../exam/presentation/widgets/answers_locked_notice.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 import '../../data/models/exam_history_item.dart';
 
@@ -51,7 +52,9 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
       }
 
       // 2. Fallback to exam slug/id questions
-      if (widget.item.examId != null && widget.item.examId!.isNotEmpty) {
+      if (_questions.isEmpty &&
+          widget.item.examId != null &&
+          widget.item.examId!.isNotEmpty) {
         final exam =
             await ExamRepository().fetchExamBySlug(widget.item.examId!);
         if (mounted && exam != null && exam.questions.isNotEmpty) {
@@ -72,6 +75,8 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final item = widget.item;
+    final answersKnown =
+        _questions.any((q) => q.effectiveCorrectOptionId.isNotEmpty);
 
     final filteredQuestions = _questions.where((q) {
       final userAns = item.userAnswers[q.id] ?? q.userAnswer;
@@ -79,7 +84,8 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
       if (_filter == ScriptFilter.mistakes) {
         return userAns != null &&
             userAns.isNotEmpty &&
-            (correctKey.isNotEmpty ? userAns.toUpperCase() != correctKey.toUpperCase() : true);
+            correctKey.isNotEmpty &&
+            userAns.toUpperCase() != correctKey.toUpperCase();
       } else if (_filter == ScriptFilter.correct) {
         return userAns != null &&
             correctKey.isNotEmpty &&
@@ -152,6 +158,11 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
             ),
           ),
           const Divider(height: 1),
+          if (!answersKnown && !_isLoadingQuestions)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: AnswersLockedNotice(),
+            ),
 
           // Question Scripts List
           Expanded(
@@ -178,8 +189,9 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                       final isCorrect = userAns != null &&
                           correctKey.isNotEmpty &&
                           userAns.toUpperCase() == correctKey.toUpperCase();
+                      final answered = userAns != null && userAns.isNotEmpty;
                       final isMistake =
-                          userAns != null && userAns.isNotEmpty && !isCorrect;
+                          answered && correctKey.isNotEmpty && !isCorrect;
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 16),
@@ -216,7 +228,9 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                                         ? 'Correct (+${q.marks})'
                                         : (isMistake
                                             ? 'Incorrect (-${q.negativeMarks}) • You selected ($userAns)'
-                                            : 'Skipped (0.0)'),
+                                            : answered
+                                                ? 'You selected ($userAns)'
+                                                : 'Skipped (0.0)'),
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
@@ -237,7 +251,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                               question: q,
                               questionNumber: idx + 1,
                               selectedOptionId: userAns,
-                              showExplanation: true,
+                              showExplanation: correctKey.isNotEmpty,
                             ),
                           ],
                         ),

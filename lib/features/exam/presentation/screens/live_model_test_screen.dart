@@ -104,6 +104,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   double _finalScore = 0.0;
   int _simulatedRank = 1;
   int _totalCandidates = 1;
+  DateTime? _reviewAvailableAt;
   bool _isSubmitting = false;
 
   @override
@@ -570,6 +571,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
           _finalScore = result.score;
           _simulatedRank = result.rank;
           _totalCandidates = result.totalParticipants;
+          _reviewAvailableAt = result.reviewAvailableAt;
           _isSubmitted = true;
           _isSubmitting = false;
         });
@@ -629,9 +631,22 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         } catch (_) {}
       }
 
+      // Without the right answers every answer would count as wrong.
+      if (readyQuestions.any((q) => q.effectiveCorrectOptionId.isEmpty)) {
+        final msg = e.toString().replaceFirst('Bad state: ', '').trim();
+        if (mounted) {
+          setState(() {
+            _submissionError = e is StateError && msg.length < 140
+                ? msg
+                : 'Your answers could not be marked. Check your connection and tap Retry.';
+            _isSubmitting = false;
+          });
+        }
+        return;
+      }
+
       int correct = 0;
       int wrong = 0;
-      final wrongQuestionIds = <String>[];
       for (final q in readyQuestions) {
         final chosen = _userAnswers[q.id];
         if (chosen != null) {
@@ -639,12 +654,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
             correct++;
           } else {
             wrong++;
-            wrongQuestionIds.add(q.id);
           }
         }
-      }
-      if (wrongQuestionIds.isNotEmpty) {
-        _repository.recordVaultMistakes(questionIds: wrongQuestionIds);
       }
       final rawScore = correct - (wrong * _negativeMark);
       final calcScore = rawScore < 0 ? 0.0 : rawScore;
@@ -808,6 +819,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         userAnswers: _userAnswers,
         isPractice: _isPractice,
         negativeMark: _negativeMark,
+        reviewAvailableAt: _reviewAvailableAt,
         onExit: widget.onExit,
       );
     }

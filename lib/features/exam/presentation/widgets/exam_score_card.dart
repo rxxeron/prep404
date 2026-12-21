@@ -4,6 +4,7 @@ import 'package:confetti/confetti.dart';
 import '../../../../core/animations/prep_lottie.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'answers_locked_notice.dart';
 import 'katex_question_view.dart';
 
 /// Comprehensive Scorecard, University Cut-Off Benchmark & Socratic Review
@@ -23,6 +24,9 @@ class ExamScoreCard extends StatefulWidget {
   final bool isPractice;
   final double negativeMark;
 
+  /// When the right answers open, while the exam is still running.
+  final DateTime? reviewAvailableAt;
+
   const ExamScoreCard({
     super.key,
     required this.title,
@@ -39,6 +43,7 @@ class ExamScoreCard extends StatefulWidget {
     required this.onExit,
     this.isPractice = false,
     this.negativeMark = 0.0,
+    this.reviewAvailableAt,
   });
 
   @override
@@ -119,9 +124,17 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // Without the right answers nothing per question can be called wrong.
+    final answersKnown = widget.questions
+        .any((q) => q.effectiveCorrectOptionId.isNotEmpty);
+    final rankText = widget.nationalRank <= 0
+        ? ''
+        : widget.totalCandidates > 0
+            ? ' (Rank #${widget.nationalRank} of ${widget.totalCandidates})'
+            : ' (Rank #${widget.nationalRank})';
     final shareText = widget.isPractice
         ? 'I practiced "${widget.title}" on Prep404 and scored ${widget.score.toStringAsFixed(2)}/${widget.totalQuestions} (${widget.correctCount} correct, ${widget.wrongCount} wrong).'
-        : 'I scored ${widget.score.toStringAsFixed(2)}/${widget.totalQuestions} (Rank #${widget.nationalRank} of ${widget.totalCandidates}) on "${widget.title}" on Prep404!';
+        : 'I scored ${widget.score.toStringAsFixed(2)}/${widget.totalQuestions}$rankText on "${widget.title}" on Prep404!';
 
     final answeredTotal = widget.correctCount + widget.wrongCount;
     final accuracy = answeredTotal == 0
@@ -262,7 +275,9 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                               'Rank',
                               widget.isPractice
                                   ? 'Practice'
-                                  : '#${widget.nationalRank}',
+                                  : widget.nationalRank > 0
+                                      ? '#${widget.nationalRank}'
+                                      : '—',
                               widget.isPractice
                                   ? const Color(0xFF93C5FD)
                                   : const Color(0xFFFBBF24),
@@ -335,6 +350,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                 const SizedBox(height: 20),
 
                 // 3. Subject-wise Strength Breakdown
+                if (answersKnown) ...[
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -418,6 +434,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                   ),
                 ),
                 const SizedBox(height: 20),
+                ],
 
                 // 4. Shareable Link & Challenge Friends
                 Container(
@@ -492,6 +509,10 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                       color: colors.textPrimary),
                 ),
                 const SizedBox(height: 12),
+                if (!answersKnown) ...[
+                  AnswersLockedNotice(opensAt: widget.reviewAvailableAt),
+                  const SizedBox(height: 16),
+                ],
 
                 ListView.separated(
                   shrinkWrap: true,
@@ -505,7 +526,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                       question: q,
                       questionNumber: idx + 1,
                       selectedOptionId: userAns,
-                      showExplanation: true,
+                      showExplanation: answersKnown,
                     );
                   },
                 ),

@@ -219,7 +219,9 @@ The exam runner is designed to build actual mental endurance and test temperamen
   - Sticky floating **`ExamTimerPill`** showing real-time countdown; pulses crimson when under 5 minutes remain.
   - Answers are submitted via `ResilientApiClient` with an `Idempotency-Key`, automatic server-side `public.users` sync, and local SQLite fallback queuing (`OfflineStorageService.enqueuePendingSubmission`) on network drop.
 - **Automated Marksheet & Scorecard (`ExamScoreCard`)**:
-  - Instant scoring using each exam's exact database penalty (`0.00` / **No Negative Marking** for all 8 Bangladeshi private universities; `-0.25` only where officially applicable).
+  - The score is the server's. Submitting returns `202` ("grading"), so the app reads `GET /api/v2/attempts/:id` until the attempt is graded (about 11 seconds at most) before it shows a score. If marking takes longer, it says the answers are saved and offers Retry; it never shows a zero in the meantime. A retry after an accepted submission shows that submission's result.
+  - Penalties are each exam's own database value (`0.00` / **No Negative Marking** for all 8 Bangladeshi private universities; `-0.25` only where officially applicable).
+  - **Answers stay locked until the exam closes**: the server sends right answers and explanations only after `closes_at`. Until then the score card and the script review say when they open, and no answer is marked wrong for want of a key. Without a rank from the server the card shows "—".
   - Real **Attempt Summary** (total marks, accuracy %, correct/wrong/skipped counts, subject-wise breakdown using actual negative-mark rules) and **Share Your Score Summary** (clipboard text share — no fabricated cut-offs or dead URLs).
   - Celebration Lottie trophy/burst (`PrepLottie.success`) and immediate access to step-by-step KaTeX explanations.
 - **Dedicated Live Leaderboard Tab (`LeaderboardScreen` — Bottom Nav `Ranks` Tab)**:
@@ -299,40 +301,33 @@ stateDiagram-v2
     - **Answer Efficiency %**: Total correct over total questions attempted.
   - **Answer Efficiency Distribution Bar**: Visual proportion bar breaking down Correct (Emerald Green `#10B981`), Incorrect (Danger Red `#EF4444`), and Skipped (Slate Grey `#9CA3AF`) counts and percentages.
   - **Subject Competency Matrix**: Granular subject-wise accuracy and mastery across Physics, Chemistry, Quantitative & Mathematics, English Language & Reading, Biology, General Knowledge & Aptitude, and Business Studies & Finance.
-- **Complete Script Review & Verified Solution Displays**: Submissions provide full question script review via `GET /api/v1/exam/submission/:id/review` (or directly from the attempt's persisted snapshot). Accurately highlights the user's selected choice (green if correct, red if wrong), marks the authoritative correct option in green, displays the `"Correct Answer: (Option)"` pill, and renders the stored step-by-step solution markdown from `questions.solution_markdown`.
+- **Complete Script Review & Verified Solution Displays**: History lists `GET /api/v2/me/analytics/submissions` and opens a script from `GET /api/v2/attempts/:id`. It highlights the student's choice (green if right, red if wrong), marks the right option in green, shows the `"Correct Answer: (Option)"` pill and the explanation. While the exam is still open it shows the locked notice instead. Scripts saved on the device by older app versions with a false zero give way to the server's result.
 - **Passage-Safe Shuffling & Fixed Question Ordering with Attempt Snapshotting**:
   - **Fixed Question Sequence**: Examination questions strictly retain their authored sequence (`eq.question_order ASC`), ensuring reading comprehension passages (`question_stimuli`) and consecutive question sets remain perfectly grouped.
   - **Smart Choice Scrambling & Frozen Snapshot**: Option letters (A, B, C, D) are randomized per attempt with server-side / client-side key re-mapping, while position-dependent options (*"All of the above"*, *"None of the above"*, *"Both A and B"*) remain protected in original order. The exact presentation order, user response, and solution key are frozen into the submission snapshot so future reviews always show exactly what the candidate saw and marked.
-- **User-Specific Mistake & Skipped Vault (`GET /api/v1/user/vault/summary`, `POST /api/v1/user/vault/mistakes`)**:
-  - **Universal Mistake Recording Across All Modes (`mistake_vault.service.ts`)**: Every wrong answer from **Daily Live Exams** (`/exam/:id/submit-session`), **Model Tests & Past Exams** (`/exam/:id/submit`), **Practice Drills** (`/practice/attempts`), **Printable OMR QR Packs** (`/omr-packs/:code/attempts`), **PvP Battle Arena** (`RealBattleGateway`), and **Custom / Adaptive / Focus Practice Exams** (`POST /api/v1/user/vault/mistakes`) is automatically upserted into `public.mistake_vault` (`wrong_count + 1`, `is_mastered = false`).
-  - **Ranked Weak Topics by Deficit Impact**: Organizes and ranks the candidate's weakest academic topics (`academic_topics` joined with `academic_subjects`) across exam submissions, practice attempts, and active `mistake_vault` items, sorted descending by calculated deficit impact score (`wrongCount * 2 + skippedCount`).
-  - **Weak Topic Optimization & Adaptive Live DB Re-Test (`GET /api/v1/user/vault/topic-practice/:topicId`)**: For any identified weak topic, candidates can tap **"Optimize This Topic"** to launch an instant adaptive 15-question re-test querying live verified database questions specifically for that topic in practice mode.
-  - **Full Explanation & Correct Answer Highlighting**: Every mistake and skipped question card clearly renders KaTeX stem equations, green highlighting on verified correct options, student selected choices, and pre-stored step-by-step solution markdown (`questions.solution_markdown`).
+- **User-Specific Mistake & Skipped Vault (`GET /api/v2/me/vault/summary`, `GET /api/v2/me/vault`)**:
+  - The progress service adds a question when a graded exam or practice session has it wrong or skipped, and takes it out when the student gets it right in a later graded session. The app never writes to the vault itself.
+  - **Weak Topics**: topics with open questions, with their wrong and skipped counts and an "N to fix" badge. Names come from `GET /api/v2/curriculum/tree`.
+  - **Practise These**: opens a graded practice session (`POST /api/v2/practice/sessions`, mode `vault`) with up to 15 of that topic's own missed questions. The vault reloads on return.
+  - **Mistakes and Skipped lists**: question, right answer and explanation from `GET /api/v2/questions/review-cards`. Questions of an exam that is still open are counted, with a note that they open when it closes. A failed load says so rather than showing an empty vault.
 - **FSRS Spaced Repetition Integration**: Memory stability bars indicating retention decay:
   - **Fresh / Mastered (90–100%)**: Emerald Green `#10B981`
   - **Review Recommended (60–89%)**: Amber Orange `#F59E0B`
   - **Critical Decay Risk (< 60%)**: Crimson Red `#EF4444`
   - **Four FSRS Confidence Buttons**: `Again` (1-day reset), `Hard` (mild interval increase), `Good` (normal recall interval), `Easy` (long interval boost).
-- **Study Streak Architecture & Database-Backed Detail Screen (`study_streak_detail_screen.dart`, `/dashboard/streak-detail`)**:
-  - **Authoritative PostgreSQL Database Schema (`user_streaks`, `user_streak_timeline`, `user_daily_activity`)**:
-    - `user_streaks`: Stores authoritative `current_streak`, `highest_streak`, `lowest_streak`, `total_active_days`, `total_streak_cycles`, `streak_freezes_available`, `streak_freezes_used`, and `last_active_date`.
-    - `user_streak_timeline`: Persists historical continuous streak runs (`start_date`, `end_date`, `days_count`, `questions_solved`, `exams_completed`, `is_active`, `used_freeze`).
-    - `user_daily_activity`: Granular day-by-day activity ledger logging exact `questions_solved` and `exams_completed` per calendar date.
-    - **Authoritative Access Control**: Authenticated learners read only their own streak records via `/api/v2/*` (`progress` schema in self-hosted AWS PostgreSQL 18), with backend service-role isolation (`svc_progress`) managing automatic server-side streak progression.
-  - **Core API Endpoints**:
-    - `GET /api/v1/user/streak`: Returns the complete DB-persisted streak scoreboard, Mon–Sun weekly activity array, and chronological timeline.
-    - `POST /api/v1/user/streak/record`: Records practice/exam questions and calculates automatic streak progression, freeze preservation, or break handling.
-    - **Automated Exam Submit Sync**: Every model test submission (`exam_submission.service.ts`) automatically updates the candidate's active daily streak in PostgreSQL.
-  - **Direct Entry from Streak Modal**: Accessible via the study streak popup sheet (`StudyStreakModalContent`) through **"View Streak Timeline & History ➔"** and registered route `AppRoutes.streakDetail`.
-  - **Hero Streak Flame & 1.5x XP Multiplier**: Dynamic visual banner reflecting active streak state, motivational feedback, and league boost tier.
+- **Study Streak (`study_streak_detail_screen.dart`, `/dashboard/streak-detail`)**:
+  - **Source**: `GET /api/v2/me/progress` (current and longest streak, freezes, totals, last 7 days) and `GET /api/v2/me/progress/days` (the student's study days of the past year). Without the second one the screens show the last 7 days. Days are Dhaka days. A graded exam or practice session counts as study.
+  - **Streak sheet (`StudyStreakModalContent`)**: the seven days ending today, with their dates, so a streak that began last week stays visible. It says whether today is done and how many freezes the student has.
+  - **Month calendar (`StreakCalendar`)**: every study day marked, one month at a time, back to the first known day.
+  - There is no XP multiplier: the server awards none, so none is shown.
   - **6-Metric Performance Scoreboard**:
-    - **Current Streak**: Active unbroken chain of consecutive study days.
-    - **Highest Streak**: Lifetime personal best record across all study cycles.
-    - **Lowest Streak**: Shortest completed streak cycle (baseline consistency floor).
-    - **Total Active Days**: Cumulative lifetime days on which questions or model tests were attempted.
-    - **Total Streak Cycles**: Total number of distinct continuous streak runs started.
-    - **Streak Freeze Shields**: Active insurance protection automatically shielding against 1 missed day without breaking the chain.
-  - **Streaked Timeline & History Journal**: Chronological log of each continuous streak period showing start and end dates, exact days continued, questions solved, exams submitted, and freeze recovery tags.
+    - **Current Streak**: Unbroken chain of study days, from the server. It shows 0 once a day was missed without a freeze.
+    - **Highest Streak**: The server's longest streak.
+    - **Lowest Streak**: Shortest completed streak cycle (from the known study days).
+    - **Total Active Days**: Study days in the past year.
+    - **Total Streak Cycles**: Separate streak runs in the known study days.
+    - **Streak Freeze Shields**: How many the student has; each covers 1 missed day.
+  - **Streaked Timeline & History Journal**: Chronological log of each continuous streak period showing start and end dates, days continued, questions solved, and freeze tags.
   - **Weekly Habit Activity Strip**: Mon–Sun 7-day visual calendar reflecting verified active days from `user_daily_activity` with checkmarks and dynamic flame on current day.
   - **Consistency Milestone Ladder**: Tiered milestone badges (3-Day Spark, 7-Day Week Warrior, 14-Day Fortnight Habit, 30-Day Admission Titan, 60-Day Phoenix Ascended) with progress tracking.
 - **Multi-Week Study Heatmap**: GitHub-style activity matrix logging daily question volume and consistency streaks.

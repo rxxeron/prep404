@@ -119,6 +119,9 @@ class ExamSubmissionResult {
   final bool isPractice;
   final bool submissionPersisted;
 
+  /// When the right answers open; null when they are already here.
+  final DateTime? reviewAvailableAt;
+
   const ExamSubmissionResult({
     this.submissionId,
     required this.candidateName,
@@ -134,6 +137,7 @@ class ExamSubmissionResult {
     required this.feedback,
     this.isPractice = false,
     this.submissionPersisted = false,
+    this.reviewAvailableAt,
   });
 
   factory ExamSubmissionResult.fromJson(Map<String, dynamic> json) {
