@@ -448,6 +448,8 @@ class AppStrings {
       'Sent. Any available mentor can reply now.',
       'পাঠানো হয়েছে। এখন যেকোনো মেন্টর উত্তর দিতে পারবেন।');
 
+  String get profileClearBirthday =>
+      _text('Remove date of birth', 'জন্মতারিখ মুছুন');
   String get myProfileTitle => _text('My profile', 'আমার প্রোফাইল');
   String get profileAbout => _text('About you', 'আপনার সম্পর্কে');
   String get profilePrivate =>

@@ -167,8 +167,9 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       firstDate: DateTime(1930),
       lastDate: now,
     );
-    if (date != null) {
-      _birthday.text = date.toIso8601String().substring(0, 10);
+    if (date != null && mounted) {
+      setState(() =>
+          _birthday.text = date.toIso8601String().substring(0, 10));
     }
   }
 
@@ -180,6 +181,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     int max = 120,
     String? hint,
     VoidCallback? onTap,
+    String? clearLabel,
     String? Function(String?)? validator,
   }) =>
       Padding(
@@ -190,15 +192,24 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           minLines: lines,
           maxLines: lines,
           maxLength: max,
-          readOnly: onTap != null,
-          onTap: onTap,
+          // Locked while saving: the saved values are written back afterwards.
+          readOnly: _busy || onTap != null,
+          onTap: _busy ? null : onTap,
           validator: validator,
           decoration: InputDecoration(
             labelText: label,
             hintText: hint,
             counterText: '',
-            suffixIcon:
-                onTap == null ? null : const Icon(Icons.calendar_today_rounded),
+            suffixIcon: onTap == null
+                ? null
+                : clearLabel != null && controller.text.isNotEmpty
+                    ? IconButton(
+                        tooltip: clearLabel,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed:
+                            _busy ? null : () => setState(controller.clear),
+                      )
+                    : const Icon(Icons.calendar_today_rounded),
           ),
         ),
       );
@@ -306,7 +317,9 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         type: TextInputType.phone,
                         hint: '01XXXXXXXXX',
                         max: 20),
-                    _field(s.profileBirthday, _birthday, onTap: _pickBirthday),
+                    _field(s.profileBirthday, _birthday,
+                        onTap: _pickBirthday,
+                        clearLabel: s.profileClearBirthday),
                     _field(s.profileAddress, _address, lines: 2, max: 300),
                   ]),
                   if (_error != null) ...[error, const SizedBox(height: 12)],

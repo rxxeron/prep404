@@ -19,7 +19,8 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
   MentorThread? _thread;
   String? _error;
   bool _sending = false;
-  bool _rated = false;
+  /// Known from the last rating or reconnect, until the server's copy arrives.
+  bool? _ended;
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
       if (!mounted) return;
       setState(() {
         _thread = t;
+        if (_ended == false) _ended = null;
         _error = null;
       });
     } on MentorApiException catch (e) {
@@ -59,7 +61,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
       if (reconnect) {
         final same =
             await HumanMentorRepository().reconnect(widget.requestId, text);
-        _rated = false;
+        _ended = false;
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
@@ -84,7 +86,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
     try {
       await HumanMentorRepository().rate(widget.requestId, stars);
       if (!mounted) return;
-      setState(() => _rated = true);
+      setState(() => _ended = true);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.mentorThanks)));
       await _load();
     } on MentorApiException catch (e) {
@@ -101,7 +103,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
     final s = AppStrings.of(context);
     final t = _thread;
     final req = t?.request;
-    final closed = req?.status == MentorRequestStatus.closed || _rated;
+    final closed = _ended ?? req?.status == MentorRequestStatus.closed;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -134,7 +136,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
                       if (i == t.messages.length) {
                         final hasMentorReply =
                             t.messages.any((m) => m.fromMentor);
-                        if (req!.canRate && hasMentorReply && !_rated) {
+                        if (req!.canRate && hasMentorReply && _ended != true) {
                           return _RatingRow(onRate: _rate);
                         }
                         return const SizedBox.shrink();

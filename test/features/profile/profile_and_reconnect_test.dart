@@ -1,6 +1,7 @@
 // Dec 2026: people asked for a complete profile (picture, university, phone,
 // WhatsApp, date of birth, ...), to see who the mentor is when they reply, and
 // to reconnect after a session has ended.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -19,6 +20,7 @@ import 'package:prep404/features/profile/presentation/screens/my_profile_screen.
 
 typedef Handler = http.Response Function(http.Request req);
 late Handler server;
+Future<void>? Function(http.Request req)? beforeReply;
 
 http.Response json(Object body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status,
@@ -95,7 +97,10 @@ void main() {
     dotenv.loadFromString(envString: '', isOptional: true);
     // The app keeps one API client: create it here so it talks to `server`.
     http.runWithClient(ResilientApiClient.new,
-        () => MockClient((req) async => server(req)));
+        () => MockClient((req) async {
+              await beforeReply?.call(req);
+              return server(req);
+            }));
   });
 
   testWidgets('a session shows who the mentor is: name and university',
@@ -141,6 +146,36 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('This session has ended'), findsNothing);
     expect(find.byTooltip('Send to mentor'), findsOneWidget);
+  });
+
+  testWidgets('after a reconnect the session is open even if the refresh fails',
+      (tester) async {
+    final posts = <String>[];
+    server = (req) {
+      if (req.method == 'POST') {
+        posts.add(req.url.path.split('/').last);
+        return json({'status': 'claimed', 'sameMentor': true}, 201);
+      }
+      return posts.isEmpty
+          ? json(thread('closed'))
+          : json({'error': 'forbidden', 'message': 'refresh failed'}, 403);
+    };
+    await open(tester, const MentorThreadScreen(requestId: 'r1'));
+    await tester.enterText(find.byType(TextField), 'One more doubt');
+    await tester.tap(find.byTooltip('Reconnect'));
+    await settle(tester);
+    expect(find.textContaining('This session has ended'), findsNothing);
+    // the confirmation bar sits over the send button until it goes away
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.enterText(find.byType(TextField), 'And another');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await settle(tester);
+    expect(posts.first, 'reconnect');
+    expect(posts, hasLength(2));
+    expect(posts.last, isNot('reconnect'));
   });
 
   testWidgets('a refused reconnect shows the reason and keeps the message',
@@ -199,6 +234,49 @@ void main() {
     });
     expect(find.text('Profile saved.'), findsOneWidget);
     expect(find.text('Still to add: Picture'), findsOneWidget);
+  });
+
+  testWidgets('fields are locked while saving, so later typing is not lost',
+      (tester) async {
+    final reply = Completer<void>();
+    server = (req) => json({...emptyProfile, 'displayName': 'Mitu'});
+    beforeReply = (req) => req.method == 'PUT' ? reply.future : null;
+    addTearDown(() => beforeReply = null);
+    await open(tester, const MyProfileScreen());
+    bool locked() => tester
+        .widget<EditableText>(find.descendant(
+            of: find.widgetWithText(TextFormField, 'Address'),
+            matching: find.byType(EditableText)))
+        .readOnly;
+    expect(locked(), isFalse);
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(locked(), isTrue);
+    reply.complete();
+    await settle(tester);
+    expect(locked(), isFalse);
+  });
+
+  testWidgets('a date of birth can be removed', (tester) async {
+    Map<String, dynamic>? sent;
+    server = (req) {
+      if (req.method == 'PUT') {
+        sent = jsonDecode(req.body) as Map<String, dynamic>;
+      }
+      return json({
+        ...emptyProfile,
+        'displayName': 'Mitu',
+        'dateOfBirth': sent == null ? '2006-05-04' : null,
+      });
+    };
+    await open(tester, const MyProfileScreen());
+    expect(find.text('2006-05-04'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove date of birth'));
+    await settle(tester);
+    expect(find.text('2006-05-04'), findsNothing);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(sent, containsPair('dateOfBirth', null));
   });
 
   testWidgets('a new picture is sent as a JPEG and typed text is kept',
