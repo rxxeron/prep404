@@ -160,3 +160,7 @@ tools/extracted_data/
 pitch_video/*.mp4
 pitch_video/*.mov
 pitch_video/*.webm
+# Local tool caches and agent worktrees
+unsloth_compiled_cache/
+supabase/.temp/
+.claude/worktrees/
