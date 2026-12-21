@@ -104,7 +104,13 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   double _finalScore = 0.0;
   int _simulatedRank = 1;
   int _totalCandidates = 1;
+  DateTime? _reviewAvailableAt;
   bool _isSubmitting = false;
+
+  /// The server has the answers and is still marking: they are locked, and
+  /// trying again only asks for the result.
+  bool _markingPending = false;
+  bool _earlierSubmission = false;
 
   @override
   void initState() {
@@ -222,7 +228,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
 
   Future<bool> _saveAnswers() async {
     final attemptId = _examSessionId;
-    if (attemptId == null || _isSubmitted) return true;
+    if (attemptId == null || _isSubmitted || _markingPending) return true;
     // Tried again later, in case the submission fails.
     if (_isSubmitting) return false;
     return _repository.saveAttemptAnswers(
@@ -482,13 +488,74 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     );
   }
 
+  /// The server did not take the submission: the learner can go on editing, so
+  /// the clock and the tracking go on too.
+  void _backToExam(String error) {
+    if (!mounted) return;
+    setState(() {
+      _submissionError = error;
+      _isSubmitting = false;
+    });
+    _remainingSeconds.resume();
+    _integrity.resume();
+  }
+
+  Widget _buildMarkingPending(AppColors colors) => Scaffold(
+        backgroundColor: colors.background,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.task_alt_rounded,
+                    size: 64, color: colors.accentEmerald),
+                const SizedBox(height: 16),
+                Text(
+                  'Your answers are in',
+                  style: TextStyle(
+                      color: colors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Marking is taking longer than usual. Your answers are saved '
+                  'and can no longer be changed. Your result will also be in '
+                  'History.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: colors.textSecondary, fontSize: 14, height: 1.4),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: _submitExam,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('See my result'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                    onPressed: widget.onExit, child: const Text('Leave')),
+              ],
+            ),
+          ),
+        ),
+      );
+
   Future<void> _submitExam() async {
     if (_isSubmitting || _isSubmitted) return;
     _remainingSeconds.stop();
     _integrity.stop();
-    final timeTaken = ((_durationMinutes * 60) - _remainingSeconds.value)
-        .clamp(0, 24 * 3600)
-        .toInt();
+    // While marking is pending, the time is the accepted submission's.
+    final timeTaken = _markingPending
+        ? _timeTakenSeconds
+        : ((_durationMinutes * 60) - _remainingSeconds.value)
+            .clamp(0, 24 * 3600)
+            .toInt();
 
     setState(() {
       _isSubmitting = true;
@@ -537,6 +604,13 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                 fb.explanation.isNotEmpty ? fb.explanation : q.explanation,
           );
         }).toList();
+        // An earlier submission counted, not what is on the screen now.
+        final earlier = result.earlierAnswers;
+        if (earlier != null) {
+          _userAnswers
+            ..clear()
+            ..addAll(earlier);
+        }
 
         CacheService().saveExamScript({
           'id': result.submissionId ??
@@ -570,7 +644,18 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
           _finalScore = result.score;
           _simulatedRank = result.rank;
           _totalCandidates = result.totalParticipants;
+          _reviewAvailableAt = result.reviewAvailableAt;
+          _earlierSubmission = earlier != null;
+          _markingPending = false;
           _isSubmitted = true;
+          _isSubmitting = false;
+        });
+      }
+    } on ExamMarkingPendingException {
+      if (!widget.isPracticeMode) _repository.markAttemptUsed(widget.slug);
+      if (mounted) {
+        setState(() {
+          _markingPending = true;
           _isSubmitting = false;
         });
       }
@@ -579,16 +664,9 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       // Local fallback scoring is allowed ONLY for offline practice packs.
       if (!widget.isPracticeMode) {
         final msg = e.toString().replaceFirst('Bad state: ', '').trim();
-        // The learner can still edit and retry, so keep integrity tracking on.
-        _integrity.resume();
-        if (mounted) {
-          setState(() {
-            _submissionError = msg.isNotEmpty && msg.length < 140
-                ? msg
-                : 'Submission was not confirmed by the exam server. Retry to safely verify your ranked attempt.';
-            _isSubmitting = false;
-          });
-        }
+        _backToExam(msg.isNotEmpty && msg.length < 140
+            ? msg
+            : 'Submission was not confirmed by the exam server. Retry to safely verify your ranked attempt.');
         return;
       }
 
@@ -608,10 +686,11 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       List<Question> readyQuestions = _questions;
       if (readyQuestions.any((q) => q.correctOptionId.isEmpty)) {
         try {
-          final reviewQs = await _repository.fetchSubmissionReview(
+          final reviewQs = (await _repository.fetchSubmissionReview(
             widget.slug,
             examId: widget.slug,
-          );
+          ))
+              .questions;
           if (reviewQs.isNotEmpty) {
             final revMap = {for (final r in reviewQs) r.id: r};
             readyQuestions = readyQuestions.map((q) {
@@ -629,9 +708,17 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         } catch (_) {}
       }
 
+      // Without the right answers every answer would count as wrong.
+      if (readyQuestions.any((q) => q.effectiveCorrectOptionId.isEmpty)) {
+        final msg = e.toString().replaceFirst('Bad state: ', '').trim();
+        _backToExam(e is StateError && msg.length < 140
+            ? msg
+            : 'Your answers could not be marked. Check your connection and tap Retry.');
+        return;
+      }
+
       int correct = 0;
       int wrong = 0;
-      final wrongQuestionIds = <String>[];
       for (final q in readyQuestions) {
         final chosen = _userAnswers[q.id];
         if (chosen != null) {
@@ -639,12 +726,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
             correct++;
           } else {
             wrong++;
-            wrongQuestionIds.add(q.id);
           }
         }
-      }
-      if (wrongQuestionIds.isNotEmpty) {
-        _repository.recordVaultMistakes(questionIds: wrongQuestionIds);
       }
       final rawScore = correct - (wrong * _negativeMark);
       final calcScore = rawScore < 0 ? 0.0 : rawScore;
@@ -793,6 +876,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
       );
     }
 
+    if (_markingPending) return _buildMarkingPending(colors);
+
     if (_isSubmitted) {
       return ExamScoreCard(
         title: _examTitle,
@@ -808,6 +893,8 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         userAnswers: _userAnswers,
         isPractice: _isPractice,
         negativeMark: _negativeMark,
+        reviewAvailableAt: _reviewAvailableAt,
+        earlierSubmission: _earlierSubmission,
         onExit: widget.onExit,
       );
     }

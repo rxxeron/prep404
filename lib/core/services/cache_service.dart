@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
 
@@ -146,6 +147,9 @@ class CacheService {
     }
   }
 
+  /// Changes when an exam is added, so an open History page reloads.
+  final ValueNotifier<int> examScriptsRevision = ValueNotifier<int>(0);
+
   /// Save submitted exam script/record to persistent history
   void saveExamScript(Map<String, dynamic> scriptJson) {
     try {
@@ -157,6 +161,7 @@ class CacheService {
       final jsonStr = jsonEncode(list);
       _memoryStore['exam_scripts_history'] = jsonStr;
       _prefs?.setString('exam_scripts_history', jsonStr);
+      examScriptsRevision.value++;
     } catch (_) {}
   }
 

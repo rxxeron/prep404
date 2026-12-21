@@ -12,20 +12,39 @@ class ExamCountdownTimer extends ValueNotifier<int>
   Timer? _ticker;
   DateTime? _deadline;
   bool _completed = false;
+  bool _stopped = false;
 
   void reset(Duration duration) {
-    _ticker?.cancel();
+    _pause();
     _completed = false;
+    _stopped = false;
     _deadline = DateTime.now().add(duration);
     value = duration.inSeconds;
   }
 
   void start(Duration duration) {
     reset(duration);
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _reconcile());
+    _tick();
   }
 
+  /// Stops until [resume]; coming back to the app does not restart it.
   void stop() {
+    _stopped = true;
+    _pause();
+  }
+
+  /// Goes on after [stop] towards the same deadline. The time in between
+  /// counts, and a deadline passed meanwhile completes on the next tick.
+  void resume() {
+    _stopped = false;
+    if (!_completed && _deadline != null) _tick();
+  }
+
+  void _tick() {
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _reconcile());
+  }
+
+  void _pause() {
     _ticker?.cancel();
     _ticker = null;
   }
@@ -44,18 +63,14 @@ class ExamCountdownTimer extends ValueNotifier<int>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_stopped) return;
     if (state == AppLifecycleState.resumed) {
       _reconcile();
-      if (!_completed && _deadline != null && _ticker == null) {
-        _ticker = Timer.periodic(
-          const Duration(seconds: 1),
-          (_) => _reconcile(),
-        );
-      }
+      if (!_completed && _deadline != null) _tick();
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      stop();
+      _pause();
     }
   }
 

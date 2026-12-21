@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
+import '../models/attempt_result.dart';
 import '../models/user_profile.dart';
 import '../network/resilient_api_client.dart';
 import '../repositories/app_bootstrap_repository.dart';
@@ -677,27 +678,6 @@ class SupabaseService {
   /// Auth changes stream
   Stream<AuthState> get authStateChanges => client.auth.onAuthStateChange;
 
-  /// Fetch questions from Mistake Vault via Gateway `/api/v2/me/vault/summary`
-  Future<List<Map<String, dynamic>>> fetchMistakeVault(
-      {String? universityCode}) async {
-    try {
-      final res = await ResilientApiClient().getWithFallback(
-        '/api/v2/me/vault/summary',
-        headers: _gatewayHeaders,
-      );
-      if (res != null && res.statusCode == 200) {
-        final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic> && decoded['weakTopics'] is List) {
-          return (decoded['weakTopics'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-        }
-      }
-    } catch (_) {}
-    return [];
-  }
-
   /// Fetch candidate profile via Gateway `/api/v2/me`.
   ///
   /// Null means the server confirmed this learner has not onboarded. Anything
@@ -750,7 +730,8 @@ class SupabaseService {
         if (list is List) {
           return list
               .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
+              .map((e) =>
+                  historyRowFromSubmission(Map<String, dynamic>.from(e)))
               .toList();
         }
       }

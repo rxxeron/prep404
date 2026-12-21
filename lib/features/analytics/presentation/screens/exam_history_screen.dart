@@ -44,6 +44,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
   int _skippedCount = 0;
   List<ExamHistoryItem> _historyList = [];
   bool _isLoading = true;
+  int _latestLoad = 0;
   AnalyticsScope _selectedScope = AnalyticsScope.overall;
   String _selectedUniversityFilter = 'ALL';
 
@@ -52,18 +53,22 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _loadData();
+    CacheService().examScriptsRevision.addListener(_loadData);
   }
 
   @override
   void dispose() {
+    CacheService().examScriptsRevision.removeListener(_loadData);
     _tabController.dispose();
     super.dispose();
   }
 
   Future<void> _loadData() async {
+    final load = ++_latestLoad;
     final localScripts = CacheService().loadExamScripts();
     final items = <ExamHistoryItem>[];
     final seenIds = <String>{};
+    final seenExams = <String>{};
 
     // 1. Fetch remote submissions from Supabase
     if (SupabaseService().isInitialized) {
@@ -92,6 +97,10 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
               (row['userAnswers'] ?? row['answers']) as Map? ?? {};
           final userAnswersMap = userAnswersRaw
               .map((k, v) => MapEntry(k.toString(), v.toString()));
+          seenExams.addAll([
+            if (examId != null) examId,
+            if (row['slug'] != null) row['slug'].toString(),
+          ]);
 
           final score = (row['score'] as num?)?.toDouble() ?? 0.0;
           final correct =
@@ -132,6 +141,8 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                   }
                   return Question.fromJson({});
                 }).toList();
+                (s['userAnswers'] as Map? ?? {}).forEach((k, v) =>
+                    userAnswersMap.putIfAbsent(k.toString(), () => v.toString()));
                 if (questionsList.isNotEmpty) break;
               }
             }
@@ -165,9 +176,9 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           row['time_taken_seconds']) as num?)
                       ?.toInt() ??
                   0,
-              rank: (row['rank'] as num?)?.toInt() ?? 1,
+              rank: (row['rank'] as num?)?.toInt() ?? 0,
               totalCandidates:
-                  (row['totalCandidates'] as num?)?.toInt() ?? 1,
+                  (row['totalCandidates'] as num?)?.toInt() ?? 0,
               isPassed:
                   (row['isPassed'] as bool?) ?? (score >= (totalMarks * 0.40)),
               questions: questionsList,
@@ -186,6 +197,14 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
     for (final s in localScripts) {
       final id = s['id']?.toString() ?? '';
       if (id.isNotEmpty && seenIds.contains(id)) continue;
+      // Older versions saved live exams before they were marked, as 0 marks
+      // and without the attempt id. The server's result replaces those.
+      if (id.startsWith('sub_') &&
+          s['isPractice'] != true &&
+          (seenExams.contains(s['examId']) ||
+              seenExams.contains(s['examSlug']))) {
+        continue;
+      }
 
       final questionsRaw = (s['questions'] as List? ?? []);
       final questionsList = questionsRaw.map((q) {
@@ -243,14 +262,12 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
         if (vaultSummary != null && vaultSummary['success'] == true) {
           mistakesCount = (vaultSummary['totalMistakes'] as num?)?.toInt() ?? 0;
           skippedCount = (vaultSummary['totalSkipped'] as num?)?.toInt() ?? 0;
-        } else if (SupabaseService().isInitialized) {
-          final mistakes = await SupabaseService().fetchMistakeVault();
-          mistakesCount = mistakes.length;
         }
       } catch (_) {}
     }
 
-    if (mounted) {
+    // A slower, older load must not replace a newer one.
+    if (mounted && load == _latestLoad) {
       setState(() {
         _historyList = items;
         _mistakeCount = mistakesCount;

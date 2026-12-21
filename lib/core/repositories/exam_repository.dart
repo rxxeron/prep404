@@ -3,7 +3,10 @@ import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../errors/app_logger.dart';
 import '../models/question.dart';
+import '../models/attempt_result.dart';
 import '../models/exam_models.dart';
+import '../models/mistake_vault.dart';
+import '../models/study_streak.dart';
 import '../models/notification_model.dart';
 import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
@@ -175,14 +178,27 @@ class ExamRepository {
       );
       final data = res?.statusCode == 200 ? _tryDecodeResponse(res!.body) : null;
       if (data == null) return activeExam;
+      final entries = data['entries'] ?? data['leaderboard'] ?? const [];
+      final me = SupabaseService().currentUser?.id;
+      final mine = ownEntry(entries, me);
       return {
         ...activeExam,
         ...data,
-        'leaderboard': data['entries'] ?? data['leaderboard'] ?? const [],
+        if (mine != null) 'userRank': 'Your rank: #${mine['rank']}',
+        'leaderboard': entries,
       };
     } catch (_) {
       return <String, dynamic>{};
     }
+  }
+
+  /// The learner's own row on a ranking, when it is there.
+  static Map? ownEntry(dynamic entries, String? userId) {
+    if (entries is! List || userId == null) return null;
+    for (final e in entries.whereType<Map>()) {
+      if (e['userId'] == userId) return e;
+    }
+    return null;
   }
 
   String _attemptKey(String slug) =>
@@ -757,12 +773,34 @@ class ExamRepository {
             continue;
           }
 
-          if (response.statusCode == 200 || response.statusCode == 202) {
-            final data = jsonDecode(response.body) as Map<String, dynamic>;
-            return ExamSubmissionResult.fromJson(data);
+          final responseBody = _tryDecodeResponse(response.body);
+          final accepted =
+              response.statusCode == 200 || response.statusCode == 202;
+          // A retry after an accepted submission: that one counts, so its
+          // result is the answer here.
+          final alreadyIn = hasSessionId &&
+              response.statusCode == 409 &&
+              const {'already_submitted', 'payload_mismatch'}
+                  .contains(responseBody?['error']);
+          if (accepted || alreadyIn) {
+            // 202 means accepted, not marked yet: there is no score in it.
+            final graded = responseBody != null && isGradedAttempt(responseBody)
+                ? responseBody
+                : await waitForGradedAttempt(() => _getWithFallback(
+                    '/api/v2/attempts/${Uri.encodeComponent(attemptKey)}'));
+            if (graded == null) {
+              throw ExamMarkingPendingException();
+            }
+            return submissionResultFromAttempt(
+              graded,
+              candidateName: candidateName,
+              totalMarks: (questionsSnapshot ?? const [])
+                  .fold(0.0, (sum, q) => sum + q.marks),
+              timeTakenSeconds: timeTakenSeconds,
+              earlierSubmission: alreadyIn,
+            );
           }
 
-          final responseBody = _tryDecodeResponse(response.body);
           if (response.statusCode == 409 &&
               responseBody?['code'] == 'IDEMPOTENCY_IN_PROGRESS' &&
               attempt < 4) {
@@ -892,8 +930,9 @@ class ExamRepository {
     return [];
   }
 
-  /// Fetch complete submission review with verified answers and predefined explanations
-  Future<List<Question>> fetchSubmissionReview(
+  /// The attempt's questions with right answers and explanations. While the
+  /// exam still runs there are none, and `opensAt` says when they open.
+  Future<({List<Question> questions, DateTime? opensAt})> fetchSubmissionReview(
     String submissionId, {
     String? examId,
   }) async {
@@ -901,12 +940,9 @@ class ExamRepository {
     final cached = _cache.read<String>(cacheKey);
     if (cached != null) {
       try {
-        final decoded = jsonDecode(cached) as Map<String, dynamic>;
-        final rawQuestions = decoded['questions'] as List? ?? [];
-        final questions = rawQuestions
-            .map((q) => Question.fromJson(q as Map<String, dynamic>))
-            .toList();
-        if (questions.isNotEmpty) return questions;
+        final questions =
+            reviewQuestions(jsonDecode(cached) as Map<String, dynamic>);
+        if (questions.isNotEmpty) return (questions: questions, opensAt: null);
       } catch (_) {}
     }
 
@@ -915,65 +951,76 @@ class ExamRepository {
       final res = await _getWithFallback(uri);
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final rawQuestions = data['questions'] as List? ?? [];
-        final questions = rawQuestions
-            .map((q) => Question.fromJson(q as Map<String, dynamic>))
-            .toList();
-        if (questions.isNotEmpty) {
-          _cache.write(cacheKey, res.body);
-          return questions;
-        }
+        final questions = reviewQuestions(data);
+        if (questions.isNotEmpty) _cache.write(cacheKey, res.body);
+        return (questions: questions, opensAt: reviewOpensAt(data));
       }
     } catch (e) {
       AppLogger.warn('Failed to fetch submission review for $submissionId', e);
     }
-    return [];
+    return (questions: const <Question>[], opensAt: null);
   }
 
-  /// Record wrong answers from custom/adaptive/local-fallback practice exams into Mistake Vault
-  Future<void> recordVaultMistakes({
-    required List<String> questionIds,
-    String? universityCode,
-  }) async {
-    final validIds = questionIds.where((id) => id.contains('-') && id.length >= 32).toSet().toList();
-    if (validIds.isEmpty) return;
-
-    for (final host in AppConfig.candidateApiHosts) {
-      try {
-        final res = await http
-            .post(
-              Uri.parse('$host/api/v2/me/vault'),
-              headers: {
-                ..._appAuthHeaders,
-                'Content-Type': 'application/json',
-              },
-              body: jsonEncode({
-                'questionIds': validIds,
-                if (universityCode != null && universityCode.isNotEmpty)
-                  'universityCode': universityCode,
-              }),
-            )
-            .timeout(const Duration(seconds: 6));
-        if (res.statusCode == 200 || res.statusCode == 201) return;
-      } catch (e) {
-        AppLogger.warn('Failed to record vault mistakes on $host', e);
-      }
-    }
-  }
-
-  /// Fetch user-specific mistake & skipped questions vault with topic weakness rankings
+  /// Open mistakes and skips per topic, with the topics' names.
   Future<Map<String, dynamic>?> fetchUserVaultSummary({String? userId}) async {
-    const path = '/api/v2/me/vault/summary';
-
     try {
-      final res = await _getWithFallback(path);
-      if (res != null && res.statusCode == 200) {
-        return jsonDecode(res.body) as Map<String, dynamic>;
-      }
+      final responses = await Future.wait([
+        _getWithFallback('/api/v2/me/vault/summary'),
+        _getWithFallback('/api/v2/curriculum/tree'),
+      ]);
+      final summary = responses[0];
+      if (summary == null || summary.statusCode != 200) return null;
+      final tree = responses[1]?.statusCode == 200
+          ? _tryDecodeResponse(responses[1]!.body)
+          : null;
+      return vaultSummaryFromV2(
+          jsonDecode(summary.body) as Map<String, dynamic>,
+          tree?['tree'] as List? ?? const []);
     } catch (e) {
       AppLogger.warn('Failed to fetch user vault summary', e);
     }
     return null;
+  }
+
+  /// Question ids in the vault, most missed first. Null when the request failed.
+  Future<List<String>?> fetchVaultQuestionIds({String? kind, Object? topicId}) async {
+    final query = [
+      if (kind != null) 'kind=$kind',
+      if (topicId != null) 'topicId=$topicId',
+    ].join('&');
+    final res = await _getWithFallback(
+        '/api/v2/me/vault${query.isEmpty ? '' : '?$query'}');
+    if (res == null || res.statusCode != 200) return null;
+    // An answer without the list is a failed request, not an empty vault.
+    final items = _tryDecodeResponse(res.body)?['items'];
+    if (items is! List) return null;
+    return [
+      for (final i in items.whereType<Map>())
+        if (i['question_id'] != null) '${i['question_id']}',
+    ];
+  }
+
+  /// The vault's questions of one kind (`wrong` or `skipped`) with their right
+  /// answers. Null when they could not be loaded.
+  Future<VaultQuestions?> fetchVaultQuestions(String kind) async {
+    try {
+      final ids = await fetchVaultQuestionIds(kind: kind);
+      if (ids == null) return null;
+      final cards = <dynamic>[];
+      // The server takes 50 at a time.
+      for (var i = 0; i < ids.length; i += 50) {
+        final res = await _getWithFallback(
+            '/api/v2/questions/review-cards?ids=${ids.skip(i).take(50).join(',')}');
+        if (res == null || res.statusCode != 200) return null;
+        final batch = _tryDecodeResponse(res.body)?['cards'];
+        if (batch is! List) return null;
+        cards.addAll(batch);
+      }
+      return VaultQuestions.fromCards(cards);
+    } catch (e) {
+      AppLogger.warn('Failed to load vault questions', e);
+      return null;
+    }
   }
 
   static Map<String, dynamic>? _cachedStreakDetails;
@@ -987,25 +1034,22 @@ class ExamRepository {
       final res = await _getWithFallback(path);
       if (res != null && res.statusCode == 200) {
         final parsed = jsonDecode(res.body) as Map<String, dynamic>;
-        final rawStreak = parsed['streak'] is Map
-            ? Map<String, dynamic>.from(parsed['streak'] as Map)
-            : <String, dynamic>{};
-        final current = (rawStreak['currentStreak'] as num?)?.toInt() ??
-            (rawStreak['current'] as num?)?.toInt() ??
-            0;
-        final longest = (rawStreak['longestStreak'] as num?)?.toInt() ??
-            (rawStreak['longest'] as num?)?.toInt() ??
-            0;
+        final activity = await _getWithFallback('/api/v2/me/progress/days');
+        final dayBody = activity?.statusCode == 200
+            ? _tryDecodeResponse(activity!.body)
+            : null;
+        final days = dayBody?['days'];
         final normalized = <String, dynamic>{
           ...parsed,
           'success': true,
-          'streak': {
-            ...rawStreak,
-            'current': current,
-            'currentStreak': current,
-            'longest': longest,
-            'longestStreak': longest,
-          },
+          // False: only the last seven days are known.
+          'fullHistory': days is List,
+          'streak': streakFromProgress(
+              parsed,
+              ((days is List ? days : parsed['last7Days']) as List? ??
+                      const [])
+                  .whereType<Map>()
+                  .toList()),
         };
         _cachedStreakDetails = normalized;
         return normalized;
@@ -1014,34 +1058,6 @@ class ExamRepository {
       AppLogger.warn('Failed to fetch user streak details from database', e);
     }
     return _cachedStreakDetails;
-  }
-
-  /// Fetch live database questions for a specific topic for adaptive re-test & weakness optimization
-  Future<List<Question>> fetchTopicPracticeQuestions(
-    String topicId, {
-    int limit = 15,
-  }) async {
-    final cacheKey = 'vault_practice_${topicId}_$limit';
-    try {
-      final res = await _getWithFallback(
-        '/api/v2/questions?topicId=$topicId&limit=$limit',
-      );
-      if (res != null && res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final rawList = data['questions'] as List? ?? [];
-        final list = rawList
-            .map((q) => Question.fromJson(q as Map<String, dynamic>))
-            .where((q) => q.options.length >= 2)
-            .toList();
-        if (list.isNotEmpty) {
-          _cache.write(cacheKey, res.body);
-          return list;
-        }
-      }
-    } catch (e) {
-      AppLogger.warn('Failed to fetch topic practice for $topicId', e);
-    }
-    return fetchQuestions(topicId: topicId, limit: limit);
   }
 
   /// Fetch user notifications for in-app notification center / inbox
