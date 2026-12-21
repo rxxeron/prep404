@@ -1073,6 +1073,20 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 
 ---
 
+## **Student App Layout: Live Design + Redesign Fusion (2026-12-22)**
+
+The default signed-in layout (`RedesignAppShell`) combines the original home page with the redesign's core journey.
+- **Navigation**: the live design's six tabs, `Home`, `Plan`, `Universities`, a raised orange `Live`, `History`, `Ranks`. Practice, Review and Progress open from blocks on Home (phone) or the sidebar (desktop, 900px and wider). "Ask Bhaiya" stays one tap away.
+- **Blocks**: `RedesignBlock` tiles in a `RedesignBlockGrid` (two columns on a phone, up to four on wide screens, one when large text needs the width) replace list rows on Home, the question pattern, Practice and the plan. Topic tiles are coloured by mastery: green strong or mastered, amber learning, red weak, plain when new.
+- **Universities**: the question bank page, with every university as a block and the subject and model test filters.
+- **Adaptive plan** (`AdaptivePlanScreen`, `buildAdaptivePlan`): countdown to the nearest officially published exam date of the learner's targets (it says so when none is published), today's goal, and today's steps: due reviews, the server's next step, up to two weak topics and one new topic, with subjects of the target exams first. Below are the targets with their dates and the topic map. Data: `/api/v2/me/today`, `/api/v2/me/practice-map`, `/api/v2/curriculum/tree`. `/roadmap` leads here too; the classic layout keeps the old roadmap.
+- **Home**: streak pill, logo, theme, notifications and profile initial; greeting by name; target university cards; next step with the daily goal; blocks for due reviews, Practice, Universities and Progress; exam countdown; today's test with its countdown; question pattern; 1v1 battle. If the next step cannot load, only its card offers a retry.
+- **Shared content**: `DashboardHomeSections` draws the live content in both layouts, so server-controlled banners and section switches (`dashboardLayout`) apply to both.
+- **Colours**: the redesign's page, card, border and text neutrals match `AppColors` in light and dark, so older and newer screens look the same.
+- **Live data**: Today, Practice, Review and Progress read `/api/v2` and refresh after a session, review or goal change, and when the app returns after five minutes. Rated review cards update the other pages when the learner leaves the pile; pulling down on Practice or the plan also reloads the topic list. Exam countdowns use Bangladesh dates.
+- **Way back**: the public config key `app.student_layout` = `classic` brings back the previous six-tab layout (`AppShell`) without a release. Start-up waits up to three seconds for this setting; if it arrives later it applies the next time the app opens.
+- **Not yet available**: a forecast of upcoming reviews (needs backend data); the weekly chart counts questions, not minutes.
+
 ## **Figma Redesign — Phase 1 Core Journey & v2 Alignment (2026-12-12)**
 
 - **Figma File Alignment (`XA28wf5fipJ8JyAtZnsteY`, page `Redesign — Claude`)**:

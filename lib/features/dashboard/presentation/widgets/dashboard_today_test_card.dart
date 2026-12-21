@@ -127,7 +127,9 @@ class DashboardTodayTestCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: colors.cream, width: 1.2),
+              border: Border.all(
+                  color: colors.isDark ? colors.border : colors.cream,
+                  width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: colors.deepPlum.withValues(alpha: 0.06),
@@ -167,10 +169,12 @@ class DashboardTodayTestCard extends StatelessWidget {
                               "${currentUni.shortCode} Today's Test (10 AM - 10 PM)",
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFFDC2626),
+                                color: colors.isDark
+                                    ? const Color(0xFFFCA5A5)
+                                    : const Color(0xFFDC2626),
                               ),
                             ),
                           ),
@@ -181,15 +185,15 @@ class DashboardTodayTestCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: colors.surfaceElevated,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '⏱️ $remainingTimeLeft',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF475569),
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),

@@ -194,6 +194,15 @@ class AppBootstrapRepository {
     return const AppFeatureFlags();
   }
 
+  /// The signed-in layout. The redesign is the default; setting the public
+  /// app-config key `app.student_layout` to `classic` brings the six-tab layout
+  /// back without an app release (PUT /api/v2/management/app-config/:key).
+  bool get useClassicLayout {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final config = snap['config'];
+    return config is Map && config['app.student_layout'] == 'classic';
+  }
+
   DashboardLayoutConfig get dashboardLayout {
     final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
     final raw = snap['dashboardLayout'];
@@ -248,6 +257,15 @@ class AppBootstrapRepository {
       return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     }
     return const [];
+  }
+
+  /// Waits for [bootstrap], at most [limit], so settings that are read once (the
+  /// layout) come from the server. On a slow connection the saved ones apply.
+  static Future<void> settle(Future<Map<String, dynamic>> bootstrap,
+      {Duration limit = const Duration(seconds: 3)}) async {
+    try {
+      await bootstrap.timeout(limit);
+    } catch (_) {}
   }
 
   Future<Map<String, dynamic>> fetchBootstrap({bool forceRefresh = false}) async {

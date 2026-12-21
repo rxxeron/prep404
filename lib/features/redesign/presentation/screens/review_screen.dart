@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
+import '../../learner_refresh.dart';
+import '../widgets/question_text.dart';
 
 /// R06 Review · plain-language ratings + L08 Review · all done.
 class ReviewScreen extends StatefulWidget {
@@ -22,6 +25,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       widget.repository ?? V2RedesignRepository();
   List<DueReviewCard> _cards = const [];
   int _index = 0;
+  int _generation = 0;
   int _reviewedToday = 0;
   bool _revealed = false;
   bool _isLoading = false;
@@ -32,6 +36,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   @override
   void initState() {
     super.initState();
+    LearnerRefresh.revision.addListener(_onRefresh);
     if (widget.initialCards != null) {
       _cards = widget.initialCards!;
     } else {
@@ -39,14 +44,27 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    LearnerRefresh.revision.removeListener(_onRefresh);
+    super.dispose();
+  }
+
+  /// New cards never replace a pile the learner is working through.
+  void _onRefresh() {
+    final untouched = _index == 0 && !_revealed;
+    if (untouched || _index >= _cards.length) _loadDue();
+  }
+
   Future<void> _loadDue() async {
+    final generation = ++_generation;
     setState(() {
       _isLoading = true;
       _loadFailed = false;
       _submitError = null;
     });
     final cards = await _repo.fetchDueReviewsResult();
-    if (!mounted) return;
+    if (!mounted || generation != _generation) return;
     setState(() {
       if (cards == null) {
         _loadFailed = true;
@@ -72,6 +90,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       questionId: card.questionId,
       rating: rating,
     );
+    if (ok) LearnerRefresh.markChanged();
     if (!mounted) return;
     setState(() {
       _isSubmittingRating = false;
@@ -80,15 +99,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
         _index++;
         _revealed = false;
       } else {
-        _submitError = 'Could not save your rating. Tap again to retry.';
+        _submitError = context.tr(
+            'Could not save your rating. Tap again to retry.',
+            'রেটিং সেভ করা গেল না। আবার চাপ দাও।');
       }
     });
+    // The pile is loaded 20 at a time: ask for the rest, and update Today.
+    // Leaving earlier updates it too: the shell flushes when the page changes.
+    if (_index >= _cards.length) LearnerRefresh.flush();
   }
 
   String _intervalText(String key, int days) {
-    if (key == 'forgot' || days <= 0) return 'See it again today';
-    if (days == 1) return 'Again tomorrow';
-    return 'Again in $days days';
+    if (key == 'forgot' || days <= 0) return context.tr('See it again today', 'আজই আবার');
+    if (days == 1) return context.tr('Again tomorrow', 'আগামীকাল আবার');
+    return context.tr('Again in $days days', '$days দিন পরে আবার');
   }
 
   @override
@@ -104,25 +128,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     if (_loadFailed) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(RedesignSpacing.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const RedesignBanner(
-                message: 'Could not load due review cards. Check your connection and retry.',
-                tone: RedesignBannerTone.offline,
-              ),
-              const SizedBox(height: RedesignSpacing.s16),
-              RedesignButton(
-                label: 'Retry',
-                expand: false,
-                onPressed: _loadDue,
-              ),
-            ],
-          ),
-        ),
+      return RedesignRetry(
+        title: context.tr('Couldn’t load your reviews', 'রিভিউ লোড করা গেল না'),
+        message: context.tr('Check your connection and try again.',
+            'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
+        action: context.tr('Try again', 'আবার চেষ্টা করো'),
+        onRetry: _loadDue,
       );
     }
 
@@ -143,7 +154,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
           children: [
         Text(
-          'Review · ${_index + 1} of ${_cards.length}',
+          context.tr('Review · ${_index + 1} of ${_cards.length}',
+              'রিভিউ · ${_index + 1} / ${_cards.length}'),
           style: RedesignTypography.displayH3(c.textPrimary),
         ),
         if (_submitError != null) ...[
@@ -174,7 +186,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 style: RedesignTypography.labelOverline(c.textReview),
               ),
               const SizedBox(height: RedesignSpacing.s12),
-              Text(
+              QuestionText(
                 card.stem,
                 style: RedesignTypography.banglaTitle(c.textPrimary),
               ),
@@ -183,13 +195,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 Divider(height: 1, color: c.borderDefault),
                 const SizedBox(height: RedesignSpacing.s16),
                 if (card.answerText.isNotEmpty)
-                  Text(
+                  QuestionText(
                     card.answerText,
                     style: RedesignTypography.banglaTitle(c.textReview),
                   ),
                 if (card.explanation.isNotEmpty) ...[
                   const SizedBox(height: RedesignSpacing.s8),
-                  Text(
+                  QuestionText(
                     card.explanation,
                     style: RedesignTypography.banglaBody(c.textSecondary),
                   ),
@@ -203,12 +215,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
         if (!_revealed)
           RedesignButton(
-            label: 'Show answer',
+            label: context.tr('Show answer', 'উত্তর দেখাও'),
             onPressed: () => setState(() => _revealed = true),
           )
         else ...[
           Text(
-            'How well did you remember it?',
+            context.tr('How well did you remember it?', 'কতটা মনে ছিল?'),
             style: RedesignTypography.labelButton(c.textPrimary),
           ),
           const SizedBox(height: RedesignSpacing.s12),
@@ -216,7 +228,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             children: [
               Expanded(
                 child: _RatingTile(
-                  title: 'Forgot',
+                  title: context.tr('Forgot', 'ভুলে গেছি'),
                   subtitle: _intervalText(
                       'forgot', card.nextInDays['forgot'] ?? 0),
                   enabled: !_isSubmittingRating,
@@ -226,7 +238,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               const SizedBox(width: RedesignSpacing.s12),
               Expanded(
                 child: _RatingTile(
-                  title: 'Hard',
+                  title: context.tr('Hard', 'কঠিন'),
                   subtitle:
                       _intervalText('hard', card.nextInDays['hard'] ?? 2),
                   enabled: !_isSubmittingRating,
@@ -240,7 +252,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             children: [
               Expanded(
                 child: _RatingTile(
-                  title: 'Got it',
+                  title: context.tr('Got it', 'পেরেছি'),
                   subtitle:
                       _intervalText('good', card.nextInDays['good'] ?? 5),
                   enabled: !_isSubmittingRating,
@@ -250,7 +262,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               const SizedBox(width: RedesignSpacing.s12),
               Expanded(
                 child: _RatingTile(
-                  title: 'Easy',
+                  title: context.tr('Easy', 'সহজ'),
                   subtitle:
                       _intervalText('easy', card.nextInDays['easy'] ?? 12),
                   enabled: !_isSubmittingRating,
@@ -261,7 +273,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
           const SizedBox(height: RedesignSpacing.s16),
           Text(
-            'There is no wrong answer here. Be honest and we will time the next review for you.',
+            context.tr(
+                'There is no wrong answer here. Be honest and we will time the next review for you.',
+                'এখানে ভুল উত্তর নেই। সত্যিটা বলো, পরের রিভিউয়ের সময় আমরা ঠিক করে দেব।'),
             style: RedesignTypography.bodyCaption(c.textMuted),
           ),
         ],
@@ -328,9 +342,14 @@ class _AllCaughtUpView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
     return ListView(
-      padding: const EdgeInsets.all(RedesignSpacing.s24),
+      padding: const EdgeInsets.symmetric(
+        horizontal: RedesignSpacing.s20,
+        vertical: RedesignSpacing.s16,
+      ),
       children: [
-        const SizedBox(height: RedesignSpacing.s24),
+        Text(context.tr('Review', 'রিভিউ'),
+            style: RedesignTypography.displayH2(c.textPrimary)),
+        const SizedBox(height: RedesignSpacing.s32),
         Center(
           child: Container(
             width: 88,
@@ -353,21 +372,27 @@ class _AllCaughtUpView extends StatelessWidget {
         ).animate().scale(duration: 280.ms, curve: Curves.easeOutBack),
         const SizedBox(height: RedesignSpacing.s20),
         Text(
-          'You’re all caught up',
+          context.tr('You’re all caught up', 'সব রিভিউ শেষ'),
           textAlign: TextAlign.center,
           style: RedesignTypography.displayH2(c.textPrimary),
         ),
         const SizedBox(height: RedesignSpacing.s8),
         Text(
           reviewedToday > 0
-              ? '$reviewedToday cards reviewed today. More will appear when they’re due.'
-              : 'Questions you miss in practice or live exams will show up here, timed so you remember them.',
+              ? context.tr(
+                  reviewedToday == 1
+                      ? 'You just reviewed 1 card. More will appear when they’re due.'
+                      : 'You just reviewed $reviewedToday cards. More will appear when they’re due.',
+                  'তুমি এইমাত্র $reviewedToday টি কার্ড রিভিউ করেছ। সময় হলে আরও আসবে।')
+              : context.tr(
+                  'Questions you miss in practice or live exams will show up here, timed so you remember them.',
+                  'অনুশীলন বা পরীক্ষায় ভুল করা প্রশ্নগুলো ঠিক সময়ে এখানে আসবে।'),
           textAlign: TextAlign.center,
           style: RedesignTypography.bodyRegular(c.textSecondary),
         ),
         const SizedBox(height: RedesignSpacing.s24),
         RedesignButton(
-          label: 'Refresh due cards',
+          label: context.tr('Check for more', 'আরও আছে কি দেখো'),
           variant: RedesignButtonVariant.secondary,
           onPressed: onRefresh,
         ),

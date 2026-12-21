@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/repositories/app_bootstrap_repository.dart';
 import 'core/services/supabase_service.dart';
 import 'core/services/api_client.dart';
 import 'core/services/telemetry_service.dart';
@@ -257,11 +258,18 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
         }
       }
 
-      unawaited(UniversityRoadmapService().syncFromDatabase());
+      final bootstrap = AppBootstrapRepository().fetchBootstrap();
+      unawaited(bootstrap
+          .then((_) => UniversityRoadmapService().syncFromDatabase()));
       unawaited(FcmService().initialize());
 
       await CacheService().init();
       AppTheme.init();
+      // A signed-in learner goes straight to the dashboard, whose layout is
+      // chosen once.
+      if (SupabaseService().currentUser != null) {
+        await AppBootstrapRepository.settle(bootstrap);
+      }
     }
 
     ref.read(appLanguageProvider.notifier).restore();

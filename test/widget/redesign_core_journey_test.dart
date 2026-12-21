@@ -45,7 +45,7 @@ void main() {
       expect(textWidget.style?.color, equals(RedesignColors.light.textOnPrimary));
     });
 
-    testWidgets('RedesignBottomNav renders 4 tabs and switches selection',
+    testWidgets('RedesignBottomNav has the six tabs of the live design',
         (tester) async {
       int selected = 0;
 
@@ -62,17 +62,42 @@ void main() {
         ),
       );
 
-      for (final label in ['Today', 'Practice', 'Review', 'Progress']) {
+      for (final label in [
+        'Home',
+        'Plan',
+        'Universities',
+        'Live',
+        'History',
+        'Ranks'
+      ]) {
         expect(find.text(label), findsOneWidget);
       }
 
-      await tester.tap(find.text('Review'));
+      await tester.tap(find.text('Universities'));
       await tester.pump();
       expect(selected, equals(2));
     });
 
+    testWidgets('RedesignBottomNav grows with large text', (tester) async {
+      for (final scale in [1.25, 2.0]) {
+        await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Scaffold(
+              bottomNavigationBar:
+                  RedesignBottomNav(selectedIndex: 0, onItemSelected: (_) {}),
+            ),
+          ),
+        ));
+        expect(tester.takeException(), isNull, reason: '$scale');
+      }
+    });
+
     testWidgets('TodayScreen renders brand logo, next step, goal, review, and offline banner',
         (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final snapshot = TodaySnapshot(
         day: '2026-12-12',
         goal: const TodayGoal(
@@ -105,10 +130,11 @@ void main() {
 
       expect(find.byType(Prep404Logo), findsOneWidget);
       expect(
-        find.text('You’re offline. Downloaded sets and review still work.'),
+        find.text('You’re offline. This is what we last loaded for you.'),
         findsOneWidget,
       );
-      expect(find.text('12 days'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(find.byTooltip('Study streak: 12 days'), findsOneWidget);
       expect(find.text('Vectors: resultant forces'), findsOneWidget);
       expect(find.text('Start session'), findsOneWidget);
       expect(find.text('12 of 20 min'), findsOneWidget);
@@ -157,6 +183,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('You’re all caught up'), findsOneWidget);
+      expect(find.text('Review'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 500));
     });
@@ -164,6 +191,10 @@ void main() {
 }
 
 class _FakeReviewRepo extends V2RedesignRepository {
+  @override
+  Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async =>
+      const [];
+
   @override
   Future<bool> submitReviewRating({
     required String questionId,

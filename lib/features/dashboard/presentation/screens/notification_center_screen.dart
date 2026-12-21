@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/models/notification_model.dart';
 import '../../../../core/repositories/exam_repository.dart';
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 
@@ -122,7 +123,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     if (n.actionType == 'deep_link' && n.targetRoute != null && n.targetRoute!.isNotEmpty) {
       final route = n.targetRoute!;
       if (GoRouter.maybeOf(context) != null) {
-        context.push(route);
+        context.openServerRoute(route);
       }
     } else if (n.actionType == 'web_link' && n.externalUrl != null && n.externalUrl!.isNotEmpty) {
       try {

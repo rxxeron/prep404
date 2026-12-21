@@ -163,7 +163,11 @@ class _AuroraShaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AuroraShaderPainter oldDelegate) =>
-      oldDelegate.time != time || oldDelegate.primaryColor != primaryColor;
+      oldDelegate.time != time ||
+      oldDelegate.shader != shader ||
+      oldDelegate.primaryColor != primaryColor ||
+      oldDelegate.secondaryColor != secondaryColor ||
+      oldDelegate.backgroundColor != backgroundColor;
 }
 
 class _AuroraFallbackPainter extends CustomPainter {
@@ -219,7 +223,9 @@ class _AuroraFallbackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AuroraFallbackPainter oldDelegate) =>
-      oldDelegate.animationValue != animationValue;
+      oldDelegate.animationValue != animationValue ||
+      oldDelegate.primaryColor != primaryColor ||
+      oldDelegate.secondaryColor != secondaryColor;
 }
 
 // ============================================================================

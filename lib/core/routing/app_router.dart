@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../main.dart';
 import '../models/user_profile.dart';
+import '../repositories/app_bootstrap_repository.dart';
 import '../repositories/exam_repository.dart';
 import '../../features/analytics/data/models/exam_history_item.dart';
 import '../../features/analytics/presentation/screens/exam_history_screen.dart';
@@ -38,6 +39,7 @@ import '../../features/exam/presentation/screens/model_test_catalog_screen.dart'
 import '../../features/onboarding/presentation/screens/onboarding_flow_screen.dart';
 import '../../features/practice_map/presentation/screens/admission_hiking_roadmap_screen.dart';
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
+import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
 /// Central Declarative Routes for Prep404
@@ -91,6 +93,28 @@ class AppRoutes {
   // Battle & Practice
   static const String battle = '/battle';
   static const String practice = '/practice';
+
+  /// Addresses shown by the tab shell (the old roadmap address leads to the
+  /// plan tab). Pushing one of them would build a second shell on top.
+  static const Set<String> _tabs = {
+    dashboard,
+    dashboardHome,
+    dashboardPlan,
+    dashboardBank,
+    dashboardLive,
+    dashboardHistory,
+    dashboardRanks,
+    hikingRoadmap,
+  };
+
+  static bool isTab(String route) => _tabs.contains(Uri.parse(route).path);
+}
+
+extension ServerRouteOpening on BuildContext {
+  /// Opens an address sent by the server (a notification, a banner): tabs are
+  /// switched to, other pages open on top.
+  void openServerRoute(String route) =>
+      AppRoutes.isTab(route) ? go(route) : push(route);
 }
 
 /// Listenable that notifies GoRouter to re-evaluate route redirection
@@ -181,6 +205,10 @@ final routerNotifierProvider = Provider<RouterNotifier>((ref) {
 final appRouterProvider =
     Provider.family<GoRouter, Future<void> Function()?>((ref, initializeApp) {
   final notifier = ref.watch(routerNotifierProvider);
+
+  // Read once, on the first dashboard page, so the shell and its home page
+  // always agree. A changed setting applies the next time the app opens.
+  late final useClassicLayout = AppBootstrapRepository().useClassicLayout;
 
   return GoRouter(
     initialLocation: AppRoutes.root,
@@ -307,6 +335,9 @@ final appRouterProvider =
           if (profile == null) {
             return RootFlowController(initializeApp: initializeApp);
           }
+          if (!useClassicLayout) {
+            return RedesignAppShell(navigationShell: navigationShell);
+          }
           return AppShell(
             navigationShell: navigationShell,
             profile: profile,
@@ -321,6 +352,8 @@ final appRouterProvider =
               path: AppRoutes.dashboardHome,
               name: 'dashboardHome',
               builder: (context, state) {
+                // The redesign shell draws Home, Practice, Review and Progress.
+                if (!useClassicLayout) return const SizedBox.shrink();
                 final profile = notifier.userProfile!;
                 return PrivateUniDashboardScreen(
                   profile: profile,
@@ -353,16 +386,20 @@ final appRouterProvider =
             GoRoute(
               path: AppRoutes.dashboardPlan,
               name: 'dashboardPlan',
-              builder: (context, state) => AdmissionHikingRoadmapScreen(
-                targetUniversityKeys: ref
-                        .watch(userProfileProvider)
-                        ?.targetSelections
-                        .keys
-                        .toList() ??
-                    [],
-                onStartTest: () => context.go(AppRoutes.dailyExam),
-                isEnglish: !AppStrings.of(context).isBangla,
-              ),
+              builder: (context, state) {
+                // The redesign shell draws the adaptive plan itself.
+                if (!useClassicLayout) return const SizedBox.shrink();
+                return AdmissionHikingRoadmapScreen(
+                  targetUniversityKeys: ref
+                          .watch(userProfileProvider)
+                          ?.targetSelections
+                          .keys
+                          .toList() ??
+                      [],
+                  onStartTest: () => context.go(AppRoutes.dailyExam),
+                  isEnglish: !AppStrings.of(context).isBangla,
+                );
+              },
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -803,6 +840,8 @@ final appRouterProvider =
           GoRoute(
             path: 'roadmap',
             name: 'hikingRoadmap',
+            redirect: (context, state) =>
+                useClassicLayout ? null : AppRoutes.dashboardPlan,
             builder: (context, state) {
               final profile = notifier.userProfile;
               return AdmissionHikingRoadmapScreen(

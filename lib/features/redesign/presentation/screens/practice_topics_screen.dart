@@ -1,41 +1,62 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
-import '../../../../core/repositories/v2_redesign_repository.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
-import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
-import 'practice_feedback_screen.dart';
+import '../../learner_refresh.dart';
+import '../widgets/topic_blocks.dart';
 
-class PracticeTopicSummary {
-  final String id;
-  final String subject;
-  final String title;
-  final double mastery;
-  final int dueMistakes;
-  final int questionCount;
+typedef MoreDestination = ({String label, IconData icon, String route});
 
-  const PracticeTopicSummary({
-    required this.id,
-    required this.subject,
-    required this.title,
-    required this.mastery,
-    required this.dueMistakes,
-    required this.questionCount,
-  });
-}
+/// The rest of the learner app, listed in the Practice tab and the sidebar.
+List<MoreDestination> moreDestinations(BuildContext context) => [
+      (
+        label: context.tr('Adaptive plan', 'অ্যাডাপ্টিভ প্ল্যান'),
+        icon: Icons.trending_up_rounded,
+        route: AppRoutes.dashboardPlan,
+      ),
+      (
+        label: context.tr('Universities', 'বিশ্ববিদ্যালয়'),
+        icon: Icons.account_balance_outlined,
+        route: AppRoutes.dashboardBank,
+      ),
+      (
+        label: context.tr('Live exams', 'লাইভ পরীক্ষা'),
+        icon: Icons.bolt_rounded,
+        route: AppRoutes.dashboardLive,
+      ),
+      (
+        label: context.tr('Exam history', 'পরীক্ষার ইতিহাস'),
+        icon: Icons.history_rounded,
+        route: AppRoutes.dashboardHistory,
+      ),
+      (
+        label: context.tr('Rankings', 'র‍্যাঙ্কিং'),
+        icon: Icons.emoji_events_outlined,
+        route: AppRoutes.dashboardRanks,
+      ),
+      (
+        label: context.tr('1v1 battle', '১ বনাম ১ ব্যাটল'),
+        icon: Icons.sports_kabaddi_rounded,
+        route: AppRoutes.battle,
+      ),
+    ];
 
-/// Figma L01 — Practice topics browser with subject chips, mastery bars, and quick drill launch.
+/// L01 Practice · subjects, then the topics that have questions.
 class RedesignPracticeTopicsScreen extends StatefulWidget {
-  final List<PracticeTopicSummary>? topics;
-  final V2RedesignRepository? repository;
-  final ValueChanged<PracticeTopicSummary>? onStartTopic;
+  final LearningInsightsRepository? insights;
+  final ValueChanged<CurriculumTopic>? onStartTopic;
+
+  /// Opens another part of the app by route.
+  final ValueChanged<String>? onOpen;
 
   const RedesignPracticeTopicsScreen({
     super.key,
-    this.topics,
-    this.repository,
+    this.insights,
     this.onStartTopic,
+    this.onOpen,
   });
 
   @override
@@ -45,283 +66,96 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
 
 class _RedesignPracticeTopicsScreenState
     extends State<RedesignPracticeTopicsScreen> {
-  late final V2RedesignRepository _repo =
-      widget.repository ?? V2RedesignRepository();
-  String _selectedSubject = 'All';
-  List<PracticeTopicSummary>? _liveTopics;
+  late final _insights = widget.insights ?? LearningInsightsRepository();
+  List<CurriculumTopic>? _topics;
+
+  /// null while unknown: a topic is never called "new" on a failed request.
+  Map<int, TopicPractice>? _practice;
+  bool _loading = false;
+
+  int _generation = 0;
 
   @override
   void initState() {
     super.initState();
-    if (widget.topics == null) {
-      _loadTopics();
-    }
+    LearnerRefresh.revision.addListener(_load);
+    _load();
   }
 
-  Future<void> _loadTopics() async {
-    final raw = await _repo.fetchPracticeTopicsRaw();
-    if (!mounted || raw.isEmpty) return;
+  @override
+  void dispose() {
+    LearnerRefresh.revision.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    final generation = ++_generation;
+    setState(() => _loading = true);
+    final (topics, practice) = await (
+      _insights.fetchCurriculum(refresh: refresh),
+      _insights.fetchPracticeMap()
+    ).wait;
+    if (!mounted || generation != _generation) return;
     setState(() {
-      _liveTopics = raw
-          .map(
-            (m) {
-              final id = m['id']?.toString() ?? m['topicId']?.toString() ?? '';
-              final topicNum = m['topicId'];
-              return PracticeTopicSummary(
-                id: id,
-                subject: m['subject']?.toString() ?? 'Mixed',
-                title: m['title']?.toString() ??
-                    (topicNum != null ? 'Topic #$topicNum' : 'Topic Drill'),
-                mastery: ((m['mastery'] as num?)?.toDouble() ?? 0.0)
-                    .clamp(0.0, 1.0),
-                dueMistakes: (m['dueMistakes'] as num?)?.toInt() ??
-                    (m['openMistakes'] as num?)?.toInt() ??
-                    0,
-                questionCount: (m['questionCount'] as num?)?.toInt() ??
-                    (m['seen'] as num?)?.toInt() ??
-                    20,
-              );
-            },
-          )
-          .where((t) => t.id.isNotEmpty)
-          .toList();
+      _loading = false;
+      _topics = topics ?? _topics;
+      if (practice != null) {
+        _practice = {for (final p in practice) p.topicId: p};
+      }
     });
-  }
-
-  static const _subjects = ['All', 'Physics', 'Math', 'Chemistry', 'English'];
-
-  static const _defaultTopics = [
-    PracticeTopicSummary(
-      id: 'phy-vectors',
-      subject: 'Physics',
-      title: 'Vectors & Kinematics',
-      mastery: 0.72,
-      dueMistakes: 3,
-      questionCount: 42,
-    ),
-    PracticeTopicSummary(
-      id: 'math-calculus',
-      subject: 'Math',
-      title: 'Differential Calculus',
-      mastery: 0.48,
-      dueMistakes: 5,
-      questionCount: 58,
-    ),
-    PracticeTopicSummary(
-      id: 'chem-organic',
-      subject: 'Chemistry',
-      title: 'Organic Reaction Mechanisms',
-      mastery: 0.61,
-      dueMistakes: 2,
-      questionCount: 36,
-    ),
-    PracticeTopicSummary(
-      id: 'eng-grammar',
-      subject: 'English',
-      title: 'Admission Grammar & Idioms',
-      mastery: 0.85,
-      dueMistakes: 0,
-      questionCount: 50,
-    ),
-  ];
-
-  List<PracticeTopicSummary> get _visibleTopics {
-    final all = widget.topics ?? _liveTopics ?? _defaultTopics;
-    if (_selectedSubject == 'All') return all;
-    return all.where((t) => t.subject == _selectedSubject).toList();
-  }
-
-  void _launchTopic(PracticeTopicSummary topic) {
-    if (widget.onStartTopic != null) {
-      widget.onStartTopic!(topic);
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PracticeFeedbackScreen(
-          title: '${topic.subject} · ${topic.title}',
-          items: [
-            PracticeFeedbackItem(
-              id: '${topic.id}-1',
-              stem: 'Quick drill on ${topic.title}: choose the best answer.',
-              options: const [
-                'Apply conservation law directly',
-                'Differentiate with respect to time',
-                'Check boundary conditions first',
-                'Use dimensional consistency',
-              ],
-              correctIndex: 0,
-              explanation:
-                  'Starting from the governing invariant avoids extra algebra under timed admission exam pressure.',
-              topicTag: topic.title,
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
-    final items = _visibleTopics;
+    final topics = _topics;
+    if (topics == null) {
+      return _loading
+          ? Center(child: CircularProgressIndicator(color: c.actionPrimary))
+          : RedesignRetry(
+              title: context.tr(
+                  'Couldn’t load the topics', 'টপিকগুলো লোড করা গেল না'),
+              message: context.tr('Check your connection and try again.',
+                  'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
+              action: context.tr('Try again', 'আবার চেষ্টা করো'),
+              onRetry: _load,
+            );
+    }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 680;
-        return ListView(
+    return LayoutBuilder(builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 680;
+      return RefreshIndicator(
+        onRefresh: () => _load(refresh: true),
+        color: c.actionPrimary,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
-            isWide ? RedesignSpacing.s32 : RedesignSpacing.s20,
-            isWide ? RedesignSpacing.s24 : RedesignSpacing.s16,
-            isWide ? RedesignSpacing.s32 : RedesignSpacing.s20,
-            RedesignSpacing.s32,
-          ),
+              wide ? 32 : 20, wide ? 24 : 16, wide ? 32 : 20, 96),
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Practice topics',
-                      style: RedesignTypography.displayH2(c.textPrimary),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Pick one weak topic for a focused 10-question drill.',
-                      style: RedesignTypography.bodyCaption(c.textSecondary),
-                    ),
-                  ],
+            Text(context.tr('Practice', 'অনুশীলন'),
+                style: RedesignTypography.displayH2(c.textPrimary)),
+            const SizedBox(height: RedesignSpacing.s12),
+            TopicBlocks(
+              topics: topics,
+              practice: _practice,
+              wide: wide,
+              onStartTopic: widget.onStartTopic,
+            ),
+            const SizedBox(height: RedesignSpacing.s24),
+            Text(context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
+                style: RedesignTypography.labelOverline(c.textBrand)),
+            const SizedBox(height: RedesignSpacing.s12),
+            RedesignBlockGrid(children: [
+              for (final m in moreDestinations(context))
+                RedesignBlock(
+                  icon: m.icon,
+                  title: m.label,
+                  onTap: () => widget.onOpen?.call(m.route),
                 ),
-                const Prep404Logo(height: 22),
-              ],
-            ),
-            const SizedBox(height: RedesignSpacing.s16),
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _subjects.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: RedesignSpacing.s8),
-                itemBuilder: (context, index) {
-                  final subj = _subjects[index];
-                  final selected = _selectedSubject == subj;
-                  return ChoiceChip(
-                    label: Text(subj),
-                    selected: selected,
-                    selectedColor: c.surfaceHero,
-                    backgroundColor: c.bgSubtle,
-                    side: BorderSide(
-                      color: selected ? c.surfaceHero : c.borderDefault,
-                    ),
-                    labelStyle: RedesignTypography.bodyCaption(
-                      selected ? c.textOnDark : c.textSecondary,
-                    ),
-                    onSelected: (_) => setState(() => _selectedSubject = subj),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: RedesignSpacing.s20),
-            if (isWide)
-              for (var i = 0; i < items.length; i += 2)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: _buildTopicCard(c, items[i])),
-                    const SizedBox(width: RedesignSpacing.s16),
-                    Expanded(
-                      child: i + 1 < items.length
-                          ? _buildTopicCard(c, items[i + 1])
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                )
-            else
-              ...items.map((topic) => _buildTopicCard(c, topic)),
+            ]),
           ],
-        ).animate().fadeIn(duration: 240.ms);
-      },
-    );
-  }
-
-  Widget _buildTopicCard(RedesignColors c, PracticeTopicSummary topic) {
-    final pct = (topic.mastery * 100).round();
-    return Container(
-      margin: const EdgeInsets.only(bottom: RedesignSpacing.s12),
-      padding: const EdgeInsets.all(RedesignSpacing.s16),
-      decoration: BoxDecoration(
-        color: c.surfaceCard,
-        borderRadius: BorderRadius.circular(RedesignRadii.md),
-        border: Border.all(color: c.borderDefault),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: c.surfacePlumSoft,
-                  borderRadius: BorderRadius.circular(RedesignRadii.full),
-                ),
-                child: Text(
-                  topic.subject.toUpperCase(),
-                  style: RedesignTypography.labelOverline(c.textBrand),
-                ),
-              ),
-              const Spacer(),
-              if (topic.dueMistakes > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: c.surfaceReviewSoft,
-                    borderRadius: BorderRadius.circular(RedesignRadii.full),
-                  ),
-                  child: Text(
-                    '${topic.dueMistakes} due',
-                    style: RedesignTypography.bodyCaption(c.textReview),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: RedesignSpacing.s8),
-          Text(
-            topic.title,
-            style: RedesignTypography.displayH3(c.textPrimary),
-          ),
-          const SizedBox(height: RedesignSpacing.s8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Mastery $pct%',
-                style: RedesignTypography.bodyCaption(c.textSecondary),
-              ),
-              Text(
-                '${topic.questionCount} questions',
-                style: RedesignTypography.bodyCaption(c.textMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: RedesignSpacing.s8),
-          RedesignProgressBar(
-            value: topic.mastery,
-            tone: topic.mastery >= 0.75
-                ? RedesignProgressTone.review
-                : RedesignProgressTone.primary,
-          ),
-          const SizedBox(height: RedesignSpacing.s12),
-          RedesignButton(
-            label: 'Start 10-question drill',
-            variant: RedesignButtonVariant.secondary,
-            onPressed: () => _launchTopic(topic),
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+    });
   }
 }

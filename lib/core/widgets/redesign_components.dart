@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../localization/app_strings.dart';
 import '../theme/redesign_tokens.dart';
 
 enum RedesignButtonVariant { primary, secondary, review, ghost }
@@ -254,9 +255,11 @@ class RedesignProgressBar extends StatelessWidget {
   }
 }
 
-/// Redesign 4-Tab Bottom Navigation Bar (Figma 58:290):
-/// Today · Practice · Review · Progress
+/// Bottom navigation: Today · Practice · Live · Review · Progress.
+/// Live is the raised orange button and opens the exam arena, so it is not one
+/// of the [selectedIndex] tabs (0-3).
 class RedesignBottomNav extends StatelessWidget {
+  /// Home · Plan · Universities · Live · History · Ranks.
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
 
@@ -269,80 +272,109 @@ class RedesignBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
-    const items = [
-      (label: 'Today', icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
-      (label: 'Practice', icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded),
-      (label: 'Review', icon: Icons.style_outlined, activeIcon: Icons.style_rounded),
-      (label: 'Progress', icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded),
-    ];
+
+    Widget item(int i, String label, IconData icon, IconData activeIcon,
+        {bool raised = false}) {
+      final active = i == selectedIndex;
+      void onTap() => onItemSelected(i);
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: active,
+          label: label,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            borderRadius: BorderRadius.circular(RedesignRadii.md),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 58),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 48,
+                    height: raised ? 36 : 32,
+                    decoration: BoxDecoration(
+                      color: raised
+                          ? c.actionPrimary
+                          : active
+                              ? c.surfacePrimarySoft
+                              : Colors.transparent,
+                      borderRadius: BorderRadius.circular(RedesignRadii.full),
+                      boxShadow: raised
+                          ? [
+                              BoxShadow(
+                                color: c.actionPrimary.withValues(alpha: 0.28),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Icon(
+                      active ? activeIcon : icon,
+                      size: raised ? 24 : 22,
+                      color: raised
+                          ? c.textOnPrimary
+                          : active
+                              ? c.textLink
+                              : c.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: RedesignSpacing.s4),
+                  // Six labels share a phone's width, so a long one shrinks.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: RedesignTypography.bodyCaption(
+                        raised || active ? c.textLink : c.textMuted,
+                      ).copyWith(
+                          fontSize: 11,
+                          fontWeight:
+                              raised || active ? FontWeight.w700 : null),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
         color: c.surfaceCard,
         border: Border(top: BorderSide(color: c.borderDefault)),
+        boxShadow: RedesignShadows.raised,
       ),
-      padding: const EdgeInsets.only(
-        left: RedesignSpacing.s12,
-        right: RedesignSpacing.s12,
-        top: RedesignSpacing.s8,
-        bottom: RedesignSpacing.s12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       child: SafeArea(
         top: false,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(items.length, (i) {
-            final item = items[i];
-            final active = i == selectedIndex;
-            return Expanded(
-              child: Semantics(
-                button: true,
-                selected: active,
-                label: item.label,
-                child: InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onItemSelected(i);
-                  },
-                  borderRadius: BorderRadius.circular(RedesignRadii.md),
-                  child: SizedBox(
-                    height: 56,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 56,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: active
-                                ? c.surfacePrimarySoft
-                                : Colors.transparent,
-                            borderRadius:
-                                BorderRadius.circular(RedesignRadii.full),
-                          ),
-                          child: Icon(
-                            active ? item.activeIcon : item.icon,
-                            size: 22,
-                            color: active ? c.textLink : c.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: RedesignSpacing.s4),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: RedesignTypography.bodyCaption(
-                            active ? c.textPrimary : c.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }),
+          children: [
+            item(0, context.tr('Home', 'হোম'), Icons.home_outlined,
+                Icons.home_rounded),
+            item(1, context.tr('Plan', 'প্ল্যান'), Icons.trending_up_rounded,
+                Icons.trending_up_rounded),
+            item(2, context.tr('Universities', 'বিশ্ববিদ্যালয়'),
+                Icons.account_balance_outlined, Icons.account_balance_rounded),
+            item(3, context.tr('Live', 'লাইভ'), Icons.bolt_rounded,
+                Icons.bolt_rounded,
+                raised: true),
+            item(4, context.tr('History', 'ইতিহাস'), Icons.history_rounded,
+                Icons.history_rounded),
+            item(5, context.tr('Ranks', 'র‍্যাঙ্ক'), Icons.emoji_events_outlined,
+                Icons.emoji_events_rounded),
+          ],
         ),
       ),
     );
@@ -414,10 +446,14 @@ class RedesignOptionTile extends StatelessWidget {
   final RedesignOptionState state;
   final VoidCallback? onTap;
 
+  /// Draws [option] when plain text is not enough (formulas).
+  final Widget Function(TextStyle style)? contentBuilder;
+
   const RedesignOptionTile({
     super.key,
     required this.letter,
     required this.option,
+    this.contentBuilder,
     this.state = RedesignOptionState.normal,
     this.onTap,
   });
@@ -516,10 +552,12 @@ class RedesignOptionTile extends StatelessWidget {
               ),
               const SizedBox(width: RedesignSpacing.s12),
               Expanded(
-                child: Text(
-                  option,
-                  style: RedesignTypography.banglaBody(textColor),
-                ),
+                child: contentBuilder
+                        ?.call(RedesignTypography.banglaBody(textColor)) ??
+                    Text(
+                      option,
+                      style: RedesignTypography.banglaBody(textColor),
+                    ),
               ),
               if (trailingIcon != null) ...[
                 const SizedBox(width: RedesignSpacing.s8),
@@ -530,5 +568,190 @@ class RedesignOptionTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A failed load, with a way to try again.
+class RedesignRetry extends StatelessWidget {
+  final String title;
+  final String message;
+  final String action;
+  final IconData icon;
+  final VoidCallback onRetry;
+
+  const RedesignRetry({
+    super.key,
+    required this.title,
+    required this.message,
+    this.action = 'Try again',
+    this.icon = Icons.cloud_off_rounded,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(RedesignSpacing.s24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 40, color: c.textMuted),
+              const SizedBox(height: RedesignSpacing.s16),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: RedesignTypography.displayH2(c.textPrimary)),
+              const SizedBox(height: RedesignSpacing.s8),
+              Text(message,
+                  textAlign: TextAlign.center,
+                  style: RedesignTypography.bodyRegular(c.textSecondary)),
+              const SizedBox(height: RedesignSpacing.s20),
+              RedesignButton(label: action, onPressed: onRetry),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tappable tile: icon, title, and what it is about.
+class RedesignBlock extends StatelessWidget {
+  final IconData? icon;
+
+  /// Shown in place of [icon], such as a university logo.
+  final Widget? leading;
+  final String title;
+  final String? caption;
+
+  /// A short line at the bottom, such as "Step 1 · 8 min".
+  final String? footer;
+  final double? progress;
+  final Color? color;
+
+  /// Icon and footer colour.
+  final Color? ink;
+  final Color? textColor;
+  final VoidCallback? onTap;
+
+  const RedesignBlock({
+    super.key,
+    this.icon,
+    this.leading,
+    required this.title,
+    this.caption,
+    this.footer,
+    this.progress,
+    this.color,
+    this.ink,
+    this.textColor,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    final ink = this.ink ?? c.textLink;
+    return Semantics(
+      button: onTap != null,
+      child: Material(
+        color: color ?? c.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(RedesignRadii.lg),
+          side: BorderSide(
+              color: color == null || color == c.surfaceCard
+                  ? c.borderDefault
+                  : ink.withValues(alpha: 0.22)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                leading ??
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: ink.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(RedesignRadii.md),
+                      ),
+                      child: Icon(icon, size: 20, color: ink),
+                    ),
+                const SizedBox(height: RedesignSpacing.s12),
+                Text(
+                  title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      RedesignTypography.labelButton(textColor ?? c.textPrimary),
+                ),
+                if (caption != null) ...[
+                  const SizedBox(height: RedesignSpacing.s4),
+                  Text(caption!,
+                      style: RedesignTypography.bodyCaption(
+                          textColor ?? c.textSecondary)),
+                ],
+                if (progress != null) ...[
+                  const SizedBox(height: RedesignSpacing.s12),
+                  RedesignProgressBar(value: progress!),
+                ],
+                if (footer != null) ...[
+                  const SizedBox(height: RedesignSpacing.s12),
+                  Text(footer!,
+                      style: RedesignTypography.bodyCaption(ink)
+                          .copyWith(fontWeight: FontWeight.w700)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Blocks side by side: two columns on a phone, up to four when there is room,
+/// one when large text needs the width. Blocks in a row are equally tall.
+class RedesignBlockGrid extends StatelessWidget {
+  final List<Widget> children;
+
+  const RedesignBlockGrid({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = RedesignSpacing.s12;
+    return LayoutBuilder(builder: (context, constraints) {
+      final least = MediaQuery.textScalerOf(context).scale(138);
+      final columns =
+          ((constraints.maxWidth + gap) / (least + gap)).floor().clamp(1, 4);
+      return Column(
+        children: [
+          for (var i = 0; i < children.length; i += columns) ...[
+            if (i > 0) const SizedBox(height: gap),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: gap,
+                children: [
+                  for (var j = i; j < i + columns; j++)
+                    Expanded(
+                      child: j < children.length
+                          ? children[j]
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    });
   }
 }

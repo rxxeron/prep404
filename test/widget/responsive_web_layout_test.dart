@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/features/auth/presentation/screens/auth_screen.dart';
 import 'package:prep404/features/onboarding/presentation/screens/onboarding_flow_screen.dart';
+import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/features/redesign/presentation/screens/redesign_app_shell.dart';
 import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
+
+import '../support/fake_v2_api.dart';
 
 void main() {
   testWidgets('AuthScreen adapts between desktop Web split layout and mobile',
@@ -101,26 +104,30 @@ void main() {
     expect(find.text('1. Medium'), findsOneWidget);
   });
 
-  testWidgets('TodayScreen places goal card beside hero card on wide desktop',
+  testWidgets('TodayScreen places reviews beside the next step on wide desktop',
       (tester) async {
     tester.view.physicalSize = const Size(1000, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      const ProviderScope(
+      ProviderScope(
         child: MaterialApp(
           home: Scaffold(
-            body: TodayScreen(),
+            body: TodayScreen(
+              initialSnapshot:
+                  TodaySnapshot.fromJson(today()),
+            ),
           ),
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    final heroTopLeft = tester.getTopLeft(find.text('START HERE'));
-    final goalTopLeft = tester.getTopLeft(find.text('Today’s goal'));
-    expect(goalTopLeft.dx, greaterThan(heroTopLeft.dx));
-    expect((goalTopLeft.dy - heroTopLeft.dy).abs(), lessThan(80));
+    final heroTopLeft = tester.getTopLeft(find.text('YOUR NEXT STEP'));
+    final reviewTopLeft =
+        tester.getTopLeft(find.textContaining('to review').first);
+    expect(reviewTopLeft.dx, greaterThan(heroTopLeft.dx + 200));
+    expect((reviewTopLeft.dy - heroTopLeft.dy).abs(), lessThan(80));
   });
 }

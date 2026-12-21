@@ -131,6 +131,103 @@ class CurriculumSubject {
       {required this.id, required this.code, required this.name});
 }
 
+/// A topic from the public curriculum, with its live question count.
+class CurriculumTopic {
+  final int id;
+  final String name;
+  final String nameBn;
+  final String subjectCode;
+  final String subjectName;
+  final int questions;
+  const CurriculumTopic({
+    required this.id,
+    required this.name,
+    this.nameBn = '',
+    required this.subjectCode,
+    required this.subjectName,
+    required this.questions,
+  });
+
+  String label({required bool bangla}) =>
+      bangla && nameBn.isNotEmpty ? nameBn : name;
+}
+
+/// What this learner has done in one topic (GET /api/v2/me/practice-map).
+class TopicPractice {
+  final int topicId;
+  final int seen;
+  final int correct;
+
+  /// 0-100 (the server sends 0-1).
+  final int mastery;
+  final String level; // new | weak | learning | strong | mastered
+  final int openMistakes;
+
+  const TopicPractice({
+    required this.topicId,
+    required this.seen,
+    required this.correct,
+    required this.mastery,
+    required this.level,
+    required this.openMistakes,
+  });
+
+  int get accuracy => seen > 0 ? (correct / seen * 100).round() : 0;
+
+  factory TopicPractice.fromJson(Map<String, dynamic> j) => TopicPractice(
+        topicId: (j['topicId'] as num).toInt(),
+        seen: (j['seen'] as num?)?.toInt() ?? 0,
+        correct: (j['correct'] as num?)?.toInt() ?? 0,
+        mastery: (((j['mastery'] as num?) ?? 0) * 100).round(),
+        level: j['level'] as String? ?? 'new',
+        openMistakes: (j['openMistakes'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// The learner's own place in this week's league.
+class LeagueStanding {
+  final int rank;
+  final int size;
+  final int weeklyXp;
+
+  /// XP needed to reach the learner above; null for first place.
+  final int? xpToNext;
+  const LeagueStanding({
+    required this.rank,
+    required this.size,
+    required this.weeklyXp,
+    this.xpToNext,
+  });
+}
+
+/// The server's verdict on one answer
+/// (PUT /api/v2/practice/sessions/:id/items/:position).
+class PracticeVerdict {
+  final int position;
+  final int chosen;
+
+  /// null when the question is in an exam that is still open.
+  final bool? correct;
+  final int? correctOption;
+  final String? explanation;
+
+  const PracticeVerdict({
+    required this.position,
+    required this.chosen,
+    this.correct,
+    this.correctOption,
+    this.explanation,
+  });
+
+  factory PracticeVerdict.fromJson(Map<String, dynamic> j) => PracticeVerdict(
+        position: (j['position'] as num).toInt(),
+        chosen: (j['chosen'] as num).toInt(),
+        correct: j['correct'] as bool?,
+        correctOption: (j['correctOption'] as num?)?.toInt(),
+        explanation: j['explanation'] as String?,
+      );
+}
+
 /// One question in a v2 practice session (options come without the key).
 class PracticeItem {
   final int position;
@@ -301,6 +398,145 @@ class LearningInsightsRepository {
           headers: _headers(),
           body: jsonEncode({'answers': answers, 'answerMs': answerMs})));
       return j == null ? null : PracticeSession.fromJson(j);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static List<CurriculumTopic>? _curriculum;
+
+  /// Every topic that has questions; null when the request failed. The list is
+  /// kept while the app is open; [refresh] asks the server again.
+  Future<List<CurriculumTopic>?> fetchCurriculum({bool refresh = false}) async {
+    final shared = identical(_client, ResilientApiClient());
+    if (shared && !refresh && _curriculum != null) return _curriculum;
+    try {
+      final j = _json(await _client.getWithFallback('/api/v2/curriculum/tree',
+          headers: _headers()));
+      if (j == null || j['tree'] is! List) return null;
+      final out = <CurriculumTopic>[];
+      for (final s in (j['tree'] as List).whereType<Map>()) {
+        for (final c in ((s['chapters'] as List?) ?? const []).whereType<Map>()) {
+          for (final t in ((c['topics'] as List?) ?? const []).whereType<Map>()) {
+            final questions = (t['approvedQuestions'] as num?)?.toInt() ?? 0;
+            if (questions == 0) continue;
+            out.add(CurriculumTopic(
+              id: (t['id'] as num).toInt(),
+              name: t['name'] as String,
+              nameBn: t['nameBn'] as String? ?? '',
+              subjectCode: s['code'] as String,
+              subjectName: s['name'] as String,
+              questions: questions,
+            ));
+          }
+        }
+      }
+      if (shared && out.isNotEmpty) _curriculum = out;
+      return out;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Topics this learner has practised; null when the request failed.
+  Future<List<TopicPractice>?> fetchPracticeMap() async {
+    try {
+      final j = _json(await _client.getWithFallback('/api/v2/me/practice-map',
+          headers: _headers()));
+      if (j == null || j['nodes'] is! List) return null;
+      return (j['nodes'] as List)
+          .whereType<Map>()
+          .map((m) => TopicPractice.fromJson(Map<String, dynamic>.from(m)))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Question ids of the learner's open mistakes, most missed first; null when
+  /// the request failed.
+  Future<List<String>?> fetchMistakeIds({int? topicId, int limit = 10}) async {
+    try {
+      final j = _json(await _client.getWithFallback(
+          '/api/v2/me/vault${topicId == null ? '' : '?topicId=$topicId'}',
+          headers: _headers()));
+      if (j == null || j['items'] is! List) return null;
+      return (j['items'] as List)
+          .whereType<Map>()
+          .map((m) => m['question_id'] as String)
+          .take(limit)
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// null when the learner has no league this week or the request failed.
+  Future<LeagueStanding?> fetchLeague({String? userId}) async {
+    final me = userId ?? SupabaseService().currentUser?.id;
+    if (me == null) return null;
+    try {
+      final j = _json(await _client.getWithFallback('/api/v2/me/league',
+          headers: _headers()));
+      final league = j?['league'];
+      if (league is! Map) return null;
+      final rows =
+          ((league['standings'] as List?) ?? const []).whereType<Map>().toList();
+      int xp(Map r) => (num.tryParse('${r['weekly_xp']}') ?? 0).toInt();
+      final at = rows.indexWhere((r) => r['user_id'] == me);
+      if (at < 0) return null;
+      return LeagueStanding(
+        rank: at + 1,
+        size: rows.length,
+        weeklyXp: xp(rows[at]),
+        xpToNext: at == 0 ? null : xp(rows[at - 1]) - xp(rows[at]),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens a session. [key] makes a repeated request return the same session.
+  /// `noQuestions` is the server saying this selection has none.
+  Future<({PracticeSession? session, bool noQuestions})> openPractice(
+      Map<String, dynamic> request, String key) async {
+    try {
+      final res = await _client.postWithFallback('/api/v2/practice/sessions',
+          headers: {..._headers(), 'Idempotency-Key': key},
+          body: jsonEncode(request),
+          timeout: const Duration(seconds: 12));
+      final j = _json(res, ok: {200, 201});
+      return (
+        session: j == null ? null : PracticeSession.fromJson(j),
+        noQuestions: res?.statusCode == 409,
+      );
+    } catch (_) {
+      return (session: null, noQuestions: false);
+    }
+  }
+
+  /// Sends one answer and returns the verdict. If an earlier try did reach the
+  /// server, that answer stands and its verdict is returned.
+  Future<PracticeVerdict?> answerPractice(
+      String sessionId, int position, int chosen, int ms) async {
+    try {
+      final res = await _client.putWithFallback(
+          '/api/v2/practice/sessions/$sessionId/items/$position',
+          headers: _headers(),
+          body: jsonEncode({'chosen': chosen, 'ms': ms}));
+      if (res?.statusCode == 409) {
+        final s = _json(await _client.getWithFallback(
+            '/api/v2/practice/sessions/$sessionId',
+            headers: _headers()));
+        for (final a in ((s?['answered'] as List?) ?? const []).whereType<Map>()) {
+          if (a['position'] == position) {
+            return PracticeVerdict.fromJson(Map<String, dynamic>.from(a));
+          }
+        }
+        return null;
+      }
+      final j = _json(res);
+      return j == null ? null : PracticeVerdict.fromJson(j);
     } catch (_) {
       return null;
     }

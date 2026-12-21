@@ -1,4 +1,12 @@
+import '../utils/dhaka_time.dart';
 import 'university_target.dart';
+
+typedef AnnouncedExam = ({
+  PrivateUniversity university,
+  DateTime date,
+  String time,
+  int days
+});
 
 /// Candidate Profile with targeted universities, disciplines, and academic history
 class UserProfile {
@@ -103,6 +111,38 @@ class UserProfile {
   /// Returns total targeted programs count
   int get totalTargetedPrograms {
     return targetSelections.values.fold(0, (acc, list) => acc + list.length);
+  }
+
+  /// The next published exam of each target, soonest first. Targets without
+  /// a published date are left out.
+  List<AnnouncedExam> get announcedExams => announcedExamsAt(DateTime.now());
+
+  /// Days are counted in Bangladesh, whatever zone the device is set to.
+  List<AnnouncedExam> announcedExamsAt(DateTime instant) {
+    final now = DhakaTime.now(instant);
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final exams = <AnnouncedExam>[];
+    for (final uni in UniversityCatalog.universities) {
+      if (!targetSelections.containsKey(uni.id)) continue;
+      AnnouncedExam? next;
+      for (final cycle in uni.admissionCycles) {
+        final date = cycle.examDate;
+        if (date == null) continue;
+        final days = DateTime.utc(date.year, date.month, date.day)
+            .difference(today)
+            .inDays;
+        if (days >= 0 && (next == null || days < next.days)) {
+          next = (
+            university: uni,
+            date: date,
+            time: cycle.examTime.trim(),
+            days: days
+          );
+        }
+      }
+      if (next != null) exams.add(next);
+    }
+    return exams..sort((a, b) => a.days.compareTo(b.days));
   }
 
   /// Calculates minimum days remaining until the nearest targeted exam
