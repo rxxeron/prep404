@@ -170,8 +170,8 @@ class ExamSubmissionResult {
       timeTakenSeconds: (json['timeTakenSeconds'] as num?)?.toInt() ?? 0,
       rank: (json['rank'] as num?)?.toInt() ??
           (json['liveRank'] as num?)?.toInt() ??
-          1,
-      totalParticipants: (json['totalParticipants'] as num?)?.toInt() ?? 1,
+          0,
+      totalParticipants: (json['totalParticipants'] as num?)?.toInt() ?? 0,
       shareableResultText: (json['shareableResultText'] ?? '').toString(),
       feedback: feedbackList,
       isPractice: json['isPractice'] == true,

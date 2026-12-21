@@ -219,7 +219,7 @@ The exam runner is designed to build actual mental endurance and test temperamen
   - Sticky floating **`ExamTimerPill`** showing real-time countdown; pulses crimson when under 5 minutes remain.
   - Answers are submitted via `ResilientApiClient` with an `Idempotency-Key`, automatic server-side `public.users` sync, and local SQLite fallback queuing (`OfflineStorageService.enqueuePendingSubmission`) on network drop.
 - **Automated Marksheet & Scorecard (`ExamScoreCard`)**:
-  - The score is the server's. Submitting returns `202` ("grading"), so the app reads `GET /api/v2/attempts/:id` until the attempt is graded (about 11 seconds at most) before it shows a score. If marking takes longer, the exam shows "Your answers are in": the accepted answers and their time are locked, and "See my result" asks again for the same submission; it never shows a zero in the meantime. When an earlier submission of the attempt is the one that counted, the scorecard says so and leaves out the time and the picks on this screen (its own answers appear once the exam closes). When the server did not take a submission, the student goes on editing with the countdown (same deadline) and integrity tracking running.
+  - The score is the server's. Submitting returns `202` ("grading"), so the app reads `GET /api/v2/attempts/:id` until the attempt is graded (up to six reads with about 11 seconds of waiting between them) before it shows a score. If marking takes longer, the exam shows "Your answers are in": the accepted answers and their time are locked, and "See my result" asks again for the same submission; it never shows a zero in the meantime. When an earlier submission of the attempt is the one that counted, the scorecard says so and leaves out the time and the picks on this screen (its own answers appear once the exam closes). When the server did not take a submission, the student goes on editing with the countdown (same deadline) and integrity tracking running.
   - Penalties are each exam's own database value (`0.00` / **No Negative Marking** for all 8 Bangladeshi private universities; `-0.25` only where officially applicable).
   - **Answers stay locked until the exam closes**: the server sends right answers and explanations only after `closes_at`. Until then the score card and the script review say when they open, and no answer is marked wrong for want of a key. Without a rank from the server the card shows "—".
   - Real **Attempt Summary** (total marks, accuracy %, correct/wrong/skipped counts, subject-wise breakdown using actual negative-mark rules) and **Share Your Score Summary** (clipboard text share — no fabricated cut-offs or dead URLs).
@@ -316,7 +316,7 @@ stateDiagram-v2
   - **Critical Decay Risk (< 60%)**: Crimson Red `#EF4444`
   - **Four FSRS Confidence Buttons**: `Again` (1-day reset), `Hard` (mild interval increase), `Good` (normal recall interval), `Easy` (long interval boost).
 - **Study Streak (`study_streak_detail_screen.dart`, `/dashboard/streak-detail`)**:
-  - **Source**: `GET /api/v2/me/progress` (current and longest streak, freezes, totals, last 7 days) and `GET /api/v2/me/progress/days` (the student's study days of the past year). Without the second one the screens show the last 7 days. Days are Dhaka days. A graded exam or practice session counts as study.
+  - **Source**: `GET /api/v2/me/progress` (current and longest streak, freezes, totals, last 7 days) and `GET /api/v2/me/progress/days` (the student's study days of the past year). Without the second one the screens show the last 7 days. Days are Dhaka days. A graded exam or practice session counts as study; a battle or card review alone does not. The in-memory copy is kept per signed-in student.
   - **Streak sheet (`StudyStreakModalContent`)**: the seven days ending today, with their dates, so a streak that began last week stays visible. It says whether today is done and how many freezes the student has.
   - **Month calendar (`StreakCalendar`)**: every study day marked, one month at a time, back to the first known day. Shown only when the study days are available; otherwise the page shows the last 7 days.
   - There is no XP multiplier: the server awards none, so none is shown.
@@ -328,7 +328,7 @@ stateDiagram-v2
     - **Total Streak Cycles**: Separate streak runs in the known study days.
     - **Streak Freeze Shields**: How many the student has; each covers 1 missed day.
   - **Streaked Timeline & History Journal**: Chronological log of each continuous streak period showing start and end dates, days continued, questions solved, and freeze tags.
-  - **Weekly Habit Activity Strip**: Mon–Sun 7-day visual calendar reflecting verified active days from `user_daily_activity` with checkmarks and dynamic flame on current day.
+  - **Weekly Habit Activity Strip**: On the detail screen only: this week, Mon–Sun, from the same study days, with checkmarks and dynamic flame on current day.
   - **Consistency Milestone Ladder**: Tiered milestone badges (3-Day Spark, 7-Day Week Warrior, 14-Day Fortnight Habit, 30-Day Admission Titan, 60-Day Phoenix Ascended) with progress tracking.
 - **Multi-Week Study Heatmap**: GitHub-style activity matrix logging daily question volume and consistency streaks.
 - **Readiness Radial Gauge**: Real-time algorithmic gauge estimating candidate probability of clearing target admission cutoffs.
@@ -685,7 +685,7 @@ flowchart LR
 ## 10. **Study Streak, Consistency Level & Live Database Synchronization**
 
 - **Real-Time Cross-Screen Streak Synchronization**: Dashboard headers (`MainDashboardScreen`), study streak quick-modals (`StudyStreakModalContent`), and detailed streak timelines (`StudyStreakDetailScreen`) share an in-memory cached single source of truth via `ExamRepository.cachedStreak` and `ExamRepository.fetchUserStreakDetails()`. The local flame counter (`🔥`) and weekly habit strips dynamically reflect remote state with zero 0-vs-1 discrepancies or race conditions.
-- **Weekly Habit Activity Consistency**: Verified 7-day strip (`Mon` through `Sun`) uses identical layout across both the quick modal and detail screens. Shows completed checkmarks only for calendar dates with verified practice from `user_daily_activity`, and displays an active glowing flame on the current day when practice is required to preserve the streak.
+- **Weekly Habit Activity Consistency**: The detail screen shows this week (`Mon` through `Sun`); the quick modal shows the seven days ending today. Both mark only the study days the server reports. The detail strip displays an active glowing flame on the current day when practice is required to preserve the streak.
 - **Consistency Level & Habit Reliability Index**: Computes learner study consistency based on weekly active day frequency and chain retention. Displays tiers:
   - **High Consistency (≥ 80%)**: Top-tier daily admission preparation habit.
   - **Moderate Consistency (50% – 79%)**: Solid study habit momentum.

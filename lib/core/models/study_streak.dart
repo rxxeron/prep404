@@ -27,16 +27,20 @@ Map<String, dynamic> streakFromProgress(
       ((m[a] ?? m[b]) as num?)?.toInt() ?? 0;
 
   final today = _date(now ?? DateTime.now());
+  final lastActive = parseStudyDay(streak['lastActiveDay']);
+  // A battle or a card review also makes a row for its day, without questions;
+  // those do not count towards the streak.
   final questions = <DateTime, int>{
     for (final d in days)
       if (parseStudyDay(d['day']) case final day?)
-        day: (d['questions'] as num?)?.toInt() ?? 0,
+        if (((d['questions'] as num?)?.toInt() ?? 0) case final n
+            when n > 0 || day == lastActive)
+          day: n,
   };
   final sorted = questions.keys.toList()..sort();
 
   // The server clears a broken streak only at the next study day.
-  final last = parseStudyDay(streak['lastActiveDay']) ??
-      (sorted.isEmpty ? null : sorted.last);
+  final last = lastActive ?? (sorted.isEmpty ? null : sorted.last);
   final freezes = read(streak, 'freezes', 'streakFreezesAvailable');
   final alive =
       last != null && _gap(last, today) <= (freezes > 0 ? 2 : 1);
