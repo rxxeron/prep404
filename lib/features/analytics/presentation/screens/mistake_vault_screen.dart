@@ -65,8 +65,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
     }
 
     final lists = await Future.wait([
-      ExamRepository().fetchVaultQuestions('wrong'),
-      ExamRepository().fetchVaultQuestions('skipped'),
+      ExamRepository().fetchVaultQuestions(kind: 'wrong'),
+      ExamRepository().fetchVaultQuestions(kind: 'skipped'),
     ]);
     if (!mounted) return;
 
@@ -86,16 +86,21 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
     final topicId = topic['topicId'];
     if (topicId == null) return;
     setState(() => _openingTopicId = topicId);
-    List<String>? ids;
+    VaultQuestions? found;
     try {
-      ids = await ExamRepository().fetchVaultQuestionIds(topicId: topicId);
+      found = await ExamRepository().fetchVaultQuestions(topicId: topicId);
     } catch (_) {}
     if (!mounted) return;
     setState(() => _openingTopicId = null);
-    if (ids == null || ids.isEmpty) {
+    // Questions of a running exam can't be practised yet, so they must not
+    // take the places of ones that can.
+    final ids = [for (final q in found?.questions ?? const []) q.id as String];
+    if (ids.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text("Couldn't load these questions. Try again.")),
+        SnackBar(
+            content: Text((found?.locked ?? 0) > 0
+                ? 'These questions open when the live exam closes.'
+                : "Couldn't load these questions. Try again.")),
       );
       return;
     }
@@ -105,7 +110,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
           title: 'Mistakes: ${topic['topicName']}',
           request: {
             'mode': 'vault',
-            'questionIds': ids!.take(_practiceSize).toList(),
+            'questionIds': ids.take(_practiceSize).toList(),
           },
         ),
       ),
