@@ -25,11 +25,29 @@ MentorRequestStatus _statusFrom(Object? raw) {
 DateTime _date(Object? raw) =>
     DateTime.tryParse(raw?.toString() ?? '')?.toLocal() ?? DateTime.now();
 
+/// What learners may see of the mentor who replies.
+class MentorCard {
+  final String name;
+  final String? photoUrl;
+  final String? university;
+  const MentorCard({required this.name, this.photoUrl, this.university});
+
+  static MentorCard? fromJson(Object? raw) =>
+      raw is Map && raw['name'] is String
+          ? MentorCard(
+              name: raw['name'] as String,
+              photoUrl: raw['photoUrl'] as String?,
+              university: raw['university'] as String?,
+            )
+          : null;
+}
+
 class MentorRequest {
   final String id;
   final String subject;
   final MentorRequestStatus status;
   final String? mentorName;
+  final MentorCard? mentor;
   final int? rating;
   final String? lastMessage;
   final String? questionId;
@@ -41,6 +59,7 @@ class MentorRequest {
     required this.subject,
     required this.status,
     this.mentorName,
+    this.mentor,
     this.rating,
     this.lastMessage,
     this.questionId,
@@ -58,6 +77,7 @@ class MentorRequest {
         subject: json['subject']?.toString() ?? '',
         status: _statusFrom(json['status']),
         mentorName: json['mentorName'] as String?,
+        mentor: MentorCard.fromJson(json['mentor']),
         rating: (json['rating'] as num?)?.toInt(),
         lastMessage: json['lastMessage'] as String?,
         questionId: json['questionId'] as String?,
@@ -70,6 +90,7 @@ class MentorMessage {
   final String id;
   final bool fromMentor;
   final String authorName;
+  final MentorCard? mentor;
   final String body;
   final DateTime createdAt;
 
@@ -77,6 +98,7 @@ class MentorMessage {
     required this.id,
     required this.fromMentor,
     required this.authorName,
+    this.mentor,
     required this.body,
     required this.createdAt,
   });
@@ -85,6 +107,7 @@ class MentorMessage {
         id: json['id']?.toString() ?? '',
         fromMentor: json['authorType'] == 'mentor',
         authorName: json['authorName']?.toString() ?? '',
+        mentor: MentorCard.fromJson(json['mentor']),
         body: json['body']?.toString() ?? '',
         createdAt: _date(json['createdAt']),
       );
@@ -160,7 +183,8 @@ class HumanMentorRepository {
     } catch (_) {}
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw MentorApiException(
-        data['error']?.toString() ?? 'Something went wrong. Please try again.',
+        (data['message'] ?? data['error'])?.toString() ??
+            'Something went wrong. Please try again.',
         res.statusCode,
       );
     }
@@ -209,6 +233,16 @@ class HumanMentorRepository {
     final res = await ResilientApiClient().postWithFallback('$_base/$id/messages',
         headers: _headers(), body: jsonEncode({'body': body.trim()}));
     _ok(res);
+  }
+
+  /// Reopens an ended session. True when the same mentor has it again.
+  Future<bool> reconnect(String id, String body) async {
+    final res = await ResilientApiClient().postWithFallback(
+        '$_base/$id/reconnect',
+        headers: _headers(),
+        timeout: const Duration(seconds: 10),
+        body: jsonEncode({'body': body.trim()}));
+    return _ok(res)['sameMentor'] == true;
   }
 
   Future<void> rate(String id, int rating, {String? comment}) async {

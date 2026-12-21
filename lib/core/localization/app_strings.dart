@@ -436,4 +436,60 @@ class AppStrings {
   String get mentorAnswered => _text('Answered', 'উত্তর দেওয়া হয়েছে');
   String get mentorClosed => _text('Closed', 'বন্ধ');
   String get mentorYou => _text('You', 'আপনি');
+  String get mentorEnded => _text(
+      'This session has ended. Write again any time to reconnect.',
+      'এই সেশনটি শেষ হয়েছে। আবার যুক্ত হতে যেকোনো সময় লিখুন।');
+  String get mentorReconnectHint => _text('Write to reconnect…', 'আবার যুক্ত হতে লিখুন…');
+  String get mentorReconnect => _text('Reconnect', 'আবার যুক্ত হোন');
+  String get mentorReconnectedSame => _text(
+      'Sent. Your mentor has the session again.',
+      'পাঠানো হয়েছে। আপনার মেন্টর আবার সেশনটি পেয়েছেন।');
+  String get mentorReconnectedOther => _text(
+      'Sent. Any available mentor can reply now.',
+      'পাঠানো হয়েছে। এখন যেকোনো মেন্টর উত্তর দিতে পারবেন।');
+
+  String get myProfileTitle => _text('My profile', 'আমার প্রোফাইল');
+  String get profileAbout => _text('About you', 'আপনার সম্পর্কে');
+  String get profilePrivate =>
+      _text('Contact details (private)', 'যোগাযোগের তথ্য (ব্যক্তিগত)');
+  String get profileName => _text('Name', 'নাম');
+  String get profileNameNeeded => _text('Write your name.', 'আপনার নাম লিখুন।');
+  String get profileNameFirst => _text(
+      'Save your name first, then add a picture.',
+      'আগে নাম সেভ করুন, তারপর ছবি দিন।');
+  String get profileUniversity =>
+      _text('University or college', 'বিশ্ববিদ্যালয় বা কলেজ');
+  String get profileSubjects =>
+      _text('Subjects, separated by commas', 'বিষয়, কমা দিয়ে লিখুন');
+  String get profileStudentId => _text('Student ID', 'স্টুডেন্ট আইডি');
+  String get profileEmail => _text('Email', 'ইমেইল');
+  String get profilePhone => _text('Mobile number', 'মোবাইল নম্বর');
+  String get profileWhatsapp => _text('WhatsApp number', 'হোয়াটসঅ্যাপ নম্বর');
+  String get profileBirthday => _text('Date of birth', 'জন্ম তারিখ');
+  String get profileAddress => _text('Address', 'ঠিকানা');
+  String get profileAddPhoto => _text('Add a picture', 'ছবি দিন');
+  String get profileChangePhoto => _text('Change picture', 'ছবি বদলান');
+  String get profileBadPhoto => _text(
+      'Could not read that picture. Try another one.',
+      'ছবিটি পড়া যায়নি। অন্য একটি দিন।');
+  String get profilePhotoSaved => _text('Picture saved.', 'ছবি সেভ হয়েছে।');
+  String get profileSave => _text('Save', 'সেভ করুন');
+  String get profileSaved => _text('Profile saved.', 'প্রোফাইল সেভ হয়েছে।');
+  String get profileRetry => _text('Try again', 'আবার চেষ্টা করুন');
+  String profileMissing(List<String> fields) {
+    final names = {
+      'displayName': profileName,
+      'email': profileEmail,
+      'phone': profilePhone,
+      'whatsapp': profileWhatsapp,
+      'avatarUrl': _text('Picture', 'ছবি'),
+      'university': profileUniversity,
+      'subjects': _text('Subjects', 'বিষয়'),
+      'dateOfBirth': profileBirthday,
+      'studentId': profileStudentId,
+      'address': profileAddress,
+    };
+    return '${_text('Still to add', 'এখনো বাকি')}: '
+        '${fields.map((f) => names[f] ?? f).join(', ')}';
+  }
 }

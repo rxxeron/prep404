@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/human_mentor_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/person_avatar.dart';
 import 'mentor_requests_screen.dart';
 
 class MentorThreadScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
     }
   }
 
-  Future<void> _send() async {
+  Future<void> _send({required bool reconnect}) async {
     final s = AppStrings.of(context);
     final text = _input.text.trim();
     if (text.isEmpty) return;
@@ -55,7 +56,18 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
     }
     setState(() => _sending = true);
     try {
-      await HumanMentorRepository().sendFollowUp(widget.requestId, text);
+      if (reconnect) {
+        final same =
+            await HumanMentorRepository().reconnect(widget.requestId, text);
+        _rated = false;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(
+                  same ? s.mentorReconnectedSame : s.mentorReconnectedOther)));
+        }
+      } else {
+        await HumanMentorRepository().sendFollowUp(widget.requestId, text);
+      }
       if (_input.text.trim() == text) {
         _input.clear();
       }
@@ -101,6 +113,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
         ],
       ),
       body: Column(children: [
+        if (req?.mentor != null) _MentorHeader(req!.mentor!),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
@@ -128,27 +141,43 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
                       }
                       final m = t.messages[i];
                       final mine = !m.fromMentor;
-                      return Align(
-                        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          padding: const EdgeInsets.all(12),
-                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
-                          decoration: BoxDecoration(
-                            color: mine ? colors.primary.withValues(alpha: 0.14) : colors.surface,
-                            border: mine ? null : Border.all(color: colors.deepPlum.withValues(alpha: 0.25)),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${mine ? s.mentorYou : m.authorName} · ${_time(m.createdAt)}',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: mine ? colors.textSecondary : colors.deepPlum)),
-                            const SizedBox(height: 4),
-                            SelectableText(m.body, style: TextStyle(color: colors.textPrimary, height: 1.4)),
-                          ]),
+                      final bubble = Container(
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.all(12),
+                        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+                        decoration: BoxDecoration(
+                          color: mine ? colors.primary.withValues(alpha: 0.14) : colors.surface,
+                          border: mine ? null : Border.all(color: colors.deepPlum.withValues(alpha: 0.25)),
+                          borderRadius: BorderRadius.circular(16),
                         ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${mine ? s.mentorYou : m.authorName} · ${_time(m.createdAt)}',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: mine ? colors.textSecondary : colors.deepPlum)),
+                          const SizedBox(height: 4),
+                          SelectableText(m.body, style: TextStyle(color: colors.textPrimary, height: 1.4)),
+                        ]),
+                      );
+                      return Row(
+                        mainAxisAlignment: mine
+                            ? MainAxisAlignment.end
+                            : MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!mine) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: PersonAvatar(
+                                  url: m.mentor?.photoUrl,
+                                  name: m.authorName,
+                                  size: 32),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Flexible(child: bubble),
+                        ],
                       );
                     },
                   ),
@@ -159,7 +188,14 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(_error!, style: TextStyle(color: colors.dangerRed, fontSize: 12)),
           ),
-        if (t != null && !closed)
+        if (t != null && closed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(s.mentorEnded,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+          ),
+        if (t != null)
           SafeArea(
             top: false,
             child: Padding(
@@ -171,20 +207,53 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
                     minLines: 1,
                     maxLines: 4,
                     maxLength: 2000,
-                    decoration: InputDecoration(hintText: s.mentorFollowUpHint, counterText: ''),
+                    decoration: InputDecoration(
+                        hintText: closed
+                            ? s.mentorReconnectHint
+                            : s.mentorFollowUpHint,
+                        counterText: ''),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: s.mentorSend,
+                  tooltip: closed ? s.mentorReconnect : s.mentorSend,
                   constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   style: IconButton.styleFrom(backgroundColor: colors.primary),
-                  onPressed: _sending ? null : _send,
+                  onPressed:
+                      _sending ? null : () => _send(reconnect: closed),
                   icon: const Icon(Icons.send_rounded, color: Colors.white),
                 ),
               ]),
             ),
           ),
+      ]),
+    );
+  }
+}
+
+class _MentorHeader extends StatelessWidget {
+  final MentorCard mentor;
+  const _MentorHeader(this.mentor);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      color: colors.surface,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(children: [
+        PersonAvatar(url: mentor.photoUrl, name: mentor.name, size: 44),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(mentor.name,
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, color: colors.textPrimary)),
+            if (mentor.university != null)
+              Text(mentor.university!,
+                  style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+          ]),
+        ),
       ]),
     );
   }

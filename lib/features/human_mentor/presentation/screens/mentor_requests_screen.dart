@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/human_mentor_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/person_avatar.dart';
 import 'ask_mentor_sheet.dart';
 import 'mentor_thread_screen.dart';
 
@@ -175,8 +176,25 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
                                     ],
                                     if (r.mentorName != null) ...[
                                       const SizedBox(height: 4),
-                                      Text(r.mentorName!,
-                                          style: TextStyle(color: colors.deepPlum, fontSize: 12, fontWeight: FontWeight.w600)),
+                                      Row(children: [
+                                        PersonAvatar(
+                                            url: r.mentor?.photoUrl,
+                                            name: r.mentorName!,
+                                            size: 24),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                              [
+                                                r.mentorName!,
+                                                if (r.mentor?.university != null)
+                                                  r.mentor!.university!,
+                                              ].join(' · '),
+                                              style: TextStyle(
+                                                  color: colors.deepPlum,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600)),
+                                        ),
+                                      ]),
                                     ],
                                   ]),
                                 ),
