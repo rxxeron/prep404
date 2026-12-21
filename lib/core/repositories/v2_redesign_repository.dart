@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import '../network/resilient_api_client.dart';
 import '../services/cache_service.dart';
@@ -183,6 +184,10 @@ class ProgressSnapshot {
   final int answered;
   final int correct;
 
+  /// Questions answered per day, keyed `YYYY-MM-DD`; days without practice are
+  /// absent.
+  final Map<String, int> questionsByDay;
+
   const ProgressSnapshot({
     required this.xp,
     required this.currentStreak,
@@ -191,6 +196,7 @@ class ProgressSnapshot {
     required this.consistency,
     required this.answered,
     required this.correct,
+    this.questionsByDay = const {},
   });
 
   factory ProgressSnapshot.fromJson(Map<String, dynamic> json) {
@@ -204,6 +210,11 @@ class ProgressSnapshot {
       consistency: s['consistency']?.toString() ?? 'developing',
       answered: (t['answered'] as num?)?.toInt() ?? 0,
       correct: (t['correct'] as num?)?.toInt() ?? 0,
+      questionsByDay: {
+        for (final d in ((json['last7Days'] as List?) ?? const []).whereType<Map>())
+          if ('${d['day']}'.length >= 10)
+            '${d['day']}'.substring(0, 10): (d['questions'] as num?)?.toInt() ?? 0,
+      },
     );
   }
 }
@@ -314,27 +325,31 @@ class V2RedesignRepository {
               .toList();
           final contentById = <String, Map<String, dynamic>>{};
           if (missingIds.isNotEmpty) {
-            try {
-              final idsParam = missingIds.map(Uri.encodeQueryComponent).join(',');
-              final qRes = await _client.getWithFallback(
-                '/api/v2/questions/review-cards?ids=$idsParam',
-                headers: _headers(),
-              );
-              if (qRes != null && qRes.statusCode == 200) {
-                final qDecoded = jsonDecode(qRes.body);
-                if (qDecoded is Map<String, dynamic> &&
-                    qDecoded['cards'] is List) {
-                  for (final row in (qDecoded['cards'] as List).whereType<Map>()) {
-                    final m = Map<String, dynamic>.from(row);
-                    final qid = m['questionId']?.toString() ?? '';
-                    if (qid.isNotEmpty && m['status'] == 'ok') {
-                      contentById[qid] = m;
-                    }
-                  }
-                }
+            final idsParam = missingIds.map(Uri.encodeQueryComponent).join(',');
+            final qRes = await _client.getWithFallback(
+              '/api/v2/questions/review-cards?ids=$idsParam',
+              headers: _headers(),
+            );
+            // Without the question text there is nothing to review: a failure.
+            if (qRes == null || qRes.statusCode != 200) return null;
+            final qDecoded = jsonDecode(qRes.body);
+            for (final row in ((qDecoded as Map)['cards'] as List).whereType<Map>()) {
+              final m = Map<String, dynamic>.from(row);
+              final qid = m['questionId']?.toString() ?? '';
+              if (m['status'] == 'ok') {
+                contentById[qid] = m;
+              } else if (m['status'] == 'gone') {
+                // Withdrawn question: drop its card so it stops counting as due.
+                unawaited(_client.deleteWithFallback('/api/v2/me/review/$qid',
+                    headers: _headers()));
               }
-            } catch (_) {}
+            }
           }
+          // A question in an open exam (or withdrawn) has no text to show.
+          rawCards.removeWhere((c) {
+            final qid = c['questionId']?.toString() ?? '';
+            return missingIds.contains(qid) && !contentById.containsKey(qid);
+          });
           return rawCards.map((c) {
             final qid = c['questionId']?.toString() ?? '';
             final hydrated = contentById[qid];

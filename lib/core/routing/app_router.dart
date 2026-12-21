@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../main.dart';
 import '../models/user_profile.dart';
+import '../repositories/app_bootstrap_repository.dart';
 import '../repositories/exam_repository.dart';
 import '../../features/analytics/data/models/exam_history_item.dart';
 import '../../features/analytics/presentation/screens/exam_history_screen.dart';
@@ -38,6 +39,7 @@ import '../../features/exam/presentation/screens/model_test_catalog_screen.dart'
 import '../../features/onboarding/presentation/screens/onboarding_flow_screen.dart';
 import '../../features/practice_map/presentation/screens/admission_hiking_roadmap_screen.dart';
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
+import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
 /// Central Declarative Routes for Prep404
@@ -182,6 +184,10 @@ final appRouterProvider =
     Provider.family<GoRouter, Future<void> Function()?>((ref, initializeApp) {
   final notifier = ref.watch(routerNotifierProvider);
 
+  // Read once, on the first dashboard page, so the shell and its home page
+  // always agree. A changed setting applies the next time the app opens.
+  late final useClassicLayout = AppBootstrapRepository().useClassicLayout;
+
   return GoRouter(
     initialLocation: AppRoutes.root,
     refreshListenable: notifier,
@@ -307,6 +313,9 @@ final appRouterProvider =
           if (profile == null) {
             return RootFlowController(initializeApp: initializeApp);
           }
+          if (!useClassicLayout) {
+            return RedesignAppShell(navigationShell: navigationShell);
+          }
           return AppShell(
             navigationShell: navigationShell,
             profile: profile,
@@ -321,6 +330,8 @@ final appRouterProvider =
               path: AppRoutes.dashboardHome,
               name: 'dashboardHome',
               builder: (context, state) {
+                // The redesign shell draws its own four tabs for this branch.
+                if (!useClassicLayout) return const SizedBox.shrink();
                 final profile = notifier.userProfile!;
                 return PrivateUniDashboardScreen(
                   profile: profile,

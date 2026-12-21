@@ -105,6 +105,27 @@ class UserProfile {
     return targetSelections.values.fold(0, (acc, list) => acc + list.length);
   }
 
+  /// The nearest announced exam among the learner's targets, or null when no
+  /// target has a published date.
+  ({String code, int days})? get nextAnnouncedExam {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    ({String code, int days})? best;
+    for (final uni in UniversityCatalog.universities) {
+      if (!targetSelections.containsKey(uni.id)) continue;
+      for (final cycle in uni.admissionCycles) {
+        final date = cycle.examDate;
+        if (date == null) continue;
+        final days =
+            DateTime(date.year, date.month, date.day).difference(today).inDays;
+        if (days >= 0 && (best == null || days < best.days)) {
+          best = (code: uni.code, days: days);
+        }
+      }
+    }
+    return best;
+  }
+
   /// Calculates minimum days remaining until the nearest targeted exam
   int get daysUntilEarliestExam {
     final unis = UniversityCatalog.universities;

@@ -1,195 +1,428 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/models/user_profile.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
+import '../../../../core/routing/app_router.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
-import 'ask_bhaiya_redesign_screen.dart';
+import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
+import '../../../dashboard/presentation/learner_shell_sync.dart';
+import '../../learner_refresh.dart';
+import 'goal_picker_sheet.dart';
+import 'practice_session_screen.dart';
 import 'practice_topics_screen.dart';
-import 'profile_settings_redesign_screen.dart';
 import 'progress_screen.dart';
 import 'review_screen.dart';
 import 'today_screen.dart';
 
-/// 4-Tab Redesign App Shell (Today · Practice · Review · Progress) + Bhaiya FAB.
+/// The signed-in app: Today · Practice · Review · Progress, with Bhaiya one tap
+/// away. The other dashboard pages (exams, question bank, history, plan,
+/// rankings) keep their own routes and open inside the same frame.
 class RedesignAppShell extends ConsumerStatefulWidget {
   final int initialTab;
-  final VoidCallback? onResetProfile;
+
+  /// The dashboard branches; branch 0 is this shell's own four tabs.
+  final StatefulNavigationShell? navigationShell;
+  final V2RedesignRepository? repository;
+  final LearningInsightsRepository? insights;
 
   const RedesignAppShell({
     super.key,
     this.initialTab = 0,
-    this.onResetProfile,
+    this.navigationShell,
+    this.repository,
+    this.insights,
   });
 
   @override
   ConsumerState<RedesignAppShell> createState() => _RedesignAppShellState();
 }
 
-class _RedesignAppShellState extends ConsumerState<RedesignAppShell> {
-  final GlobalKey _tabContentKey = GlobalKey();
-  late int _tabIndex = widget.initialTab.clamp(0, 3);
-  int _todayRefreshNonce = 0;
-  int _practiceSessionNonce = 0;
+class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
+    with LearnerShellSync<RedesignAppShell> {
+  static const double _desktopBreakpoint = 900.0;
+  static const _branchRoutes = [
+    AppRoutes.dashboardHome,
+    AppRoutes.dashboardPlan,
+    AppRoutes.dashboardBank,
+    AppRoutes.dashboardLive,
+    AppRoutes.dashboardHistory,
+    AppRoutes.dashboardRanks,
+  ];
 
-  void _handleStartNextStep(TodayNextStep step) {
-    setState(() {
-      if (step.mode == 'review') {
-        _tabIndex = 2;
-      } else {
-        _practiceSessionNonce++;
-        _tabIndex = 1;
-      }
+  final GlobalKey _contentKey = GlobalKey();
+  late final _insights = widget.insights ?? LearningInsightsRepository();
+  late int _tab = widget.initialTab.clamp(0, 3);
+  late final AppLifecycleListener _lifecycle;
+  DateTime _lastRefresh = DateTime.now();
+
+  int get _branch => widget.navigationShell?.currentIndex ?? 0;
+
+  @override
+  void initState() {
+    super.initState();
+    startShellSync(ref.read(userProfileProvider));
+    // Back after a while (often the next day): the numbers have moved on.
+    _lifecycle = AppLifecycleListener(onResume: () {
+      if (DateTime.now().difference(_lastRefresh).inMinutes < 5) return;
+      _lastRefresh = DateTime.now();
+      LearnerRefresh.bump();
+      syncUnreadNotifications();
     });
   }
 
-  void _openBhaiyaChat() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const AskBhaiyaRedesignScreen(),
-      ),
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _selectTab(int index) {
+    setState(() => _tab = index);
+    if (_branch != 0) widget.navigationShell!.goBranch(0);
+  }
+
+  void _open(String route) {
+    if (_branchRoutes.contains(route)) {
+      context.go(route);
+    } else {
+      context.push(route);
+    }
+  }
+
+  void _openNotifications() {
+    context.push(AppRoutes.notifications).then((_) => syncUnreadNotifications());
+  }
+
+  void _askBhaiya() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => const AiMentorChatScreen()),
     );
   }
 
-  void _openGoalPicker() {
+  Future<void> _startSession(PracticeRequest request) =>
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PracticeSessionScreen(
+            request: request,
+            insights: widget.insights,
+            repository: widget.repository,
+          ),
+        ),
+      );
+
+  void _startTopic(CurriculumTopic topic) {
+    final name = topic.label(bangla: AppStrings.of(context).isBangla);
+    unawaited(_startSession(
+        PracticeRequest.topic(topic.id, '${topic.subjectName} · $name')));
+  }
+
+  /// Opens what /me/today suggested: open mistakes, the weakest topic, or a
+  /// mixed set.
+  Future<void> _startNextStep(TodayNextStep step) async {
+    final topics = await _insights.fetchCurriculum();
+    if (!mounted) return;
+    if (topics == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.tr(
+            'Couldn’t open the session. Check your connection and try again.',
+            'সেশনটি খোলা গেল না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।')),
+      ));
+      return;
+    }
+    final bangla = AppStrings.of(context).isBangla;
+    final topic = topics.where((t) => t.id == step.topicId).firstOrNull;
+    PracticeRequest? request;
+    if (step.mode == 'vault') {
+      final ids = await _insights.fetchMistakeIds(
+          topicId: step.topicId, limit: step.questions);
+      if (!mounted) return;
+      if (ids.isNotEmpty) {
+        request = PracticeRequest.questions(
+            ids,
+            topic?.label(bangla: bangla) ??
+                context.tr('Fix your mistakes', 'ভুলগুলো ঠিক করো'));
+      }
+    }
+    if (request == null && topic != null) {
+      request = PracticeRequest.topic(
+          topic.id, '${topic.subjectName} · ${topic.label(bangla: bangla)}',
+          size: step.questions);
+    }
+    request ??= PracticeRequest.mixed(
+        _mixedTopics(topics), context.tr('Mixed practice', 'মিশ্র অনুশীলন'),
+        size: step.questions);
+    await _startSession(request);
+  }
+
+  /// Up to 20 topics (the API's limit), taken from every subject in turn.
+  static List<int> _mixedTopics(List<CurriculumTopic> topics) {
+    final bySubject = <String, List<int>>{};
+    for (final t in topics) {
+      (bySubject[t.subjectCode] ??= []).add(t.id);
+    }
+    return [
+      for (var round = 0; round < topics.length; round++)
+        for (final ids in bySubject.values)
+          if (round < ids.length) ids[round]
+    ].take(20).toList();
+  }
+
+  void _openGoalPicker(TodayGoal goal) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => _GoalPickerSheet(
-        onSaved: () {
-          if (mounted) setState(() => _todayRefreshNonce++);
-        },
-      ),
+      builder: (_) =>
+          GoalPickerSheet(goal: goal, repository: widget.repository),
     );
   }
-
-  void _openProfile(UserProfile? profile) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => RedesignProfileSettingsScreen(
-          profile: profile,
-          onSignOut: widget.onResetProfile,
-        ),
-      ),
-    );
-  }
-
-  static const double _desktopBreakpoint = 900.0;
 
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
+    ref.listen(userProfileProvider, (_, next) {
+      if (next != null && next != shellProfile) updateShellProfile(next);
+    });
     final profile = ref.watch(userProfileProvider);
+    final more = moreDestinations(context);
 
-    final tabContent = KeyedSubtree(
-      key: _tabContentKey,
-      child: IndexedStack(
-        index: _tabIndex,
-        children: [
-          TodayScreen(
-            profile: profile,
-            refreshNonce: _todayRefreshNonce,
-            onStartSession: () => setState(() => _tabIndex = 1),
-            onStartNextStep: _handleStartNextStep,
-            onOpenReview: () => setState(() => _tabIndex = 2),
-            onOpenGoalPicker: _openGoalPicker,
-          ),
-          RedesignPracticeTopicsScreen(
-            key: ValueKey('practice_$_practiceSessionNonce'),
-          ),
-          const ReviewScreen(),
-          ProgressScreen(
-            profile: profile,
-            onOpenProfile: () => _openProfile(profile),
-          ),
-        ],
-      ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= _desktopBreakpoint;
-        return Scaffold(
-          backgroundColor: c.bgPage,
-          body: SafeArea(
-            bottom: false,
-            child: isDesktop
-                ? Row(
-                    children: [
-                      _DesktopNavSidebar(
-                        selectedIndex: _tabIndex,
-                        onSelect: (index) => setState(() => _tabIndex = index),
-                        onAskBhaiya: _openBhaiyaChat,
-                        onOpenProfile: () => _openProfile(profile),
-                        profileName: profile?.name ?? 'Candidate',
+    Widget contentFor(bool desktop) => KeyedSubtree(
+          key: _contentKey,
+          child: IndexedStack(
+            index: _branch == 0 ? _tab : 4,
+            children: [
+              TodayScreen(
+                profile: profile,
+                repository: widget.repository,
+                insights: widget.insights,
+                onStartNextStep: _startNextStep,
+                onOpenReview: () => _selectTab(2),
+                onOpenGoalPicker: _openGoalPicker,
+                onOpenLiveExams: () => _open(AppRoutes.dashboardLive),
+                onOpenStreak: () => context.push(AppRoutes.streakModal),
+                actions: desktop
+                    ? const []
+                    : [
+                        const ThemeToggleIconButton(),
+                        _NotificationsButton(
+                          unread: unreadNotificationCount,
+                          color: c.textPrimary,
+                          onPressed: _openNotifications,
+                        ),
+                        IconButton(
+                          tooltip: context.tr(
+                              'Profile & settings', 'প্রোফাইল ও সেটিংস'),
+                          color: c.textPrimary,
+                          icon: const Icon(Icons.account_circle_outlined),
+                          onPressed: () => context.push(AppRoutes.profile),
+                        ),
+                      ],
+              ),
+              RedesignPracticeTopicsScreen(
+                insights: widget.insights,
+                onStartTopic: _startTopic,
+                onOpen: _open,
+              ),
+              ReviewScreen(repository: widget.repository),
+              ProgressScreen(
+                repository: widget.repository,
+                insights: widget.insights,
+                onOpenProfile:
+                    desktop ? null : () => context.push(AppRoutes.profile),
+                onOpenRankings: () => _open(AppRoutes.dashboardRanks),
+                onOpenInsights: () => context.push(AppRoutes.insights),
+              ),
+              if (widget.navigationShell != null)
+                Column(
+                  children: [
+                    if (!desktop && _branch != 0)
+                      _BranchHeader(
+                        title: more
+                                .where((m) => m.route == _branchRoutes[_branch])
+                                .firstOrNull
+                                ?.label ??
+                            '',
+                        onBack: () => _selectTab(_tab),
                       ),
-                      Expanded(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1080),
-                            child: tabContent,
+                    Expanded(child: widget.navigationShell!),
+                  ],
+                ),
+            ],
+          ),
+        );
+
+    return PopScope(
+      // System back returns to Today before it leaves the app.
+      canPop: _branch == 0 && _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _selectTab(_branch == 0 ? 0 : _tab);
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final desktop = constraints.maxWidth >= _desktopBreakpoint;
+          final content = contentFor(desktop);
+          return Scaffold(
+            backgroundColor: c.bgPage,
+            body: SafeArea(
+              bottom: false,
+              child: desktop
+                  ? Row(
+                      children: [
+                        _DesktopNavSidebar(
+                          selectedTab: _branch == 0 ? _tab : null,
+                          selectedRoute:
+                              _branch == 0 ? null : _branchRoutes[_branch],
+                          more: more,
+                          onSelect: _selectTab,
+                          onOpen: _open,
+                          onAskBhaiya: _askBhaiya,
+                          onOpenProfile: () => context.push(AppRoutes.profile),
+                          notifications: _NotificationsButton(
+                            unread: unreadNotificationCount,
+                            color: Colors.white,
+                            onPressed: _openNotifications,
+                          ),
+                          profileName: profile?.name.trim() ?? '',
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints:
+                                  const BoxConstraints(maxWidth: 1080),
+                              child: content,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  )
-                : tabContent,
-          ),
-          floatingActionButton: isDesktop
-              ? null
-              : Semantics(
-                  button: true,
-                  label: 'Ask Bhaiya',
-                  child: FloatingActionButton(
+                      ],
+                    )
+                  : content,
+            ),
+            floatingActionButton: desktop
+                ? null
+                : FloatingActionButton(
+                    heroTag: 'ask_bhaiya_fab',
+                    tooltip: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
                     backgroundColor: c.surfaceHero,
                     foregroundColor: c.textOnDark,
                     shape: const CircleBorder(),
                     elevation: 4,
-                    onPressed: _openBhaiyaChat,
+                    onPressed: _askBhaiya,
                     child:
                         const Icon(Icons.chat_bubble_outline_rounded, size: 24),
                   ),
-                ),
-          bottomNavigationBar: isDesktop
-              ? null
-              : RedesignBottomNav(
-                  selectedIndex: _tabIndex,
-                  onItemSelected: (index) => setState(() => _tabIndex = index),
-                ),
-        );
-      },
+            bottomNavigationBar: desktop
+                ? null
+                : RedesignBottomNav(
+                    selectedIndex: _tab,
+                    onItemSelected: _selectTab,
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NotificationsButton extends StatelessWidget {
+  final int unread;
+  final Color color;
+  final VoidCallback onPressed;
+
+  const _NotificationsButton({
+    required this.unread,
+    required this.color,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: unread > 0
+            ? context.tr('Notifications, $unread unread',
+                'নোটিফিকেশন, $unread টি না-পড়া')
+            : context.tr('Notifications', 'নোটিফিকেশন'),
+        color: color,
+        onPressed: onPressed,
+        icon: Badge(
+          isLabelVisible: unread > 0,
+          smallSize: 8,
+          child: const Icon(Icons.notifications_outlined),
+        ),
+      );
+}
+
+/// Title and way back for a page opened from Practice.
+class _BranchHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback onBack;
+
+  const _BranchHeader({required this.title, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    return SizedBox(
+      height: 56,
+      child: Row(
+        children: [
+          const SizedBox(width: RedesignSpacing.s4),
+          IconButton(
+            tooltip: context.tr('Back', 'ফিরে যাও'),
+            icon: Icon(Icons.arrow_back_rounded, color: c.textPrimary),
+            onPressed: onBack,
+          ),
+          Expanded(
+            child: Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: RedesignTypography.displayH3(c.textPrimary)),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _DesktopNavSidebar extends StatelessWidget {
-  final int selectedIndex;
+  final int? selectedTab;
+  final String? selectedRoute;
+  final List<MoreDestination> more;
   final ValueChanged<int> onSelect;
+  final ValueChanged<String> onOpen;
   final VoidCallback onAskBhaiya;
   final VoidCallback onOpenProfile;
+  final Widget notifications;
   final String profileName;
 
   const _DesktopNavSidebar({
-    required this.selectedIndex,
+    required this.selectedTab,
+    required this.selectedRoute,
+    required this.more,
     required this.onSelect,
+    required this.onOpen,
     required this.onAskBhaiya,
     required this.onOpenProfile,
+    required this.notifications,
     required this.profileName,
   });
 
-  static const _items = [
-    (label: 'Today', icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny_rounded),
-    (label: 'Practice', icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded),
-    (label: 'Review', icon: Icons.replay_circle_filled_outlined, activeIcon: Icons.replay_circle_filled_rounded),
-    (label: 'Progress', icon: Icons.insights_outlined, activeIcon: Icons.insights_rounded),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final tabs = [
+      (context.tr('Today', 'আজ'), Icons.home_outlined),
+      (context.tr('Practice', 'অনুশীলন'), Icons.menu_book_outlined),
+      (context.tr('Review', 'রিভিউ'), Icons.style_outlined),
+      (context.tr('Progress', 'অগ্রগতি'), Icons.bar_chart_outlined),
+    ];
     return Container(
       width: 244,
       color: const Color(0xFF2E1426),
@@ -229,83 +462,63 @@ class _DesktopNavSidebar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    for (var i = 0; i < _items.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: _SidebarNavTile(
-                          label: _items[i].label,
-                          icon: selectedIndex == i
-                              ? _items[i].activeIcon
-                              : _items[i].icon,
-                          selected: selectedIndex == i,
-                          onTap: () => onSelect(i),
-                        ),
+                    for (final (i, t) in tabs.indexed)
+                      _SidebarNavTile(
+                        label: t.$1,
+                        icon: t.$2,
+                        selected: selectedTab == i,
+                        onTap: () => onSelect(i),
+                      ),
+                    const Divider(height: 24, color: Color(0x33FFFFFF)),
+                    for (final m in more)
+                      _SidebarNavTile(
+                        label: m.label,
+                        icon: m.icon,
+                        selected: selectedRoute == m.route,
+                        onTap: () => onOpen(m.route),
                       ),
                     const SizedBox(height: 12),
-                    FilledButton.icon(
+                    RedesignButton(
+                      label: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
                       onPressed: onAskBhaiya,
-                      icon: const Icon(Icons.chat_bubble_outline_rounded,
-                          size: 18),
-                      label: const Text('Ask Bhaiya AI'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF7A36),
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(44),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 16),
                   ],
                 ),
-                InkWell(
-                  onTap: onOpenProfile,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        CircleAvatar(
-                          radius: 16,
-                          backgroundColor: const Color(0xFFFF7A36),
-                          child: Text(
-                            profileName.trim().isEmpty
-                                ? 'S'
-                                : profileName.trim()[0].toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            profileName.trim().isEmpty
-                                ? 'Candidate'
-                                : profileName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.settings_outlined,
-                          color: Color(0xFFC4B5C0),
-                          size: 18,
-                        ),
+                        const ThemeToggleIconButton(color: Colors.white),
+                        notifications,
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    Material(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      child: ListTile(
+                        onTap: onOpenProfile,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        leading: const Icon(Icons.account_circle_outlined,
+                            color: Colors.white),
+                        title: Text(
+                          profileName.isEmpty
+                              ? context.tr('Account', 'অ্যাকাউন্ট')
+                              : profileName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -331,172 +544,45 @@ class _SidebarNavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFF7A36) : Colors.transparent,
+    final color = selected
+        ? RedesignColors.light.textOnPrimary
+        : const Color(0xFFE5DCE2);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: Material(
+          color: selected
+              ? RedesignColors.light.actionPrimary
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 19,
-              color: selected ? Colors.white : const Color(0xFFE5DCE2),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : const Color(0xFFE5DCE2),
-                fontSize: 13.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GoalPickerSheet extends StatefulWidget {
-  final VoidCallback onSaved;
-
-  const _GoalPickerSheet({required this.onSaved});
-
-  @override
-  State<_GoalPickerSheet> createState() => _GoalPickerSheetState();
-}
-
-class _GoalPickerSheetState extends State<_GoalPickerSheet> {
-  final V2RedesignRepository _repo = V2RedesignRepository();
-  int _selectedMinutes = 20;
-  bool _saving = false;
-  String? _saveError;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = RedesignColors.of(context);
-    const options = [
-      (minutes: 10, subtitle: 'About 10 questions'),
-      (minutes: 20, subtitle: 'Recommended · about 20 questions'),
-      (minutes: 30, subtitle: 'Steady daily practice'),
-      (minutes: 45, subtitle: 'Intensive exam sprint'),
-    ];
-
-    return Container(
-      padding: EdgeInsets.only(
-        left: RedesignSpacing.s20,
-        right: RedesignSpacing.s20,
-        top: RedesignSpacing.s20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + RedesignSpacing.s24,
-      ),
-      decoration: BoxDecoration(
-        color: c.surfaceCard,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(RedesignRadii.lg),
-        ),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-          Text(
-            'How much time can you give each day?',
-            style: RedesignTypography.displayH2(c.textPrimary),
-          ),
-          const SizedBox(height: RedesignSpacing.s4),
-          Text(
-            'You can change this any time. Small and steady beats big and rare.',
-            style: RedesignTypography.bodyRegular(c.textSecondary),
-          ),
-          const SizedBox(height: RedesignSpacing.s16),
-          ...options.map((opt) {
-            final selected = _selectedMinutes == opt.minutes;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: RedesignSpacing.s8),
-              child: InkWell(
-                onTap: () => setState(() => _selectedMinutes = opt.minutes),
-                borderRadius: BorderRadius.circular(RedesignRadii.md),
-                child: Container(
-                  padding: const EdgeInsets.all(RedesignSpacing.s16),
-                  decoration: BoxDecoration(
-                    color: selected ? c.surfacePlumSoft : c.surfaceCard,
-                    borderRadius: BorderRadius.circular(RedesignRadii.md),
-                    border: Border.all(
-                      color: selected ? c.borderFocus : c.borderDefault,
-                      width: selected ? 2 : 1,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  Icon(icon, size: 19, color: color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 13.5,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        selected
-                            ? Icons.radio_button_checked_rounded
-                            : Icons.radio_button_off_rounded,
-                        color: selected ? c.borderFocus : c.borderStrong,
-                      ),
-                      const SizedBox(width: RedesignSpacing.s12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${opt.minutes} min',
-                              style:
-                                  RedesignTypography.labelButton(c.textPrimary),
-                            ),
-                            Text(
-                              opt.subtitle,
-                              style: RedesignTypography.bodyRegular(
-                                  c.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
-            );
-          }),
-          const SizedBox(height: RedesignSpacing.s12),
-          if (_saveError != null) ...[
-            RedesignBanner(
-              message: _saveError!,
-              tone: RedesignBannerTone.warning,
             ),
-            const SizedBox(height: RedesignSpacing.s12),
-          ],
-          RedesignButton(
-            label: 'Save daily goal',
-            isLoading: _saving,
-            onPressed: () async {
-              setState(() {
-                _saving = true;
-                _saveError = null;
-              });
-              final ok = await _repo.updateGoal(dailyMinutes: _selectedMinutes);
-              if (!context.mounted) return;
-              if (ok) {
-                widget.onSaved();
-                Navigator.of(context).pop();
-              } else {
-                setState(() {
-                  _saving = false;
-                  _saveError = 'Could not save your daily goal. Try again.';
-                });
-              }
-            },
           ),
-        ],
-      ),
+        ),
       ),
     );
   }

@@ -94,11 +94,11 @@ class AppNotification {
 
   /// Server target routes that have no screen of that name in the app.
   /// `/attempts/<id>` (a graded result) opens exam history, where the attempt is listed;
-  /// `/today` opens the plan. Other routes are passed through unchanged.
+  /// `/today` opens Home, which is the Today screen. Other routes are passed through unchanged.
   static String? mapServerRoute(String? route) {
     if (route == null || route.isEmpty) return null;
     if (route.startsWith('/attempts/')) return '/exams/history';
-    if (route == '/today') return '/roadmap';
+    if (route == '/today') return '/dashboard/home';
     return route;
   }
 

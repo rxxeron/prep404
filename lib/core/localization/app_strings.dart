@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 
 enum AppLanguage { english, bangla }
 
+extension AppTextX on BuildContext {
+  /// Text written once, where it is used, in both app languages.
+  String tr(String english, String bangla) =>
+      AppStrings.of(this).isBangla ? bangla : english;
+}
+
 class AppStrings {
   final AppLanguage language;
 

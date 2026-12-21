@@ -105,7 +105,7 @@ void main() {
 
       expect(find.byType(Prep404Logo), findsOneWidget);
       expect(
-        find.text('You’re offline. Downloaded sets and review still work.'),
+        find.text('You’re offline. This is what we last loaded for you.'),
         findsOneWidget,
       );
       expect(find.text('12 days'), findsOneWidget);
@@ -164,6 +164,10 @@ void main() {
 }
 
 class _FakeReviewRepo extends V2RedesignRepository {
+  @override
+  Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async =>
+      const [];
+
   @override
   Future<bool> submitReviewRating({
     required String questionId,

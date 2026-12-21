@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/features/auth/presentation/screens/auth_screen.dart';
 import 'package:prep404/features/onboarding/presentation/screens/onboarding_flow_screen.dart';
+import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/features/redesign/presentation/screens/redesign_app_shell.dart';
 import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
+
+import '../support/fake_v2_api.dart';
 
 void main() {
   testWidgets('AuthScreen adapts between desktop Web split layout and mobile',
@@ -108,17 +111,20 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      const ProviderScope(
+      ProviderScope(
         child: MaterialApp(
           home: Scaffold(
-            body: TodayScreen(),
+            body: TodayScreen(
+              initialSnapshot:
+                  TodaySnapshot.fromJson(today()),
+            ),
           ),
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    final heroTopLeft = tester.getTopLeft(find.text('START HERE'));
+    final heroTopLeft = tester.getTopLeft(find.text('YOUR NEXT STEP'));
     final goalTopLeft = tester.getTopLeft(find.text('Today’s goal'));
     expect(goalTopLeft.dx, greaterThan(heroTopLeft.dx));
     expect((goalTopLeft.dy - heroTopLeft.dy).abs(), lessThan(80));

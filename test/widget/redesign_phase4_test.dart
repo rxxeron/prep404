@@ -1,38 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/repositories/learning_insights_repository.dart';
+import 'package:prep404/core/routing/app_router.dart';
 import 'package:prep404/features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_topics_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
 
+import '../support/fake_v2_api.dart';
+
 void main() {
-  testWidgets('L01 PracticeTopicsScreen filters by subject and triggers topic drill',
+  testWidgets('L01 PracticeTopicsScreen lists real topics and starts the tapped one',
       (tester) async {
-    PracticeTopicSummary? started;
+    CurriculumTopic? started;
+    String? opened;
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: RedesignPracticeTopicsScreen(
+            insights: LearningInsightsRepository(client: learnerApi()),
             onStartTopic: (topic) => started = topic,
+            onOpen: (route) => opened = route,
           ),
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Vectors & Kinematics'), findsOneWidget);
-    expect(find.text('Differential Calculus'), findsOneWidget);
+    // Physics first.
+    expect(find.text('Vectors'), findsOneWidget);
+    expect(find.text('12 of 40 done · 75% right'), findsOneWidget);
+    expect(find.text('0 of 25 · new'), findsOneWidget);
+    expect(find.text('Chemical bonds'), findsNothing);
 
-    await tester.tap(find.text('Math'));
+    await tester.tap(find.text('Chemistry'));
     await tester.pump();
-    expect(find.text('Differential Calculus'), findsOneWidget);
-    expect(find.text('Vectors & Kinematics'), findsNothing);
+    expect(find.text('Vectors'), findsNothing);
+    await tester.tap(find.text('Chemical bonds'));
+    expect(started?.id, 21);
 
-    await tester.tap(find.text('Start 10-question drill'));
-    await tester.pump();
-    expect(started?.id, 'math-calculus');
+    await tester.tap(find.text('Question bank'));
+    expect(opened, AppRoutes.dashboardBank);
+  });
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 500));
+  testWidgets('L01 never calls a topic new when progress could not load',
+      (tester) async {
+    final api = learnerApi()..routes.remove('GET /api/v2/me/practice-map');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RedesignPracticeTopicsScreen(
+            insights: LearningInsightsRepository(client: api),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('40 questions'), findsOneWidget);
+    expect(find.textContaining('new'), findsNothing);
   });
 
   testWidgets('L09 AskBhaiyaRedesignScreen sends prompt and renders Socratic reply',

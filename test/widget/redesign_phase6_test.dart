@@ -4,25 +4,12 @@ import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/routing/app_router.dart';
 import 'package:prep404/features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/live_exam_redesign_screen.dart';
-import 'package:prep404/features/redesign/presentation/screens/practice_topics_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/weekly_league_screen.dart';
 
 class _FakeLiveRedesignRepo extends V2RedesignRepository {
   @override
   Future<String> askBhaiya(String prompt, {String? topic}) async =>
       'Live Bhaiya Socratic hint for: $prompt';
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchPracticeTopicsRaw() async => const [
-        {
-          'id': 'live-thermo',
-          'subject': 'Physics',
-          'title': 'Thermodynamics Live Bank',
-          'mastery': 0.64,
-          'dueMistakes': 4,
-          'questionCount': 32,
-        },
-      ];
 
   @override
   Future<List<Map<String, dynamic>>> fetchWeeklyLeagueRaw() async => const [
@@ -40,12 +27,12 @@ class _FakeLiveRedesignRepo extends V2RedesignRepository {
 }
 
 void main() {
-  test('AppRoutes uses main 6-tab /dashboard shell as entry', () {
+  test('AppRoutes uses /dashboard as entry', () {
     expect(AppRoutes.dashboard, '/dashboard');
     expect(AppRoutes.dashboardHome, '/dashboard/home');
   });
 
-  testWidgets('Phase 6 wires live V2RedesignRepository into Bhaiya, Practice, League, and LiveExam',
+  testWidgets('Phase 6 wires live V2RedesignRepository into Bhaiya, League, and LiveExam',
       (tester) async {
     final repo = _FakeLiveRedesignRepo();
 
@@ -59,14 +46,6 @@ void main() {
       find.text('Live Bhaiya Socratic hint for: Give me a 1-line exam shortcut'),
       findsOneWidget,
     );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: RedesignPracticeTopicsScreen(repository: repo)),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Thermodynamics Live Bank'), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(

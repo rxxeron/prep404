@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../localization/app_strings.dart';
 import '../theme/redesign_tokens.dart';
 
 enum RedesignButtonVariant { primary, secondary, review, ghost }
@@ -269,11 +270,11 @@ class RedesignBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
-    const items = [
-      (label: 'Today', icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
-      (label: 'Practice', icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded),
-      (label: 'Review', icon: Icons.style_outlined, activeIcon: Icons.style_rounded),
-      (label: 'Progress', icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded),
+    final items = [
+      (label: context.tr('Today', 'আজ'), icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
+      (label: context.tr('Practice', 'অনুশীলন'), icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded),
+      (label: context.tr('Review', 'রিভিউ'), icon: Icons.style_outlined, activeIcon: Icons.style_rounded),
+      (label: context.tr('Progress', 'অগ্রগতি'), icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded),
     ];
 
     return Container(
@@ -414,10 +415,14 @@ class RedesignOptionTile extends StatelessWidget {
   final RedesignOptionState state;
   final VoidCallback? onTap;
 
+  /// Draws [option] when plain text is not enough (formulas).
+  final Widget Function(TextStyle style)? contentBuilder;
+
   const RedesignOptionTile({
     super.key,
     required this.letter,
     required this.option,
+    this.contentBuilder,
     this.state = RedesignOptionState.normal,
     this.onTap,
   });
@@ -516,15 +521,108 @@ class RedesignOptionTile extends StatelessWidget {
               ),
               const SizedBox(width: RedesignSpacing.s12),
               Expanded(
-                child: Text(
-                  option,
-                  style: RedesignTypography.banglaBody(textColor),
-                ),
+                child: contentBuilder
+                        ?.call(RedesignTypography.banglaBody(textColor)) ??
+                    Text(
+                      option,
+                      style: RedesignTypography.banglaBody(textColor),
+                    ),
               ),
               if (trailingIcon != null) ...[
                 const SizedBox(width: RedesignSpacing.s8),
                 trailingIcon,
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A failed load, with a way to try again.
+class RedesignRetry extends StatelessWidget {
+  final String title;
+  final String message;
+  final String action;
+  final IconData icon;
+  final VoidCallback onRetry;
+
+  const RedesignRetry({
+    super.key,
+    required this.title,
+    required this.message,
+    this.action = 'Try again',
+    this.icon = Icons.cloud_off_rounded,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(RedesignSpacing.s24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 40, color: c.textMuted),
+              const SizedBox(height: RedesignSpacing.s16),
+              Text(title,
+                  textAlign: TextAlign.center,
+                  style: RedesignTypography.displayH2(c.textPrimary)),
+              const SizedBox(height: RedesignSpacing.s8),
+              Text(message,
+                  textAlign: TextAlign.center,
+                  style: RedesignTypography.bodyRegular(c.textSecondary)),
+              const SizedBox(height: RedesignSpacing.s20),
+              RedesignButton(label: action, onPressed: onRetry),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tappable row that opens another page.
+class RedesignLinkRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const RedesignLinkRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    return Material(
+      color: c.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(RedesignRadii.md),
+        side: BorderSide(color: c.borderDefault),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(RedesignSpacing.s16),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: c.textBrand),
+              const SizedBox(width: RedesignSpacing.s12),
+              Expanded(
+                child: Text(label,
+                    style: RedesignTypography.labelButton(c.textPrimary)),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.textSecondary),
             ],
           ),
         ),
