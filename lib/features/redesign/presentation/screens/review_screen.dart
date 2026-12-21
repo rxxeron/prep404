@@ -338,9 +338,14 @@ class _AllCaughtUpView extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
     return ListView(
-      padding: const EdgeInsets.all(RedesignSpacing.s24),
+      padding: const EdgeInsets.symmetric(
+        horizontal: RedesignSpacing.s20,
+        vertical: RedesignSpacing.s16,
+      ),
       children: [
-        const SizedBox(height: RedesignSpacing.s24),
+        Text(context.tr('Review', 'রিভিউ'),
+            style: RedesignTypography.displayH2(c.textPrimary)),
+        const SizedBox(height: RedesignSpacing.s32),
         Center(
           child: Container(
             width: 88,

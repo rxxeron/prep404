@@ -139,6 +139,15 @@ class _RedesignPracticeTopicsScreenState
     final subject = _subject ?? subjects.firstOrNull?.key;
     final shown = topics.where((t) => t.subjectCode == subject);
 
+    final chips = [
+      for (final s in subjects)
+        _SubjectChip(
+          label: s.value,
+          selected: s.key == subject,
+          onTap: () => setState(() => _subject = s.key),
+        ),
+    ];
+
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 680;
       return RefreshIndicator(
@@ -152,18 +161,19 @@ class _RedesignPracticeTopicsScreenState
             Text(context.tr('Practice', 'অনুশীলন'),
                 style: RedesignTypography.displayH2(c.textPrimary)),
             const SizedBox(height: RedesignSpacing.s12),
-            Wrap(
-              spacing: RedesignSpacing.s8,
-              runSpacing: RedesignSpacing.s8,
-              children: [
-                for (final s in subjects)
-                  _SubjectChip(
-                    label: s.value,
-                    selected: s.key == subject,
-                    onTap: () => setState(() => _subject = s.key),
-                  ),
-              ],
-            ),
+            // One row that scrolls on a phone; a mouse can't swipe, so it wraps there.
+            if (wide)
+              Wrap(
+                spacing: RedesignSpacing.s8,
+                runSpacing: RedesignSpacing.s8,
+                children: chips,
+              )
+            else
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(spacing: RedesignSpacing.s8, children: chips),
+              ),
             const SizedBox(height: RedesignSpacing.s16),
             for (final t in shown)
               Padding(
@@ -210,9 +220,11 @@ class _SubjectChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? c.surfaceHero : c.surfaceCard,
+        color: selected ? c.surfacePlumSoft : c.surfaceCard,
         shape: StadiumBorder(
-          side: BorderSide(color: selected ? c.surfaceHero : c.borderStrong),
+          side: BorderSide(
+              color: selected ? c.textBrand : c.borderDefault,
+              width: selected ? 1.5 : 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -222,7 +234,7 @@ class _SubjectChip extends StatelessWidget {
             child: Text(
               label,
               style: RedesignTypography.labelButton(
-                      selected ? c.textOnDark : c.textSecondary)
+                      selected ? c.textBrand : c.textSecondary)
                   .copyWith(fontSize: 13),
             ),
           ),
@@ -286,9 +298,10 @@ class _TopicCard extends StatelessWidget {
                     const SizedBox(height: RedesignSpacing.s4),
                     Text(caption,
                         style: RedesignTypography.bodyCaption(c.textSecondary)),
-                    if (started) ...[
+                    // The same count as the caption; mastery is on Progress.
+                    if (started && p.seen < q) ...[
                       const SizedBox(height: RedesignSpacing.s12),
-                      RedesignProgressBar(value: p.mastery / 100),
+                      RedesignProgressBar(value: p.seen / q),
                     ],
                   ],
                 ),

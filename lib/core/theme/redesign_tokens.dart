@@ -77,14 +77,14 @@ class RedesignColors {
   });
 
   static const light = RedesignColors(
-    bgPage: Color(0xFFFFFFFF),
-    bgSubtle: Color(0xFFF7F5F2),
+    bgPage: Color(0xFFF9FAFB),
+    bgSubtle: Color(0xFFF3F4F6),
     surfaceCard: Color(0xFFFFFFFF),
     surfaceHero: Color(0xFF542747),
     surfacePrimarySoft: Color(0xFFFFF4ED),
     surfacePlumSoft: Color(0xFFFBF4F8),
     surfaceReviewSoft: Color(0xFFEFFCF9),
-    borderDefault: Color(0xFFE2DED8),
+    borderDefault: Color(0xFFE5E7EB),
     borderStrong: Color(0xFFCBC5BD),
     borderFocus: Color(0xFF542747),
     actionPrimary: Color(0xFFFF7A36),
@@ -111,22 +111,22 @@ class RedesignColors {
   );
 
   static const dark = RedesignColors(
-    bgPage: Color(0xFF160D1A),
-    bgSubtle: Color(0xFF1F1424),
-    surfaceCard: Color(0xFF24182A),
+    bgPage: Color(0xFF111827),
+    bgSubtle: Color(0xFF1F2937),
+    surfaceCard: Color(0xFF1F2937),
     surfaceHero: Color(0xFF542747),
     surfacePrimarySoft: Color(0xFF332018),
     surfacePlumSoft: Color(0xFF321B2B),
     surfaceReviewSoft: Color(0xFF132D2A),
-    borderDefault: Color(0xFF3C2D42),
-    borderStrong: Color(0xFF54415C),
+    borderDefault: Color(0xFF374151),
+    borderStrong: Color(0xFF4B5563),
     borderFocus: Color(0xFFFF7A36),
     actionPrimary: Color(0xFFFF7A36),
     actionPrimaryPressed: Color(0xFFE85D14),
     actionReview: Color(0xFF14998D),
-    textPrimary: Color(0xFFF9F6F2),
-    textSecondary: Color(0xFFCEC7BF),
-    textMuted: Color(0xFF9C948B),
+    textPrimary: Color(0xFFF9FAFB),
+    textSecondary: Color(0xFFD1D5DB),
+    textMuted: Color(0xFFA9B1BC),
     textOnPrimary: Color(0xFF2A1424),
     textOnDark: Color(0xFFFFFFFF),
     textBrand: Color(0xFFE6C6D9),
@@ -141,7 +141,7 @@ class RedesignColors {
     infoContainer: Color(0xFF16243D),
     infoText: Color(0xFF93C5FD),
     accentSunshine: Color(0xFFFFD166),
-    neutralTrack: Color(0xFF332739),
+    neutralTrack: Color(0xFF374151),
   );
 
   static RedesignColors of(BuildContext context) {

@@ -90,15 +90,16 @@ class DashboardSectionPatternList extends StatelessWidget {
                               width: 22,
                               height: 22,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: colors.surfaceElevated,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Center(
                                 child: Text(
                                   '${idx + 1}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 11,
+                                    color: colors.textPrimary,
                                   ),
                                 ),
                               ),

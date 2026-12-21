@@ -255,95 +255,127 @@ class RedesignProgressBar extends StatelessWidget {
   }
 }
 
-/// Redesign 4-Tab Bottom Navigation Bar (Figma 58:290):
-/// Today · Practice · Review · Progress
+/// Bottom navigation: Today · Practice · Live · Review · Progress.
+/// Live is the raised orange button and opens the exam arena, so it is not one
+/// of the [selectedIndex] tabs (0-3).
 class RedesignBottomNav extends StatelessWidget {
   final int selectedIndex;
+  final bool liveSelected;
   final ValueChanged<int> onItemSelected;
+  final VoidCallback? onLive;
 
   const RedesignBottomNav({
     super.key,
     required this.selectedIndex,
     required this.onItemSelected,
+    this.liveSelected = false,
+    this.onLive,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
-    final items = [
-      (label: context.tr('Today', 'আজ'), icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
-      (label: context.tr('Practice', 'অনুশীলন'), icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded),
-      (label: context.tr('Review', 'রিভিউ'), icon: Icons.style_outlined, activeIcon: Icons.style_rounded),
-      (label: context.tr('Progress', 'অগ্রগতি'), icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded),
-    ];
+
+    Widget item(String label, IconData icon, bool active, VoidCallback onTap,
+        {bool raised = false}) {
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: active,
+          label: label,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            borderRadius: BorderRadius.circular(RedesignRadii.md),
+            child: SizedBox(
+              height: 58,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 52,
+                    height: raised ? 36 : 32,
+                    decoration: BoxDecoration(
+                      color: raised
+                          ? c.actionPrimary
+                          : active
+                              ? c.surfacePrimarySoft
+                              : Colors.transparent,
+                      borderRadius: BorderRadius.circular(RedesignRadii.full),
+                      boxShadow: raised
+                          ? [
+                              BoxShadow(
+                                color: c.actionPrimary.withValues(alpha: 0.28),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: raised ? 24 : 22,
+                      color: raised
+                          ? c.textOnPrimary
+                          : active
+                              ? c.textLink
+                              : c.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: RedesignSpacing.s4),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: RedesignTypography.bodyCaption(
+                      raised || active ? c.textLink : c.textMuted,
+                    ).copyWith(
+                        fontWeight:
+                            raised || active ? FontWeight.w700 : null),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget tab(int i, String label, IconData icon, IconData activeIcon) {
+      final active = !liveSelected && i == selectedIndex;
+      return item(
+          label, active ? activeIcon : icon, active, () => onItemSelected(i));
+    }
 
     return Container(
       decoration: BoxDecoration(
         color: c.surfaceCard,
         border: Border(top: BorderSide(color: c.borderDefault)),
+        boxShadow: RedesignShadows.raised,
       ),
-      padding: const EdgeInsets.only(
-        left: RedesignSpacing.s12,
-        right: RedesignSpacing.s12,
-        top: RedesignSpacing.s8,
-        bottom: RedesignSpacing.s12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       child: SafeArea(
         top: false,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(items.length, (i) {
-            final item = items[i];
-            final active = i == selectedIndex;
-            return Expanded(
-              child: Semantics(
-                button: true,
-                selected: active,
-                label: item.label,
-                child: InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onItemSelected(i);
-                  },
-                  borderRadius: BorderRadius.circular(RedesignRadii.md),
-                  child: SizedBox(
-                    height: 56,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 56,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: active
-                                ? c.surfacePrimarySoft
-                                : Colors.transparent,
-                            borderRadius:
-                                BorderRadius.circular(RedesignRadii.full),
-                          ),
-                          child: Icon(
-                            active ? item.activeIcon : item.icon,
-                            size: 22,
-                            color: active ? c.textLink : c.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: RedesignSpacing.s4),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: RedesignTypography.bodyCaption(
-                            active ? c.textPrimary : c.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }),
+          children: [
+            tab(0, context.tr('Today', 'আজ'), Icons.home_outlined,
+                Icons.home_rounded),
+            tab(1, context.tr('Practice', 'অনুশীলন'), Icons.menu_book_outlined,
+                Icons.menu_book_rounded),
+            if (onLive != null)
+              item(context.tr('Live', 'লাইভ'), Icons.bolt_rounded,
+                  liveSelected, onLive!,
+                  raised: true),
+            tab(2, context.tr('Review', 'রিভিউ'), Icons.repeat_rounded,
+                Icons.repeat_rounded),
+            tab(3, context.tr('Progress', 'অগ্রগতি'), Icons.bar_chart_outlined,
+                Icons.bar_chart_rounded),
+          ],
         ),
       ),
     );
@@ -613,10 +645,18 @@ class RedesignLinkRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(RedesignSpacing.s16),
+          padding: const EdgeInsets.all(RedesignSpacing.s12),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: c.textBrand),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: c.surfacePrimarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 20, color: c.textLink),
+              ),
               const SizedBox(width: RedesignSpacing.s12),
               Expanded(
                 child: Text(label,

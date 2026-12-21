@@ -223,7 +223,9 @@ class _AuroraFallbackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AuroraFallbackPainter oldDelegate) =>
-      oldDelegate.animationValue != animationValue;
+      oldDelegate.animationValue != animationValue ||
+      oldDelegate.primaryColor != primaryColor ||
+      oldDelegate.secondaryColor != secondaryColor;
 }
 
 // ============================================================================

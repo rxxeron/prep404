@@ -1073,6 +1073,17 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 
 ---
 
+## **Student App Layout: Live Design + Redesign Fusion (2026-12-22)**
+
+The default signed-in layout (`RedesignAppShell`) combines the original home page with the redesign's core journey.
+- **Navigation**: `Today`, `Practice`, a raised orange `Live` button, `Review`, `Progress`. Question bank, exam history, study plan, rankings and 1v1 battle open from Practice (phone) or the sidebar (desktop, 900px and wider). "Ask Bhaiya" stays one tap away.
+- **Today**: streak pill, logo, theme, notifications and profile initial; greeting by name; target university cards; next step with the daily goal; due reviews and exam countdown; today's test with its countdown; question pattern; 1v1 battle. If the next step cannot load, only its card offers a retry.
+- **Shared content**: `DashboardHomeSections` draws the live content in both layouts, so server-controlled banners and section switches (`dashboardLayout`) apply to both.
+- **Colours**: the redesign's page, card, border and text neutrals match `AppColors` in light and dark, so older and newer screens look the same.
+- **Live data**: Today, Practice, Review and Progress read `/api/v2` and refresh after a session, review or goal change, and when the app returns after five minutes.
+- **Way back**: the public config key `app.student_layout` = `classic` brings back the previous six-tab layout (`AppShell`) without a release.
+- **Not yet available**: a forecast of upcoming reviews (needs backend data); the weekly chart counts questions, not minutes.
+
 ## **Figma Redesign — Phase 1 Core Journey & v2 Alignment (2026-12-12)**
 
 - **Figma File Alignment (`XA28wf5fipJ8JyAtZnsteY`, page `Redesign — Claude`)**:

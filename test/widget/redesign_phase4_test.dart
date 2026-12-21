@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/routing/app_router.dart';
 import 'package:prep404/features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
@@ -43,6 +44,23 @@ void main() {
 
     await tester.tap(find.text('Question bank'));
     expect(opened, AppRoutes.dashboardBank);
+  });
+
+  testWidgets('L01 topic bar shows the questions done, as its caption says',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RedesignPracticeTopicsScreen(
+            insights: LearningInsightsRepository(client: learnerApi())),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('12 of 40 done'), findsOneWidget);
+    expect(
+        tester
+            .widget<RedesignProgressBar>(find.byType(RedesignProgressBar))
+            .value,
+        12 / 40);
   });
 
   testWidgets('L01 never calls a topic new when progress could not load',

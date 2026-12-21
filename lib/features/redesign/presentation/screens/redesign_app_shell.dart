@@ -24,8 +24,8 @@ import 'progress_screen.dart';
 import 'review_screen.dart';
 import 'today_screen.dart';
 
-/// The signed-in app: Today · Practice · Review · Progress, with Bhaiya one tap
-/// away. The other dashboard pages (exams, question bank, history, plan,
+/// The signed-in app: Today · Practice · Live · Review · Progress, with Bhaiya
+/// one tap away. The other dashboard pages (exams, question bank, history, plan,
 /// rankings) keep their own routes and open inside the same frame.
 class RedesignAppShell extends ConsumerStatefulWidget {
   final int initialTab;
@@ -58,6 +58,8 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
     AppRoutes.dashboardHistory,
     AppRoutes.dashboardRanks,
   ];
+
+  static final _liveBranch = _branchRoutes.indexOf(AppRoutes.dashboardLive);
 
   final GlobalKey _contentKey = GlobalKey();
   late final _insights = widget.insights ?? LearningInsightsRepository();
@@ -208,7 +210,10 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                 onStartNextStep: _startNextStep,
                 onOpenReview: () => _selectTab(2),
                 onOpenGoalPicker: _openGoalPicker,
-                onOpenLiveExams: () => _open(AppRoutes.dashboardLive),
+                onStartBattle: () => context.push(AppRoutes.battle),
+                onOpenPlan: () => _open(AppRoutes.dashboardPlan),
+                onEditTargets: () =>
+                    context.push(AppRoutes.onboarding, extra: profile),
                 onOpenStreak: () => context.push(AppRoutes.streakModal),
                 actions: desktop
                     ? const []
@@ -222,8 +227,21 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                         IconButton(
                           tooltip: context.tr(
                               'Profile & settings', 'প্রোফাইল ও সেটিংস'),
-                          color: c.textPrimary,
-                          icon: const Icon(Icons.account_circle_outlined),
+                          icon: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: c.surfaceHero,
+                            child: Text(
+                              (profile?.name.trim().isEmpty ?? true)
+                                  ? 'P'
+                                  : profile!.name
+                                      .trim()
+                                      .characters
+                                      .first
+                                      .toUpperCase(),
+                              style: RedesignTypography.labelButton(
+                                  c.textOnDark),
+                            ),
+                          ),
                           onPressed: () => context.push(AppRoutes.profile),
                         ),
                       ],
@@ -245,7 +263,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
               if (widget.navigationShell != null)
                 Column(
                   children: [
-                    if (!desktop && _branch != 0)
+                    if (!desktop && _branch != 0 && _branch != _liveBranch)
                       _BranchHeader(
                         title: more
                                 .where((m) => m.route == _branchRoutes[_branch])
@@ -309,22 +327,25 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
             ),
             floatingActionButton: desktop
                 ? null
-                : FloatingActionButton(
+                : FloatingActionButton.extended(
                     heroTag: 'ask_bhaiya_fab',
                     tooltip: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
                     backgroundColor: c.surfaceHero,
                     foregroundColor: c.textOnDark,
-                    shape: const CircleBorder(),
                     elevation: 4,
                     onPressed: _askBhaiya,
-                    child:
-                        const Icon(Icons.chat_bubble_outline_rounded, size: 24),
+                    icon: const Icon(Icons.psychology_alt_rounded, size: 20),
+                    label: Text(context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
+                        style: RedesignTypography.labelButton(c.textOnDark)
+                            .copyWith(fontSize: 13)),
                   ),
             bottomNavigationBar: desktop
                 ? null
                 : RedesignBottomNav(
                     selectedIndex: _tab,
                     onItemSelected: _selectTab,
+                    liveSelected: _branch == _liveBranch,
+                    onLive: () => _open(AppRoutes.dashboardLive),
                   ),
           );
         },
@@ -420,7 +441,7 @@ class _DesktopNavSidebar extends StatelessWidget {
     final tabs = [
       (context.tr('Today', 'আজ'), Icons.home_outlined),
       (context.tr('Practice', 'অনুশীলন'), Icons.menu_book_outlined),
-      (context.tr('Review', 'রিভিউ'), Icons.style_outlined),
+      (context.tr('Review', 'রিভিউ'), Icons.repeat_rounded),
       (context.tr('Progress', 'অগ্রগতি'), Icons.bar_chart_outlined),
     ];
     return Container(

@@ -150,6 +150,19 @@ void main() {
     return container;
   }
 
+  testWidgets('home greets by name and keeps the live content when offline',
+      (tester) async {
+    await pumpRouter(tester);
+    expect(find.textContaining('Learner! 👋'), findsOneWidget);
+    // Nothing answers in this test: the next step offers a retry in its own
+    // place, and the rest of the home page stays.
+    expect(find.text('Couldn’t load today'), findsOneWidget);
+    expect(find.text('YOUR TARGET UNIVERSITIES'), findsOneWidget);
+    expect(find.text('Live 1v1 Quiz Duel (PvP Battle)'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('the dashboard is the redesign, and other pages open inside it',
       (tester) async {
     final container = await pumpRouter(tester);
@@ -158,7 +171,6 @@ void main() {
 
     final router = container.read(appRouterProvider(_initialize));
     for (final (route, title) in [
-      (AppRoutes.dashboardLive, 'Live exams'),
       (AppRoutes.dashboardBank, 'Question bank'),
       (AppRoutes.dashboardHistory, 'Exam history'),
       (AppRoutes.dashboardPlan, 'Study plan'),
@@ -171,6 +183,18 @@ void main() {
       expect(find.byTooltip('Back'), findsWidgets, reason: route);
       expect(find.byType(RedesignBottomNav), findsOneWidget, reason: route);
     }
+
+    // Live has its own button in the bar, so its page needs no way back.
+    await tester.tap(tab('Live'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
+    expect(router.state.uri.path, AppRoutes.dashboardLive);
+    expect(find.byTooltip('Back'), findsNothing);
+    expect(
+        tester
+            .widget<RedesignBottomNav>(find.byType(RedesignBottomNav))
+            .liveSelected,
+        isTrue);
 
     // A tab leaves the page and shows that tab.
     await tester.tap(tab('Practice'));

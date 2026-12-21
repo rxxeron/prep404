@@ -73,6 +73,9 @@ void main() {
 
     testWidgets('TodayScreen renders brand logo, next step, goal, review, and offline banner',
         (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final snapshot = TodaySnapshot(
         day: '2026-12-12',
         goal: const TodayGoal(
@@ -108,7 +111,8 @@ void main() {
         find.text('You’re offline. This is what we last loaded for you.'),
         findsOneWidget,
       );
-      expect(find.text('12 days'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(find.byTooltip('Study streak: 12 days'), findsOneWidget);
       expect(find.text('Vectors: resultant forces'), findsOneWidget);
       expect(find.text('Start session'), findsOneWidget);
       expect(find.text('12 of 20 min'), findsOneWidget);
@@ -157,6 +161,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('You’re all caught up'), findsOneWidget);
+      expect(find.text('Review'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 500));
     });

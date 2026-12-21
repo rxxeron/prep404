@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
+import '../../../dashboard/presentation/widgets/dashboard_home_sections.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/user_profile.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
@@ -10,7 +11,8 @@ import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
 
-/// R03 Today · one next step (plus A06 first day & A07 offline banner).
+/// Today: one next step, the daily goal and due reviews, among the live home
+/// content (target universities, today's test, question pattern, 1v1 battle).
 class TodayScreen extends StatefulWidget {
   final UserProfile? profile;
   final TodaySnapshot? initialSnapshot;
@@ -19,7 +21,9 @@ class TodayScreen extends StatefulWidget {
   final Future<void> Function(TodayNextStep step)? onStartNextStep;
   final VoidCallback? onOpenReview;
   final ValueChanged<TodayGoal>? onOpenGoalPicker;
-  final VoidCallback? onOpenLiveExams;
+  final VoidCallback? onStartBattle;
+  final VoidCallback? onOpenPlan;
+  final VoidCallback? onEditTargets;
   final VoidCallback? onOpenStreak;
 
   /// Buttons beside the logo (theme, notifications, profile).
@@ -34,7 +38,9 @@ class TodayScreen extends StatefulWidget {
     this.onStartNextStep,
     this.onOpenReview,
     this.onOpenGoalPicker,
-    this.onOpenLiveExams,
+    this.onStartBattle,
+    this.onOpenPlan,
+    this.onEditTargets,
     this.onOpenStreak,
     this.actions = const [],
   });
@@ -143,34 +149,76 @@ class _TodayScreenState extends State<TodayScreen> {
     return '$size · $why';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final c = RedesignColors.of(context);
+  /// The streak, in the live app's sunshine pill.
+  Widget _streakPill(RedesignColors c) {
+    final days = _loaded?.streak.current ?? widget.profile?.studyStreakDays ?? 0;
+    return Tooltip(
+      message: context.tr(
+          'Study streak: $days ${days == 1 ? 'day' : 'days'}', 'স্ট্রিক: $days দিন'),
+      child: InkWell(
+        onTap: widget.onOpenStreak,
+        borderRadius: BorderRadius.circular(RedesignRadii.full),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: RedesignSpacing.s12),
+          decoration: BoxDecoration(
+            color: c.accentSunshine.withValues(alpha: 0.28),
+            borderRadius: BorderRadius.circular(RedesignRadii.full),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PrepRive(
+                assetPath: 'assets/animations/streak_flame.riv',
+                width: 18,
+                height: 18,
+                fallback: Icon(Icons.local_fire_department_rounded,
+                    size: 18, color: c.textBrand),
+              ),
+              const SizedBox(width: RedesignSpacing.s4),
+              Text('$days', style: RedesignTypography.labelButton(c.textBrand)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The next step with today's goal under it, then due reviews and the exam
+  /// countdown. Side by side when there is room.
+  Widget _nextStep(RedesignColors c, bool isWide) {
     if (_loaded == null) {
-      return _isLoading
-          ? Center(child: CircularProgressIndicator(color: c.actionPrimary))
-          : RedesignRetry(
-              title: context.tr('Couldn’t load today', 'আজকের তথ্য লোড করা গেল না'),
-              message: context.tr('Check your connection and try again.',
-                  'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
-              action: context.tr('Try again', 'আবার চেষ্টা করো'),
-              onRetry: _refresh,
-            );
+      return Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 200),
+        decoration: BoxDecoration(
+          color: c.surfaceCard,
+          borderRadius: BorderRadius.circular(RedesignRadii.lg),
+          border: Border.all(color: c.borderDefault),
+        ),
+        child: _isLoading
+            ? Center(child: CircularProgressIndicator(color: c.actionPrimary))
+            : RedesignRetry(
+                title:
+                    context.tr('Couldn’t load today', 'আজকের তথ্য লোড করা গেল না'),
+                message: context.tr('Check your connection and try again.',
+                    'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
+                action: context.tr('Try again', 'আবার চেষ্টা করো'),
+                onRetry: _refresh,
+              ),
+      );
     }
-    final isFirstDay = _snapshot.nextStep.reason == 'getting_started' &&
-        _snapshot.goal.doneMinutes == 0 &&
-        _snapshot.review.due == 0;
-    final goalProgress = _snapshot.goal.dailyMinutes > 0
-        ? (_snapshot.goal.doneMinutes / _snapshot.goal.dailyMinutes).clamp(0.0, 1.0)
-        : 0.0;
+    final goal = _snapshot.goal;
+    final isFirstDay = _isFirstDay;
     final exam = widget.profile?.nextAnnouncedExam;
 
     final heroCard = Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(RedesignSpacing.s20),
       decoration: BoxDecoration(
-        color: c.surfaceHero,
+        color: c.surfacePrimarySoft,
         borderRadius: BorderRadius.circular(RedesignRadii.lg),
-        boxShadow: RedesignShadows.raised,
+        border: Border.all(color: c.actionPrimary.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,19 +227,17 @@ class _TodayScreenState extends State<TodayScreen> {
             isFirstDay
                 ? context.tr('START HERE', 'এখান থেকে শুরু')
                 : context.tr('YOUR NEXT STEP', 'তোমার পরের ধাপ'),
-            style: RedesignTypography.labelOverline(c.textOnDark),
+            style: RedesignTypography.labelOverline(c.textLink),
           ),
-          const SizedBox(height: RedesignSpacing.s12),
+          const SizedBox(height: RedesignSpacing.s8),
           Text(
             _nextStepTitle(_snapshot.nextStep),
-            style: RedesignTypography.displayH2(c.textOnDark),
+            style: RedesignTypography.displayH2(c.textPrimary),
           ),
           const SizedBox(height: RedesignSpacing.s4),
           Text(
             _nextStepSubtitle(_snapshot.nextStep),
-            style: RedesignTypography.bodyRegular(
-              c.textOnDark.withValues(alpha: 0.9),
-            ),
+            style: RedesignTypography.bodyRegular(c.textSecondary),
           ),
           const SizedBox(height: RedesignSpacing.s16),
           RedesignButton(
@@ -202,59 +248,56 @@ class _TodayScreenState extends State<TodayScreen> {
             isLoading: _isStarting,
             onPressed: _start,
           ),
+          const SizedBox(height: RedesignSpacing.s8),
+          InkWell(
+            onTap: widget.onOpenGoalPicker == null
+                ? null
+                : () => widget.onOpenGoalPicker!(goal),
+            borderRadius: BorderRadius.circular(RedesignRadii.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: RedesignSpacing.s8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.tr('Today’s goal', 'আজকের লক্ষ্য'),
+                          style: RedesignTypography.labelButton(c.textPrimary),
+                        ),
+                      ),
+                      Text(
+                        context.tr(
+                            '${goal.doneMinutes} of ${goal.dailyMinutes} min',
+                            '${goal.dailyMinutes} মিনিটের ${goal.doneMinutes}'),
+                        style: RedesignTypography.bodyRegular(c.textSecondary),
+                      ),
+                      Icon(Icons.chevron_right_rounded,
+                          size: 20, color: c.textSecondary),
+                    ],
+                  ),
+                  const SizedBox(height: RedesignSpacing.s8),
+                  RedesignProgressBar(
+                    value: goal.dailyMinutes > 0
+                        ? goal.doneMinutes / goal.dailyMinutes
+                        : 0,
+                  ),
+                  if (goal.met) ...[
+                    const SizedBox(height: RedesignSpacing.s8),
+                    Text(
+                      context.tr('Today’s goal is done.',
+                          'আজকের লক্ষ্য পূরণ হয়েছে।'),
+                      style: RedesignTypography.bodyCaption(c.textSecondary),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     ).animate().fadeIn(delay: 60.ms, duration: 280.ms).slideY(begin: 0.05, end: 0);
-
-    final goalCard = InkWell(
-      onTap: widget.onOpenGoalPicker == null
-          ? null
-          : () => widget.onOpenGoalPicker!(_snapshot.goal),
-      borderRadius: BorderRadius.circular(RedesignRadii.lg),
-      child: Container(
-        padding: const EdgeInsets.all(RedesignSpacing.s20),
-        decoration: BoxDecoration(
-          color: c.surfaceCard,
-          borderRadius: BorderRadius.circular(RedesignRadii.lg),
-          border: Border.all(color: c.borderDefault),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('Today’s goal', 'আজকের লক্ষ্য'),
-                    style: RedesignTypography.labelButton(c.textPrimary),
-                  ),
-                ),
-                Text(
-                  context.tr(
-                      '${_snapshot.goal.doneMinutes} of ${_snapshot.goal.dailyMinutes} min',
-                      '${_snapshot.goal.dailyMinutes} মিনিটের ${_snapshot.goal.doneMinutes}'),
-                  style: RedesignTypography.bodyRegular(c.textSecondary),
-                ),
-              ],
-            ),
-            const SizedBox(height: RedesignSpacing.s12),
-            RedesignProgressBar(
-              value: goalProgress,
-              tone: RedesignProgressTone.primary,
-            ),
-            const SizedBox(height: RedesignSpacing.s12),
-            Text(
-              _snapshot.goal.met
-                  ? context.tr('Today’s goal is done.', 'আজকের লক্ষ্য পূরণ হয়েছে।')
-                  : context.tr(
-                      '${_snapshot.goal.dailyMinutes - _snapshot.goal.doneMinutes} min left today. Tap to change your goal.',
-                      'আজ আর ${_snapshot.goal.dailyMinutes - _snapshot.goal.doneMinutes} মিনিট বাকি। লক্ষ্য বদলাতে চাপ দাও।'),
-              style: RedesignTypography.bodyCaption(c.textMuted),
-            ),
-          ],
-        ),
-      ),
-    ).animate().fadeIn(delay: 110.ms, duration: 260.ms);
 
     final reviewCard = InkWell(
       onTap: widget.onOpenReview,
@@ -275,7 +318,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 borderRadius: BorderRadius.circular(RedesignRadii.full),
               ),
               child: Icon(
-                Icons.style_rounded,
+                Icons.repeat_rounded,
                 size: 20,
                 color: c.textReview,
               ),
@@ -351,43 +394,96 @@ class _TodayScreenState extends State<TodayScreen> {
           )
         : null;
 
-    final liveRow = RedesignLinkRow(
-      icon: Icons.timer_outlined,
-      label: context.tr('Live exams', 'লাইভ পরীক্ষা'),
-      onTap: () => widget.onOpenLiveExams?.call(),
+    final beside = Column(
+      children: [
+        reviewCard,
+        if (examCountdown != null) ...[
+          const SizedBox(height: RedesignSpacing.s12),
+          examCountdown,
+        ],
+      ],
     );
+    if (!isWide) {
+      return Column(children: [
+        heroCard,
+        const SizedBox(height: RedesignSpacing.s12),
+        beside,
+      ]);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 7, child: heroCard),
+        const SizedBox(width: RedesignSpacing.s16),
+        Expanded(flex: 5, child: beside),
+      ],
+    );
+  }
 
+  bool get _isFirstDay =>
+      _loaded != null &&
+      _snapshot.nextStep.reason == 'getting_started' &&
+      _snapshot.goal.doneMinutes == 0 &&
+      _snapshot.review.due == 0;
+
+  Widget _header(RedesignColors c, bool isWide) {
+    final name = widget.profile?.name.trim() ?? '';
+    final hello = _isFirstDay
+        ? context.tr('Welcome to Prep404', 'Prep404-এ স্বাগতম')
+        : _greetingText();
+    final greeting = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name.isEmpty ? '$hello 👋' : '$hello, $name! 👋',
+            style: RedesignTypography.displayH2(c.textPrimary)),
+        const SizedBox(height: RedesignSpacing.s4),
+        Text(_formattedDate(),
+            style: RedesignTypography.bodyCaption(c.textMuted)),
+      ],
+    );
+    if (isWide && widget.actions.isEmpty) {
+      return Row(children: [Expanded(child: greeting), _streakPill(c)]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 48,
+          child: NavigationToolbar(
+            leading: Center(widthFactor: 1, child: _streakPill(c)),
+            middle: const Prep404Logo(height: 30),
+            trailing: Row(
+                mainAxisSize: MainAxisSize.min, children: widget.actions),
+          ),
+        ),
+        const SizedBox(height: RedesignSpacing.s12),
+        greeting,
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    final profile = widget.profile;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 680;
+        final nextStep = _nextStep(c, isWide);
         return RefreshIndicator(
           onRefresh: _refresh,
           color: c.actionPrimary,
           child: ListView(
             padding: EdgeInsets.symmetric(
-              horizontal: isWide ? RedesignSpacing.s32 : RedesignSpacing.s20,
-              vertical: isWide ? RedesignSpacing.s24 : RedesignSpacing.s16,
+              horizontal: isWide ? RedesignSpacing.s32 : RedesignSpacing.s16,
+              vertical: isWide ? RedesignSpacing.s24 : RedesignSpacing.s12,
             ),
             children: [
-              // Brand Logo Strip + Loading indicator
-              Row(
-                children: [
-                  const Prep404Logo(height: 26),
-                  const Spacer(),
-                  if (_isLoading)
-                    SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(c.actionPrimary),
-                      ),
-                    ),
-                  ...widget.actions,
-                ],
-              ),
-              if (_snapshot.isOfflineFallback) ...[
+              _header(c, isWide)
+                  .animate()
+                  .fadeIn(duration: 240.ms)
+                  .slideY(begin: 0.04, end: 0),
+              if (_loaded?.isOfflineFallback ?? false) ...[
                 const SizedBox(height: RedesignSpacing.s12),
                 RedesignBanner(
                   tone: RedesignBannerTone.offline,
@@ -397,123 +493,16 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ],
               const SizedBox(height: RedesignSpacing.s16),
-
-              // Header: Date + Greeting + Streak Pill
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _formattedDate(),
-                          style: RedesignTypography.bodyCaption(c.textMuted),
-                        ),
-                        const SizedBox(height: RedesignSpacing.s4),
-                        Text(
-                          isFirstDay
-                              ? context.tr('Welcome to Prep404', 'Prep404-এ স্বাগতম')
-                              : _greetingText(),
-                          style: RedesignTypography.displayH2(c.textPrimary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  InkWell(
-                    onTap: widget.onOpenStreak,
-                    borderRadius: BorderRadius.circular(RedesignRadii.full),
-                    child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: RedesignSpacing.s12,
-                      vertical: RedesignSpacing.s8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.surfacePrimarySoft,
-                      borderRadius: BorderRadius.circular(RedesignRadii.full),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: PrepRive(
-                            assetPath: 'assets/animations/streak_flame.riv',
-                            width: 18,
-                            height: 18,
-                            fallback: Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 18,
-                              color: c.textLink,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: RedesignSpacing.s4),
-                        Text(
-                          context.tr(
-                              _snapshot.streak.current == 1
-                                  ? '1 day'
-                                  : '${_snapshot.streak.current} days',
-                              '${_snapshot.streak.current} দিন'),
-                          style: RedesignTypography.labelButton(c.textLink),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ),
-                ],
-              ).animate().fadeIn(duration: 240.ms).slideY(begin: 0.04, end: 0),
-
-              const SizedBox(height: RedesignSpacing.s20),
-
-              if (isWide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 7,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          heroCard,
-                          const SizedBox(height: RedesignSpacing.s16),
-                          liveRow,
-                          if (examCountdown != null) ...[
-                            const SizedBox(height: RedesignSpacing.s16),
-                            examCountdown,
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: RedesignSpacing.s20),
-                    Expanded(
-                      flex: 5,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          goalCard,
-                          const SizedBox(height: RedesignSpacing.s16),
-                          reviewCard,
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              else ...[
-                heroCard,
-                const SizedBox(height: RedesignSpacing.s16),
-                goalCard,
-                const SizedBox(height: RedesignSpacing.s16),
-                reviewCard,
-                const SizedBox(height: RedesignSpacing.s16),
-                liveRow,
-                if (examCountdown != null) ...[
-                  const SizedBox(height: RedesignSpacing.s16),
-                  examCountdown,
-                ],
-              ],
-
+              if (profile == null)
+                nextStep
+              else
+                DashboardHomeSections(
+                  profile: profile,
+                  onStartBattle: () => widget.onStartBattle?.call(),
+                  onOpenPlan: widget.onOpenPlan,
+                  onEditTargets: widget.onEditTargets,
+                  nextStep: nextStep,
+                ),
               const SizedBox(height: 80),
             ],
           ),

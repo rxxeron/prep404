@@ -104,7 +104,7 @@ void main() {
     expect(find.text('1. Medium'), findsOneWidget);
   });
 
-  testWidgets('TodayScreen places goal card beside hero card on wide desktop',
+  testWidgets('TodayScreen places reviews beside the next step on wide desktop',
       (tester) async {
     tester.view.physicalSize = const Size(1000, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -125,8 +125,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     final heroTopLeft = tester.getTopLeft(find.text('YOUR NEXT STEP'));
-    final goalTopLeft = tester.getTopLeft(find.text('Today’s goal'));
-    expect(goalTopLeft.dx, greaterThan(heroTopLeft.dx));
-    expect((goalTopLeft.dy - heroTopLeft.dy).abs(), lessThan(80));
+    final reviewTopLeft =
+        tester.getTopLeft(find.textContaining('to review').first);
+    expect(reviewTopLeft.dx, greaterThan(heroTopLeft.dx + 200));
+    expect((reviewTopLeft.dy - heroTopLeft.dy).abs(), lessThan(80));
   });
 }

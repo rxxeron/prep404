@@ -258,7 +258,7 @@ class _WeekCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: counts[i] == 0
                                 ? c.neutralTrack
-                                : (i == 6 ? c.actionPrimary : c.surfaceHero),
+                                : c.actionPrimary,
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
@@ -324,8 +324,7 @@ class _MasteryCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: RedesignSpacing.s8),
-            RedesignProgressBar(
-                value: mastery / 100, tone: RedesignProgressTone.brand),
+            RedesignProgressBar(value: mastery / 100),
           ],
         ],
       ),

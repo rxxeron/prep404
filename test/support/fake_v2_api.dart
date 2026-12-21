@@ -48,6 +48,7 @@ class FakeV2Api implements ResilientApiClient {
   Future<http.Response?> postWithFallback(String endpointPath,
           {Object? body,
           Map<String, String>? headers,
+          bool keepServerError = false,
           Duration timeout = const Duration(seconds: 5)}) =>
       _answer('POST', endpointPath, body, headers);
 
