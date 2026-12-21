@@ -471,13 +471,15 @@ flowchart LR
     R5 --> M8
 ```
 
-### **3.1 Role-Based Access Control (RBAC)**
-Strict least-privilege matrix enforced both on Next.js UI tabs and Fastify backend endpoints:
-1. **Setter**: Creation and editing of questions in authoring studio; viewing question pool and coverage matrix.
-2. **Moderator**: Reviewing, approving, rejecting, or returning questions to drafts; handling question disputes and battle reports.
-3. **Scheduler**: Creating blueprint templates, scheduling daily exams and varsity model tests, monitoring live telemetry and incidents.
-4. **Support**: Learner assistance workspace, profile problem debugging, support note entry with PII scrubbing.
-5. **Super Admin**: Complete unrestricted governance, staff credential provisioning, permission changes, and immutable audit logs.
+### **3.1 Portal-Based Access Control, Invitations & Legacy RBAC**
+Strict least-privilege access enforced both on Next.js portal tabs (`admin.prep404.app`, `staff.prep404.app`, `mentor.prep404.app`) and Fastify v2 backend endpoints (`packages/platform/src/access.ts`):
+- **Invitation-Only Portal Access (`POST /api/v2/management/staff`, `PUT /api/v2/management/staff/:userId`, `POST /api/v2/management/staff/:userId/invite`)**: Nobody signs up on the Staff or Mentor portal. A Super Admin enters an email in **Staff & Portal Access (`/staff`)**, chooses either **Full admin (Super Admin)** or specific portals (`admin`, `staff`, `mentor`) and tabs within each, and clicks **Add or invite**. Existing Prep404 accounts receive access immediately; emails without an account receive an invitation link opening `https://<portal>.prep404.app/set-password`. Pending invitations show an **Invitation pending** badge with **Send again** (rate-limited to once per minute) and **Cancel** (`active: false`).
+- **Per-Portal Tab Selection**:
+  - **Admin (`24` selectable tabs; `staff` and `roles` are Super Admin only)**: `overview`, `analytics`, `coverage`, `authoring`, `pool`, `review`, `ingestion`, `questionSets`, `universities`, `exams`, `telemetry`, `notifications`, `learners`, `mentoring`, `support`, `reports`, `aiReports`, `battleReports`, `applications`, `billing`, `audit`, `health`, `incidents`, `settings`.
+  - **Staff (`7` tabs)**: `classes`, `setter`, `blueprints`, `questionSets`, `exams`, `cohorts`, `stats`.
+  - **Mentor (`5` tabs)**: `open`, `mine`, `answered`, `closed`, `all`.
+- **Shared `/set-password` Flow (All 3 Portals)**: Handles `#access_token`/`#refresh_token` (`setSession`), `?token_hash&type=invite|recovery` (`verifyOtp`), and `?code` (`exchangeCodeForSession`), reports expired/used links with guidance to ask an admin for a new link, saves the password via `updateUser`, clears tokens from the address bar, and opens the portal.
+- **Backward Compatibility (`access: null`)**: Older role-based accounts continue using their existing role defaults (`super_admin`, `admin`, `content_lead`, `question_setter`, `reviewer`, `support`, `finance`, `analyst` plus legacy aliases `setter`, `moderator`, `scheduler`) until edited in `/staff`, where their role's tabs are pre-ticked.
 
 ---
 
@@ -540,7 +542,7 @@ flowchart TD
 | 16| **Platform & Governance**| **Incident Management** | `/incidents` | Live tracking of production anomalies, server restarts, exam replay fallbacks, and ops acknowledgment in drawer. |
 | 17| **Platform & Governance**| **Analytics** | `/analytics` | Discrimination curves, difficulty index per question, option distraction efficiency, candidate score distributions. |
 | 18| **Platform & Governance**| **Audit Log** | `/audit` | Append-only security ledger tracking all staff logins, role grants, exam modifications, and question status changes. |
-| 19| **Platform & Governance**| **Staff Management** | `/staff` | Super Admin tool for creating staff accounts, resetting credentials, assigning roles, and revoking active sessions. |
+| 19| **Platform & Governance**| **Staff Management** | `/staff` | Super Admin tool for granting per-portal/per-tab access (`admin`, `staff`, `mentor`) or full admin access by email, sending/resending/cancelling invitations, sending password reset links, resyncing access claims, and disabling accounts. |
 
 ---
 
@@ -1186,3 +1188,7 @@ The default signed-in layout (`RedesignAppShell`) combines the original home pag
   - **Staff & Mentor Consoles (`staff.prep404.app`, `mentor.prep404.app`)**: Added Recurring Exam Schedules & 14-Day Calendar, AI Question Variants (`/management/ai/generate-variants`), **Model Tests & Past Papers** + **Shared Passages** (`0024_question_sets_and_passages.sql`, `/management/question-sets`, `/management/passages`), and Mentor mobile full-screen thread view with history search.
   - **Backend Security, Observability & Validation (`prep404-backend`)**: Locked down `POST /api/v2/ai/mentor-assist` and `POST /api/v2/ai/personalized-exam` (guests blocked + daily `usage_daily` quota), resolved exam slugs & UUIDs on `POST /api/v2/exams/:examId/attempts` (fixing Sentry `PREP404-BACKEND-4`), added Prometheus text-format `GET /metrics` on Nginx gateway (`prep404_gateway_up 1`), raised `client_max_body_size 2m` on `/api/v2/management/notifications/`, validated 11 `:id` route params, and added `0025_mentor_requests_index.sql`.
   - **Flutter Student App (`rxxeron/prep404`) & Android Pay Receiver (`rxxeron/prep404-pay-receiver`)**: Fixed v2 API parity across `V2RedesignRepository.askBhaiya`, `ExamRepository` (`201`/`202` + `attemptId`/`items`), `BillingRepository` (v2 `entitlements` with expiry check + plan metadata + `{ confirm: true }` cancel), and `MistakeVaultScreen`; removed all `/redesign/*` routes & `USE_REDESIGN_SHELL` flag so everything runs on the main 6-tab `/dashboard` shell; removed third-party `i.pravatar.cc` placeholders from `BattleController`; tightened manual bKash TrxID validation in `PaymentSmsParser.kt` to 8–12 characters.
+- **Portal-Based Access, Invitations & `/set-password` (`prep404-backend#47`, `prep404-admin`, `prep404-staff`, `prep404-mentor`)**:
+  - **Admin Studio (`admin.prep404.app`)**: Replaced the password/username/name staff creation form in `StaffDirectory` with email + **PortalAccessPicker** (Admin, Staff, Mentor tabs + **Full admin** switch) and **Add or invite** (`POST /api/v2/management/staff`); displays **Invitation pending** status with **Send again** (`POST /api/v2/management/staff/:userId/invite`) and **Cancel** (`PUT /api/v2/management/staff/:userId`, `active: false`); pre-ticks legacy role tabs when editing `access: null` accounts; enforces `access.admin` across sidebar, direct routes, and authoring/scheduling/review action buttons; maps `already_staff`, `account_deleted`, and `not_waiting` error codes to plain language.
+  - **Staff & Mentor Portals (`staff.prep404.app`, `mentor.prep404.app`)**: Removed self-serve **Create account** sign-up from `StaffLogin` and `MentorLogin`; replaced `TeacherApplication` and `MentorApplication` forms with an **Ask your admin for access** screen; strictly scopes visible tabs to `access.staff` / `access.mentor` (falling back to existing behaviour when `access` is `null`); added `ensureStaffAccessInSync` (`src/lib/access-sync.ts`) to `prep404-mentor`.
+  - **Set Password Route (`/set-password` on all 3 portals)**: Accepts `#access_token`+`#refresh_token` (`setSession`), `?token_hash&type=invite|recovery` (`verifyOtp`), and `?code` (`exchangeCodeForSession`), handles expired/used links clearly, saves the new password via `updateUser`, clears URL tokens, and opens the portal.
