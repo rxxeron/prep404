@@ -167,7 +167,7 @@ class DailyExamLiveCard extends StatelessWidget {
               Text(
                 isLoaded
                     ? '$totalQuestions Questions • $durationMins Mins • ${totalMarks.toStringAsFixed(0)} Marks • $negText'
-                    : 'Start your backend server (port 4040) to load today\'s scheduled test questions',
+                    : 'Today\'s test could not be loaded. Check your connection and try again.',
                 style: const TextStyle(
                   fontSize: 12,
                   color: Color(0xFFFFF3E6),

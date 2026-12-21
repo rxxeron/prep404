@@ -399,7 +399,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      n.eventType.toUpperCase(),
+                      n.eventType.replaceAll('_', ' ').toUpperCase(),
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.bold,

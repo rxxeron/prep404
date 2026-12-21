@@ -8,6 +8,10 @@ import '../../../../core/models/question.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/supabase_service.dart';
 
+/// Opens the battle socket. Replaceable so tests can run a real local server.
+typedef BattleSocketConnector = WebSocketChannel Function(
+    Uri uri, List<String> protocols);
+
 enum BattleStatus {
   idle,
   loadingPrograms,
@@ -36,13 +40,19 @@ class DuelUniversity {
   });
 
   factory DuelUniversity.fromJson(Map<String, dynamic> json) {
-    final rawPatterns = (json['patterns'] as List? ?? []);
-    final programList = rawPatterns.map((p) => DuelProgram.fromJson(p as Map<String, dynamic>)).toList();
+    final rawPatterns =
+        (json['patterns'] as List? ?? json['formats'] as List? ?? []);
+    final programList = rawPatterns
+        .whereType<Map>()
+        .map((p) => DuelProgram.fromJson(Map<String, dynamic>.from(p)))
+        .toList();
+    final code =
+        (json['code'] ?? json['institutionCode'] ?? '').toString();
     return DuelUniversity(
-      id: (json['id'] ?? '').toString(),
-      code: (json['code'] ?? '').toString(),
-      shortName: (json['short_name'] ?? json['code'] ?? '').toString(),
-      fullName: (json['full_name'] ?? '').toString(),
+      id: (json['id'] ?? code).toString(),
+      code: code,
+      shortName: (json['short_name'] ?? code).toString(),
+      fullName: (json['full_name'] ?? code).toString(),
       programs: programList,
     );
   }
@@ -64,14 +74,16 @@ class DuelProgram {
   factory DuelProgram.fromJson(Map<String, dynamic> json) {
     final rawSections = (json['sections'] as List? ?? []);
     final secNames = rawSections.map((s) {
-      if (s is Map) return (s['name'] ?? 'Section').toString();
+      if (s is Map) {
+        return (s['name'] ?? s['subjectCode'] ?? 'Section').toString();
+      }
       return s.toString();
     }).toList();
 
     return DuelProgram(
-      id: (json['id'] ?? '').toString(),
+      id: (json['id'] ?? json['code'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
-      slug: (json['slug'] ?? '').toString(),
+      slug: (json['slug'] ?? json['code'] ?? '').toString(),
       sections: secNames,
     );
   }
@@ -147,25 +159,13 @@ class BattleRoomParticipant {
   final String name;
   final String college;
   final bool isHost;
-  final bool isReady;
 
   const BattleRoomParticipant({
     required this.id,
     required this.name,
-    required this.college,
+    this.college = '',
     this.isHost = false,
-    this.isReady = false,
   });
-
-  factory BattleRoomParticipant.fromJson(Map<String, dynamic> json) {
-    return BattleRoomParticipant(
-      id: (json['id'] ?? '').toString(),
-      name: (json['name'] ?? 'Candidate').toString(),
-      college: (json['college'] ?? 'Admission Candidate').toString(),
-      isHost: json['isHost'] == true,
-      isReady: json['isReady'] == true,
-    );
-  }
 }
 
 class BattleHistoryItem {
@@ -194,18 +194,27 @@ class BattleHistoryItem {
   });
 
   factory BattleHistoryItem.fromJson(Map<String, dynamic> json) {
-    final opp = json['opponent'] as Map<String, dynamic>? ?? {};
+    final opponents = (json['opponents'] as List? ?? const [])
+        .whereType<Map>()
+        .map((o) => (o['score'] as num?)?.toInt() ?? 0)
+        .toList();
+    final mine = (json['score'] as num?)?.toInt() ?? 0;
+    final best = opponents.isEmpty ? 0 : opponents.reduce((a, b) => a > b ? a : b);
     return BattleHistoryItem(
       id: (json['id'] ?? '').toString(),
-      roomCode: (json['roomCode'] ?? '').toString(),
-      track: (json['track'] ?? 'General').toString(),
-      status: (json['status'] ?? 'finished').toString(),
-      outcome: (json['outcome'] ?? 'defeat').toString(),
-      yourScore: (json['yourScore'] as num?)?.toInt() ?? 0,
-      opponentScore: (json['opponentScore'] as num?)?.toInt() ?? 0,
-      opponentName: (opp['name'] ?? 'Candidate').toString(),
-      opponentCollege: (opp['college'] ?? 'Admission Candidate').toString(),
-      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      roomCode: '',
+      track: (json['format_code'] ?? 'open').toString(),
+      status: 'finished',
+      outcome: mine > best ? 'victory' : (mine == best ? 'draw' : 'defeat'),
+      yourScore: mine,
+      opponentScore: best,
+      opponentName: opponents.length > 1
+          ? '${opponents.length} opponents'
+          : 'Opponent',
+      opponentCollege: json['mode'] == 'room' ? 'Private room' : 'Quick match',
+      createdAt: DateTime.tryParse(json['finished_at']?.toString() ?? '')
+              ?.toLocal() ??
+          DateTime.now(),
     );
   }
 }
@@ -232,7 +241,6 @@ class BattleState {
   final String? errorMessage;
   final bool isVictory;
   final bool isDraw;
-  final int xpEarned;
   final List<DuelUniversity> universities;
   final DuelUniversity? selectedUniversity;
   final DuelProgram? selectedProgram;
@@ -241,10 +249,7 @@ class BattleState {
   final bool isLoadingHistory;
   final int activeLobbyTab; // 0: Matchmaking, 1: History
   final int roomMaxPlayers;
-  final int roomTimeRemainingSeconds;
   final bool isHost;
-  final bool isReady;
-  final bool canHostStart;
   final List<BattleRoomParticipant> roomPlayers;
   final List<Map<String, dynamic>> leaderboard;
 
@@ -260,7 +265,7 @@ class BattleState {
     this.opponentPlayer,
     this.currentQuestion,
     this.currentQuestionIndex = 0,
-    this.totalQuestions = 6,
+    this.totalQuestions = 10,
     this.timeRemainingSeconds = 15,
     this.selectedOptionId,
     this.opponentSelectedOptionId,
@@ -270,7 +275,6 @@ class BattleState {
     this.errorMessage,
     this.isVictory = false,
     this.isDraw = false,
-    this.xpEarned = 0,
     this.universities = const [],
     this.selectedUniversity,
     this.selectedProgram,
@@ -279,10 +283,7 @@ class BattleState {
     this.isLoadingHistory = false,
     this.activeLobbyTab = 0,
     this.roomMaxPlayers = 2,
-    this.roomTimeRemainingSeconds = 90,
     this.isHost = false,
-    this.isReady = false,
-    this.canHostStart = false,
     this.roomPlayers = const [],
     this.leaderboard = const [],
   });
@@ -312,7 +313,6 @@ class BattleState {
     String? errorMessage,
     bool? isVictory,
     bool? isDraw,
-    int? xpEarned,
     List<DuelUniversity>? universities,
     DuelUniversity? selectedUniversity,
     DuelProgram? selectedProgram,
@@ -321,10 +321,7 @@ class BattleState {
     bool? isLoadingHistory,
     int? activeLobbyTab,
     int? roomMaxPlayers,
-    int? roomTimeRemainingSeconds,
     bool? isHost,
-    bool? isReady,
-    bool? canHostStart,
     List<BattleRoomParticipant>? roomPlayers,
     List<Map<String, dynamic>>? leaderboard,
   }) {
@@ -350,7 +347,6 @@ class BattleState {
       errorMessage: errorMessage ?? this.errorMessage,
       isVictory: isVictory ?? this.isVictory,
       isDraw: isDraw ?? this.isDraw,
-      xpEarned: xpEarned ?? this.xpEarned,
       universities: universities ?? this.universities,
       selectedUniversity: selectedUniversity ?? this.selectedUniversity,
       selectedProgram: selectedProgram ?? this.selectedProgram,
@@ -359,10 +355,7 @@ class BattleState {
       isLoadingHistory: isLoadingHistory ?? this.isLoadingHistory,
       activeLobbyTab: activeLobbyTab ?? this.activeLobbyTab,
       roomMaxPlayers: roomMaxPlayers ?? this.roomMaxPlayers,
-      roomTimeRemainingSeconds: roomTimeRemainingSeconds ?? this.roomTimeRemainingSeconds,
       isHost: isHost ?? this.isHost,
-      isReady: isReady ?? this.isReady,
-      canHostStart: canHostStart ?? this.canHostStart,
       roomPlayers: roomPlayers ?? this.roomPlayers,
       leaderboard: leaderboard ?? this.leaderboard,
     );
@@ -371,7 +364,7 @@ class BattleState {
 
 /// Real-Time WebSocket Battle Controller
 /// Directly interfaces with Prep404 WebSocket Battle Gateway.
-/// Zero hardcoding: all universities, patterns, and questions are dynamically queried from PostgreSQL.
+/// The server owns rounds, keys and scores; this class only shows them.
 class BattleController extends ChangeNotifier {
   BattleState _state = const BattleState();
   BattleState get state => _state;
@@ -383,14 +376,27 @@ class BattleController extends ChangeNotifier {
 
   WebSocketChannel? _wsChannel;
   StreamSubscription? _wsSubscription;
+  Timer? _roundTimer;
+  int _session = 0;
   bool _isDisposed = false;
-  void Function()? _onSocketAuthenticated;
-  String get _currentUserId => SupabaseService().currentUser?.id ?? '';
 
-  String get _wsUrl => AppConfig.wsBattleUrl;
+  final BattleSocketConnector _connect;
+  final String? Function() _accessToken;
+  final String Function() _userId;
+  String get _currentUserId => _userId();
+
   String get _apiBaseUrl => AppConfig.apiBaseUrl;
 
-  BattleController() {
+  BattleController({
+    BattleSocketConnector? connect,
+    String? Function()? accessToken,
+    String Function()? userId,
+  })  : _connect = connect ??
+            ((uri, protocols) =>
+                WebSocketChannel.connect(uri, protocols: protocols)),
+        _accessToken =
+            accessToken ?? (() => SupabaseService().currentAccessToken),
+        _userId = userId ?? (() => SupabaseService().currentUser?.id ?? '') {
     loadUniversityPrograms();
     loadBattleHistory();
   }
@@ -420,15 +426,35 @@ class BattleController extends ChangeNotifier {
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
       final res = await http.get(
-        Uri.parse('$_apiBaseUrl/battle/history?userId=$uid'),
+        Uri.parse('$_apiBaseUrl/battle/history'),
         headers: headers,
       );
       if (res.statusCode == 200) {
         final body = json.decode(res.body);
-        if (body['success'] == true) {
-          final summaryJson = body['summary'] as Map<String, dynamic>? ?? {};
-          final historyList = (body['history'] as List? ?? [])
-              .map((item) => BattleHistoryItem.fromJson(item as Map<String, dynamic>))
+        if (body is Map<String, dynamic>) {
+          final rawRating = body['rating'] is Map
+              ? Map<String, dynamic>.from(body['rating'] as Map)
+              : null;
+          final summaryJson = body['summary'] is Map
+              ? Map<String, dynamic>.from(body['summary'] as Map)
+              : <String, dynamic>{
+                  'totalBattles': (rawRating?['matches'] as num?)?.toInt() ?? 0,
+                  'wins': (rawRating?['wins'] as num?)?.toInt() ?? 0,
+                  'losses': ((rawRating?['matches'] as num?)?.toInt() ?? 0) -
+                      ((rawRating?['wins'] as num?)?.toInt() ?? 0),
+                  'draws': 0,
+                  'winRate': ((rawRating?['matches'] as num?)?.toInt() ?? 0) > 0
+                      ? ((((rawRating?['wins'] as num?)?.toInt() ?? 0) * 100) /
+                              ((rawRating?['matches'] as num?)?.toInt() ?? 1))
+                          .round()
+                      : 0,
+                };
+          final rawHistory =
+              (body['history'] as List? ?? body['matches'] as List? ?? []);
+          final historyList = rawHistory
+              .whereType<Map>()
+              .map((item) =>
+                  BattleHistoryItem.fromJson(Map<String, dynamic>.from(item)))
               .toList();
           _state = _state.copyWith(
             matchSummary: BattleSummary.fromJson(summaryJson),
@@ -453,32 +479,47 @@ class BattleController extends ChangeNotifier {
     }
   }
 
-  /// 100% Dynamic: Fetches all universities and program patterns from PostgreSQL
+  /// The first of the learner's own targets that has a battle format, or null
+  /// (an open battle) when none does. Never someone else's university.
+  static DuelUniversity? universityForTargets(
+      List<DuelUniversity> universities, Iterable<String> targets) {
+    for (final target in targets) {
+      var code = target.trim().toUpperCase();
+      if (code == 'BRAC') code = 'BRACU';
+      for (final uni in universities) {
+        if (uni.code.toUpperCase() == code) return uni;
+      }
+    }
+    return null;
+  }
+
+  /// Fetches all universities and program patterns from PostgreSQL
   Future<void> loadUniversityPrograms() async {
     try {
       final response = await http.get(
-        Uri.parse('$_apiBaseUrl/battle/university-programs'),
+        Uri.parse('$_apiBaseUrl/battle/formats'),
         headers: {
-          'X-Prep404-App-Client': 'prep404-mobile-app',
+          'X-Prep404-App-Client': AppConfig.appClientHeader,
           'Accept': 'application/json',
         },
       );
       if (response.statusCode == 200) {
         final body = json.decode(response.body);
-        if (body['success'] == true && body['data'] is List) {
-          final list = (body['data'] as List).map((u) => DuelUniversity.fromJson(u)).toList();
+        final rawList = body is Map<String, dynamic>
+            ? (body['institutions'] ?? body['data'])
+            : null;
+        if (rawList is List) {
+          final list = rawList
+              .whereType<Map>()
+              .map((u) => DuelUniversity.fromJson(Map<String, dynamic>.from(u)))
+              .toList();
           DuelUniversity? defUni;
           DuelProgram? defProg;
           if (list.isNotEmpty) {
-            defUni = list.firstWhere(
-              (u) => u.code == 'BRACU',
-              orElse: () => list.first,
-            );
-            if (defUni.programs.isNotEmpty) {
-              defProg = defUni.programs.firstWhere(
-                (p) => p.slug == 'eng',
-                orElse: () => defUni!.programs.first,
-              );
+            defUni = universityForTargets(list,
+                CacheService().loadProfile()?.targetSelections.keys ?? const []);
+            if (defUni != null && defUni.programs.isNotEmpty) {
+              defProg = defUni.programs.first;
             }
           }
           _state = _state.copyWith(
@@ -508,186 +549,150 @@ class BattleController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Connects to real WebSocket battle gateway
-  void _connectWebSocket(void Function() onAuthenticated) {
+  /// Friendly text for the server's error codes.
+  static String messageForError(String? code) => switch (code) {
+        'already_playing' =>
+          'You are already in a battle or a queue. Finish it, or wait a few minutes and try again.',
+        'room_not_found' =>
+          'No open room has that code. Check it with your friend and try again.',
+        'room_full' => 'That room is already full.',
+        'need_two_players' => 'At least 2 players are needed to start.',
+        'not_enough_questions' =>
+          'There are not enough questions for this track yet. Please pick another one.',
+        'unknown_format' =>
+          'This track is not available for battles right now. Please pick another one.',
+        'shutting_down' =>
+          'Battles are paused for a short update. Please try again in a few minutes.',
+        'match_not_saved' =>
+          'The battle ended, but the result could not be saved.',
+        _ => 'Something went wrong with this battle. Please try again.',
+      };
+
+  static const _connectionMessage =
+      'We could not reach the battle server. Check your connection and try again.';
+
+  void _fail(String message) {
     _closeWebSocket();
-    try {
-      _onSocketAuthenticated = onAuthenticated;
-      _wsChannel = WebSocketChannel.connect(Uri.parse(_wsUrl));
-      _wsSubscription = _wsChannel!.stream.listen(
-        _handleSocketMessage,
-        onError: (err) {
-          debugPrint('[BattleController] WS Error: $err');
-          _state = _state.copyWith(
-            status: BattleStatus.error,
-            errorMessage: 'Connection lost to Battle Server. Ensure backend is running.',
-          );
-          notifyListeners();
-        },
-        onDone: () {
-          debugPrint('[BattleController] WS Connection closed.');
-        },
+    _state = _state.copyWith(status: BattleStatus.error, errorMessage: message);
+    notifyListeners();
+  }
+
+  /// Starts a clean battle state, keeping only what the lobby has loaded.
+  BattleState _freshState(BattleStatus status) => BattleState(
+        status: status,
+        universities: _state.universities,
+        selectedUniversity: _state.selectedUniversity,
+        selectedProgram: _state.selectedProgram,
+        universityCode: _state.selectedUniversity?.code,
+        programSlug: _state.selectedProgram?.slug,
+        matchHistory: _state.matchHistory,
+        matchSummary: _state.matchSummary,
       );
-      _sendSocketMessage({
-        'type': 'AUTHENTICATE',
-        'accessToken': SupabaseService().currentAccessToken,
-      });
-    } catch (e) {
-      debugPrint('[BattleController] WS Connect exception: $e');
-      _state = _state.copyWith(
-        status: BattleStatus.error,
-        errorMessage: 'Could not connect to $_wsUrl: $e',
-      );
-      notifyListeners();
+
+  /// Connects with the access token as a subprotocol (browsers can't set
+  /// headers on a WebSocket), then sends [command].
+  Future<void> _openAndSend(Map<String, dynamic> command) async {
+    _closeWebSocket();
+    final session = _session;
+    final token = _accessToken();
+    if (token == null || token.isEmpty) {
+      // After this frame, so callers always see the waiting state first.
+      await Future<void>.value();
+      if (session == _session && !_isDisposed) {
+        _fail('Please sign in to play a battle.');
+      }
+      return;
     }
+    try {
+      final channel = _connect(
+          Uri.parse(AppConfig.wsBattleUrl), ['prep404.bearer', token]);
+      _wsChannel = channel;
+      _wsSubscription = channel.stream.listen(
+        _handleSocketMessage,
+        onError: (Object err) {
+          debugPrint('[BattleController] socket error: ${err.runtimeType}');
+          _fail(_connectionMessage);
+        },
+        onDone: () => _fail(_state.status == BattleStatus.waitingInQueue
+            ? _connectionMessage
+            : 'The connection to this battle was lost.'),
+      );
+      await channel.ready.timeout(const Duration(seconds: 12));
+      if (session == _session) _sendSocketMessage(command);
+    } catch (e) {
+      debugPrint('[BattleController] connect failed: ${e.runtimeType}');
+      if (session == _session && !_isDisposed) _fail(_connectionMessage);
+    }
+  }
+
+  BattlePlayer _me(String name) =>
+      BattlePlayer(id: _currentUserId, name: name, avatarUrl: '');
+
+  Map<String, dynamic> get _format {
+    final code = _state.selectedProgram?.slug ?? '';
+    return {if (code.isNotEmpty) 'format': code};
   }
 
   void joinQueue({String candidateName = 'You'}) {
-    final uniCode = _state.selectedUniversity?.code ?? 'BRACU';
-    final progSlug = _state.selectedProgram?.slug ?? 'eng';
-
-    _state = _state.copyWith(
-      status: BattleStatus.waitingInQueue,
-      universityCode: uniCode,
-      programSlug: progSlug,
-      queueWaitingMessage: 'Searching for active candidate targeting $uniCode ($progSlug)...',
-      myPlayer: BattlePlayer(
-        id: _currentUserId,
-        name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
-      ),
+    _state = _freshState(BattleStatus.waitingInQueue).copyWith(
+      queueWaitingMessage: _state.selectedProgram == null
+          ? 'Looking for another learner who is ready to play…'
+          : 'Looking for another learner on the same track…',
+      myPlayer: _me(candidateName),
     );
     notifyListeners();
-
-    _connectWebSocket(() {
-      _sendSocketMessage({
-        'type': 'JOIN_QUEUE',
-        'university': uniCode,
-        'program': progSlug,
-      });
-    });
-  }
-
-  void startBotMatch({String candidateName = 'You'}) {
-    final uniCode = _state.selectedUniversity?.code ?? 'BRACU';
-    final progSlug = _state.selectedProgram?.slug ?? 'eng';
-
-    _state = _state.copyWith(
-      status: BattleStatus.waitingInQueue,
-      universityCode: uniCode,
-      programSlug: progSlug,
-      queueWaitingMessage: 'Initializing live duel against Prep404 AI Engine...',
-      myPlayer: BattlePlayer(
-        id: _currentUserId,
-        name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
-      ),
-    );
-    notifyListeners();
-
-    _connectWebSocket(() {
-      _sendSocketMessage({
-        'type': 'START_BOT_MATCH',
-        'university': uniCode,
-        'program': progSlug,
-      });
-    });
+    unawaited(_openAndSend({'type': 'QUEUE', ..._format}));
   }
 
   void createPrivateRoom({String candidateName = 'You', int maxPlayers = 2}) {
-    final uniCode = _state.selectedUniversity?.code ?? 'BRACU';
-    final progSlug = _state.selectedProgram?.slug ?? 'eng';
     final capacity = maxPlayers.clamp(2, 8);
-
-    _state = _state.copyWith(
-      status: BattleStatus.waitingInQueue,
-      universityCode: uniCode,
-      programSlug: progSlug,
+    _state = _freshState(BattleStatus.waitingInQueue).copyWith(
+      queueWaitingMessage: 'Creating your room…',
       roomMaxPlayers: capacity,
-      roomTimeRemainingSeconds: 90,
       isHost: true,
-      isReady: true,
-      canHostStart: false,
-      myPlayer: BattlePlayer(
-        id: _currentUserId,
-        name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
-      ),
+      myPlayer: _me(candidateName),
     );
     notifyListeners();
-
-    _connectWebSocket(() {
-      _sendSocketMessage({
-        'type': 'CREATE_ROOM',
-        'university': uniCode,
-        'program': progSlug,
-        'maxPlayers': capacity,
-      });
-    });
+    unawaited(_openAndSend(
+        {'type': 'CREATE_ROOM', 'capacity': capacity, ..._format}));
   }
 
   void joinPrivateRoom({required String roomCode, String candidateName = 'You'}) {
-    _state = _state.copyWith(
-      status: BattleStatus.waitingInQueue,
-      roomCode: roomCode,
-      queueWaitingMessage: 'Joining room $roomCode...',
-      isHost: false,
-      isReady: false,
-      myPlayer: BattlePlayer(
-        id: _currentUserId,
-        name: candidateName,
-        avatarUrl: 'https://i.pravatar.cc/150?u=me',
-      ),
+    final pin = roomCode.trim();
+    _state = _freshState(BattleStatus.waitingInQueue).copyWith(
+      roomCode: pin,
+      queueWaitingMessage: 'Joining room $pin…',
+      myPlayer: _me(candidateName),
     );
     notifyListeners();
-
-    _connectWebSocket(() {
-      _sendSocketMessage({
-        'type': 'JOIN_ROOM',
-        'roomCode': roomCode,
-      });
-    });
-  }
-
-  void toggleReady(bool isReady) {
-    _state = _state.copyWith(isReady: isReady);
-    notifyListeners();
-    _sendSocketMessage({
-      'type': 'TOGGLE_READY',
-      'roomCode': _state.roomCode,
-      'isReady': isReady,
-    });
+    if (!RegExp(r'^\d{6}$').hasMatch(pin)) {
+      _fail('A room code is 6 digits. Check it with your friend and try again.');
+      return;
+    }
+    unawaited(_openAndSend({'type': 'JOIN_ROOM', 'pin': pin}));
   }
 
   void hostStartRoom() {
-    if (!_state.isHost) return;
-    _sendSocketMessage({
-      'type': 'HOST_START_ROOM',
-      'roomCode': _state.roomCode,
-    });
+    if (!_state.isHost || _state.roomPlayers.length < 2) return;
+    _sendSocketMessage({'type': 'START_ROOM'});
   }
 
-  void leaveRoom() {
-    if (_state.roomCode != null) {
-      _sendSocketMessage({
-        'type': 'LEAVE_ROOM',
-        'roomCode': _state.roomCode,
-      });
-    }
+  /// Closing the socket is how a player leaves a queue, room or battle.
+  void leaveRoom() => reset();
+
+  void cancelMatchmaking() => reset();
+
+  void reset() {
     _closeWebSocket();
-    _state = _state.copyWith(
-      status: BattleStatus.idle,
-      roomPlayers: const [],
-      isHost: false,
-      isReady: false,
-      canHostStart: false,
-    );
+    _state = _freshState(BattleStatus.idle);
     notifyListeners();
   }
 
   void submitAnswer(String optionId) {
     if (_state.myPlayer?.hasAnswered ?? true) return;
     if (_state.status != BattleStatus.questionActive) return;
+    final option = int.tryParse(optionId);
+    if (option == null) return;
 
     _state = _state.copyWith(
       selectedOptionId: optionId,
@@ -696,312 +701,190 @@ class BattleController extends ChangeNotifier {
     notifyListeners();
 
     _sendSocketMessage({
-      'type': 'SUBMIT_ANSWER',
-      'roomId': _state.roomId,
-      'optionId': optionId,
-      'timeRemainingSeconds': _state.timeRemainingSeconds,
+      'type': 'ANSWER',
+      'round': _state.currentQuestionIndex - 1,
+      'option': option,
     });
   }
 
-  void cancelMatchmaking() {
-    _sendSocketMessage({'type': 'LEAVE_QUEUE'});
-    _closeWebSocket();
-    _state = _state.copyWith(status: BattleStatus.idle);
-    notifyListeners();
+  void _startRoundCountdown(int durationMs) {
+    _roundTimer?.cancel();
+    final clock = Stopwatch()..start();
+    _roundTimer = Timer.periodic(const Duration(milliseconds: 250), (timer) {
+      final left = ((durationMs - clock.elapsedMilliseconds) / 1000).ceil();
+      final seconds = left < 0 ? 0 : left;
+      if (seconds == 0) timer.cancel();
+      if (seconds == _state.timeRemainingSeconds) return;
+      _state = _state.copyWith(timeRemainingSeconds: seconds);
+      notifyListeners();
+    });
   }
 
-  void reset() {
-    _closeWebSocket();
-    _state = BattleState(
-      status: BattleStatus.idle,
-      universities: _state.universities,
-      selectedUniversity: _state.selectedUniversity,
-      selectedProgram: _state.selectedProgram,
+  /// Everyone's score after the last round, for the points won in this one.
+  Map<String, int> _lastScores = const {};
+
+  /// The opponent shown on screen: whoever is ahead among the other players.
+  BattlePlayer? _opponentFrom(Map<String, int> scores, {bool answered = false}) {
+    final current = _state.opponentPlayer;
+    final others = scores.entries.where((e) => e.key != _state.myPlayer?.id);
+    if (others.isEmpty) return current;
+    final top = others.reduce((a, b) => b.value > a.value ? b : a);
+    return BattlePlayer(
+      id: top.key,
+      name: others.length > 1 ? 'Top opponent' : 'Opponent',
+      college: '',
+      avatarUrl: '',
+      score: top.value,
+      hasAnswered: answered,
+      roundPoints: top.value - (_lastScores[top.key] ?? 0),
     );
-    notifyListeners();
   }
+
+  static Map<String, int> _scores(dynamic raw) => raw is Map
+      ? {
+          for (final e in raw.entries)
+            if (e.value is num) e.key.toString(): (e.value as num).toInt(),
+        }
+      : const {};
 
   void _handleSocketMessage(dynamic raw) {
     try {
       final msg = json.decode(raw.toString()) as Map<String, dynamic>;
-      final type = msg['type'] as String?;
+      final me = _state.myPlayer;
+      final ids = (msg['players'] as List? ?? const [])
+          .map((id) => id.toString())
+          .toList();
 
-      switch (type) {
-        case 'AUTHENTICATED':
-          final callback = _onSocketAuthenticated;
-          _onSocketAuthenticated = null;
-          final publicId = msg['publicId']?.toString();
-          if (publicId != null && _state.myPlayer != null) {
-            _state = _state.copyWith(myPlayer: _state.myPlayer!.copyWith(id: publicId));
-            notifyListeners();
-          }
-          callback?.call();
-          break;
-
-        case 'AUTH_ERROR':
-          _onSocketAuthenticated = null;
-          _state = _state.copyWith(
-            status: BattleStatus.error,
-            errorMessage: msg['message']?.toString() ?? 'Sign in before joining a battle.',
-          );
-          notifyListeners();
-          break;
-
-        case 'QUEUE_WAITING':
-          _state = _state.copyWith(
-            status: BattleStatus.waitingInQueue,
-            queueWaitingMessage: msg['message']?.toString() ?? 'Waiting for live opponent...',
-          );
-          notifyListeners();
-          break;
+      switch (msg['type']) {
+        case 'QUEUED':
+          _state = _state.copyWith(status: BattleStatus.waitingInQueue);
 
         case 'ROOM_CREATED':
-          final maxP = (msg['maxPlayers'] as num?)?.toInt() ?? 2;
-          final timeRem = (msg['timeRemainingSeconds'] as num?)?.toInt() ?? 90;
-          final rawPlayers = (msg['players'] as List? ?? []);
-          final participants = rawPlayers
-              .map((p) => BattleRoomParticipant.fromJson(p as Map<String, dynamic>))
-              .toList();
           _state = _state.copyWith(
             status: BattleStatus.roomCreated,
-            roomCode: msg['roomCode']?.toString(),
-            universityCode: msg['university']?.toString(),
-            programSlug: msg['program']?.toString(),
-            roomMaxPlayers: maxP,
-            roomTimeRemainingSeconds: timeRem,
+            roomCode: msg['pin']?.toString(),
+            roomMaxPlayers: (msg['capacity'] as num?)?.toInt(),
             isHost: true,
-            isReady: true,
-            canHostStart: false,
-            roomPlayers: participants,
-            queueWaitingMessage: msg['message']?.toString(),
+            roomPlayers: [
+              BattleRoomParticipant(
+                  id: me?.id ?? '', name: me?.name ?? 'You', isHost: true),
+            ],
           );
-          notifyListeners();
-          break;
 
-        case 'ROOM_JOINED':
-          final joinedMax = (msg['maxPlayers'] as num?)?.toInt() ?? 2;
-          final joinedTime = (msg['timeRemainingSeconds'] as num?)?.toInt() ?? 90;
-          final joinedRaw = (msg['players'] as List? ?? []);
-          final joinedParts = joinedRaw
-              .map((p) => BattleRoomParticipant.fromJson(p as Map<String, dynamic>))
-              .toList();
+        case 'ROOM_UPDATE':
+          final hostId = msg['hostId']?.toString();
           _state = _state.copyWith(
             status: BattleStatus.roomCreated,
-            roomCode: msg['roomCode']?.toString(),
-            universityCode: msg['university']?.toString(),
-            programSlug: msg['program']?.toString(),
-            roomMaxPlayers: joinedMax,
-            roomTimeRemainingSeconds: joinedTime,
-            isHost: false,
-            isReady: false,
-            canHostStart: false,
-            roomPlayers: joinedParts,
+            isHost: hostId == me?.id,
+            roomPlayers: [
+              for (final (i, id) in ids.indexed)
+                BattleRoomParticipant(
+                  id: id,
+                  name: id == me?.id ? me!.name : 'Player ${i + 1}',
+                  isHost: id == hostId,
+                ),
+            ],
           );
-          notifyListeners();
-          break;
-
-        case 'ROOM_PLAYERS_UPDATE':
-          final updateMax = (msg['maxPlayers'] as num?)?.toInt() ?? _state.roomMaxPlayers;
-          final updateTime = (msg['timeRemainingSeconds'] as num?)?.toInt() ?? _state.roomTimeRemainingSeconds;
-          final canStart = msg['canHostStart'] == true;
-          final updateRaw = (msg['players'] as List? ?? []);
-          final updateParticipants = updateRaw
-              .map((p) => BattleRoomParticipant.fromJson(p as Map<String, dynamic>))
-              .toList();
-
-          bool myReady = _state.isReady;
-          if (!_state.isHost && _state.myPlayer != null) {
-            final me = updateParticipants
-                .where((p) => p.name == _state.myPlayer!.name || p.id == _state.myPlayer!.id)
-                .firstOrNull;
-            if (me != null) myReady = me.isReady;
-          }
-
-          _state = _state.copyWith(
-            roomMaxPlayers: updateMax,
-            roomTimeRemainingSeconds: updateTime,
-            canHostStart: canStart,
-            roomPlayers: updateParticipants,
-            isReady: myReady,
-          );
-          notifyListeners();
-          break;
-
-        case 'ROOM_TICK':
-          final rem = (msg['timeRemaining'] as num?)?.toInt() ?? _state.roomTimeRemainingSeconds;
-          _state = _state.copyWith(roomTimeRemainingSeconds: rem);
-          notifyListeners();
-          break;
-
-        case 'ROOM_TIMEOUT':
-          _state = _state.copyWith(
-            status: BattleStatus.idle,
-            errorMessage: msg['message']?.toString() ?? 'Room assembly timed out (1m 30s limit reached).',
-            roomPlayers: const [],
-            isHost: false,
-            isReady: false,
-            canHostStart: false,
-          );
-          notifyListeners();
-          break;
-
-        case 'ROOM_CLOSED':
-          _state = _state.copyWith(
-            status: BattleStatus.idle,
-            errorMessage: msg['message']?.toString() ?? 'Room was closed by host.',
-            roomPlayers: const [],
-            isHost: false,
-            isReady: false,
-            canHostStart: false,
-          );
-          notifyListeners();
-          break;
-
-        case 'ROOM_ERROR':
-          _state = _state.copyWith(
-            status: BattleStatus.error,
-            errorMessage: msg['message']?.toString() ?? 'Room error occurred.',
-          );
-          notifyListeners();
-          break;
 
         case 'MATCH_FOUND':
-          final opp = msg['opponent'] as Map<String, dynamic>? ?? {};
-          final rawSections = (msg['sections'] as List? ?? []).map((s) => s.toString()).toList();
+          _lastScores = const {};
           _state = _state.copyWith(
             status: BattleStatus.readyCountdown,
-            roomId: msg['roomId']?.toString(),
-            totalQuestions: (msg['totalRounds'] as num?)?.toInt() ?? 6,
-            sections: rawSections,
-            clearSelectedOptionId: true,
-            clearOpponentSelectedOptionId: true,
-            clearCorrectOptionId: true,
+            roomId: msg['matchId']?.toString(),
+            totalQuestions: (msg['rounds'] as num?)?.toInt(),
+            programSlug: msg['format']?.toString(),
             showRoundResult: false,
-            opponentPlayer: BattlePlayer(
-              id: (opp['id'] ?? 'opp').toString(),
-              name: (opp['name'] ?? 'Candidate').toString(),
-              college: (opp['college'] ?? 'Candidate').toString(),
-              avatarUrl: 'https://i.pravatar.cc/150?u=opp',
-            ),
+            opponentPlayer: _opponentFrom({for (final id in ids) id: 0}),
           );
-          notifyListeners();
-          break;
 
         case 'ROUND_START':
-          final qJson = msg['question'] as Map<String, dynamic>? ?? {};
-          final currentQ = Question.fromJson(qJson);
-          final scores = (msg['scores'] as Map<String, dynamic>?) ?? {};
-
-          final myId = _state.myPlayer?.id;
-          final oppId = _state.opponentPlayer?.id;
-
-          final myUpdatedScore = myId != null && scores.containsKey(myId)
-              ? (scores[myId] as num).toInt()
-              : (_state.myPlayer?.score ?? 0);
-          final oppUpdatedScore = oppId != null && scores.containsKey(oppId)
-              ? (scores[oppId] as num).toInt()
-              : (_state.opponentPlayer?.score ?? 0);
-
+          final round = (msg['round'] as num?)?.toInt() ?? 0;
+          final durationMs = (msg['durationMs'] as num?)?.toInt() ?? 15000;
+          final question =
+              Map<String, dynamic>.from(msg['question'] as Map? ?? const {});
           _state = _state.copyWith(
             status: BattleStatus.questionActive,
-            currentQuestion: currentQ,
-            currentQuestionIndex: (msg['roundIndex'] as num?)?.toInt() ?? 1,
-            totalQuestions: (msg['totalRounds'] as num?)?.toInt() ?? _state.totalQuestions,
-            currentSection: msg['section']?.toString(),
-            timeRemainingSeconds: (msg['durationSeconds'] as num?)?.toInt() ?? 15,
+            currentQuestion: Question.fromJson(
+                {'id': '${_state.roomId}_$round', ...question}),
+            currentQuestionIndex: round + 1,
+            timeRemainingSeconds: (durationMs / 1000).ceil(),
             clearSelectedOptionId: true,
             clearOpponentSelectedOptionId: true,
             clearCorrectOptionId: true,
             showRoundResult: false,
-            myPlayer: _state.myPlayer?.copyWith(
-              score: myUpdatedScore,
-              hasAnswered: false,
-              roundPoints: 0,
-            ),
-            opponentPlayer: _state.opponentPlayer?.copyWith(
-              score: oppUpdatedScore,
-              hasAnswered: false,
-              roundPoints: 0,
-            ),
+            myPlayer: me?.copyWith(hasAnswered: false, roundPoints: 0),
+            opponentPlayer: _state.opponentPlayer
+                ?.copyWith(hasAnswered: false, roundPoints: 0),
           );
-          notifyListeners();
-          break;
-
-        case 'ROUND_TICK':
-          final time = (msg['timeRemaining'] as num?)?.toInt() ?? _state.timeRemainingSeconds;
-          _state = _state.copyWith(timeRemainingSeconds: time);
-          notifyListeners();
-          break;
+          _startRoundCountdown(durationMs);
 
         case 'OPPONENT_ANSWERED':
+          if (msg['userId']?.toString() != _state.opponentPlayer?.id) return;
           _state = _state.copyWith(
             opponentPlayer: _state.opponentPlayer?.copyWith(hasAnswered: true),
           );
-          notifyListeners();
-          break;
 
         case 'ROUND_RESULT':
+          _roundTimer?.cancel();
+          final scores = _scores(msg['scores']);
+          final mine = scores[me?.id] ?? me?.score ?? 0;
+          final correct = msg['correctOption'];
           _state = _state.copyWith(
             status: BattleStatus.roundSummary,
             showRoundResult: true,
-            correctOptionId: msg['correctOption']?.toString(),
-            selectedOptionId: msg['yourAnswer']?.toString() ?? _state.selectedOptionId,
-            opponentSelectedOptionId: msg['opponentAnswer']?.toString(),
-            myPlayer: _state.myPlayer?.copyWith(
-              score: (msg['yourScore'] as num?)?.toInt() ?? _state.myPlayer?.score ?? 0,
-              roundPoints: (msg['yourPoints'] as num?)?.toInt() ?? 0,
+            correctOptionId: correct?.toString(),
+            clearCorrectOptionId: correct == null,
+            myPlayer: me?.copyWith(
+              score: mine,
+              roundPoints: mine - me.score,
               hasAnswered: true,
             ),
-            opponentPlayer: _state.opponentPlayer?.copyWith(
-              score: (msg['opponentScore'] as num?)?.toInt() ?? _state.opponentPlayer?.score ?? 0,
-              roundPoints: (msg['opponentPoints'] as num?)?.toInt() ?? 0,
-              hasAnswered: true,
-            ),
+            opponentPlayer: _opponentFrom(scores, answered: true),
           );
-          notifyListeners();
-          break;
+          _lastScores = scores;
 
-        case 'DUEL_FINISHED':
+        case 'MATCH_END':
+          final scores = {
+            for (final s in (msg['standings'] as List? ?? const []))
+              if (s is Map)
+                s['userId'].toString(): (s['score'] as num?)?.toInt() ?? 0,
+          };
+          final mine = scores[me?.id] ?? me?.score ?? 0;
+          final opponent = _opponentFrom(scores, answered: true);
+          final theirs = opponent?.score ?? 0;
+          _closeWebSocket();
           _state = _state.copyWith(
             status: BattleStatus.finished,
-            isVictory: msg['isVictory'] as bool? ?? false,
-            isDraw: msg['isDraw'] as bool? ?? false,
-            xpEarned: (msg['xpEarned'] as num?)?.toInt() ?? 50,
-            myPlayer: _state.myPlayer?.copyWith(
-              score: (msg['yourScore'] as num?)?.toInt() ?? _state.myPlayer?.score ?? 0,
-            ),
-            opponentPlayer: _state.opponentPlayer?.copyWith(
-              score: (msg['opponentScore'] as num?)?.toInt() ?? _state.opponentPlayer?.score ?? 0,
-            ),
+            roomId: msg['matchId']?.toString(),
+            isVictory: mine > theirs,
+            isDraw: mine == theirs,
+            myPlayer: me?.copyWith(score: mine),
+            opponentPlayer: opponent,
           );
-          notifyListeners();
           loadBattleHistory();
-          break;
 
-        case 'OPPONENT_FORFEIT':
-          _state = _state.copyWith(
-            status: BattleStatus.finished,
-            isVictory: true,
-            xpEarned: 150,
-            errorMessage: msg['message']?.toString() ?? 'Opponent forfeited. Victory awarded!',
-          );
-          notifyListeners();
-          loadBattleHistory();
-          break;
+        case 'ERROR':
+          final code = msg['code']?.toString();
+          if (code == 'need_two_players') return;
+          _fail(messageForError(code));
+          return;
+
+        default:
+          return;
       }
+      notifyListeners();
     } catch (e) {
-      debugPrint('[BattleController] Parse socket message error: $e');
+      debugPrint('[BattleController] unreadable socket message: ${e.runtimeType}');
     }
   }
 
   void _sendSocketMessage(Map<String, dynamic> data) {
-    if (_wsChannel != null) {
-      _wsChannel!.sink.add(json.encode(data));
-    }
+    _wsChannel?.sink.add(json.encode(data));
   }
 
   void _closeWebSocket() {
-    _onSocketAuthenticated = null;
+    _session++;
+    _roundTimer?.cancel();
     _wsSubscription?.cancel();
     _wsSubscription = null;
     _wsChannel?.sink.close();
@@ -1009,18 +892,16 @@ class BattleController extends ChangeNotifier {
   }
 
   Future<void> reportOpponent({required String category, required String details}) async {
-    final roomId = _state.roomId;
-    final token = SupabaseService().currentAccessToken ??
-        CacheService().read<String>('auth_token');
-    if (roomId == null || _state.opponentPlayer == null) {
+    final matchId = _state.roomId;
+    final opponentId = _state.opponentPlayer?.id;
+    final token = _accessToken() ?? CacheService().read<String>('auth_token');
+    if (matchId == null || opponentId == null) {
       throw StateError('This battle is not available to report.');
     }
     if (token == null || token.isEmpty) {
       throw StateError('Please sign in to report a player.');
     }
-    if (roomId.startsWith('room_bot_') || _state.opponentPlayer!.id.startsWith('bot_')) {
-      throw StateError('Automated AI bot matches cannot be reported for player conduct. Use Question Report for question issues.');
-    }
+    final note = details.trim();
     final response = await http.post(
       Uri.parse('$_apiBaseUrl/battle/reports'),
       headers: {
@@ -1028,12 +909,15 @@ class BattleController extends ChangeNotifier {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: json.encode({'battleId': roomId, 'category': category, 'details': details.trim()}),
+      body: json.encode({
+        'matchId': matchId,
+        'reportedId': opponentId,
+        'reason': category,
+        if (note.isNotEmpty) 'note': note,
+      }),
     ).timeout(const Duration(seconds: 10));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      dynamic body;
-      try { body = json.decode(response.body); } catch (_) { body = null; }
-      throw StateError(body is Map ? '${body['error'] ?? 'Unable to send this report.'}' : 'Unable to send this report.');
+      throw StateError('Your report could not be sent. Please try again.');
     }
   }
 

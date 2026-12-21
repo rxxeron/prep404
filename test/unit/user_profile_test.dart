@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/university_target.dart';
 import 'package:prep404/core/models/user_profile.dart';
 import 'package:prep404/core/services/cache_service.dart';
+import 'package:prep404/features/onboarding/presentation/controllers/onboarding_controller.dart';
 
 void main() {
   group('UserProfile & UniversityCatalog Tests', () {
@@ -133,6 +134,64 @@ void main() {
       final json = profile.toJson();
       final restored = UserProfile.fromJson(json);
       expect(restored.englishCurriculum, EnglishCurriculum.cambridge);
+    });
+
+    test('UserProfile.fromJson restores v2 /api/v2/me snake_case payloads', () {
+      final restored = UserProfile.fromJson({
+        'user_id': 'usr-v2-1',
+        'display_name': 'Nadia Rahman',
+        'phone_e164': '+8801712345678',
+        'curriculum': 'nctb_english_version',
+        'hsc_batch': 2026,
+        'district': 'Dhaka',
+        'hscInstitution': 'NOTRE DAME COLLEGE',
+        'target_selections': {
+          'brac': ['BRACU_cse'],
+        },
+      });
+      expect(restored.id, 'usr-v2-1');
+      expect(restored.name, 'Nadia Rahman');
+      expect(restored.phone, '+8801712345678');
+      expect(restored.medium, StudentMedium.bangla);
+      expect(restored.nctbVersion, NctbVersion.english);
+      expect(restored.hscBatch, "HSC '26");
+      expect(restored.targetSelections['brac'], ['BRACU_cse']);
+    });
+
+    test('PrivateUniversity.fromJson provides safe fallback discipline when programs list is empty', () {
+      final uni = PrivateUniversity.fromJson({
+        'id': 'u-nsu',
+        'code': 'NSU',
+        'name': 'North South University',
+        'campus': 'Bashundhara R/A, Dhaka',
+        'programs': const [],
+      });
+      expect(uni.fullName, 'North South University');
+      expect(uni.location, 'Bashundhara R/A, Dhaka');
+      expect(uni.disciplines, isNotEmpty);
+    });
+
+    test('OnboardingController validates optional mobile number cleanly', () {
+      final ctrl = OnboardingController(initialName: 'Nadia');
+      expect(ctrl.validateStep2Error(), isNull);
+
+      for (final valid in ['01712345678', '1712345678', '+880 017-1234-5678', '০১৭১২৩৪৫৬৭৮', '+1 415 555 1234']) {
+        ctrl.setStudentDetails(name: 'Nadia', phone: valid);
+        expect(ctrl.validateStep2Error(), isNull, reason: 'expected valid: $valid');
+      }
+
+      ctrl.setStudentDetails(name: 'Nadia', phone: '12345');
+      expect(ctrl.validateStep2Error(), isNotNull);
+      expect(ctrl.jumpToStep(2), isFalse);
+      expect(ctrl.currentStep, 0);
+
+      ctrl.setStudentDetails(name: 'Nadia', phone: '01712345678');
+      expect(ctrl.jumpToStep(2), isTrue);
+      expect(ctrl.currentStep, 2);
+
+      ctrl.setStudentDetails(name: 'Nadia', phone: '12345');
+      expect(ctrl.jumpToStep(1), isTrue);
+      expect(ctrl.currentStep, 1);
     });
   });
 }

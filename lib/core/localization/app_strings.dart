@@ -78,6 +78,7 @@ class AppStrings {
       'বেসরকারি বিশ্ববিদ্যালয়ে ভর্তির প্রস্তুতি');
   String get step1Title => _text('1. Medium', '১. মাধ্যম');
   String get step2Title => _text('2. Education History', '২. শিক্ষাগত তথ্য');
+  String get step2Short => _text('2. Education', '২. শিক্ষা');
   String get step3Title => _text('3. Targets', '৩. পছন্দের বিষয়');
   String get chooseMediumTitle =>
       _text('Select Your Academic Medium', 'আপনার শিক্ষার মাধ্যম বেছে নিন');
@@ -362,6 +363,10 @@ class AppStrings {
   String get supportYourRequests => _text('Your requests', 'আপনার অনুরোধগুলো');
   String get supportRefreshRequests =>
       _text('Refresh requests', 'অনুরোধের তালিকা রিফ্রেশ করুন');
+  String get supportSendError => _text(
+        'Your request could not be sent. Check your connection and try again.',
+        'আপনার অনুরোধটি পাঠানো যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
+      );
   String get supportLoadError => _text(
         'Your requests could not be loaded. Check your connection and retry.',
         'আপনার অনুরোধগুলো লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
@@ -370,11 +375,22 @@ class AppStrings {
       _text('No support requests yet.', 'এখনো কোনো সহায়তার অনুরোধ নেই।');
   String get supportUpdate => _text('Support update', 'সহায়তা দলের আপডেট');
 
+  String get loadingProfile =>
+      _text('Loading your profile…', 'আপনার প্রোফাইল লোড হচ্ছে…');
+  String get profileLoadFailedTitle =>
+      _text("We couldn't load your profile", 'আপনার প্রোফাইল লোড করা যায়নি');
+  String get profileLoadFailedBody => _text(
+      'Your account and progress are safe. Check your connection and try again.',
+      'আপনার অ্যাকাউন্ট ও অগ্রগতি নিরাপদ আছে। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
+  String get tryAgain => _text('Try again', 'আবার চেষ্টা করুন');
+  String get signOutLabel => _text('Sign out', 'সাইন আউট');
+
   String supportLabel(String value) => switch (value) {
-        'account_access' => _text('Account access', 'অ্যাকাউন্টে প্রবেশ'),
-        'profile_update' => _text('Profile update', 'প্রোফাইল হালনাগাদ'),
-        'learning_progress' => _text('Learning progress', 'পড়াশোনার অগ্রগতি'),
-        'exam_access' => _text('Exam access', 'পরীক্ষায় প্রবেশ'),
+        'account' => _text('Account and sign-in', 'অ্যাকাউন্ট ও সাইন ইন'),
+        'payment' => _text('Payment', 'পেমেন্ট'),
+        'exam' => _text('Exam', 'পরীক্ষা'),
+        'content' => _text('Question or content', 'প্রশ্ন বা কনটেন্ট'),
+        'bug' => _text('Something is broken', 'কিছু কাজ করছে না'),
         'other' => _text('Other', 'অন্যান্য'),
         'open' => _text('Open', 'খোলা'),
         'in_progress' => _text('In Progress', 'চলমান'),
@@ -406,7 +422,9 @@ class AppStrings {
       "Don't share phone numbers or emails. Mentors reply here in the app.",
       'ফোন নম্বর বা ইমেইল দেবেন না। মেন্টর এখানেই অ্যাপে উত্তর দেবেন।');
   String get mentorSend => _text('Send to mentor', 'মেন্টরকে পাঠান');
-  String get mentorSent => _text('Sent. A mentor will reply here.', 'পাঠানো হয়েছে। মেন্টর এখানেই উত্তর দেবেন।');
+  String get mentorSent => _text(
+      'Sent. Find the reply in Profile > Mentor questions.',
+      'পাঠানো হয়েছে। উত্তর দেখবেন প্রোফাইল > মেন্টর প্রশ্ন অংশে।');
   String get mentorSubjectTooShort => _text('Write a topic (3+ letters).', 'বিষয় লিখুন (কমপক্ষে ৩ অক্ষর)।');
   String get mentorMessageTooShort => _text('Describe your question (10+ letters).', 'প্রশ্নটি লিখুন (কমপক্ষে ১০ অক্ষর)।');
   String get mentorHasContact => _text('Remove the phone number or email.', 'ফোন নম্বর বা ইমেইল মুছে দিন।');

@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
+import '../../../../core/services/analytics_service.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
@@ -96,6 +97,19 @@ class _RedesignLiveExamScreenState extends State<RedesignLiveExamScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService().screen('live_exam');
+    AnalyticsService().track('exam_started', {
+      'slug': widget.slug,
+      'question_count': widget.questions.length,
+      'duration_minutes': widget.durationMinutes,
+    });
+    if (widget.questions.isNotEmpty) {
+      AnalyticsService().trackQuestionViewed(
+        questionId: widget.questions[0].id,
+        subjectCode: widget.questions[0].subject,
+        mode: 'exam',
+      );
+    }
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _submitted) return;
       if (_remainingSeconds <= 1) {
@@ -182,6 +196,31 @@ class _RedesignLiveExamScreenState extends State<RedesignLiveExamScreen> {
   Future<void> _finalizeSubmission() async {
     if (_submitting || _submitted) return;
     _timer?.cancel();
+    final elapsedMs =
+        ((widget.durationMinutes * 60) - _remainingSeconds).clamp(0, 86400) * 1000;
+    for (final q in widget.questions) {
+      final pick = _answers[q.id];
+      if (pick != null) {
+        AnalyticsService().trackQuestionAnswered(
+          questionId: q.id,
+          isCorrect: pick == q.correctIndex,
+          subjectCode: q.subject,
+          mode: 'exam',
+        );
+      } else {
+        AnalyticsService().trackQuestionSkipped(
+          questionId: q.id,
+          subjectCode: q.subject,
+          mode: 'exam',
+        );
+      }
+    }
+    AnalyticsService().track('exam_submitted', {
+      'slug': widget.slug,
+      'answered_count': _answers.length,
+      'total_questions': widget.questions.length,
+      'duration_ms': elapsedMs,
+    });
     setState(() => _submitting = true);
     final repo = widget.repository ?? V2RedesignRepository();
     final serverRank = await (widget.onSubmitToServer?.call(Map.of(_answers)) ??
@@ -349,7 +388,15 @@ class _RedesignLiveExamScreenState extends State<RedesignLiveExamScreen> {
                         state: selected == i
                             ? RedesignOptionState.selected
                             : RedesignOptionState.normal,
-                        onTap: () => setState(() => _answers[q.id] = i),
+                        onTap: () {
+                          AnalyticsService().trackQuestionOptionSelected(
+                            questionId: q.id,
+                            optionIndex: i,
+                            subjectCode: q.subject,
+                            mode: 'exam',
+                          );
+                          setState(() => _answers[q.id] = i);
+                        },
                       ),
                     );
                   }),

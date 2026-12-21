@@ -15,8 +15,9 @@ import '../../core/theme/app_theme.dart';
 import '../localization/app_strings.dart';
 import '../../features/ai_tutor/services/ai_socratic_tutor.dart';
 import '../../features/practice/presentation/widgets/dynamic_practice_view.dart';
+import '../../features/insights/presentation/screens/learning_insights_screen.dart';
+import '../../features/insights/presentation/screens/focused_practice_screen.dart';
 import '../../features/auth/presentation/screens/auth_screen.dart';
-import '../../features/battle/presentation/controllers/battle_controller.dart';
 import '../../features/battle/presentation/widgets/battle_arena_view.dart';
 import '../../features/dashboard/presentation/screens/about_us_screen.dart';
 import '../../features/dashboard/presentation/screens/app_shell.dart';
@@ -39,24 +40,8 @@ import '../../features/practice_map/presentation/screens/admission_hiking_roadma
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
-import '../../features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
-import '../../features/redesign/presentation/screens/live_exam_redesign_screen.dart';
-import '../../features/redesign/presentation/screens/onboarding_auth_reminder_screen.dart';
-import '../../features/redesign/presentation/screens/payment_status_billing_screen.dart';
-import '../../features/redesign/presentation/screens/paywall_checkout_screen.dart';
-import '../../features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
-import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
-import '../../features/redesign/presentation/screens/redesign_utility_screens.dart';
-import '../../features/redesign/presentation/screens/weekly_league_screen.dart';
-import '../../features/redesign/presentation/screens/welcome_screen.dart';
-
 /// Central Declarative Routes for Prep404
 class AppRoutes {
-  static const bool useRedesignAsDefault = bool.fromEnvironment(
-    'USE_REDESIGN_SHELL',
-    defaultValue: true,
-  );
-
   static const String root = '/';
   static const String auth = '/auth';
   static const String onboarding = '/onboarding';
@@ -68,18 +53,6 @@ class AppRoutes {
   static const String dashboardHistory = '/dashboard/history';
   static const String dashboardRanks = '/dashboard/ranks';
   static const String focusMode = '/focus';
-  static const String redesign = '/redesign';
-  static const String redesignWelcome = '/redesign/welcome';
-  static const String redesignPaywall = '/redesign/paywall';
-  static const String redesignBilling = '/redesign/billing';
-  static const String redesignPaymentStatus = '/redesign/payment-status';
-  static const String redesignPhoneOtp = '/redesign/phone-otp';
-  static const String redesignReminder = '/redesign/reminder';
-  static const String redesignDeleteAccount = '/redesign/delete-account';
-  static const String redesignBhaiya = '/redesign/bhaiya';
-  static const String redesignProfile = '/redesign/profile';
-  static const String redesignLiveExam = '/redesign/live-exam';
-  static const String redesignLeague = '/redesign/league';
 
   // Profile and Settings
   static const String profile = '/profile';
@@ -99,6 +72,8 @@ class AppRoutes {
   static const String examHistory = '/exams/history';
   static const String examScriptReview = '/exams/review';
   static const String mistakeVault = '/exams/vault';
+  static const String insights = '/insights';
+  static const String insightsPractice = '/insights/practice';
 
   // Practice & Roadmap
   static const String hikingRoadmap = '/roadmap';
@@ -123,21 +98,66 @@ class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
   late AuthState authState;
   late UserProfile? userProfile;
+  late AsyncValue<UserProfile?> profileSync;
   late AppLanguage appLanguage;
   late final AuthNotifier authNotifier;
   late final UserProfileNotifier profileNotifier;
   late final AppLanguageNotifier languageNotifier;
 
+  /// The page asked for before sign-in and the profile were ready, so a
+  /// refresh or shared link returns there instead of Home.
+  String? _requestedLocation;
+  bool _hasBeenSignedIn = false;
+
+  /// The server confirmed that this learner still has to onboard.
+  bool get needsOnboarding =>
+      userProfile == null &&
+      profileSync.hasValue &&
+      !profileSync.isLoading &&
+      !profileSync.hasError &&
+      profileSync.value == null;
+
+  void rememberLocation(Uri uri) => _requestedLocation ??= uri.toString();
+
+  /// A link opened while signed out is kept for after sign-in; the page
+  /// someone signs out from is not.
+  void rememberSignedOutLocation(Uri uri) {
+    if (!_hasBeenSignedIn) rememberLocation(uri);
+  }
+
+  String? takeRequestedLocation() {
+    final location = _requestedLocation;
+    if (location != null) {
+      // Cleared after this frame: sign-in and the profile can each trigger a
+      // redirect before the router has reported the new location.
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _requestedLocation = null);
+    }
+    return location;
+  }
+
   RouterNotifier(this._ref) {
     authState = _ref.read(authStateProvider);
     userProfile = _ref.read(userProfileProvider);
+    profileSync = _ref.read(supabaseSyncProvider);
     appLanguage = _ref.read(appLanguageProvider);
     authNotifier = _ref.read(authStateProvider.notifier);
     profileNotifier = _ref.read(userProfileProvider.notifier);
     languageNotifier = _ref.read(appLanguageProvider.notifier);
 
+    _hasBeenSignedIn = authState.isAuthenticated;
+
+    _ref.listen<AsyncValue<UserProfile?>>(supabaseSyncProvider, (_, next) {
+      profileSync = next;
+      notifyListeners();
+    });
     _ref.listen<AuthState>(authStateProvider, (_, next) {
       authState = next;
+      if (next.isAuthenticated) {
+        _hasBeenSignedIn = true;
+      } else if (_hasBeenSignedIn) {
+        _requestedLocation = null;
+      }
       notifyListeners();
     });
     _ref.listen<UserProfile?>(userProfileProvider, (_, next) {
@@ -245,24 +265,38 @@ final appRouterProvider =
       final auth = notifier.authState;
       final location = state.matchedLocation;
       final isEntry = location == AppRoutes.root || location == AppRoutes.auth;
-      if (!auth.isInitialized) return null;
+      final profile = notifier.userProfile;
+      if (!auth.isInitialized) {
+        // Startup is still restoring the session; the root page does that.
+        if (isEntry || profile != null) return null;
+        notifier.rememberLocation(state.uri);
+        return AppRoutes.root;
+      }
       if (!auth.isAuthenticated) {
-        return isEntry ? null : AppRoutes.auth;
+        if (isEntry) return null;
+        notifier.rememberSignedOutLocation(state.uri);
+        return AppRoutes.auth;
       }
       if (state.uri.host == 'billing-return' || location == '/billing-return') {
         return AppRoutes.subscription;
       }
-      if (location == AppRoutes.dashboard) return AppRoutes.dashboardHome;
-      if (isEntry) {
-        final profile = notifier.userProfile;
-        if (profile == null) return AppRoutes.onboarding;
-        return AppRoutes.useRedesignAsDefault
-            ? AppRoutes.redesign
-            : AppRoutes.dashboard;
+      if (location == '/redesign' || location.startsWith('/redesign/')) {
+        return AppRoutes.dashboard;
       }
-      if (location.startsWith(AppRoutes.dashboard) &&
-          notifier.userProfile == null) {
-        return AppRoutes.onboarding;
+      if (location == AppRoutes.dashboard) return AppRoutes.dashboardHome;
+
+      final isOnboarding = location == AppRoutes.onboarding;
+      if (profile == null) {
+        if (!isEntry && !isOnboarding) notifier.rememberLocation(state.uri);
+        if (notifier.needsOnboarding) {
+          return isOnboarding ? null : AppRoutes.onboarding;
+        }
+        // Still loading, or the load failed: the root page shows which.
+        return location == AppRoutes.root ? null : AppRoutes.root;
+      }
+      // Onboarding stays open for someone with a profile only when editing it.
+      if (isEntry || (isOnboarding && state.extra is! UserProfile)) {
+        return notifier.takeRequestedLocation() ?? AppRoutes.dashboard;
       }
       return null;
     },
@@ -403,6 +437,9 @@ final appRouterProvider =
                   name: userJson['name'] as String? ?? '',
                   phone: userJson['phone'] as String? ?? '',
                 );
+                ref
+                    .read(supabaseSyncProvider.notifier)
+                    .syncUser(ref.read(supabaseServiceProvider).currentUser);
               },
             ),
           ),
@@ -424,10 +461,9 @@ final appRouterProvider =
                 onSignOut: () => notifier.authNotifier.signOut(),
                 onCompleted: (profile) {
                   notifier.profileNotifier.setProfile(profile);
-                  if (context.canPop()) {
+                  // A first-time learner is moved on by the redirect.
+                  if (editProfile != null && context.canPop()) {
                     context.pop(profile);
-                  } else {
-                    context.go(AppRoutes.dashboard);
                   }
                 },
               );
@@ -740,6 +776,23 @@ final appRouterProvider =
             },
           ),
           GoRoute(
+            path: 'insights',
+            name: 'insights',
+            builder: (context, state) => const LearningInsightsScreen(),
+          ),
+          GoRoute(
+            path: 'insights/practice',
+            name: 'insightsPractice',
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? {};
+              final request = extra['request'] as Map<String, dynamic>? ??
+                  const {'mode': 'mixed', 'topicIds': <int>[], 'size': 10};
+              return FocusedPracticeScreen(
+                  request: request,
+                  title: extra['title'] as String? ?? 'Practice');
+            },
+          ),
+          GoRoute(
             path: 'exams/vault',
             name: 'mistakeVault',
             builder: (context, state) {
@@ -813,7 +866,7 @@ final appRouterProvider =
                   onPressed: () => context.pop(),
                 ),
               ),
-              body: BattleArenaView(controller: BattleController()),
+              body: const BattleArenaPage(),
             ),
           ),
           GoRoute(
@@ -843,108 +896,6 @@ final appRouterProvider =
             },
           ),
         ],
-      ),
-      GoRoute(
-        path: AppRoutes.redesign,
-        name: 'redesign',
-        builder: (context, state) => const RedesignAppShell(),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignWelcome,
-        name: 'redesignWelcome',
-        builder: (context, state) => RedesignWelcomeScreen(
-          onTryFree: () => context.go(AppRoutes.redesign),
-          onSignIn: () => context.go(AppRoutes.auth),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignPaywall,
-        name: 'redesignPaywall',
-        builder: (context, state) => const RedesignPaywallScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignBilling,
-        name: 'redesignBilling',
-        builder: (context, state) => RedesignBillingHistoryScreen(
-          onUpgradeTap: () => context.push(AppRoutes.redesignPaywall),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignPaymentStatus,
-        name: 'redesignPaymentStatus',
-        builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>? ?? const {};
-          final status = extra['status'] as RedesignPaymentStatus? ??
-              RedesignPaymentStatus.confirming;
-          return RedesignPaymentStatusScreen(
-            status: status,
-            planName: extra['planName'] as String? ?? 'Pro Season',
-            trxId: extra['trxId'] as String?,
-            errorReason: extra['errorReason'] as String?,
-            onPrimaryAction: () => context.go(AppRoutes.redesign),
-            onSecondaryAction: () => context.push(AppRoutes.redesignBilling),
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.redesignPhoneOtp,
-        name: 'redesignPhoneOtp',
-        builder: (context, state) => RedesignPhoneOtpScreen(
-          onSuccess: () => context.go(AppRoutes.redesignReminder),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignReminder,
-        name: 'redesignReminder',
-        builder: (context, state) => RedesignStudyReminderScreen(
-          onDone: () => context.go(AppRoutes.redesign),
-          onSkip: () => context.go(AppRoutes.redesign),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignDeleteAccount,
-        name: 'redesignDeleteAccount',
-        builder: (context, state) => RedesignDeleteAccountScreen(
-          onDeleted: () => context.go(AppRoutes.auth),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignBhaiya,
-        name: 'redesignBhaiya',
-        builder: (context, state) => const AskBhaiyaRedesignScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignProfile,
-        name: 'redesignProfile',
-        builder: (context, state) => RedesignProfileSettingsScreen(
-          profile: notifier.userProfile,
-          onSignOut: () => context.go(AppRoutes.auth),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignLiveExam,
-        name: 'redesignLiveExam',
-        builder: (context, state) => RedesignLiveExamScreen(
-          questions: RedesignLiveExamScreen.sampleQuestions(),
-          onBackToToday: () => context.go(AppRoutes.redesign),
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.redesignLeague,
-        name: 'redesignLeague',
-        builder: (context, state) => const RedesignWeeklyLeagueScreen(
-          entries: [
-            LeagueEntry(rank: 1, displayName: 'Nusrat J.', xp: 1240),
-            LeagueEntry(rank: 2, displayName: 'Tanvir A.', xp: 1180),
-            LeagueEntry(
-              rank: 3,
-              displayName: 'You',
-              xp: 1120,
-              isCurrentUser: true,
-            ),
-            LeagueEntry(rank: 4, displayName: 'Rafiq H.', xp: 980),
-          ],
-        ),
       ),
       GoRoute(
         path: AppRoutes.focusMode,

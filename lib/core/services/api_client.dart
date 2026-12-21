@@ -18,6 +18,7 @@ class ApiClient {
   final String baseUrl;
   final http.Client _httpClient;
   final CacheService _cache;
+  String? lastOnboardingError;
 
   ApiClient({
     String? baseUrl,
@@ -39,6 +40,7 @@ class ApiClient {
 
   /// Submit Onboarding profile through Resilient Core API (with direct Supabase fallback + pending-sync tracking)
   Future<bool> submitOnboarding(UserProfile profile) async {
+    lastOnboardingError = null;
     final token = _cache.read<String>('auth_token') ??
         SupabaseService().currentAccessToken;
     if ((token != null && token.startsWith('guest-')) ||
@@ -55,18 +57,23 @@ class ApiClient {
         timeout: const Duration(seconds: 7),
       );
 
-      if (response != null &&
-          response.statusCode >= 200 &&
-          response.statusCode < 300) {
-        _cache.write('profile_needs_cloud_sync', false);
-        _cache.saveProfile(profile);
-        return true;
+      if (response != null) {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          _cache.write('profile_needs_cloud_sync', false);
+          _cache.saveProfile(profile);
+          return true;
+        }
+        if (response.statusCode >= 400 && response.statusCode < 500) {
+          debugPrint('Core API onboarding rejected (${response.statusCode}): ${response.body}');
+          lastOnboardingError = _extractOnboardingError(response.statusCode, response.body);
+          return false;
+        }
       }
     } catch (e) {
-      debugPrint('Core API onboarding submission failed, trying direct Supabase fallback: $e');
+      debugPrint('Core API onboarding submission failed, checking offline fallback: $e');
     }
 
-    // Fallback directly to Supabase if the local server is unreachable
+    // Fallback to direct Gateway helper only if unreachable / 5xx
     try {
       final saved = await SupabaseService().saveUserProfile(profile);
       if (saved) {
@@ -80,6 +87,38 @@ class ApiClient {
     _cache.write('profile_needs_cloud_sync', true);
     _cache.saveProfile(profile);
     return true;
+  }
+
+  String _extractOnboardingError(int statusCode, String body) {
+    if (statusCode == 401) {
+      return 'Your session has expired. Please sign out and sign in again.';
+    }
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        final msg = decoded['message']?.toString().trim();
+        if (msg != null && msg.isNotEmpty) return msg;
+        final issues = decoded['issues'];
+        if (issues is List && issues.isNotEmpty && issues.first is Map) {
+          final first = issues.first as Map;
+          final pathList = first['path'];
+          final field = (pathList is List && pathList.isNotEmpty)
+              ? pathList.first.toString()
+              : '';
+          if (field == 'phone') {
+            return 'Please enter a valid 11-digit mobile number (e.g., 01712345678).';
+          }
+          if (field == 'displayName') {
+            return 'Please enter a valid full name (1–60 characters).';
+          }
+          if (field.isNotEmpty) {
+            final issueMsg = first['message']?.toString() ?? 'invalid value';
+            return 'Invalid $field: $issueMsg';
+          }
+        }
+      }
+    } catch (_) {}
+    return 'Your profile could not be saved (HTTP $statusCode). Please check your details and try again.';
   }
 
   /// Automatically syncs any local-only profile (or pending cloud sync) up to Supabase public.users
@@ -111,40 +150,6 @@ class ApiClient {
     } catch (_) {}
   }
 
-  /// Fetch Candidate Profile strictly through Fastify Core API (with Supabase fallback)
-  Future<UserProfile?> fetchUserProfile() async {
-    final token = _cache.read<String>('auth_token') ??
-        SupabaseService().currentAccessToken;
-    if (token == null || token.isEmpty || token.startsWith('guest-')) {
-      return null;
-    }
-
-    try {
-      final response = await _httpClient
-          .get(
-            Uri.parse('$baseUrl/user/profile'),
-            headers: _headers(token),
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final body = jsonDecode(response.body);
-        if (body is Map && body['profile'] != null) {
-          return UserProfile.fromJson(
-              Map<String, dynamic>.from(body['profile'] as Map));
-        }
-      }
-    } catch (e) {
-      debugPrint('Core API profile fetch error: $e');
-    }
-
-    try {
-      return await SupabaseService().fetchUserProfile();
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Fetch Private University Catalog dynamically from database
   Future<List<PrivateUniversity>> fetchUniversityCatalog() async {
     return UniversityRepository().getUniversities();
@@ -154,15 +159,17 @@ class ApiClient {
     final response = await _httpClient
         .get(Uri.parse('$baseUrl/support/requests'), headers: _headers())
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(response.body);
+    final body = _decodeOrNull(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(body is Map
-          ? '${body['error'] ?? 'Support requests are unavailable.'}'
-          : 'Support requests are unavailable.');
+      throw StateError(
+          _supportError(body, 'Support requests are unavailable right now.'));
     }
-    final requests = body is Map ? body['requests'] : null;
+    final requests = body is Map ? (body['items'] ?? body['requests']) : null;
     return requests is List
-        ? requests.map((row) => Map<String, dynamic>.from(row as Map)).toList()
+        ? requests
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList()
         : <Map<String, dynamic>>[];
   }
 
@@ -175,29 +182,46 @@ class ApiClient {
     final response = await _httpClient
         .post(
           Uri.parse('$baseUrl/support/requests'),
-          headers: _headers(),
+          headers: {..._headers(), 'Idempotency-Key': idempotencyKey},
           body: jsonEncode({
             'category': category,
             'subject': subject.trim(),
-            'message': message.trim(),
-            'idempotencyKey': idempotencyKey,
+            'body': message.trim(),
           }),
         )
         .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(body is Map
-          ? '${body['error'] ?? 'Your request could not be saved.'}'
-          : 'Your request could not be saved.');
+      throw StateError(_supportError(_decodeOrNull(response.body),
+          'Your request could not be sent. Please try again.'));
     }
   }
+
+  static dynamic _decodeOrNull(String body) {
+    try {
+      return jsonDecode(body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Error codes are for developers; learners get a sentence.
+  static String _supportError(dynamic body, String fallback) =>
+      switch (body is Map ? body['error'] : null) {
+        'too_many_open' =>
+          'You already have 5 open requests. We will reply to those first.',
+        'invalid_request' => 'Please check the subject and details, then try again.',
+        'unauthorized' ||
+        'unauthenticated' =>
+          'Your session has expired. Please sign in again.',
+        _ => fallback,
+      };
 
   /// The learner's saved analytics choice, or null if it couldn't be read.
   /// Callers must keep their last known choice on null, never assume "on".
   Future<bool?> fetchAnalyticsConsent() async {
     try {
       final response = await _httpClient
-          .get(Uri.parse('$baseUrl/user/analytics-consent'), headers: _headers())
+          .get(Uri.parse('$baseUrl/me/analytics-consent'), headers: _headers())
           .timeout(const Duration(seconds: 8));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final body = jsonDecode(response.body);
@@ -210,7 +234,7 @@ class ApiClient {
 
   Future<bool> updateAnalyticsConsent(bool enabled) async {
     final response = await _httpClient
-        .put(Uri.parse('$baseUrl/user/analytics-consent'),
+        .put(Uri.parse('$baseUrl/me/analytics-consent'),
             headers: _headers(), body: jsonEncode({'enabled': enabled}))
         .timeout(const Duration(seconds: 8));
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -227,19 +251,33 @@ class ApiClient {
     return true;
   }
 
+  static String _mapReportReason(String category) {
+    return switch (category) {
+      'incorrect_answer' || 'wrong_key' => 'wrong_key',
+      'typo' => 'typo',
+      'unclear' => 'unclear',
+      'out_of_syllabus' => 'out_of_syllabus',
+      'duplicate' => 'duplicate',
+      _ => 'other',
+    };
+  }
+
   Future<List<Map<String, dynamic>>> fetchLearnerQuestionReports(
       {String? userId}) async {
     try {
-      final uri = Uri.parse('$baseUrl/user/question-reports').replace(
-        queryParameters: userId != null ? {'userId': userId} : null,
-      );
+      final uri = Uri.parse('$baseUrl/me/question-reports');
       final response = await _httpClient
           .get(uri, headers: _headers())
           .timeout(const Duration(seconds: 8));
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final body = jsonDecode(response.body);
-        if (body is Map && body['reports'] is List) {
-          return List<Map<String, dynamic>>.from(body['reports']);
+        final list =
+            body is Map ? (body['items'] ?? body['reports']) : null;
+        if (list is List) {
+          return list
+              .whereType<Map>()
+              .map((row) => Map<String, dynamic>.from(row))
+              .toList();
         }
       }
     } catch (_) {}
@@ -251,17 +289,27 @@ class ApiClient {
     required String category,
     required String description,
     String? userId,
+    int? version,
+    String? examId,
   }) async {
     try {
+      final reason = _mapReportReason(category);
+      final rawNote = description.trim();
+      final note = (reason == 'other' &&
+              category.trim().isNotEmpty &&
+              category.trim() != 'other')
+          ? (rawNote.isNotEmpty ? '[$category] $rawNote' : '[$category]')
+          : rawNote;
       final response = await _httpClient
           .post(
-            Uri.parse('$baseUrl/user/question-reports'),
+            Uri.parse('$baseUrl/question-reports'),
             headers: _headers(),
             body: jsonEncode({
               'questionId': questionId,
-              'category': category,
-              'description': description.trim(),
-              if (userId != null) 'userId': userId,
+              if (version != null) 'version': version,
+              if (examId != null && examId.isNotEmpty) 'examId': examId,
+              'reason': reason,
+              if (note.isNotEmpty) 'note': note,
             }),
           )
           .timeout(const Duration(seconds: 8));
@@ -285,7 +333,7 @@ class ApiClient {
       final locale =
           ui.PlatformDispatcher.instance.locale.toLanguageTag().toLowerCase();
       await _httpClient
-          .post(Uri.parse('$baseUrl/user/analytics-events/app-open'),
+          .post(Uri.parse('$baseUrl/me/events/app-open'),
               headers: _headers(),
               body: jsonEncode({
                 'deviceType': deviceType,
@@ -298,40 +346,121 @@ class ApiClient {
     }
   }
 
+  static int? _resolveOptionPosition(String selectedOptionId) {
+    final trimmed = selectedOptionId.trim();
+    if (trimmed.isEmpty) return null;
+    final asInt = int.tryParse(trimmed);
+    if (asInt != null && asInt >= 1 && asInt <= 6) return asInt;
+    if (trimmed.length == 1) {
+      final code = trimmed.toUpperCase().codeUnitAt(0);
+      if (code >= 65 && code <= 70) return code - 64; // A..F -> 1..6
+    }
+    final optMatch = RegExp(r'^opt[_-]?([a-f1-6])$', caseSensitive: false)
+        .firstMatch(trimmed);
+    if (optMatch != null) {
+      final token = optMatch.group(1)!.toUpperCase();
+      final numToken = int.tryParse(token);
+      if (numToken != null && numToken >= 1 && numToken <= 6) return numToken;
+      return token.codeUnitAt(0) - 64;
+    }
+    return null;
+  }
+
   Future<Map<String, dynamic>> submitPracticeAttempt({
     required String questionId,
     required String selectedOptionId,
+    int? selectedOptionPosition,
+    int answerMs = 0,
     String? attemptId,
   }) async {
-    final response = await _httpClient
+    final chosen = selectedOptionPosition ??
+        _resolveOptionPosition(selectedOptionId) ??
+        1;
+    final idempotencyKey =
+        (attemptId != null && attemptId.length >= 8) ? attemptId : _uuid.v4();
+    final headers = {
+      ..._headers(),
+      'Idempotency-Key': idempotencyKey,
+    };
+
+    // 1. Start a single-question v2 practice session (vault mode accepts any approved non-reserved UUID).
+    final startRes = await _httpClient
         .post(
-          Uri.parse('$baseUrl/practice/attempts'),
-          headers: _headers(),
+          Uri.parse('$baseUrl/practice/sessions'),
+          headers: headers,
           body: jsonEncode({
-            'attemptId': attemptId ?? _uuid.v4(),
-            'questionId': questionId,
-            'selectedOptionId': selectedOptionId,
+            'mode': 'vault',
+            'questionIds': [questionId],
           }),
         )
         .timeout(const Duration(seconds: 12));
-    final body = jsonDecode(response.body);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      final message = body is Map ? body['error']?.toString() : null;
+    final startBody =
+        startRes.body.isNotEmpty ? jsonDecode(startRes.body) : null;
+    if (startRes.statusCode < 200 || startRes.statusCode >= 300) {
+      final message = startBody is Map
+          ? (startBody['message'] ?? startBody['error'])?.toString()
+          : null;
       throw StateError(
           message ?? 'Your answer could not be scored. Try again.');
     }
-    if (body is! Map<String, dynamic>) {
+    if (startBody is! Map<String, dynamic> || startBody['id'] == null) {
       throw StateError('The practice service returned an invalid response.');
     }
-    return body;
+    final sessionId = startBody['id'].toString();
+
+    // 2. Grade item #1 immediately for instant verdict + explanation.
+    final itemRes = await _httpClient
+        .put(
+          Uri.parse('$baseUrl/practice/sessions/$sessionId/items/1'),
+          headers: _headers(),
+          body: jsonEncode({
+            'chosen': chosen.clamp(1, 6),
+            'ms': answerMs.clamp(0, 3600000),
+          }),
+        )
+        .timeout(const Duration(seconds: 12));
+    final itemBody = itemRes.body.isNotEmpty ? jsonDecode(itemRes.body) : null;
+    if (itemRes.statusCode < 200 || itemRes.statusCode >= 300) {
+      final message = itemBody is Map
+          ? (itemBody['message'] ?? itemBody['error'])?.toString()
+          : null;
+      throw StateError(
+          message ?? 'Your answer could not be scored. Try again.');
+    }
+
+    // 3. Submit session asynchronously so streak/XP/mastery/vault events fire.
+    try {
+      await _httpClient
+          .post(
+            Uri.parse('$baseUrl/practice/sessions/$sessionId/submit'),
+            headers: _headers(),
+            body: jsonEncode({
+              'answers': [chosen.clamp(1, 6)],
+              'answerMs': [answerMs.clamp(0, 3600000)],
+            }),
+          )
+          .timeout(const Duration(seconds: 6));
+    } catch (_) {}
+
+    if (itemBody is! Map<String, dynamic>) {
+      throw StateError('The practice service returned an invalid response.');
+    }
+    final correctPos = (itemBody['correctOption'] as num?)?.toInt();
+    return {
+      ...itemBody,
+      'sessionId': sessionId,
+      'isCorrect': itemBody['correct'],
+      if (correctPos != null)
+        'correctOptionId': itemBody['correctOptionId'] ??
+            String.fromCharCode(64 + correctPos), // 1 -> 'A'
+    };
   }
 
   Future<void> deleteAccount({required String reason}) async {
     final response = await _httpClient
         .delete(
-          Uri.parse('$baseUrl/user/account'),
+          Uri.parse('$baseUrl/me'),
           headers: _headers(),
-          body: jsonEncode({'reason': reason}),
         )
         .timeout(const Duration(seconds: 12));
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -351,29 +480,39 @@ class ApiClient {
     required String category,
     required String responseText,
     required String questionId,
+    int? messageId,
   }) async {
+    final reason = '$category: ${responseText.trim()}';
+    final trimmedReason =
+        reason.length > 500 ? reason.substring(0, 500) : reason;
+    if (messageId != null && messageId > 0) {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/ai/messages/$messageId/report'),
+            headers: _headers(),
+            body: jsonEncode({'reason': trimmedReason}),
+          )
+          .timeout(const Duration(seconds: 8));
+      final body = response.body.isNotEmpty ? jsonDecode(response.body) : null;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw StateError(body is Map
+            ? '${body['error'] ?? 'This response could not be reported.'}'
+            : 'This response could not be reported.');
+      }
+      return;
+    }
     if (!RegExp(
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
     ).hasMatch(questionId)) {
       throw StateError('This hint cannot be linked to a saved question.');
     }
-    final payload = <String, dynamic>{
-      'category': category,
-      'responseText': responseText,
-      'questionId': questionId,
-    };
-    final response = await _httpClient
-        .post(
-          Uri.parse('$baseUrl/ai/response-reports'),
-          headers: _headers(),
-          body: jsonEncode(payload),
-        )
-        .timeout(const Duration(seconds: 8));
-    final body = jsonDecode(response.body);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(body is Map
-          ? '${body['error'] ?? 'This response could not be reported.'}'
-          : 'This response could not be reported.');
+    final ok = await submitLearnerQuestionReport(
+      questionId: questionId,
+      category: 'other',
+      description: 'AI hint ($category): ${responseText.trim()}',
+    );
+    if (!ok) {
+      throw StateError('This response could not be reported.');
     }
   }
 
@@ -381,13 +520,53 @@ class ApiClient {
   Future<bool> submitTelemetryLogs(List<Map<String, dynamic>> logs) async {
     if (logs.isEmpty) return true;
     try {
+      final entries = logs
+          .map((item) {
+            final rawLevel =
+                (item['level'] ?? item['severity'] ?? 'info').toString().toLowerCase();
+            final level = switch (rawLevel) {
+              'debug' || 'info' || 'warn' || 'error' || 'fatal' => rawLevel,
+              'warning' => 'warn',
+              _ => 'info',
+            };
+            final msg = (item['message'] ?? item['msg'] ?? item['error'] ?? 'client event')
+                .toString()
+                .trim();
+            final at = item['at'] ?? item['timestamp'];
+            return <String, dynamic>{
+              'level': level,
+              'message': msg.isEmpty ? 'client event' : msg,
+              if (item['context'] is Map) 'context': item['context'],
+              if (item['appVersion'] is String) 'appVersion': item['appVersion'],
+              if (at != null) 'at': at.toString(),
+            };
+          })
+          .take(50)
+          .toList();
       final response = await _httpClient
           .post(
             Uri.parse('$baseUrl/telemetry/logs'),
             headers: _headers(),
-            body: jsonEncode({'logs': logs}),
+            body: jsonEncode({'entries': entries}),
           )
           .timeout(const Duration(seconds: 4));
+      return response.statusCode >= 200 && response.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Submit batched first-party learner behavior & answering-time events.
+  Future<bool> submitBehaviorEvents(List<Map<String, dynamic>> events) async {
+    if (events.isEmpty) return true;
+    try {
+      final response = await _httpClient
+          .post(
+            Uri.parse('$baseUrl/telemetry/events'),
+            headers: _headers(),
+            body: jsonEncode({'events': events}),
+          )
+          .timeout(const Duration(seconds: 6));
       return response.statusCode >= 200 && response.statusCode < 300;
     } catch (_) {
       return false;

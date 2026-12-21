@@ -47,7 +47,7 @@ class _RedesignPhoneOtpScreenState extends State<RedesignPhoneOtpScreen> {
       _submitting = true;
       _error = null;
     });
-    final ok = await (widget.onSendOtp?.call('+880$raw') ?? Future.value(true));
+    final ok = await (widget.onSendOtp?.call('+880$raw') ?? Future.value(false));
     if (!mounted) return;
     setState(() {
       _submitting = false;
@@ -70,7 +70,7 @@ class _RedesignPhoneOtpScreenState extends State<RedesignPhoneOtpScreen> {
       _error = null;
     });
     final phone = '+880${_phoneController.text.replaceAll(RegExp(r'\D'), '')}';
-    final ok = await (widget.onVerifyOtp?.call(phone, code) ?? Future.value(true));
+    final ok = await (widget.onVerifyOtp?.call(phone, code) ?? Future.value(false));
     if (!mounted) return;
     setState(() => _submitting = false);
     if (ok) {

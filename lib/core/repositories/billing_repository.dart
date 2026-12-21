@@ -3,6 +3,44 @@ import '../network/resilient_api_client.dart';
 import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
 
+/// The server sends money in paisa, and Postgres bigints arrive as strings.
+int? _paisaToBdt(dynamic paisa) {
+  final n = paisa is num ? paisa : num.tryParse(paisa?.toString() ?? '');
+  return n == null ? null : (n / 100).round();
+}
+
+int? _asInt(dynamic v) =>
+    v is num ? v.toInt() : num.tryParse(v?.toString() ?? '')?.toInt();
+
+String _tierForPlanCode(String code) {
+  if (code.contains('elite')) return 'elite';
+  return code.isEmpty || code == 'free' ? 'free' : 'pro';
+}
+
+String _periodLabel(int days) {
+  if (days <= 0) return 'forever';
+  if (days <= 7) return 'weekly';
+  if (days <= 31) return 'monthly';
+  return days >= 360 ? 'yearly' : 'season';
+}
+
+const _featureLabels = {
+  'ai_tutor': 'AI tutor: Prep404 Bhaiya',
+  'unlimited_mocks': 'Unlimited model tests',
+  'omr_packs': 'Printable OMR packs',
+  'mistake_vault': 'Mistake Vault',
+  'mentor_priority': 'Priority mentor answers',
+};
+
+/// Turns a server feature code into words; text that isn't a code is kept.
+String _featureLabel(String code) {
+  final known = _featureLabels[code];
+  if (known != null) return known;
+  if (code.contains(' ') || code.isEmpty) return code;
+  final words = code.replaceAll('_', ' ');
+  return words[0].toUpperCase() + words.substring(1);
+}
+
 class SubscriptionPlanModel {
   final String slug;
   final String tier;
@@ -35,21 +73,27 @@ class SubscriptionPlanModel {
   factory SubscriptionPlanModel.fromJson(Map<String, dynamic> json) {
     final rawFeatures = json['features'];
     final parsedFeatures = rawFeatures is List
-        ? rawFeatures.map((e) => e.toString()).toList()
+        ? rawFeatures.map((e) => _featureLabel(e.toString())).toList()
         : <String>[];
     final rawEnt = json['entitlements'];
+    final slug = (json['slug'] ?? json['code'] ?? 'free').toString();
+    final days = _asInt(
+            json['durationDays'] ?? json['duration_days'] ?? json['period_days']) ??
+        30;
     return SubscriptionPlanModel(
-      slug: json['slug']?.toString() ?? 'free',
-      tier: json['tier']?.toString() ?? 'free',
+      slug: slug,
+      tier: json['tier']?.toString() ?? _tierForPlanCode(slug),
       name: json['name']?.toString() ?? 'Plan',
-      tagline: json['tagline']?.toString() ?? '',
-      priceBdt: (json['priceBdt'] ?? json['price_bdt'] as num?)?.toInt() ?? 0,
+      tagline: (json['tagline'] ?? json['description'] ?? '').toString(),
+      priceBdt: _asInt(json['priceBdt'] ?? json['price_bdt']) ??
+          _paisaToBdt(json['price_paisa']) ??
+          0,
       originalPriceBdt:
-          (json['originalPriceBdt'] ?? json['original_price_bdt'] as num?)?.toInt(),
+          _asInt(json['originalPriceBdt'] ?? json['original_price_bdt']),
       billingPeriod:
-          json['billingPeriod']?.toString() ?? json['billing_period']?.toString() ?? 'monthly',
-      durationDays:
-          (json['durationDays'] ?? json['duration_days'] as num?)?.toInt() ?? 30,
+          (json['billingPeriod'] ?? json['billing_period'])?.toString() ??
+              _periodLabel(days),
+      durationDays: days,
       badgeText: json['badgeText']?.toString() ?? json['badge_text']?.toString(),
       features: parsedFeatures,
       entitlements:
@@ -148,17 +192,25 @@ class PaymentTransactionModel {
   });
 
   factory PaymentTransactionModel.fromJson(Map<String, dynamic> json) {
+    final id = json['id']?.toString() ?? '';
+    final planSlug =
+        (json['planSlug'] ?? json['plan_code'] ?? 'pro_season').toString();
     return PaymentTransactionModel(
-      id: json['id']?.toString() ?? '',
-      invoiceNumber: json['invoiceNumber']?.toString() ?? 'INV-0000',
-      planSlug: json['planSlug']?.toString() ?? 'pro_season',
-      planName: json['planName']?.toString() ?? 'Prep404 Pass',
-      amountBdt: (json['amountBdt'] as num?)?.toInt() ?? 0,
-      paymentMethod: json['paymentMethod']?.toString() ?? 'bKash',
+      id: id,
+      invoiceNumber: json['invoiceNumber']?.toString() ??
+          (id.isEmpty ? 'INV-0000' : 'INV-${id.split('-').first.toUpperCase()}'),
+      planSlug: planSlug,
+      planName: (json['planName'] ?? json['plan_name'])?.toString() ??
+          (json['plan_code'] == null ? 'Prep404 Pass' : _featureLabel(planSlug)),
+      amountBdt:
+          _asInt(json['amountBdt']) ?? _paisaToBdt(json['amount_paisa']) ?? 0,
+      paymentMethod:
+          (json['paymentMethod'] ?? json['wallet'] ?? json['provider'] ?? 'bKash')
+              .toString(),
       payerAccount: json['payerAccount']?.toString(),
       providerTrxId: json['providerTrxId']?.toString(),
-      status: json['status']?.toString() ?? 'verified',
-      createdAt: json['createdAt']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'pending',
+      createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
     );
   }
 }
@@ -227,10 +279,7 @@ class BillingRepository {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
           _cache.write(_mySubCacheKey, res.body);
-          final sub = decoded['subscription'] is Map
-              ? UserSubscriptionModel.fromJson(
-                  Map<String, dynamic>.from(decoded['subscription'] as Map))
-              : const UserSubscriptionModel();
+          final sub = _parseSubscriptionFromBillingPayload(decoded);
           final rawList = (decoded['transactions'] as List?) ?? (decoded['payments'] as List?) ?? const [];
           final trxs = rawList
               .whereType<Map>()
@@ -247,11 +296,9 @@ class BillingRepository {
       try {
         final decoded = jsonDecode(cached);
         if (decoded is Map<String, dynamic>) {
-          final sub = decoded['subscription'] is Map
-              ? UserSubscriptionModel.fromJson(
-                  Map<String, dynamic>.from(decoded['subscription'] as Map))
-              : const UserSubscriptionModel();
-          final trxs = (decoded['transactions'] as List? ?? const [])
+          final sub = _parseSubscriptionFromBillingPayload(decoded);
+          final rawList = (decoded['transactions'] as List?) ?? (decoded['payments'] as List?) ?? const [];
+          final trxs = rawList
               .whereType<Map>()
               .map((t) => PaymentTransactionModel.fromJson(Map<String, dynamic>.from(t)))
               .toList();
@@ -273,17 +320,20 @@ class BillingRepository {
     required String payerAccount,
     String? providerTrxId,
   }) async {
+    final lower = paymentMethod.trim().toLowerCase();
+    final isManualWallet = lower == 'bkash' || lower == 'nagad' || lower == 'rocket';
+    final provider = isManualWallet ? 'manual' : lower;
     final res = await ResilientApiClient().postWithFallback(
       '/api/v2/billing/checkout',
       headers: _authHeaders,
       body: jsonEncode({
         'planCode': planSlug,
-        'planSlug': planSlug,
-        'provider': paymentMethod,
-        'paymentMethod': paymentMethod,
-        'payerAccount': payerAccount,
+        'provider': provider,
+        if (isManualWallet) 'wallet': lower,
+        if (isManualWallet && payerAccount.trim().isNotEmpty)
+          'phone': payerAccount.trim(),
         if (providerTrxId != null && providerTrxId.isNotEmpty)
-          'providerTrxId': providerTrxId,
+          'txnId': providerTrxId.trim().toUpperCase(),
       }),
     );
 
@@ -307,11 +357,58 @@ class BillingRepository {
     return (subscription: sub, transaction: trx);
   }
 
+  UserSubscriptionModel _parseSubscriptionFromBillingPayload(Map<String, dynamic> decoded) {
+    if (decoded['subscription'] is Map) {
+      return UserSubscriptionModel.fromJson(
+          Map<String, dynamic>.from(decoded['subscription'] as Map));
+    }
+    final ent = decoded['entitlements'];
+    if (ent is Map) {
+      final features = (ent['features'] as List?) ?? const [];
+      final validUntilRaw = (ent['validUntil'] ?? ent['valid_until'])?.toString();
+      final validUntil = validUntilRaw != null ? DateTime.tryParse(validUntilRaw) : null;
+      final isUnexpired = validUntil == null || validUntil.isAfter(DateTime.now().toUtc());
+      if (features.isNotEmpty && isUnexpired) {
+        final rawPayments = (decoded['payments'] as List?) ??
+            (decoded['transactions'] as List?) ??
+            const [];
+        Map<String, dynamic>? latestPaid;
+        for (final item in rawPayments) {
+          if (item is Map) {
+            final status = item['status']?.toString().toLowerCase() ?? '';
+            if (status == 'succeeded' || status == 'verified' || status == 'active') {
+              latestPaid = Map<String, dynamic>.from(item);
+              break;
+            }
+          }
+        }
+        final planSlug = (latestPaid?['plan_code'] ?? latestPaid?['planCode'] ?? 'pro').toString();
+        final planName = (latestPaid?['plan_name'] ?? latestPaid?['planName'] ?? 'Prep404 Pro').toString();
+        final paymentMethod =
+            (latestPaid?['wallet'] ?? latestPaid?['provider'] ?? 'Verified').toString();
+        final amountPaidBdt = _paisaToBdt(latestPaid?['amount_paisa']) ??
+            _asInt(latestPaid?['amountPaidBdt'] ?? latestPaid?['amount_bdt']) ??
+            0;
+        return UserSubscriptionModel.fromJson({
+          'tier': _tierForPlanCode(planSlug),
+          'planSlug': planSlug,
+          'planName': planName,
+          'status': 'active',
+          'paymentMethod': paymentMethod,
+          'amountPaidBdt': amountPaidBdt,
+          'expiresAt': validUntilRaw,
+          'features': features.map((f) => _featureLabel(f.toString())).toList(),
+        });
+      }
+    }
+    return const UserSubscriptionModel();
+  }
+
   Future<bool> cancelSubscription() async {
     final res = await ResilientApiClient().postWithFallback(
       '/api/v2/billing/cancel',
       headers: _authHeaders,
-      body: jsonEncode(const {}),
+      body: jsonEncode(const {'confirm': true}),
     );
     if (res != null && res.statusCode == 200) {
       _cache.write('user_subscription_tier', 'free');

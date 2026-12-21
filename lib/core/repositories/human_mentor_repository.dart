@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/app_config.dart';
 import '../network/resilient_api_client.dart';
 import '../services/supabase_service.dart';
 
@@ -139,9 +140,9 @@ class HumanMentorRepository {
   Map<String, String> _headers() {
     final headers = <String, String>{
       'Content-Type': 'application/json',
-      'X-Prep404-App-Client': 'prep404-mobile-app',
+      'X-Prep404-App-Client': AppConfig.appClientHeader,
     };
-    final token = SupabaseService().client.auth.currentSession?.accessToken;
+    final token = SupabaseService().currentAccessToken;
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }

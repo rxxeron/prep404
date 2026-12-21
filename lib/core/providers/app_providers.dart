@@ -223,10 +223,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
-  Future<void> signOut() async {
-    try {
-      await _supabase.signOut();
-    } catch (_) {}
+  /// Clears cached account data and local Riverpod auth state without calling
+  /// `SupabaseService.signOut()` (safe to invoke from `onAuthStateChange`).
+  void clearLocalSession() {
     _cache.clearAccountData();
     state = const AuthState(
       isInitialized: true,
@@ -235,6 +234,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       candidateName: '',
       candidatePhone: '',
     );
+  }
+
+  Future<void> signOut() async {
+    try {
+      await _supabase.signOut();
+    } catch (_) {}
+    clearLocalSession();
   }
 
   Future<void> deleteAccount(String reason) async {
@@ -307,6 +313,10 @@ final userProfileProvider =
 
 /// Keeps the authenticated profile fresh while showing its user-scoped cached
 /// copy immediately when the device is offline or the network is slow.
+///
+/// `data(null)` means one thing only: the server confirmed that this learner
+/// has not onboarded. Signed out or still checking is `loading`; a failed check
+/// is `error`.
 class SupabaseSyncNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
   final Ref _ref;
   final CacheService _cache;
@@ -316,17 +326,24 @@ class SupabaseSyncNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
 
   SupabaseSyncNotifier(this._ref, this._cache, this._supabase)
       : super(const AsyncValue.loading()) {
+    unawaited(syncUser(_supabase.currentUser));
+  }
+
+  /// The router reads this provider while Supabase is still starting, so the
+  /// subscription is made on the first sync after it is ready.
+  void _listenForAuthChanges() {
+    if (_authSubscription != null || !_supabase.isInitialized) return;
     _authSubscription = _supabase.authStateChanges.listen((event) {
       final user = event.session?.user ?? _supabase.currentUser;
       unawaited(syncUser(user));
     });
-    unawaited(syncUser(_supabase.currentUser));
   }
 
   Future<void> syncUser(User? user) async {
+    _listenForAuthChanges();
     final requestSeq = ++_syncSeq;
     if (user == null) {
-      state = const AsyncValue.data(null);
+      state = const AsyncValue.loading();
       return;
     }
 

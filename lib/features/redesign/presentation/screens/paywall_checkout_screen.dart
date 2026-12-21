@@ -72,6 +72,7 @@ class _RedesignPaywallScreenState extends State<RedesignPaywallScreen> {
         repository: _repo,
       ),
     );
+    if (!mounted) return;
     if (result != null && result.status == CouponCheckStatus.applied) {
       setState(() => _appliedCoupon = result);
     }

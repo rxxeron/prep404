@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/app_config.dart';
 import '../network/resilient_api_client.dart';
 import '../services/supabase_service.dart';
 
@@ -161,10 +162,10 @@ class StudyCirclesRepository {
   final ResilientApiClient _client;
 
   Map<String, String> _headers() {
-    final token = SupabaseService().client.auth.currentSession?.accessToken;
+    final token = SupabaseService().currentAccessToken;
     return {
       'Content-Type': 'application/json',
-      'X-Prep404-App-Client': 'prep404-mobile-app',
+      'X-Prep404-App-Client': AppConfig.appClientHeader,
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }

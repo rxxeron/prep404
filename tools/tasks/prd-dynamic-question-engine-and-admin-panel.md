@@ -4,7 +4,7 @@
 
 In private university admission preparation (NSU, BRACU, IUB, AUST, UIU), static question sets cause rapid answer memorization, cheating in online mock tests, and stagnant learning outcomes. If every student receives the exact same questions with options in identical order ($A, B, C, D$), practice tests fail to measure genuine competency and add zero long-term educational value.
 
-This project delivers an end-to-end **Dynamic Question Setting Engine** and a **Web-Based Admin Studio** (`/admin`), integrated with the Fastify server backend (`/server`), Supabase PostgreSQL database, Redis real-time telemetry, and the Flutter student mobile application (`/lib`). 
+This project delivers an end-to-end **Dynamic Question Setting Engine** and a **Web-Based Admin Studio** (`/admin`), integrated with the Fastify backend (`prep404-backend`), **Self-Hosted AWS Lightsail PostgreSQL 18** database (**Supabase is Auth-only — never used for PostgreSQL**), Redis real-time telemetry, and the Flutter student mobile application (`/lib`). 
 
 The system enables faculty administrators to author KaTeX-rendered questions, generate AI-powered question variants, assemble dynamic exams from rule-based blueprints (with option shuffling and randomized question pooling), deploy timed university mock tests with 1 click, and evaluate student attempts server-side with anti-cheat verification.
 
@@ -28,7 +28,7 @@ The system enables faculty administrators to author KaTeX-rendered questions, ge
 
 **Acceptance Criteria:**
 - [ ] Admin dashboard located at `admin/` runs on Next.js 16 with React 19 and Tailwind CSS v4.
-- [ ] Login screen authenticates staff users against Supabase Auth (`staff_users` table with roles: `super_admin`, `faculty_setter`, `moderator`, `scheduler`).
+- [ ] Login screen authenticates staff users against **Supabase Auth ONLY** (`app_metadata.prep404_staff_role`), verified against `identity.staff_members` in self-hosted AWS PostgreSQL 18 (with Redis `staff:<userId>` permissions snapshot; roles: `super_admin`, `admin`, `content_lead`, `question_setter`, `reviewer`, `support`, `finance`, `analyst`).
 - [ ] Role switcher / session indicator displays current staff role and active permissions.
 - [ ] Unauthorized routes redirect to `/login` with an error message.
 - [ ] Typecheck/lint passes (`pnpm build` or `npm run build` succeeds).
@@ -43,7 +43,7 @@ The system enables faculty administrators to author KaTeX-rendered questions, ge
 - [ ] Left pane provides inputs for: Subject, Topic/Chapter, Target Universities (multi-select), Difficulty Rating ($0.5$ to $2.5$), Question Body, 4-5 Options, Correct Option selector, Step-by-step Explanation, and 2 Progressive Hints.
 - [ ] Right pane renders live KaTeX expressions for both inline math (`$...$`) and display blocks (`$$...$$`) without page reload.
 - [ ] Supports Bengali text interspersed with LaTeX (e.g., "যদি $x^2 + 5x + 6 = 0$ হয়, তবে মূলদ্বয় কত?").
-- [ ] "Save Draft" and "Submit for Review" actions persist questions to Supabase `questions` table with `is_active = false` or `is_active = true`.
+- [ ] "Save Draft" and "Submit for Review" actions persist questions via backend `/api/v2/management/questions` into **self-hosted PostgreSQL 18** (`content.questions`), never Supabase PostgREST.
 - [ ] Form validates that at least one correct option is designated and explanation is provided before saving.
 - [ ] Typecheck/lint passes.
 - [ ] Verify in browser using dev-browser skill.
@@ -98,7 +98,7 @@ The system enables faculty administrators to author KaTeX-rendered questions, ge
 
 **Acceptance Criteria:**
 - [ ] Deploy modal allows scheduling exam window (`start_time`, `end_time`), access tier (free vs premium), and target university.
-- [ ] "Deploy Now" action activates exam in Supabase `exams` table and primes Redis cache (`exam:{id}:metadata` and `exam:{id}:questions`).
+- [ ] "Deploy Now" action activates exam via backend `/api/v2/management/*` in **self-hosted PostgreSQL 18** (`content.exams`) and primes Redis cache (`exam:{id}:metadata` and `exam:{id}:questions`).
 - [ ] Live telemetry dashboard shows: Active examinees count, submissions per minute, average score, and real-time top 10 leaderboard.
 - [ ] "End Exam" button immediately closes submission window and publishes final percentile rankings.
 - [ ] Typecheck/lint passes.
@@ -183,7 +183,7 @@ The system enables faculty administrators to author KaTeX-rendered questions, ge
 ## 7. Technical Considerations
 
 - **Frontend Tech Stack:** Next.js 16 (App Router), React 19, Tailwind CSS v4, KaTeX 0.16.10, Lucide icons.
-- **Backend Tech Stack:** Fastify (TypeScript), PostgreSQL (Supabase with connection pooling), Redis 7 (caching, live telemetry, and sorted sets).
+- **Backend Tech Stack:** Fastify (TypeScript), **Self-Hosted PostgreSQL 18 on AWS Lightsail** (never Supabase Postgres), Redis 8 (caching, live telemetry, and sorted sets). **Supabase is strictly Auth-only** (Google Sign-In, Email/Password signup & verification, JWT/JWKS).
 - **Database Tables:**
   - `questions`: Stem, options (JSONB), solution, difficulty, subject_id, topic_id, target_universities (text array).
   - `university_blueprints`: University code, faculty code, section weights, duration, negative mark weight, cutoff.
@@ -191,8 +191,8 @@ The system enables faculty administrators to author KaTeX-rendered questions, ge
   - `exam_questions`: Mapping of exam to selected questions with section tags.
   - `exam_submissions`: Student ID, exam ID, score, section breakdown, raw answers, submitted_at.
   - `mistake_vault`: Student ID, question ID, last review, FSRS interval, repetitions.
-- **Security & RLS:**
-  - Supabase Row-Level Security: Students can only read active exams and their own submissions.
+- **Security & Access Control:**
+  - Server-side service-role isolation (`svc_<name>` PostgreSQL roles per schema) & API Gateway auth guards (`https://api.prep404.app/api/v2/*`): Students can only read active exams and their own submissions through Fastify routes (zero Supabase PostgREST or client-side DB queries).
   - Staff RBAC: Only `super_admin` and `faculty_setter` can insert/edit questions; only `scheduler` or `super_admin` can deploy exams.
 
 ---

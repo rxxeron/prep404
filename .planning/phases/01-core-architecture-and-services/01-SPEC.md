@@ -7,8 +7,9 @@ Establish the foundational production backend, database persistence, Redis real-
 
 ## 2. Technical Requirements
 
-### 2.1. PostgreSQL Persistence Layer
-* **Requirement**: Multi-tenant relational schema supporting high-throughput exam submissions, 100k+ question banks with KaTeX and taxonomy tags, and historical attempt analytics.
+### 2.1. Self-Hosted PostgreSQL Persistence Layer (AWS Lightsail — Zero Supabase DB)
+* **Strict Rule**: All tables and schemas live on Prep404's **self-hosted PostgreSQL 18** cluster (`rxxeron/prep404-backend`). **Supabase is strictly Auth-only** and must NEVER be used for PostgreSQL databases, PostgREST, storage, or migrations.
+* **Requirement**: Multi-tenant schema-per-service relational model supporting high-throughput exam submissions, 100k+ question banks with KaTeX and taxonomy tags, and historical attempt analytics.
 * **Tables**:
   * `users`: Authentication, profile, institutional affiliation, XP, league tier.
   * `leagues`: 7 Greek tiers (Alpha to Omega) with weekly promotion/relegation thresholds.

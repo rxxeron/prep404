@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'negative_marking.dart';
 
 class QuestionOption {
   final String id;
@@ -15,8 +16,8 @@ class QuestionOption {
 
   factory QuestionOption.fromJson(Map<String, dynamic> json) {
     return QuestionOption(
-      id: (json['key_original'] ?? json['id'] ?? '').toString(),
-      text: (json['text'] ?? '').toString(),
+      id: (json['key_original'] ?? json['id'] ?? json['pos'] ?? '').toString(),
+      text: (json['text'] ?? json['body'] ?? '').toString(),
       hasMath: json['has_math'] as bool? ?? json['hasMath'] as bool? ?? false,
       isCorrect: json['is_correct'] == true ||
           json['isCorrect'] == true ||
@@ -99,6 +100,7 @@ class Question {
             json['text'] ??
             json['question_text'] ??
             json['questionText'] ??
+            json['stem'] ??
             '')
         .toString();
     final hasMathDetected = json['has_math'] as bool? ??
@@ -140,7 +142,7 @@ class Question {
           .map((h) => h.toString())
           .toList(),
       marks: (json['marks'] as num?)?.toDouble() ?? 1.0,
-      negativeMarks: (json['negative_marks'] ?? json['negativeMark'] as num?)?.toDouble() ?? 0.25,
+      negativeMarks: NegativeMarking.resolve(json),
       userAnswer: (json['userAnswer'] ??
               json['user_answer'] ??
               json['selectedOption'] ??

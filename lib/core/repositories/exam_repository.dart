@@ -9,6 +9,7 @@ import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
 import '../network/resilient_api_client.dart';
 import 'app_bootstrap_repository.dart';
+import '../models/negative_marking.dart';
 
 /// Central Exam & Question Bank Repository
 /// Connected exclusively to the Prep404 Microservices API Gateway (:4040) with local cache resilience.
@@ -25,7 +26,7 @@ class ExamRepository {
   final Map<String, String> _subjectSlugCache = {};
 
   Map<String, String> get _appAuthHeaders => {
-        'X-Prep404-App-Client': 'prep404-mobile-app',
+        'X-Prep404-App-Client': AppConfig.appClientHeader,
         'Accept': 'application/json',
         if (SupabaseService().currentAccessToken != null)
           'Authorization': 'Bearer ${SupabaseService().currentAccessToken}',
@@ -160,6 +161,141 @@ class ExamRepository {
     return null;
   }
 
+  /// Today's exam for a university together with its ranking entries.
+  Future<Map<String, dynamic>> fetchUniversityStandings(String uniCode) async {
+    try {
+      final activeExam = await fetchActiveExamForUniversity(uniCode);
+      if (activeExam == null) return <String, dynamic>{};
+      final examId = activeExam['id']?.toString() ?? '';
+      if (examId.isEmpty) return activeExam;
+      final res = await ResilientApiClient().getWithFallback(
+        '/api/v2/exams/${Uri.encodeComponent(examId)}/leaderboard',
+        headers: _appAuthHeaders,
+        timeout: const Duration(seconds: 4),
+      );
+      final data = res?.statusCode == 200 ? _tryDecodeResponse(res!.body) : null;
+      if (data == null) return activeExam;
+      return {
+        ...activeExam,
+        ...data,
+        'leaderboard': data['entries'] ?? data['leaderboard'] ?? const [],
+      };
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+
+  String _attemptKey(String slug) =>
+      'exam_attempt_used_${SupabaseService().currentUser?.id ?? ''}_$slug';
+
+  void markAttemptUsed(String slug) => _cache.write(_attemptKey(slug), true);
+
+  bool hasUsedAttempt(String slug) =>
+      _cache.read<bool>(_attemptKey(slug)) ?? false;
+
+  /// Uses the server's own clock when it is sent, so a wrong device clock
+  /// cannot lengthen or shorten the exam.
+  static Duration? timeLeftUntil(dynamic deadlineAt, String? serverDate) {
+    final deadline = DateTime.tryParse(deadlineAt?.toString() ?? '');
+    if (deadline == null) return null;
+    DateTime now = DateTime.now();
+    final match = RegExp(r'(\d{2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT')
+        .firstMatch(serverDate ?? '');
+    if (match != null) {
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ];
+      int part(int i) => int.parse(match.group(i)!);
+      now = DateTime.utc(part(3), months.indexOf(match.group(2)!) + 1, part(1),
+          part(4), part(5), part(6));
+    }
+    final left = deadline.difference(now);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// The server keeps answers by position: 0 is unanswered, else the option.
+  static Map<String, String> savedAnswersFor(
+      List<Question> questions, dynamic saved) {
+    final answers = saved is Map ? saved['answers'] : null;
+    if (answers is! List) return const {};
+    return {
+      for (final (i, q) in questions.indexed)
+        if (i < answers.length &&
+            q.options.any((o) => o.id == answers[i].toString()))
+          q.id: answers[i].toString(),
+    };
+  }
+
+  static List<int> _orderedAnswers(
+          List<Question> questions, Map<String, String> answers) =>
+      questions.map((q) {
+        final picked = answers[q.id];
+        if (picked == null || picked.isEmpty) return 0;
+        final parsed = int.tryParse(picked);
+        if (parsed != null && parsed >= 0 && parsed <= 6) return parsed;
+        final idx = q.options.indexWhere((o) => o.id == picked);
+        return idx >= 0 ? idx + 1 : 0;
+      }).toList();
+
+  static List<int> _orderedMs(
+          List<Question> questions, Map<String, Map<String, int>>? timing) =>
+      questions.map((q) {
+        final ms = timing?[q.id]?['ms'] ??
+            timing?[q.id]?['timeSpentMs'] ??
+            timing?[q.id]?['durationMs'] ??
+            0;
+        return ms < 0 ? 0 : ms;
+      }).toList();
+
+  /// Saves a running attempt, so leaving the exam does not lose the answers.
+  Future<bool> saveAttemptAnswers({
+    required String attemptId,
+    required List<Question> questions,
+    required Map<String, String> answers,
+    Map<String, Map<String, int>>? answerTiming,
+  }) async {
+    try {
+      // Same host selection as starting and submitting the attempt.
+      final res = await ResilientApiClient().putWithFallback(
+        '/api/v2/attempts/${Uri.encodeComponent(attemptId)}/answers',
+        headers: _appAuthHeaders,
+        body: jsonEncode({
+          'answers': _orderedAnswers(questions, answers),
+          'answerMs': _orderedMs(questions, answerTiming),
+        }),
+        timeout: const Duration(seconds: 8),
+      );
+      return res != null && res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Error codes are for developers; learners get a sentence.
+  static String _examError(Map<String, dynamic>? body, String fallback) {
+    final error = body?['error']?.toString() ?? '';
+    final known = switch (error) {
+      'exam_not_open' => 'This exam is not open right now.',
+      'not_enough_questions' ||
+      'exam_version_missing' ||
+      'paper_missing' =>
+        'This exam is not ready yet. Please try again later.',
+      'deadline_passed' =>
+        'Time is up. The answers saved so far will be marked.',
+      'already_submitted' => 'You have already submitted this exam.',
+      'attempt_closed' => 'This attempt is already closed.',
+      'attempt_voided' => 'This exam was cancelled.',
+      'unauthenticated' ||
+      'unauthorized' =>
+        'Your sign-in expired. Please sign in again.',
+      _ => null,
+    };
+    if (known != null) return known;
+    // Anything else shaped like a code stays hidden.
+    return error.contains(' ') ? error : fallback;
+  }
+
   /// Start a backend-owned attempt. This request is deliberately not retried
   /// through host fallbacks because starting a session writes telemetry rows.
   Future<StartedExamSession> startDynamicExamSession(String slug) async {
@@ -178,35 +314,48 @@ class ExamRepository {
       throw StateError('Unable to reach exam server.');
     }
     final data = _tryDecodeResponse(response.body);
-    if (response.statusCode != 200 || data == null) {
-      throw StateError(
-          (data?['error'] as String?) ?? 'Unable to start this exam session.');
+    if ((response.statusCode != 200 && response.statusCode != 201) || data == null) {
+      if (data?['error'] == 'attempt_limit') {
+        markAttemptUsed(slug);
+        throw const ExamAttemptUsedException();
+      }
+      throw StateError(_examError(
+          data, 'This exam could not be started. Please try again.'));
     }
 
-    final sessionId = (data['sessionId'] ?? '').toString();
+    final sessionId = (data['attemptId'] ?? data['sessionId'] ?? '').toString();
     if (!RegExp(
             r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
             caseSensitive: false)
         .hasMatch(sessionId)) {
       throw StateError('The server returned an invalid exam session.');
     }
-    final examData = data['exam'];
-    final rawQuestions = data['questions'];
-    if (examData is! Map || rawQuestions is! List || rawQuestions.isEmpty) {
+    final examData = data['exam'] is Map
+        ? Map<String, dynamic>.from(data['exam'] as Map)
+        : <String, dynamic>{
+            'id': data['examId'] ?? slug,
+            'title': slug,
+          };
+    final rawQuestions = data['items'] ?? data['questions'];
+    if (rawQuestions is! List || rawQuestions.isEmpty) {
       throw StateError('This exam does not have a ready question set.');
     }
 
     final examJson = <String, dynamic>{
-      ...Map<String, dynamic>.from(examData),
+      ...examData,
       'id': data['examId'] ?? examData['id'],
       'slug': slug,
-      'negativeMark': examData['negativeMarking'],
+      'negativeMark': examData['negativeMarking'] ?? examData['negativeMark'],
       'shareableUrl': '${AppConfig.webBaseUrl}/m/$slug',
       'questions': rawQuestions,
     };
+    final exam = DailyExamDetails.fromJson(examJson);
     return StartedExamSession(
       sessionId: sessionId,
-      exam: DailyExamDetails.fromJson(examJson),
+      exam: exam,
+      hasExamDetails: data['exam'] is Map,
+      timeLeft: timeLeftUntil(data['deadlineAt'], response.headers['date']),
+      savedAnswers: savedAnswersFor(exam.questions, data['saved']),
     );
   }
 
@@ -234,7 +383,7 @@ class ExamRepository {
             track: data['track'] as String? ?? 'private_uni',
             durationMinutes: (data['durationMinutes'] as num? ?? 30).toInt(),
             totalMarks: (data['totalMarks'] as num?)?.toDouble() ?? 50.0,
-            negativeMark: (data['negativeMark'] as num?)?.toDouble() ?? 0.25,
+            negativeMark: NegativeMarking.resolve(data),
             questionCount: questions.length,
             shareableUrl: '${AppConfig.webBaseUrl}/m/${data['examId']}',
             questions: questions,
@@ -249,7 +398,59 @@ class ExamRepository {
     return null;
   }
 
-  /// Fetch active and scheduled live exams for private universities via Gateway `/api/v1/exam/live`
+  /// Fetch the best active or upcoming `daily_live` exam for a university from `/api/v2/exams/feed`.
+  /// Falls back to global `daily_live` when the university has no dedicated daily exam.
+  Future<Map<String, dynamic>?> fetchActiveExamForUniversity(
+      String uniCode) async {
+    final cleanCode = uniCode.trim().toUpperCase();
+    final queries = <String>[
+      if (cleanCode.isNotEmpty && cleanCode != 'ALL')
+        '/api/v2/exams/feed?institutionCode=$cleanCode&category=daily_live',
+      '/api/v2/exams/feed?category=daily_live',
+    ];
+
+    for (final path in queries) {
+      try {
+        final res = await _getWithFallback(path);
+        if (res == null || res.statusCode != 200) continue;
+        final data = jsonDecode(res.body);
+        if (data is! Map<String, dynamic>) continue;
+        final rawExams = (data['exams'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        if (rawExams.isEmpty) continue;
+        final chosen = rawExams.firstWhere(
+          (e) => e['state'] == 'live',
+          orElse: () => rawExams.first,
+        );
+        final questionCount = (chosen['questionCount'] as num?)?.toInt() ??
+            (chosen['item_count'] as num?)?.toInt() ??
+            0;
+        final durationSec = (chosen['duration_sec'] as num?)?.toInt() ?? 0;
+        final durationMinutes = (chosen['durationMinutes'] as num?)?.toInt() ??
+            (durationSec > 0 ? (durationSec / 60).round() : 30);
+        return {
+          ...chosen,
+          'examId': chosen['slug']?.toString() ?? chosen['id']?.toString(),
+          'id': chosen['id']?.toString(),
+          'slug': chosen['slug']?.toString(),
+          'totalQuestions': questionCount,
+          'questionCount': questionCount,
+          'durationMinutes': durationMinutes,
+          'totalMarks': (chosen['totalMarks'] as num?)?.toDouble() ??
+              questionCount.toDouble(),
+          'negativeMark': (chosen['negativeMark'] as num?)?.toDouble() ??
+              (chosen['negative_mark'] as num?)?.toDouble() ??
+              0.0,
+          'exams': rawExams,
+        };
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Fetch active and scheduled live exams for private universities via Gateway `/api/v2/exams/feed`
   Future<List<Map<String, dynamic>>> fetchLiveExams({
     String? universityCode,
     String? examType,
@@ -263,16 +464,18 @@ class ExamRepository {
       final uri = Uri.parse('/api/v2/exams/feed').replace(
         queryParameters: {
           if (cleanUni != null && cleanUni != 'ALL')
-            'universityCode': cleanUni,
-          if (examType != null && examType != 'all') 'examType': examType,
-          'limit': limit.toString(),
+            'institutionCode': cleanUni,
+          if (examType != null && examType != 'all') 'category': examType,
         },
       );
       final res = await _getWithFallback(uri.toString());
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final examList =
-            (data['exams'] as List? ?? []).cast<Map<String, dynamic>>();
+        final examList = (data['exams'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .take(limit)
+            .toList();
         if (examList.isNotEmpty) {
           _cache.write(cacheKey, jsonEncode(examList));
           return examList;
@@ -290,7 +493,7 @@ class ExamRepository {
     return [];
   }
 
-  /// Fetch university specific exams breakdown via Gateway `/api/v1/exam/university/:code/breakdown`
+  /// Fetch university specific exams breakdown via Gateway `/api/v2/exams/feed`
   Future<Map<String, dynamic>> fetchUniversityExamBreakdown(
       String universityCode) async {
     final cleanCode = universityCode.trim().toUpperCase();
@@ -301,8 +504,43 @@ class ExamRepository {
           await _getWithFallback('/api/v2/exams/feed?institutionCode=$cleanCode');
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        _cache.write(cacheKey, res.body);
-        return data;
+        final exams = (data['exams'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        final modelTests = data['modelTests'] is List
+            ? List<Map<String, dynamic>>.from(data['modelTests'] as List)
+            : exams
+                .where((e) =>
+                    e['categorySlug'] == 'model_test' ||
+                    e['category_slug'] == 'model_test' ||
+                    e['categorySlug'] == 'uni_exam' ||
+                    e['category_slug'] == 'uni_exam')
+                .toList();
+        final pastPapers = data['pastPapers'] is List
+            ? List<Map<String, dynamic>>.from(data['pastPapers'] as List)
+            : exams
+                .where((e) =>
+                    e['categorySlug'] == 'past_paper' ||
+                    e['category_slug'] == 'past_paper')
+                .toList();
+        final sectionExams = data['sectionExams'] is List
+            ? List<Map<String, dynamic>>.from(data['sectionExams'] as List)
+            : exams
+                .where((e) =>
+                    !modelTests.contains(e) && !pastPapers.contains(e))
+                .toList();
+        final normalized = <String, dynamic>{
+          ...data,
+          'universityCode': cleanCode,
+          'exams': exams,
+          'modelTests': modelTests,
+          'pastPapers': pastPapers,
+          'sectionExams': sectionExams,
+          'totalCount': (data['totalCount'] as num?)?.toInt() ?? exams.length,
+        };
+        _cache.write(cacheKey, jsonEncode(normalized));
+        return normalized;
       }
     } catch (_) {}
 
@@ -323,6 +561,20 @@ class ExamRepository {
   }
 
   /// Fetch full directory metadata (universities, exam counts, subjects) via Gateway bootstrap & live exams
+  /// One exam from /api/v2/exams/feed, as the Question Bank directory counts it. The feed names the university
+  /// `institutionCode` and the kind `categorySlug`; reading `track` / `examType` alone counted every exam under no
+  /// university, so every card said "0 Exams" (second QA pass, 21 Dec).
+  static Map<String, String> directoryExamRow(Map<String, dynamic> e) {
+    final code = (e['institutionCode'] ?? e['institution_code'] ?? e['universityCode'] ?? e['track'] ?? '')
+        .toString()
+        .toUpperCase();
+    final cat = (e['examType'] ?? e['exam_type'] ?? e['categorySlug'] ?? e['category_slug'] ?? '')
+        .toString()
+        .toLowerCase();
+    final isModel = cat.contains('model') || cat.contains('mock') || cat.contains('live');
+    return {'track': code, 'exam_type': isModel ? 'model_test' : (cat.isEmpty ? 'exam' : cat)};
+  }
+
   Future<Map<String, dynamic>> fetchDirectoryMetadata() async {
     const cacheKey = 'directory_metadata_cache';
 
@@ -332,10 +584,7 @@ class ExamRepository {
       final subjects = AppBootstrapRepository().rawAcademicSubjects;
       final liveExams = await fetchLiveExams(limit: 500);
       final examRows = liveExams
-          .map((e) => {
-                'track': e['track'] ?? e['universityCode'] ?? '',
-                'exam_type': e['examType'] ?? e['exam_type'] ?? 'model_test',
-              })
+          .map(directoryExamRow)
           .toList();
 
       if (unis.isNotEmpty || subjects.isNotEmpty) {
@@ -464,6 +713,12 @@ class ExamRepository {
       try {
         final attemptKey = hasSessionId ? sessionId : slug;
         final path = '/api/v2/attempts/${Uri.encodeComponent(attemptKey)}/submit';
+        final hasSnapshot = questionsSnapshot != null && questionsSnapshot.isNotEmpty;
+        final orderedAnswers = hasSnapshot
+            ? _orderedAnswers(questionsSnapshot, answers)
+            : null;
+        final orderedMs =
+            hasSnapshot ? _orderedMs(questionsSnapshot, answerTiming) : null;
         final requestBody = jsonEncode({
           if (hasSessionId) 'sessionId': sessionId,
           'userId': effectiveUserId,
@@ -471,9 +726,10 @@ class ExamRepository {
           'candidateInstitution': candidateInstitution,
           'universityCode': universityCode,
           'isPractice': isPractice,
-          'answers': answers,
+          'answers': orderedAnswers ?? answers,
+          if (orderedMs != null) 'answerMs': orderedMs,
           'timeTakenSeconds': timeTakenSeconds,
-          if (questionsSnapshot != null && questionsSnapshot.isNotEmpty)
+          if (hasSnapshot)
             'questionsSnapshot': questionsSnapshot.map((q) => q.toJson()).toList(),
           if (integrity != null) 'integrity': integrity,
           if (answerTiming != null && answerTiming.isNotEmpty)
@@ -501,7 +757,7 @@ class ExamRepository {
             continue;
           }
 
-          if (response.statusCode == 200) {
+          if (response.statusCode == 200 || response.statusCode == 202) {
             final data = jsonDecode(response.body) as Map<String, dynamic>;
             return ExamSubmissionResult.fromJson(data);
           }
@@ -522,20 +778,20 @@ class ExamRepository {
               continue;
             }
             throw StateError(
-              (responseBody?['error'] as String?) ??
-                  'The server could not save your exam. Please retry.',
+              _examError(responseBody,
+                  'The server could not save your exam. Please retry.'),
             );
           }
 
           if (response.statusCode >= 400 && response.statusCode < 500) {
             throw StateError(
-              (responseBody?['error'] as String?) ??
-                  'The exam submission was rejected.',
+              _examError(responseBody,
+                  'Your exam could not be submitted. Please retry.'),
             );
           }
           break;
         }
-        if (response == null || response.statusCode != 200) {
+        if (response == null || (response.statusCode != 200 && response.statusCode != 202)) {
           throw StateError(
               'The server did not confirm your submission. Tap Retry to try again.');
         }
@@ -579,8 +835,8 @@ class ExamRepository {
           jsonDecode(guestResponse.body) as Map<String, dynamic>);
     }
     final guestError = _tryDecodeResponse(guestResponse.body);
-    throw StateError((guestError?['error'] as String?) ??
-        'Your answers could not be scored. Tap Retry to try again.');
+    throw StateError(_examError(guestError,
+        'Your answers could not be scored. Tap Retry to try again.'));
   }
 
   Map<String, dynamic>? _tryDecodeResponse(String body) {
@@ -596,8 +852,10 @@ class ExamRepository {
   }) async {
     final uri = Uri.parse('$baseUrl/api/v2/exams/feed')
         .replace(queryParameters: {
-          'institutionCode': universityCode.toUpperCase(),
-          'status': 'closed',
+          if (universityCode.trim().isNotEmpty &&
+              universityCode.trim().toUpperCase() != 'ALL')
+            'institutionCode': universityCode.trim().toUpperCase(),
+          'view': 'past',
         });
     try {
       final res = await http
@@ -605,8 +863,12 @@ class ExamRepository {
           .timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        if (data['success'] == true && data['pastExams'] is List) {
-          return List<Map<String, dynamic>>.from(data['pastExams'] as List);
+        final rawList = data['exams'] ?? data['pastExams'];
+        if (rawList is List) {
+          return rawList
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         }
       }
     } catch (_) {}
@@ -725,8 +987,28 @@ class ExamRepository {
       final res = await _getWithFallback(path);
       if (res != null && res.statusCode == 200) {
         final parsed = jsonDecode(res.body) as Map<String, dynamic>;
-        _cachedStreakDetails = parsed;
-        return parsed;
+        final rawStreak = parsed['streak'] is Map
+            ? Map<String, dynamic>.from(parsed['streak'] as Map)
+            : <String, dynamic>{};
+        final current = (rawStreak['currentStreak'] as num?)?.toInt() ??
+            (rawStreak['current'] as num?)?.toInt() ??
+            0;
+        final longest = (rawStreak['longestStreak'] as num?)?.toInt() ??
+            (rawStreak['longest'] as num?)?.toInt() ??
+            0;
+        final normalized = <String, dynamic>{
+          ...parsed,
+          'success': true,
+          'streak': {
+            ...rawStreak,
+            'current': current,
+            'currentStreak': current,
+            'longest': longest,
+            'longestStreak': longest,
+          },
+        };
+        _cachedStreakDetails = normalized;
+        return normalized;
       }
     } catch (e) {
       AppLogger.warn('Failed to fetch user streak details from database', e);

@@ -2,6 +2,12 @@
 
 > **Prep404** (Brand Motto: *"Failure Not Found"*) is an enterprise-grade competitive examination and university admission preparation platform engineered and operated by **FourZeroFour Technologies**, tailored specifically for Bangladeshi higher-education admission aspirants (Engineering, Medical, University General / GST, and Elite Private Universities) and global standardized test-takers.
 
+> [!IMPORTANT]
+> **MANDATORY ARCHITECTURE BOUNDARY — SUPABASE IS STRICTLY AUTH-ONLY:**
+> **Supabase is NEVER used as a PostgreSQL database, PostgREST query layer, storage backend, or migration target.**
+> - **Supabase Auth Only**: Used exclusively for **Google Sign-In** (`google_sign_in` / OAuth), **Email/Password Sign-Up with email verification**, password reset, JWT/JWKS verification, and `app_metadata.prep404_staff_role` claims.
+> - **All PostgreSQL Data Lives on Self-Hosted AWS Lightsail PostgreSQL 18 (`rxxeron/prep404-backend`)**: Every database table, schema (`identity`, `content`, `assessment`, `battle`, `progress`, `ai`, `billing`, `community`), SQL migration (`db/migrations/*.sql`), and query runs against Prep404's self-hosted PostgreSQL 18 cluster on AWS Lightsail — **never** `*.supabase.co`, `pooler.supabase.com`, `supabase.from(...)`, or `supabase.rpc(...)`. All client apps (`prep404`, `admin`, `staff`, `mentor`, `pay`) talk strictly to `https://api.prep404.app/api/v2/*`.
+
 ---
 
 ## 1. **Executive Product Overview & Core Tenets**
@@ -15,7 +21,7 @@ Under the main **`Prep404`** workspace folder, the platform is cleanly structure
 1. **Flutter Mobile Application** ([`flutter/`](file:///e:/PREP404/flutter) • [GitHub](https://github.com/rxxeron/prep404)): **The Primary Production Target** built with **Flutter 3** and **Dart**. Delivers timed exams, OMR simulations, real-time 1v1 PvP battles, syllabus hiking trails, native Google/Facebook authentication, offline resilience, and the complete 7-library animation & GPU shader physics suite.
 2. **React Native & Expo Application** ([`react/`](file:///e:/PREP404/react)): Secondary / auxiliary prototype codebase.
 3. **Staff Management Studio / Admin Panel** ([`admin/`](file:///e:/PREP404/admin) • [GitHub](https://github.com/rxxeron/prep404_admin)): Built with **Next.js 15**, **React 19**, and **Tailwind 4**, providing split-screen LaTeX authoring, blueprint scheduling, moderation queues, learner support, and audit telemetry.
-4. **High-Throughput Core Backend Server** ([`server/`](file:///e:/PREP404/server) • [GitHub](https://github.com/rxxeron/prep404_server)): Built with **Fastify 5**, **TypeScript**, **PostgreSQL (Supabase)**, **Redis**, and **WebSockets (`ws`)**, enforcing server-authoritative scoring, anti-cheat, live rankings, and idempotent submissions.
+4. **High-Throughput Core v2 Backend (`rxxeron/prep404-backend` on AWS Lightsail)**: Built with **Fastify 5**, **TypeScript**, **Self-Hosted PostgreSQL 18 (AWS Lightsail)**, **Redis 8**, and **WebSockets (`ws`)**, enforcing server-authoritative scoring, anti-cheat, live rankings, and idempotent submissions. (**Supabase is strictly Auth-only** — never used for PostgreSQL.)
 5. **Datasets & AI Pipeline Hub** ([`datasets_for_ai/`](file:///e:/PREP404/datasets_for_ai)): Centralized hub for admission question bank extraction and vision AI training:
    - **`book_scans/`**: 3,500+ raw high-resolution question bank scans across SAT, Physics, ACS, IBA, Engineering, and General Admission.
    - **`extracted_parsed_data/`**: 1,000+ atomic structured JSON question batches parsed and sanitized via Vision LLMs.
@@ -47,15 +53,15 @@ flowchart TD
         Scoring["Server-Side Scoring &\nIdempotency Engine"]
     end
 
-    subgraph Data["Persistence & Cache Layer"]
-        SupabaseAuth["Supabase Auth\n(Identity & OAuth)"]
-        Postgres["PostgreSQL Database\n(Pooler / RLS / Migrations)"]
-        Redis["Redis In-Memory Engine\n(ZSET Leaderboards / Locks)"]
+    subgraph Data["Persistence & Auth Boundary"]
+        SupabaseAuth["Supabase Auth ONLY\n(Google & Email Auth / JWKS)"]
+        Postgres["Self-Hosted PostgreSQL 18\n(AWS Lightsail · Schema-per-Service)"]
+        Redis["Redis 8 In-Memory Engine\n(Streams / ZSET Leaderboards / Locks)"]
     end
 
-    App -->|JWT / HTTPS| API
-    App -->|WebSockets| BattleWS
-    App -->|Auth Exchange| SupabaseAuth
+    App -->|JWT / HTTPS /api/v2/*| API
+    App -->|WebSockets /ws/v2/battle| BattleWS
+    App -->|Auth Only (Zero DB Queries)| SupabaseAuth
     Admin -->|Staff JWT / REST| API
     PublicExam -->|Idempotent Submit| API
     Landing -->|Route to App / Docs| App
@@ -64,7 +70,7 @@ flowchart TD
     API --> Redis
     BattleWS --> Redis
     BattleWS --> Postgres
-    API --> SupabaseAuth
+    API -->|JWT / JWKS Verify Only| SupabaseAuth
 ```
 
 ### **Core Design & Pedagogical Tenets**
@@ -122,7 +128,7 @@ A multi-step onboarding wizard tailors the user experience to the candidate's ex
    - **University General & GST**: Dhaka University (DU 'KA' Science, 'KHA' Arts, 'GA' Business), Jahangirnagar University (JU), Rajshahi University (RU), Chittagong University (CU), and GST General Cluster.
    - **Top-Tier Private Universities (Spring 2027 Verified Catalog)**: North South University (NSU), BRAC University (BRACU), Independent University Bangladesh (IUB), Ahsanullah University of Science and Technology (AUST), American International University-Bangladesh (AIUB), United International University (UIU), East West University (EWU), University of Asia Pacific (UAP). All university profiles feature verified real-world **Spring 2027** admission cycles, accurate faculty-to-program mappings (`academic_units` -> `programs`), and exact application fees (AUST ৳800, NSU ৳2,000, BRACU ৳1,750, EWU ৳1,500, IUB ৳1,500, UIU ৳1,000, AIUB ৳1,000, UAP ৳1,200), fully editable from the Staff Admin Panel.
    - **Universal Ascending Natural Sort Law ($A \to Z$, then $0 \to 9$)**: Every single selection dropdown, administrative geographic entity (Divisions, Districts, Thanas), curriculum batch (SSC passing years, HSC/A-Level batches), degree program, and university catalog is strictly ordered ascending using the universal `AppSorter` algorithm.
-   - **Dynamic Network-First Repository Architecture & Live Refresh**: `InstitutionRepository` and `UniversityRepository` (`db_universities_v2027` versioned cache with `forceRefresh` support) query live Supabase PostgreSQL tables and auto-refresh when stepping into Target Universities (`UniversitySelectionStep`), with an on-screen refresh trigger and offline cache fallback resilience.
+   - **Dynamic Network-First Repository Architecture & Live Refresh**: `InstitutionRepository` and `UniversityRepository` (`db_universities_v2027` versioned cache with `forceRefresh` support) query `https://api.prep404.app/api/v2/*` backed by **self-hosted AWS Lightsail PostgreSQL 18** (`content` schema) and auto-refresh when stepping into Target Universities (`UniversitySelectionStep`), with an on-screen refresh trigger and offline cache fallback resilience. (Zero direct Supabase PostgREST queries.)
 3. **Academic Database & Institution Search**:
    - Searchable modal dropdown indexing **39,223 official BANBEIS institutions** and **225 English Medium schools**.
    - Searchable by institution name, official government **EIIN (Educational Institute Identification Number)**, or district/thana.
@@ -189,7 +195,7 @@ Prep404 replaces boring question lists with an interactive, gamified journey ins
   16. 🥇 Versity Higher Math 2nd Paper: 284 Qs (Batches 001–024, pp. 001–049)
   17. 🥇 Versity Biology 1st Paper (Botany): 272 Qs (Batches 001–022, pp. 001–043)
   18. 🥇 **SAT Reading / Reading: 169 Qs (Batches 001–040, pp. 001–080) — 100% COMPLETED IN THIS SESSION!**
-  Active pipelines in progress: TOEFL Grammar Review [138 pages actively transcribing on local GPU (qwen2.5vl:7b over Tailscale with 2 parallel workers)], Physics 1st Paper Chapters 3–10 [68 pages remaining], Physics Text Book Part 1 [12 pages remaining], SAT Math The College Panda [165 pages remaining], and IBA / NSU PYQ Real Qn [160 pages remaining]. Strict constraint enforced: **zero database seeding until explicit user command** (PostgreSQL/Supabase untouched). Fully supports safe pause and resume states with zero process leakage.
+  Active pipelines in progress: TOEFL Grammar Review [138 pages actively transcribing on local GPU (qwen2.5vl:7b over Tailscale with 2 parallel workers)], Physics 1st Paper Chapters 3–10 [68 pages remaining], Physics Text Book Part 1 [12 pages remaining], SAT Math The College Panda [165 pages remaining], and IBA / NSU PYQ Real Qn [160 pages remaining]. Strict constraint enforced: **zero database seeding until explicit user command** (self-hosted PostgreSQL 18 untouched). Fully supports safe pause and resume states with zero process leakage.
 - **Local Wi-Fi Book Scanner Utility ([`book_scanner/`](file:///D:/Prep404/book_scanner))**: In-browser dual HTTP/HTTPS camera server for real-time book page capture from mobile devices. Configured to save all new captures directly into the `Prep404/BookScans/` mother directory with automatic Laplacian sharpness checks and thread-safe page ordering (strictly git-ignored).
 - **Parallel Subagent Parsing Pipeline**: Automated ingestion architecture deploying 10 domain-specialized vision subagents (Versity Chemistry 1st & 2nd, Versity Higher Math 2nd, Versity Biology 1st & 2nd, Engineering Physics 2nd / IBA English, Engineering Chemistry 2nd, Engineering Higher Math 2nd, ACS Higher Math 1st & 2nd) executing continuous parallel extraction cycles with zero live database writes until user verification and explicit go-ahead.
 - **Books Library & Pipeline Synchronization (`tools/scripts/sync_books.ps1`)**: Complete secondary textbook & question bank repository (AAPathshala catalog, parsed chapter JSONs, figures, and Biology reference materials; 1,131 files, ~505 MB). Mirrored bi-directionally between `D:\Books` and `E:\Books`, linked directly into the project root via NTFS junctions (`Prep404\Books`), and strictly excluded from Git tracking and Flutter application bundles (`.gitignore`) to isolate raw heavy assets from application runtime binaries.
@@ -222,6 +228,9 @@ The exam runner is designed to build actual mental endurance and test temperamen
   - **Dynamic Lab PC Fleet Balancer**: Probes all configured Cloudflare Tunnel Ollama nodes (`https://labpc.benchly.live`, `https://labpc1.benchly.live` … `https://labpc35.benchly.live`) every 30s, prefers **`gemma4:12b`** (with automatic fallback), routes each request to the **least-busy online PC** with circuit-breaker failover, and exposes scrubbed public availability status at `GET /api/v1/ai/fleet/status` (never exposing model names or node URLs).
   - **Strict Brand Identity & Model Confidentiality Guard**: Enforces at the system-prompt, direct-probe interceptor, streaming-output sanitizer, and API/SSE payload levels that Prep404 Bhaiya **never discloses any underlying AI model, provider, or server infrastructure**, and always identifies itself as built by **FourZeroFour Technologies** for their flagship project **PREP404**.
   - **Multilingual Senior Brother Persona & Shell Entry**: Accessible via the persistent **Ask Bhaiya** FAB in `AppShell` (alongside live streak sync and unread notification badge), automatically mirroring the student's language (**English**, **Bangla / বাংলা**, or **Banglish**) with native Markdown & KaTeX LaTeX rendering (`PrepMarkdownMathView`).
+  - **Search, desktop and keyboard**: Question Bank search accepts Bangla names (`core/utils/bangla_search.dart`) and adds card columns as the window widens. Profile and Support content is at most 760 wide. `KeyboardFocusRing` outlines the focused control during Tab navigation.
+  - **Home on desktop**: Target university cards are at most 320 wide, so several fit beside the sidebar. The start page (`RootFlowController`) no longer shows the older single-page `MainDashboardScreen`; it shows the loading splash until the router opens Home in `AppShell`, which has the desktop sidebar.
+  - **Bhaiya status & wake-up (v2)**: The chat header reads `available` from `GET /api/v2/ai/fleet/status`. Opening the chat loads `GET /api/v2/ai/conversations`, which also makes the backend wake the sleeping model server, so the first reply does not wait for a full cold start. Every turn tells the model which language the learner just wrote in.
   - **Persistent DB Conversation History & Natural Messenger Delivery**: Stores all sessions and messages in `public.ai_chat_sessions` and `public.ai_chat_messages` (with RLS, internal latency telemetry, and thumbs-up/down feedback), streamed over SSE (`POST /api/v1/ai/chat/sessions/:id/messages`) without leaking model or node identifiers, buffered silently on the client behind a Messenger-style animated 3-dot `"Bhaiya is typing"` bubble, and revealed cleanly as a complete formatted message (zero scroll jitter or broken partial Markdown/LaTeX).
 
 ---
@@ -246,14 +255,12 @@ stateDiagram-v2
 - **Room PIN Matchmaking & Custom Capacity (2 to 8 Players)**:
   - **Variable Room Sizes**: Host can configure room capacity between **2 and 8 players** (2-player 1v1 up to 8-player party clashes) before room creation.
   - **Live Participant Roster**: All contestants inside the room lobby observe live candidate entries in real-time, showing avatars, names, target track, host badge, and ready flags.
-  - **1 Minute 30 Seconds Assembly Timer**: Server-authoritative 90-second countdown with linear progress indicator and warning alerts. Unfilled rooms automatically disband upon expiry.
-  - **Flexible Dual-Launch Trigger**:
-    - **Auto-Start**: Triggers automatically as soon as full room capacity is reached and all participants are marked ready.
-    - **Host Manual Launch**: Host can tap **"Start Battle Now"** at any time once at least 2 competitors are assembled and all non-host candidates have marked themselves **"Ready ✓"**.
-  - **Client Ready Controls**: Non-host participants have an interactive **"Ready"** toggle button (`I am Ready ✓` / `Not Ready`) and live status feed.
+  - **Launch**: The room starts when it is full, or when the host taps **"Start Battle"** once at least 2 players have joined. The server has no ready flags or assembly timer.
+- **Connection (`/ws/v2/battle`)**: The access token is sent as the WebSocket subprotocol `['prep404.bearer', token]`, because browsers cannot set headers on a WebSocket. Server error codes are shown as plain sentences.
+- **Default Track**: The learner's own first target that has a battle format; otherwise an open battle.
 - **Public Queue Matchmaking**: Live radar sweep pairing students of comparable league rank.
 - **Server-Authoritative Round Timer**: 15 seconds per question with synchronized WebSocket round progression, live dual-avatar score HUD, and real admission questions sourced directly from the database.
-- **Podium & Rewards**: Winner receives XP boosts, rating points, and celebratory victory fanfare; loser receives encouraging mascot feedback and review links.
+- **Result Screen**: Final scores and rating-backed win, loss or draw. No XP is shown, because the server awards none.
 - **Player Duel Match History & Analytics (`GET /api/v1/battle/history`)**:
   - **Database-Backed Historical Ledger**: Queries completed human PvP duels from `public.battle_rooms` joined with opponent profiles in `public.users`.
   - **Aggregated Performance Metrics**: Displays lifetime duel stats: Total Duels, Victories, Defeats, Draws, and Win Rate %.
@@ -262,10 +269,18 @@ stateDiagram-v2
   - **Post-Match History Access**: Direct "View Player Duel History" button inside `BattleFinishedView` for immediate review after completing or forfeiting a duel.
 - **Opponent Moderation & Report System (`POST /api/v1/battle/reports`)**:
   - **Seamless Authentication**: Resilient credential verification resolving session tokens with fallback to cached JWTs (`CacheService`).
-  - **AI Bot Duel Protection**: Practice bot battles (`bot_prep404_engine` / `room_bot_*`) are intercepted client-side with informative guidance dialogs explaining bot practice mechanics, avoiding invalid UUID report submissions.
-  - **Server-Side Reporting Ledger**: Zod-validated reporter, offender, room ID, category (`cheating`, `inappropriate_behavior`, `afk_stalling`, `offensive_profile`), and moderation note logging to PostgreSQL.
+  - **Server-Side Reporting Ledger**: Zod-validated reporter, offender, room ID, reason (`cheating`, `abuse`, `name`, `other`), and moderation note logging to PostgreSQL.
 
 ---
+
+### **2.7.1 Ranked Exam Attempts, Resume & Daily Slot**
+- **Resume**: Starting an exam that is already running returns the same attempt with its saved answers and the server's remaining time. Once the attempt is used, the app says so and links to the result.
+- **Autosave (`PUT /api/v2/attempts/:id/answers`)**: Answers are saved 2 seconds after the last change and when leaving the exam. While the exam is open, a failed save is retried. Leaving makes one last attempt; if that fails, the unsaved changes are lost.
+- **Daily Slot**: 10:00 AM to 10:00 PM Dhaka time (UTC+6) whatever the device's time zone.
+
+### **2.7.2 Profile Loading & Links**
+- **Onboarding** opens only when `/api/v2/me` confirms `onboarded: false`. While the profile loads the app shows a loading screen; if it fails, a retry screen.
+- **Refresh and shared links** return to the requested page after sign-in and profile load.
 
 ### **2.8 Analytics, Study Heatmap & Mistake Vault (`features/analytics/`)**
 - **Test History Hub & Multi-Attempt Snapshot Retention**: Cloud-synchronized ledger of all completed exams with score trajectories, time-taken metrics, and date stamps. Each student attempt creates an isolated, timestamped submission record with an immutable **Questions & Options Snapshot** (`questions_snapshot` JSONB in `exam_submissions`). If a user attempts an exam multiple times, every attempt retains its own distinct snapshot without overwriting or desynchronizing previous attempts.
@@ -303,7 +318,7 @@ stateDiagram-v2
     - `user_streaks`: Stores authoritative `current_streak`, `highest_streak`, `lowest_streak`, `total_active_days`, `total_streak_cycles`, `streak_freezes_available`, `streak_freezes_used`, and `last_active_date`.
     - `user_streak_timeline`: Persists historical continuous streak runs (`start_date`, `end_date`, `days_count`, `questions_solved`, `exams_completed`, `is_active`, `used_freeze`).
     - `user_daily_activity`: Granular day-by-day activity ledger logging exact `questions_solved` and `exams_completed` per calendar date.
-    - **Row Level Security (RLS)**: Authenticated users can read their own streak records, with service role authority managing automatic server-side streak progression.
+    - **Authoritative Access Control**: Authenticated learners read only their own streak records via `/api/v2/*` (`progress` schema in self-hosted AWS PostgreSQL 18), with backend service-role isolation (`svc_progress`) managing automatic server-side streak progression.
   - **Core API Endpoints**:
     - `GET /api/v1/user/streak`: Returns the complete DB-persisted streak scoreboard, Mon–Sun weekly activity array, and chronological timeline.
     - `POST /api/v1/user/streak/record`: Records practice/exam questions and calculates automatic streak progression, freeze preservation, or break handling.
@@ -397,7 +412,7 @@ Gamification in Prep404 is strictly tied to solved admission problems (no passiv
   - **Rich Report Ledger Cards**: Displays category badge with color-coded icons, status indicator (`⏳ Open`, `🔍 In Review`, `✓ Resolved`, `✕ Dismissed`), subject and topic tags (`Physics • Electrostatics`), quoted question stem snippet, learner's problem description, and timestamp.
   - **Staff Resolution Notes**: Verified moderator response box displaying resolution notes, reviewer identifier (`Academic Staff`), and resolution date for completed moderation actions.
   - **Modal Inspector Dialog**: Full-screen inspect dialog showing complete question text, feedback history, and staff resolution metadata.
-  - **Resilient REST & Supabase Backend (`GET /api/v1/user/question-reports`, `POST /api/v1/user/question-reports`)**: Authenticated Fastify endpoint joining questions, subjects, and topics with token verification and direct Supabase fallback.
+  - **Resilient REST Backend (`GET /api/v2/...`, `POST /api/v2/...`)**: Authenticated Fastify endpoint joining questions, subjects, and topics in self-hosted PostgreSQL 18 with Supabase JWT verification (no Supabase PostgREST fallback).
   - **Actionable Empty State**: Informative onboarding state explaining how question reporting works across practice and model tests, with direct navigation to the Practice Arena.
 - **Upgrade Hub (`upgrade_screen.dart` - `/profile/upgrade`)**:
   - **3-Tier Comprehensive Plan Matrix**:
@@ -568,7 +583,7 @@ The backend is built for high concurrency, zero data corruption, and robust anti
 
 ### **4.1 Technology Stack & Modules**
 - **Framework**: Fastify 4 (TypeScript with `strict: true`).
-- **Database Engine**: PostgreSQL hosted on Supabase, connected via connection pooler (max 20 pool connections).
+- **Database Engine**: **Self-Hosted PostgreSQL 18** on AWS Lightsail (`rxxeron/prep404-backend`), isolated by schema-per-service (`identity`, `content`, `assessment`, `battle`, `progress`, `ai`, `billing`, `community`). **Supabase MUST NOT be used as the PostgreSQL database.**
 - **In-Memory Acceleration**: Redis (`ioredis`) managing live exam ZSETs, idempotency tokens, rate-limits, and session keys.
 - **Real-Time WebSockets**: Dedicated `ws` WebSocket gateway for 1v1 battles with 8 KB payload guards and authentication verification.
 - **Validation**: Schema validation on every incoming request powered by **Zod**.
@@ -631,9 +646,9 @@ The database is structured into cleanly partitioned relational tables:
   - `GOOGLE_CLIENT_ID` / `GOOGLE_WEB_CLIENT_ID`: `560610133772-03ij6u6cqo2pk1t2tbjvmpqrl79md609.apps.googleusercontent.com`
   - `AUTH_REDIRECT_URI`: `com.rxxxeron.prep404://login-callback`
   - `SUPABASE_URL` & `SUPABASE_ANON_KEY`: Injected from `.env` asset.
-- **Dockerized Stack (`docker-compose.yml`)**: Fastify API engine (`prep404_api`: 4040) and Redis cache (`prep404_redis`: 6379) are containerized and connected with the live Supabase PostgreSQL database using `docker compose up -d redis api`.
+- **Dockerized Stack (`docker-compose.prod.yml` in `rxxeron/prep404-backend`)**: Self-hosted **PostgreSQL 18**, **Redis 8**, **nginx gateway**, **Caddy**, and the **8 Fastify domain services** run in isolated containers on AWS Lightsail (Supabase is strictly Auth/JWT/JWKS-only).
 - **Session Lifecycle & Hard Logout Routing**: Calling `onLogOut` / `onResetProfile` / `onDeleteAccount` clears Supabase auth tokens, resets `userProfileProvider` state, and immediately routes the client back to root (`/`) to eliminate stale cached dashboard redirects.
-- **Durable Profile Persistence & Re-auth Sync**: `UserProfile` maps directly to Supabase `public.users` via `toDbMap()` and `fromDbMap()`. On login/re-auth, `SupabaseService.fetchUserProfile()` automatically checks the remote database to restore existing learner profiles and bypass redundant onboarding setup screens. Onboarding completion writes directly to Supabase with fallback cache persistence.
+- **Durable Profile Persistence & Re-auth Sync (`GET/PUT /api/v2/me*`)**: `UserProfile` maps to `identity.users` + `identity.profiles` in self-hosted AWS PostgreSQL 18 via the backend API (`ApiClient`). On login/re-auth, the client fetches `/api/v2/me` to restore existing learner profiles and bypass redundant onboarding setup screens; **direct Supabase PostgREST table reads/writes (`from(...)`, `rpc(...)`) are strictly prohibited**.
 - **Clean Dashboard UI**: Removed legacy mascot/companion card (`PhoenixCompanionCard`) from private university and learner dashboards to keep candidate focus strictly on academic routines and curriculum metrics.
 
 ---
@@ -647,7 +662,7 @@ flowchart LR
     App["Flutter Client\n(Errors / Crashes / Events)"] -->|POST /telemetry/logs| API["Fastify Core Server"]
     ServerEvents["Server 5xx & Uncaught Exceptions"] --> API
     API -->|LPUSH| Redis["Redis Queue\n(logs:system:buffer)"]
-    Redis -->|Worker Flush\n(500 items OR 30s)| PG["Supabase PostgreSQL\n(app_system_logs)"]
+    Redis -->|Worker Flush\n(500 items OR 30s)| PG["Self-Hosted PostgreSQL 18\n(AWS Lightsail)"]
 ```
 
 - **Database Table (`public.app_system_logs`)**: Persists structured telemetry records with columns `id`, `occurred_at`, `level` (`debug`, `info`, `warn`, `error`, `fatal`, `crash`), `source` (`app`, `server`, `auth`, `exam`, `battle`, `network`, `system`), `user_id`, `event`, `message`, `error_stack`, `metadata`, and `created_at`.
@@ -872,16 +887,16 @@ The mobile application embeds a multi-tier animation architecture combining hard
   - **Android Package**: **`com.rxxxeron.prep404`**
   - **iOS Bundle Identifier**: **`com.fourzerofour.prep404`**
   - **Deep Link Scheme**: `prep404://` (OAuth callback: `com.rxxxeron.prep404://login-callback`)
-  - **Production Zero-Synthetic-Data Compliance**: 100% live streaming from Fastify API engine (`http://192.168.0.102:4040`) and Supabase PostgreSQL Cloud pooler. Zero hardcoded questions, zero mock candidates, zero synthetic arrays.
+  - **Production Zero-Synthetic-Data Compliance**: 100% live streaming from Fastify v2 API Gateway (`https://api.prep404.app/api/v2/*`) and self-hosted AWS PostgreSQL 18. Zero hardcoded questions, zero mock candidates, zero synthetic arrays, and zero Supabase Postgres/PostgREST usage.
 
 - **Production Hardened Modules (Zero Synthetic Data)**:
   - **Feature A: Authentication & Dynamic BANBEIS Onboarding**:
     - **Priority 1**: Google OAuth via `WebBrowser.openAuthSessionAsync` + `createSessionFromUrl` and 6-digit Email OTP sign-in.
     - **Priority 2**: Mobile number binding and phone verification (+880 BD 11-digit validation).
-    - **Dynamic BANBEIS College Selector**: Direct live search across 39,223 verified Bangladeshi higher secondary institutions from Supabase `institutions` table with EIIN metadata.
-    - **Dynamic Academic Batches & Active Filtering**: Live batches streamed from `academic_batches` table filtered strictly on `is_active = true` (HSC '23 2nd Time, HSC '24, HSC '24 2nd Time, HSC '25, HSC '25 2nd Time, HSC '26 appearing; English Medium A-Level '24 through A-Level '26 appearing).
-    - **Universal Ascending Sort Order (A - Z, 0 - 9)**: All lists, dropdowns, and catalogs across the application (Divisions, Districts, Batches, Boards, Universities, Disciplines, Groups, Institutions) are strictly sorted in Ascending order: alphabetical letters `A - Z` (case-insensitive) come first, followed by numeric `0 - 9` digits, using natural alphanumeric comparison (`AppSorter.compareAZ09`). All Supabase queries explicitly specify `ascending: true` to prevent `postgrest-dart`'s descending default.
-    - **Live Profile Synchronization**: Server-side profile persistence via `POST /api/v1/user/onboarding` and direct Supabase `users` upsert with `AsyncStorage` caching.
+    - **Dynamic BANBEIS College Selector**: Live search across 40,243 verified Bangladeshi schools/colleges (`content.educational_institutions`) and 225 English Medium schools (`content.english_medium_institutions`) served from self-hosted AWS PostgreSQL 18 via `GET /api/v2/catalog/institutions`.
+    - **Dynamic Academic Batches & Active Filtering**: Live batches streamed from self-hosted PostgreSQL 18 (`content` / `billing` schemas) via `/api/v2/catalog/batches` filtered strictly on `is_active = true`.
+    - **Universal Ascending Sort Order (A - Z, 0 - 9)**: All lists, dropdowns, and catalogs across the application (Divisions, Districts, Batches, Boards, Universities, Disciplines, Groups, Institutions) are strictly sorted in Ascending order: alphabetical letters `A - Z` (case-insensitive) come first, followed by numeric `0 - 9` digits, using natural alphanumeric comparison (`AppSorter.compareAZ09`) enforced by backend SQL `ORDER BY` and client sorting (no `postgrest-dart`).
+    - **Live Profile Synchronization**: Server-side profile persistence exclusively via `PUT /api/v2/me/profile` (`GET /api/v2/me` to restore) backed by self-hosted AWS PostgreSQL 18, with local cache fallback (zero direct Supabase DB calls).
   - **Feature B: Question Bank & Server-Authoritative Exam Engine**:
     - **Live Question Delivery**: `app/exam/[slug].tsx` purges all projectile motion mock questions and fetches authenticated live question sets from `/api/v1/exam/:id/questions` and `/api/v1/daily-test/today` with Math/KaTeX formulas, English reading passages, and context snippets.
     - **Server-Authoritative Anti-Cheat Scoring**: Submissions processed via `POST /api/v1/exam/:id/submit` with server-side option de-scrambling, instant ZSET national percentile ranking, XP awards, and automated streak incrementation.
@@ -893,7 +908,7 @@ The mobile application embeds a multi-tier animation architecture combining hard
     - **Matchmaking & Private Arenas**: Quick ranked matchmaking for target universities (`BRACU`, `NSU`, `AUST`, `IUB`, `AIUB`) and custom 4-digit room code assembly with host controls and ready states.
     - **Live Round Protocol**: Server-authoritative 15-second per-question rounds, synchronized KaTeX question delivery, real-time score accumulation (+50 pts + speed bonus), and automated XP allocation.
   - **Feature D: Analytics, Mistake Vault & Spaced Repetition**:
-    - **Submissions Script History (`app/(tabs)/history.tsx` & `app/exams/history.tsx`)**: Submissions queried directly from Supabase `exam_submissions` joined with exam titles and negative marking rates.
+    - **Submissions Script History (`app/(tabs)/history.tsx` & `app/exams/history.tsx`)**: Submissions queried via authenticated backend REST endpoints backed by self-hosted AWS PostgreSQL 18 (`assessment.attempts`), joined with exam titles and negative marking rates.
     - **FSRS Mistake Vault (`app/exams/vault.tsx`)**: Dynamic weak topic deficit ranking and drill generation via `/api/v1/user/vault/summary` and `/api/v1/user/vault/topic-practice/:topicId`.
 
 - **State, Styling & Performance Stack**:
@@ -918,7 +933,8 @@ The mobile application embeds a multi-tier animation architecture combining hard
     - **Live Exam Suite**: `app/exam/[slug].tsx` (Live Test Runner with Digital OMR and timer auto-submit), `app/exam/review/[id].tsx` (Post-test question breakdown with KaTeX), `app/exams/catalog.tsx` (Model Test Catalog), `app/exams/history.tsx` (Submission script archives), `app/exams/vault.tsx` (FSRS-5 Mistake Vault).
     - **Practice & Duels**: `app/practice/index.tsx` (Dynamic Question Drills with Socratic Hint modal), `app/battle/index.tsx` (Real-time 1v1 PvP Duel Arena).
     - **Target University Arena**: `app/dashboard/private-uni.tsx` (University preference carousel, live today's exam card, blueprint sections).
-    - **Account & Governance**: `app/profile/about-us.tsx` (Mission & version), `app/profile/community.tsx` (Supabase live community channels), `app/profile/reported-questions.tsx` (Faculty verdict tracker), `app/profile/upgrade.tsx` (Free vs Pro vs Elite comparison and checkout), `app/profile/subscription.tsx` (bKash/Nagad billing), `app/profile/support.tsx` (Priority ticket support), `app/profile/account-info.tsx` (Candidate GPA & Board).
+    - **Unknown exam pattern:** a target card shows marks and minutes only when the server sent them for that university. With no pattern it shows neither (no 100 marks / 60 mins default).
+    - **Account & Governance**: `app/profile/about-us.tsx` (Mission & version), `app/profile/community.tsx` (API-driven live community channels), `app/profile/reported-questions.tsx` (Faculty verdict tracker), `app/profile/upgrade.tsx` (Free vs Pro vs Elite comparison and checkout), `app/profile/subscription.tsx` (bKash/Nagad billing), `app/profile/support.tsx` (Priority ticket support), `app/profile/account-info.tsx` (Candidate GPA & Board).
   - **Widget & Design System Components**:
     - **State Views**: `PrepEmptyStateView`, `PrepLoadingStateView`, `PrepErrorStateView`, `PrepOfflineBanner`, `PrepSuccessRateBadge`, and `PrepSuccessRateCard` in `PrepStateViews.tsx`.
     - **Physics & Motion**: `PrepStaggeredItem` and `PrepStaggeredColumn` for 70ms cascade entrance animations; `MilestonePathSvg` rendering SVG cubic Bezier curves for the hiking mountain trail.
@@ -1049,7 +1065,7 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 - **FCM Env Credential Support (`prep404-analytics-notify-service/src/services/notification.service.ts`)**: `initFirebase()` now accepts `FIREBASE_SERVICE_ACCOUNT_JSON` (raw or base64-encoded JSON) in addition to `FIREBASE_SERVICE_ACCOUNT_PATH` / `service-account.json`.
 - **Production Billing Sandbox Guard (`prep404-billing-service/src/routes/billing.routes.ts`)**: In `NODE_ENV=production`, `checkoutMode: 'sandbox'` no longer auto-activates paid plans (`price_bdt > 0`) unless `ALLOW_SANDBOX_BILLING=true` is explicitly set; otherwise paid checkouts default to `manual_trxid` (`pending`) until webhook/staff verification.
 - **Active Lab PC Fleet Alignment (`20261126_ai_fleet_active_labpcs.sql`)**: Keeps `labpc26` (`priority = 100`) and active Cloudflare Tunnel nodes (`labpc1`, `labpc2`, `labpc10`, `labpc11`, `labpc21`–`labpc25`, `labpc26`, `labpc27`, `labpc28`, `labpc30`, `labpc31`) enabled while disabling unprovisioned `labpc*` entries.
-- **Production Compose & CI (`docker-compose.prod.yml`, `.env.prod.example`, `.github/workflows/ci.yml`)**: Added hardened production Compose (external Supabase `DATABASE_URL`, password-protected internal Redis, `127.0.0.1:4040` gateway binding, no `postgres`/`adminer` or public service ports) and updated GitHub Actions CI to check all 7 microservices, `prep404-admin`, `prep404-landing`, and the root Flutter app.
+- **Production Compose & CI (Historical v1 Milestone — Superseded by Self-Hosted AWS Lightsail PostgreSQL 18 in `rxxeron/prep404-backend`)**: Previously used legacy Compose `.env.prod.example`; current production runs **self-hosted PostgreSQL 18**, Redis 8, nginx, Caddy, and all 8 Core v2 services on AWS Lightsail (**Supabase `DATABASE_URL` is strictly prohibited**).
 - **Manual Payment Web Checkout & Staff Verification (`20261126_manual_payment_verification.sql`)**:
   - **Standalone Subdomain Checkout Portal (`microservices/prep404-pay/`, e.g. `https://pay.prep404.com`)**: Independent static-export Next.js portal outside `prep404-landing` and the Flutter app where students sign in with their Supabase account, switch between branded **bKash** and **Nagad** checkout cards with official numbers and exact steps (`manual_payment_accounts`), submit sender mobile + TrxID (`POST /api/v1/billing/checkout` with duplicate-TrxID guard), and tap `com.rxxxeron.prep404://billing-return` to return to the app.
   - **Flutter Redirect & Lifecycle Auto-Refresh (`AppConfig.payBaseUrl`, `UpgradeScreen`, `SubscriptionScreen`, `AndroidManifest.xml`, `app_router.dart`)**: `UpgradeScreen` redirects to `${PAY_BASE_URL}/?plan=...` in the external browser and both screens auto-refresh `fetchMySubscription()` when returning to the foreground or deep-linking to `billing-return`.
@@ -1071,7 +1087,7 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
   - **Components**: `RedesignButton` (52px height, haptic tick, idempotent loading lock), `RedesignBanner` (`success`, `warning`, `offline`), `RedesignProgressBar` (`primary`, `review`, `brand`), `RedesignBottomNav` (4 tabs: **Today**, **Practice**, **Review**, **Progress**), and `RedesignAppBar`.
 - **Core v2 Repository & Resilient PUT (`lib/core/repositories/v2_redesign_repository.dart`, `lib/core/network/resilient_api_client.dart`)**:
   - Added `ResilientApiClient.putWithFallback()` and `V2RedesignRepository` wired to `/api/v2/me/today`, `/api/v2/me/goal`, `/api/v2/me/review/due`, `/api/v2/me/review/:questionId`, and `/api/v2/me/progress` with offline cache fallback.
-- **Redesigned Screens & 4-Tab Shell (`lib/features/redesign/presentation/screens/`, route `/redesign`)**:
+- **Redesigned Screens & 4-Tab Shell (`lib/features/redesign/presentation/screens/`, routes retired in `#52`)**:
   - **`RedesignAppShell`**: 4-tab navigation (`Today`, `Practice`, `Review`, `Progress`) + floating **Bhaiya FAB** (`#542747`) + `Goal` quick-picker modal (`R02`/`A05`).
   - **`TodayScreen` (`R03` / `A06` / `A07`)**: Official `Prep404Logo` header, offline banner, animated `PrepRive` streak flame pill, Plum Hero `YOUR NEXT STEP` card, `Today’s goal` progress card, and soft-teal `Review due` card.
   - **`ReviewScreen` (`R06` / `L08`)**: FSRS plain-language rating cards (`Forgot`, `Hard`, `Got it`, `Easy` with `nextInDays` previews) + `PrepRive` caught-up empty state.
@@ -1094,9 +1110,13 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 - **Figma Redesign — Phase 5 (Live Exam Sheet/Submit/Result & Full Weekly League)**:
   - **`RedesignLiveExamScreen` (`L05–L07`, `/redesign/live-exam`)**: Countdown timer pill, question navigator strip with answered/flagged indicators, `RedesignOptionTile` answers, submit confirmation sheet (`L06`), and plum hero result screen (`L07`) with `PrepRive` celebration, rank, and subject breakdown bars.
   - **`RedesignWeeklyLeagueScreen` (`L10`, `/redesign/league`)**: League tier header, promotion cutoff indicator, ranked learner rows highlighting the current learner, and privacy-first optional note.
-- **Figma Redesign — Phase 6 (Default App Entry & Live Backend Wiring)**:
-  - **Default Entry (`AppRoutes.useRedesignAsDefault`)**: Authenticated, onboarded learners now land directly in `RedesignAppShell` (`/redesign`) by default (configurable via `--dart-define=USE_REDESIGN_SHELL=false`), while preserving all legacy `/dashboard/*`, `/profile/*`, `/exams/*`, and `/practice` routes for backwards compatibility.
-  - **Live Backend Wiring (`V2RedesignRepository`)**: Connected `AskBhaiyaRedesignScreen` (`POST /api/v1/ai/mentor/chat`), `RedesignPracticeTopicsScreen` (`GET /api/v1/practice/topics`), `RedesignWeeklyLeagueScreen` (`GET /api/v1/leaderboard/weekly`), and `RedesignLiveExamScreen` (`POST /api/v1/exams/:slug/submit`) with offline-safe fallbacks.
+- **Active Navigation (`AppRoutes`, updated in `#52`)**:
+  - **Main 6-Tab Shell Only**: Authenticated, onboarded learners land in the full **6-tab `AppShell`** (`/dashboard/home`, `/dashboard/plan`, `/dashboard/bank`, `/dashboard/live`, `/dashboard/history`, `/dashboard/ranks`) across Mobile and PC Web. The `USE_REDESIGN_SHELL` flag and all `/redesign/*` routes have been removed (`rxxeron/prep404#52`), with any legacy `/redesign*` URL redirecting straight to `/dashboard`.
+  - **Live Backend Wiring (`V2RedesignRepository`)**: Uses `/api/v2/*` endpoints (`POST /api/v2/ai/conversations` → `/messages`, `GET /api/v2/me/practice-map` reading `nodes`, `GET /api/v2/me/review/due` hydrated via `GET /api/v2/questions/review-cards`, `GET /api/v2/me/league` reading `league.standings`, and `POST /api/v2/attempts/:id/submit`).
+- **Live App Parity & Stabilization (Dec 2026)**:
+  - **Startup & Auth Unity**: Removed duplicate `ProviderScope` in `lib/main.dart`, initialized `CacheService` and `SupabaseService` before `runApp` (with auth state listener in `_Prep404AppBody`), and updated `profile_settings_screen.dart` social linking to use `Uri.base.origin` on Web.
+  - **API v2 Route & Payload Fixes (`ApiClient`, `ExamRepository`, `PrintableOmrRepository`, `BattleController`, `BillingRepository`)**: Migrated `/user/analytics-consent` → `/me/analytics-consent`, `/user/analytics-events/app-open` → `/me/events/app-open`, `DELETE /user/account` → `DELETE /me`, `/user/question-reports` → `/me/question-reports` & `POST /question-reports`, `/practice/attempts` → `/practice/sessions` (`PUT .../items/1` + `POST .../submit`), `/ai/response-reports` → `/ai/messages/:id/report`, `/battle/university-programs` → `/battle/formats`, removed stale v1 `data['success'] == true` gates across `exams/feed`, `omr-packs`, `battle/history`, `admission_plan_service`, and `me/progress` streak parsing, and normalized manual checkout payloads (`provider: 'manual'`, `wallet`, `phone`).
+  - **Mobile ↔ PC Parity & CI**: Added `AppConfig.appClientHeader` (`prep404-web-app` vs `prep404-mobile-app`), platform-aware desktop sidebar subtitles in `AppShell` and `RedesignAppShell`, and added `.github/workflows/android-build.yml` for release APK CI builds matching `web-deploy.yml`.
 
 
 ---
@@ -1115,9 +1135,39 @@ The Prep404 backend monolith (`server/`) and companion web apps (`admin/`, `land
 - **Flutter Web Student Portal (`https://app.prep404.app`)**:
   - Deployed via Cloudflare Workers Static Assets ([`wrangler.jsonc`](wrangler.jsonc), `not_found_handling: "single-page-application"`, custom domain `app.prep404.app`) and automated in `.github/workflows/web-deploy.yml`.
   - Updated `AppConfig` (`lib/core/config/app_config.dart`) and `AnalyticsService` (`lib/core/services/analytics_service.dart`) so compile-time `--dart-define` values take precedence over bundled `.env` assets, and release builds ignore local emulator/legacy `.env` hosts (`10.0.2.2`, `127.0.0.1`, `localhost`, `/api/v1`, `.prep404.com`).
-  - Updated `SupabaseService` (`lib/core/services/supabase_service.dart`) to pass `Uri.base.origin` for OAuth `redirectTo` on `kIsWeb`, coalesce concurrent `initialize()` / `ensureInitialized()` calls safely before Auth SDK requests, and updated `loadDotEnvSafely()` (`lib/main.dart`) so an empty or absent `.env` stub in Web/CI builds never aborts `SupabaseService().initialize()`.
+  - Updated `SupabaseService` (`lib/core/services/supabase_service.dart`) to pass `Uri.base.origin` for OAuth `redirectTo` on `kIsWeb`, coalesce concurrent `initialize()` / `ensureInitialized()` calls safely before Auth SDK requests, normalize v2 Postgres `/api/v2/catalog/locations` division/district payloads alongside [institution_repository.dart](lib/core/repositories/institution_repository.dart) and [academic_info_step.dart](lib/features/onboarding/presentation/widgets/academic_info_step.dart), and updated `loadDotEnvSafely()` (`lib/main.dart`) so an empty or absent `.env` stub in Web/CI builds never aborts `SupabaseService().initialize()`.
   - Added adaptive Desktop/Web responsive layout (`LayoutBuilder`, breakpoint `900px` in shells/auth/onboarding & `680px` multi-column grids inside tabs) across `AuthScreen`, `OnboardingFlowScreen`, `RedesignAppShell`, `AppShell`, `TodayScreen`, `RedesignPracticeTopicsScreen`, and `ProgressScreen` (Deep Plum `#2E1426` editorial split-panel & left navigation/step sidebars + Bento multi-column desktop workspace, while keeping native Android/iOS and mobile PWA `< 900px` identical to the mobile app), `Prep404Logo(onDark: ...)` light-text wordmark support, GoRouter `errorBuilder` 404 recovery screen (`lib/core/routing/app_router.dart`), and allowed `x-prep404-app-client` / `x-idempotency-key` in v2 gateway CORS headers (`microservices/prep404-core-v2/deploy/gateway.nginx.conf`).
   - Pointed `prep404-landing` (`APP_URL` / `"Start free"`) at `https://app.prep404.app`.
 - **Separated Staff & Mentor Portals (`staff.prep404.app` & `mentor.prep404.app`)**:
   - `prep404-staff` (`rxxeron/prep404-staff`) provides dedicated Teacher classroom/assignment management and Question Setter authoring with official Prep404 branding (`prep404_square_logo_cream.png` & `prep404_horizontal_transparent.png`), decoupled from full admin controls.
   - `prep404-mentor` (`rxxeron/prep404-mentor`) provides the dedicated Mentor doubt inbox and live learner session workflow with official Prep404 branding.
+- **Granular Staff Module Permissions & Extended Staff Portal (`rxxeron/prep404-backend`, `rxxeron/prep404-admin`, `rxxeron/prep404-staff`)**:
+  - **Database & Auth (`0014_staff_permissions_and_blueprints.sql`)**: Added `identity.staff_members.permissions text[]`, Redis `staff:<id>` permission snapshot syncing, `requirePermission()` authorization guards, and `GET /api/v2/staff/me` plus enriched `content.admission_cycles` (`semester`, `requirements`, `question_types`), `content.blueprints` (`description`, `semester`, `requirements`, `question_types`), and `content.exams.curated_topic_ids`.
+  - **Admin Permission Matrix (`admin.prep404.app`)**: `StaffDirectory` includes `PermissionPicker` checkbox overrides (`questions`, `blueprints`, `exams`, `stats`, `classrooms`, `learners`, `support`, `billing`, `audit`, `staff_admin`) on staff creation and editing.
+  - **Dynamic Staff Workspace (`staff.prep404.app`)**: Reads `/api/v2/staff/me` on sign-in and exposes only permitted tabs (`Classes & Assignments`, `Question Setter Studio`, `University Blueprints` for upcoming exam dates/semesters/requirements/question types, `Exam Scheduler & Topics` for topic-curated exam creation & publishing, `Batches, Plans & Cohorts`, and `Platform Stats`).
+- **Batches, Plans, Cohorts (Registration Open/Deadline) & Benefit Grants (`0015_batches_plans_cohorts.sql`, `prep404-backend`, `prep404-admin`, `prep404-staff`, `prep404-pay`)**:
+  - **Schema & Entitlements Engine (`billing`)**: Added `billing.batches`, `billing.cohorts` (`registration_opens_at`, `registration_closes_at`, `starts_at`, `ends_at`, `max_seats`, `batch_code`, `plan_code`, `features`, `allow_free_self_enroll`, `auto_grant_on_plan`), `billing.cohort_memberships`, and `billing.plans` registration window columns (`batch_code`, `registration_opens_at`, `registration_closes_at`, `benefit_notes`). `entitlements()` unions active subscriptions and active cohort memberships, emitting `EntitlementChanged` across services on self-registration, plan checkout, staff assignment, cancellation, or revocation.
+  - **APIs & UI**: Added `/api/v2/billing/batches`, `/api/v2/billing/cohorts`, `/api/v2/billing/cohorts/:code/register`, staff management routes under `/api/v2/management/billing/*`, and `POST /api/v2/management/learners/resolve` in `identity`, surfaced via `CohortsPlansPanel` (`admin.prep404.app`), `CohortsPlansTab` (`staff.prep404.app`), and open cohort/deadline cards on `pay.prep404.app`.
+  - **Deploy Separation**: `rxxeron/prep404-backend` owns AWS Lightsail deployments via `ci-deploy.yml`; legacy monorepo `core-v2-deploy.yml` in `rxxeron/prep404` is disabled so frontend/app PRs never overwrite Lightsail.
+- **Onboarding, Institution Catalog & Registration Confirmation Parity (`0016_institutions_universities_profile_parity.sql`, `prep404-backend`, `lib/`)**:
+  - **Backend Seeding & Search (`services/content/src/seed.ts`, `catalog.ts`)**: Seeds all 8 target private universities (`NSU`, `BRACU`, `EWU`, `AUST`, `AIUB`, `UIU`, `UAP`, `IUB`) with units, programs, and upcoming cycles, plus 40,243 BANBEIS Bangladeshi schools/colleges/madrasahs (`content.educational_institutions`) and 225 English Medium schools/colleges (`content.english_medium_institutions`); `GET /api/v2/catalog/institutions` filters `?medium=hsc|english`, `?isCollege`, `?board`, `?q`, and `?limit`, and `GET /api/v2/app/bootstrap` includes active `universities`.
+  - **Profile & Onboarding Confirmation (`services/identity/src/app.ts`, `api_client.dart`, `onboarding_controller.dart`, `user_profile.dart`)**: `PUT /api/v2/me/profile` and `GET /api/v2/me` accept and restore full Flutter `UserProfile` payloads (`profile_data` & `target_selections`) with resilient BD/Bangla-digit/international E.164 phone normalization and `null`-safe optional field parsing, Step 2 validates malformed entered mobile numbers early, and `ApiClient.submitOnboarding()` rejects `4xx` validation/auth failures while surfacing field-specific error messages to `OnboardingFlowScreen`. `SupabaseService`/`AuthScreen`/`OtpVerificationCard` pass `emailRedirectTo`, detect existing unconfirmed accounts, and expose resend/confirmed-link continuation actions.
+- **Strict Supabase Auth-Only & Self-Hosted AWS PostgreSQL 18 Mandate (PRD & Agent Governance)**:
+  - **Enforced Boundary**: Across all PRDs, specs, and `.agents/rules/supabase_auth_only.md` + `AGENTS.md` + `CLAUDE.md` (in both `rxxeron/prep404` and `rxxeron/prep404-backend`), **Supabase is strictly restricted to Authentication only** (Google Sign-In, Email/Password signup & email verification, password reset, and JWT/JWKS claims).
+  - **Zero Supabase PostgreSQL Usage**: All persistent data lives exclusively in Prep404's **self-hosted PostgreSQL 18 cluster on AWS Lightsail** (`rxxeron/prep404-backend`); `.from(...)`, `.rpc(...)`, `*.supabase.co` database URLs, and Supabase PostgREST/Storage/RLS DB dependencies are strictly forbidden.
+- **Single Backend Source (`rxxeron/prep404-backend`)**:
+  - **Removed stale copies & retired v1 API submodules**: Deleted `microservices/prep404-core-v2/`, `.github/workflows/core-v2-deploy.yml`, `supabase/migrations/`, and unlinked the 10 retired v1 backend/infra submodules (`prep404-*-service`, `prep404-gateway`, `prep404-infra`) plus their CI matrix jobs from `rxxeron/prep404` (only active web portal submodules `prep404-admin`, `prep404-landing`, and `prep404-pay` remain alongside the Flutter app; all live API services live strictly in `rxxeron/prep404-backend`).
+  - **Manual bKash/Nagad payer number**: Manual checkout on `pay.prep404.app` sends the payer's number (`phone`); the Flutter `PaywallCheckoutScreen` does not yet (no screen opens it today), so a manual checkout from it would be refused with `phone_required`. A payment settles automatically only when the receiving wallet's forwarded SMS matches TrxID, wallet, amount and sender number (`prep404-backend` `0018_billing_payer_phone.sql`).
+- **Live Contract Verification Harness & Dedicated AI/ML Harness (`rxxeron/prep404`, `rxxeron/prep404-ai`)**:
+  - **Live API & Frontend Contract Harness (`tools/harness/verify_live_contracts.mjs`, `.github/workflows/live-contract-harness.yml`)**: Zero-dependency Node 24 verifier running on PRs and every 6 hours to validate `api.prep404.app` health, CORS across all 5 active web origins, 5 live web portals (`app`, `prep404.app`, `pay`, `admin`, `db`), 17 public v2 endpoint schemas, 16 auth-gated route checks, and static drift guards against legacy `/api/v1/` or Supabase Postgres calls in `lib/`.
+  - **Dedicated AI/ML Repository (`rxxeron/prep404-ai`)**: Hosts Prep404's fine-tuned **Gemma-4 E4B** Multi-LoRA inference server on **Modal.com Serverless L4** (`min_containers=0`, memory snapshots, adapters `v4_verified`, `chembio_v4`, `bhaiya`), wrapped by a 5-stage harness: PII redaction (`harness/pii.py`), deterministic persona/subject router (`harness/router.py`), Socratic answer-leak & KaTeX verifier (`harness/verifier.py`), structured JSON telemetry with rolling `error_rate` / `failure_rate` / `handover_rate` (`harness/telemetry.py`, `GET /metrics`), Syllabus Knowledge Graph & Graph RAG (`harness/graph_rag.py`), and human mentor handover escalation (`harness/handover.py`).
+  - **AI Blueprint Generation, 7-Day No-Repeat, Mistake Personalization, Cross-Check & Embedded Observability (`rxxeron/prep404-backend#18-#20`, `rxxeron/prep404-admin#14-#15`, `rxxeron/prep404-questionbank-mcp`, `lib/core/repositories/ai_mentor_repository.dart`)**:
+    - **University Blueprint Generation & 7-Day No-Repeat (`0021_ai_generation_and_personalization.sql`)**: Official marking distributions by subject for 12 universities (`BUET`, `DU_KA`, `MEDICAL`, `GST`, `NSU`, `BRACU`, `EWU`, `AUST`, `AIUB`, `UIU`, `IUB`, `UAP`) with SHA-256 normalized stem hashing blocking repeats within 7 days (`GET /api/v2/ai/blueprints`, `POST /api/v2/management/ai/generate-blueprint-questions`).
+    - **Mistake-Driven Personalization & Handover**: Learners record mistakes (`POST /api/v2/ai/mistakes/record`), generate personalized non-repeating drills combining Mistake Vault + Graph RAG prerequisites (`POST /api/v2/ai/personalized-exam`), and escalate AI chats to human mentors/support with 1 tap (`POST /api/v2/ai/conversations/:id/handover`); `AiMentorRepository` fixed to use v2 `persona` (`tutor`/`bhaiya_mentor`), `{'body': ...}` payloads, and JSON+SSE reply parsing.
+    - **Blind QA Cross-Check, Mentor AI Co-Pilot & Embedded Grafana**: `POST /api/v2/management/ai/crosscheck-question` and `POST /api/v2/management/ai/mentor-assist` surfaced in Admin Studio (`AiStudioPanel`), alongside embedded Prometheus + Grafana dashboards served under `https://api.prep404.app/grafana/` directly inside Admin Studio's System Health tab, plus the dedicated read-only 3rd MCP server `rxxeron/prep404-questionbank-mcp` over the 272,164-chunk Contextual RAG index.
+- **Back-Office Console Rebuild (All 5 Phases), Full-Codebase Security/Parity Audit & Main-Route Consolidation (`prep404-admin#21-#26`, `prep404-staff#5-#7`, `prep404-mentor#3`, `prep404-backend#30-#32`, `prep404-pay-receiver#1`, `prep404#51-#52`)**:
+  - **Shared `console-ui` & Separation of Concerns**: Synced `src/components/console-ui/` across `admin.prep404.app`, `staff.prep404.app`, and `mentor.prep404.app` with Light/Dark theme toggle, 248px deep-plum desktop sidebar, mobile `<1024px` bottom bar + `More` drawer, and WCAG AA contrast / 44px touch targets.
+  - **Admin Console (`admin.prep404.app`)**: Added Figma `A01` **"Needs a person now"** unified action queue (`NeedsPersonPanel`), dual-control second-approver finance verification (`approve`, `reject`, `link_sms`, and `withdraw`), receiver phone key reset, Coupons (`/management/coupons`), Teacher & Mentor Applications (`/management/educators`), App Settings & Community Circles (`/management/app-config`, `/management/community/circles`), `payer_phone` search/display, preserved custom permissions across Supabase token refreshes, and removed duplicated content-authoring sidebar items (linking directly to `staff.prep404.app`).
+  - **Staff & Mentor Consoles (`staff.prep404.app`, `mentor.prep404.app`)**: Added Recurring Exam Schedules & 14-Day Calendar, AI Question Variants (`/management/ai/generate-variants`), **Model Tests & Past Papers** + **Shared Passages** (`0024_question_sets_and_passages.sql`, `/management/question-sets`, `/management/passages`), and Mentor mobile full-screen thread view with history search.
+  - **Backend Security, Observability & Validation (`prep404-backend`)**: Locked down `POST /api/v2/ai/mentor-assist` and `POST /api/v2/ai/personalized-exam` (guests blocked + daily `usage_daily` quota), resolved exam slugs & UUIDs on `POST /api/v2/exams/:examId/attempts` (fixing Sentry `PREP404-BACKEND-4`), added Prometheus text-format `GET /metrics` on Nginx gateway (`prep404_gateway_up 1`), raised `client_max_body_size 2m` on `/api/v2/management/notifications/`, validated 11 `:id` route params, and added `0025_mentor_requests_index.sql`.
+  - **Flutter Student App (`rxxeron/prep404`) & Android Pay Receiver (`rxxeron/prep404-pay-receiver`)**: Fixed v2 API parity across `V2RedesignRepository.askBhaiya`, `ExamRepository` (`201`/`202` + `attemptId`/`items`), `BillingRepository` (v2 `entitlements` with expiry check + plan metadata + `{ confirm: true }` cancel), and `MistakeVaultScreen`; removed all `/redesign/*` routes & `USE_REDESIGN_SHELL` flag so everything runs on the main 6-tab `/dashboard` shell; removed third-party `i.pravatar.cc` placeholders from `BattleController`; tightened manual bKash TrxID validation in `PaymentSmsParser.kt` to 8–12 characters.

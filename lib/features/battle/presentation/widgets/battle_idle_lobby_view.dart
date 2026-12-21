@@ -429,7 +429,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Total Rounds: ~${selectedProg.sections.length * 3} • 15 Seconds per Round',
+                  '10 rounds • 15 seconds per round',
                   style: TextStyle(
                       fontSize: 11, color: colors.textSecondary),
                 ),
@@ -443,7 +443,10 @@ class BattleIdleLobbyView extends StatelessWidget {
           onPressed: () => controller.joinQueue(candidateName: 'You'),
           icon: const Icon(Icons.flash_on, size: 20),
           label: Text(
-            'Find Match (${selectedUni?.code ?? "BRACU"} - ${selectedProg?.slug.toUpperCase() ?? "ENG"})',
+            selectedUni == null
+                ? 'Find Match (Open battle)'
+                : 'Find Match (${selectedUni.code}${selectedProg == null ? '' : ' - ${selectedProg.name}'})',
+            textAlign: TextAlign.center,
             style: const TextStyle(
                 fontSize: 15, fontWeight: FontWeight.bold),
           ),
@@ -493,23 +496,6 @@ class BattleIdleLobbyView extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 12),
-
-        // Practice Duel Option
-        TextButton.icon(
-          onPressed: () =>
-              controller.startBotMatch(candidateName: 'You'),
-          icon: const Icon(Icons.smart_toy,
-              size: 18, color: Color(0xFFFF7A36)),
-          label: const Text(
-            'Immediate Duel vs Prep404 AI Engine',
-            style: TextStyle(
-              color: Color(0xFFFF7A36),
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-            ),
-          ),
         ),
       ],
     );
@@ -989,7 +975,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '1m 30s Assembly Limit: Contestants have 90s to enter room code. Battle auto-starts if full & ready, or host can start as soon as clients are ready (min 2 players).',
+                            'Share the 6-digit code with your friends. You start the battle when at least 2 players are in.',
                             style: TextStyle(
                               fontSize: 11,
                               color: colors.textPrimary,

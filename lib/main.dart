@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/services/supabase_service.dart';
@@ -13,14 +16,17 @@ import 'core/services/university_roadmap_service.dart';
 import 'core/services/fcm_service.dart';
 import 'core/models/user_profile.dart';
 import 'core/services/cache_service.dart';
+import 'core/services/remote_config_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/keyboard_focus_ring.dart';
+import 'core/widgets/maintenance_screen.dart';
 import 'core/widgets/prep404_entry_splash.dart';
-import 'core/providers/app_providers.dart';
+import 'core/widgets/profile_load_error_screen.dart';
+import 'core/providers/app_providers.dart' hide AuthState;
 import 'core/localization/app_strings.dart';
 import 'core/routing/app_router.dart';
 import 'features/auth/presentation/screens/auth_screen.dart';
 import 'features/onboarding/presentation/screens/onboarding_flow_screen.dart';
-import 'features/dashboard/presentation/screens/main_dashboard_screen.dart';
 
 export 'core/widgets/prep404_logo.dart';
 export 'core/widgets/prep404_entry_splash.dart';
@@ -48,13 +54,33 @@ Future<void> loadDotEnvSafely({
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Flutter web otherwise hides this behind an off-screen "Enable
+  // accessibility" button that keyboard users land on first.
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   await loadDotEnvSafely();
+  await CacheService().init();
+  AppTheme.init();
+  try {
+    await SupabaseService().initialize();
+  } catch (e) {
+    debugPrint('Supabase initialization skipped at startup: $e');
+  }
   TelemetryService().init();
-  runApp(
-    const ProviderScope(
-      child: Prep404App(),
-    ),
-  );
+  const compileSentryDsn = String.fromEnvironment('SENTRY_DSN');
+  final envSentryDsn = dotenv.isInitialized ? (dotenv.env['SENTRY_DSN'] ?? '') : '';
+  final sentryDsn = compileSentryDsn.isNotEmpty ? compileSentryDsn : envSentryDsn;
+  if (sentryDsn.isNotEmpty) {
+    await SentryFlutter.init(
+      (options) {
+        options.dsn = sentryDsn;
+        options.tracesSampleRate = 0.2;
+        options.sendDefaultPii = false;
+      },
+      appRunner: () => runApp(const Prep404App()),
+    );
+  } else {
+    runApp(const Prep404App());
+  }
 }
 
 class Prep404App extends StatelessWidget {
@@ -72,16 +98,56 @@ class Prep404App extends StatelessWidget {
   }
 }
 
-class _Prep404AppBody extends ConsumerWidget {
+class _Prep404AppBody extends ConsumerStatefulWidget {
   final Future<void> Function()? initializeApp;
 
   const _Prep404AppBody({this.initializeApp});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Prep404AppBody> createState() => _Prep404AppBodyState();
+}
+
+class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
+  StreamSubscription<AuthState>? _authSub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initializeApp == null) {
+      unawaited(RemoteConfigService().refresh());
+    }
+    if (widget.initializeApp == null && SupabaseService().isInitialized) {
+      _authSub = SupabaseService().authStateChanges.listen((state) {
+        if (!mounted) return;
+        if (state.event == AuthChangeEvent.signedOut) {
+          ref.read(authStateProvider.notifier).clearLocalSession();
+          ref.read(userProfileProvider.notifier).clear();
+        } else if (state.event == AuthChangeEvent.signedIn &&
+            state.session != null) {
+          final authUser = state.session!.user;
+          ref.read(authStateProvider.notifier).setSession(
+                token: state.session!.accessToken,
+                name: authUser.userMetadata?['full_name'] as String? ??
+                    authUser.userMetadata?['name'] as String? ??
+                    '',
+                phone: authUser.phone ?? '',
+              );
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final appLanguage = ref.watch(appLanguageProvider);
-    final router = ref.watch(appRouterProvider(initializeApp));
+    final router = ref.watch(appRouterProvider(widget.initializeApp));
 
     return MaterialApp.router(
       title: 'Prep404 • Exam Prep Platform',
@@ -99,6 +165,23 @@ class _Prep404AppBody extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      builder: (context, child) {
+        return KeyboardFocusRing(
+            child: ListenableBuilder(
+          listenable: RemoteConfigService(),
+          builder: (context, _) {
+            final rc = RemoteConfigService();
+            if (rc.maintenanceEnabled) {
+              return MaintenanceScreen(
+                status: rc.maintenance,
+                isRefreshing: rc.isRefreshing,
+                onRetry: () => unawaited(rc.refresh()),
+              );
+            }
+            return child ?? const SizedBox.shrink();
+          },
+        ));
+      },
     );
   }
 }
@@ -207,25 +290,9 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
     }
     final cachedProfile = _isAuthenticated ? cache.loadProfile() : null;
     _userProfile = cachedProfile?.id == authUser?.id ? cachedProfile : null;
-    if (_isAuthenticated && _userProfile == null && authUser != null) {
-      unawaited(_fetchRemoteProfile(authUser.id));
-    } else if (_isAuthenticated && _userProfile != null) {
+    if (_isAuthenticated && _userProfile != null) {
       unawaited(ApiClient().syncPendingProfileIfNeeded());
     }
-  }
-
-  Future<void> _fetchRemoteProfile(String uid) async {
-    try {
-      final remoteProfile = await ApiClient().fetchUserProfile() ??
-          await SupabaseService().fetchUserProfile(uid);
-      if (remoteProfile != null && mounted) {
-        CacheService().saveProfile(remoteProfile);
-        setState(() {
-          _userProfile = remoteProfile;
-        });
-        _syncWithRiverpod();
-      }
-    } catch (_) {}
   }
 
   void _syncWithRiverpod() {
@@ -267,30 +334,6 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
     } catch (_) {}
   }
 
-  Future<void> _handleDeleteAccount(String reason) async {
-    // Errors propagate to DeleteAccountDialog, which shows them with Retry.
-    await ApiClient().deleteAccount(reason: reason);
-    await SupabaseService().signOut();
-    CacheService().clearAccountData();
-    if (!mounted) return;
-    setState(() {
-      _isAuthenticated = false;
-      _userProfile = null;
-    });
-    try {
-      final container = ProviderScope.containerOf(context, listen: false);
-      container.read(authStateProvider.notifier).signOut();
-      container.read(userProfileProvider.notifier).clear();
-    } catch (_) {}
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content:
-            Text('Your account and study data have been permanently deleted.'),
-        backgroundColor: Color(0xFFDC2626),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_isReady) return const Prep404EntrySplash();
@@ -320,16 +363,26 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
             message: 'Candidate authenticated successfully',
             metadata: {'name': _candidateName, 'phone': _candidatePhone},
           );
-          final uid = SupabaseService().currentUser?.id;
-          if (uid != null) {
-            unawaited(_fetchRemoteProfile(uid));
-          }
         },
       );
     }
 
-    // Stage 2: Onboarding Flow (Target Selection & Batch)
+    // Stage 2: Onboarding Flow (Target Selection & Batch), only once the
+    // server has confirmed that this learner has no profile yet.
     if (userProfile == null) {
+      final sync = ref.watch(supabaseSyncProvider);
+      if (sync.hasError) {
+        return ProfileLoadErrorScreen(
+          onRetry: () => ref
+              .read(supabaseSyncProvider.notifier)
+              .syncUser(SupabaseService().currentUser),
+          onSignOut: _handleSignOut,
+        );
+      }
+      if (sync.isLoading) {
+        return Prep404EntrySplash(
+            statusText: AppStrings(language).loadingProfile);
+      }
       return OnboardingFlowScreen(
         language: language,
         onLanguageChanged: ref.read(appLanguageProvider.notifier).setLanguage,
@@ -346,29 +399,14 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
       );
     }
 
-    // Stage 3: Main Application Dashboard Shell
-    return MainDashboardScreen(
-      profile: userProfile,
-      onProfileUpdated: (updatedProfile) {
-        CacheService().saveProfile(updatedProfile);
-        setState(() {
-          _userProfile = updatedProfile;
-        });
-        _syncWithRiverpod();
-      },
-      onResetProfile: () {
-        CacheService().clearAccountData();
-        setState(() {
-          _isAuthenticated = false;
-          _userProfile = null;
-        });
-        try {
-          final container = ProviderScope.containerOf(context, listen: false);
-          container.read(authStateProvider.notifier).signOut();
-          container.read(userProfileProvider.notifier).clear();
-        } catch (_) {}
-      },
-      onDeleteAccount: _handleDeleteAccount,
-    );
+    // Stage 3: the router opens Home in its shell as soon as it has the profile. This page used to show
+    // an older dashboard here, which has no desktop layout, whenever the cached profile arrived first.
+    if (profile == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || ref.read(userProfileProvider) != null) return;
+        ref.read(userProfileProvider.notifier).setProfile(userProfile);
+      });
+    }
+    return Prep404EntrySplash(statusText: AppStrings(language).loadingProfile);
   }
 }

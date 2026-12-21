@@ -49,6 +49,7 @@ dependencies:
   mobile_scanner: ^6.0.2
   firebase_analytics: ^13.1.0
   posthog_flutter: ^6.4.1
+  sentry_flutter: ^8.14.2
 
 dev_dependencies:
   flutter_test:

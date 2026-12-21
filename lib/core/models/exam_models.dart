@@ -1,5 +1,6 @@
 import '../config/app_config.dart';
 import 'question.dart';
+import 'negative_marking.dart';
 
 /// Metadata & full question set for a live or daily model test
 class DailyExamDetails {
@@ -44,7 +45,7 @@ class DailyExamDetails {
       track: (json['track'] ?? 'General').toString(),
       durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 30,
       totalMarks: (json['totalMarks'] as num?)?.toDouble() ?? 50.0,
-      negativeMark: (json['negativeMark'] as num?)?.toDouble() ?? 0.25,
+      negativeMark: NegativeMarking.resolve(json),
       questionCount: questionsList.length,
       shareableUrl:
           (json['shareableUrl'] ?? '${AppConfig.webBaseUrl}/m/${json['slug']}')
@@ -72,7 +73,33 @@ class StartedExamSession {
   final String sessionId;
   final DailyExamDetails exam;
 
-  const StartedExamSession({required this.sessionId, required this.exam});
+  /// True when the server also sent the title, length and marking; otherwise
+  /// the screen keeps the values it was opened with.
+  final bool hasExamDetails;
+
+  /// Time the server still allows, or null if it did not say.
+  final Duration? timeLeft;
+
+  /// Answers saved earlier in this attempt (question id to option id).
+  final Map<String, String> savedAnswers;
+
+  const StartedExamSession({
+    required this.sessionId,
+    required this.exam,
+    this.hasExamDetails = true,
+    this.timeLeft,
+    this.savedAnswers = const {},
+  });
+}
+
+/// The learner has already used their one ranked attempt at this exam.
+class ExamAttemptUsedException implements Exception {
+  const ExamAttemptUsedException();
+
+  static const message = "You've used today's attempt.";
+
+  @override
+  String toString() => message;
 }
 
 /// Instant scoring and leaderboard ranking response from server

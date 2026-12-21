@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/services/university_roadmap_service.dart';
@@ -22,6 +24,8 @@ class DashboardUniversityCarousel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // Most of a phone's width, so the next card peeks in; on a wide screen several fit side by side.
+    final cardWidth = math.min(MediaQuery.sizeOf(context).width * 0.76, 320.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +99,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                       ? Duration.zero
                       : const Duration(milliseconds: 190),
                   curve: Curves.easeOutCubic,
-                  width: MediaQuery.of(context).size.width * 0.76,
+                  width: cardWidth,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: isSelected ? colors.deepPlum : colors.surface,
@@ -235,7 +239,9 @@ class DashboardUniversityCarousel extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${uni.totalMarksInfo} • ${uni.durationInfo}',
+                              [uni.totalMarksInfo, uni.durationInfo]
+                                  .where((s) => s.isNotEmpty)
+                                  .join(' • '),
                               style: TextStyle(
                                 fontSize: 10,
                                 color: isSelected ? const Color(0xFFE2E8F0) : colors.textSecondary,

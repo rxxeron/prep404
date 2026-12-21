@@ -290,6 +290,8 @@ class V2RedesignRepository {
 
   /// Returns `null` when the request fails so callers can show a retry state
   /// instead of confusing an error with "all caught up".
+  /// Hydrates card stems/answers/explanations from `/api/v2/questions/review-cards`
+  /// when `/api/v2/me/review/due` only returns FSRS scheduling metadata.
   Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async {
     try {
       final res = await _client.getWithFallback(
@@ -299,10 +301,72 @@ class V2RedesignRepository {
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic> && decoded['cards'] is List) {
-          return (decoded['cards'] as List)
+          final rawCards = (decoded['cards'] as List)
               .whereType<Map>()
-              .map((c) => DueReviewCard.fromJson(Map<String, dynamic>.from(c)))
+              .map((c) => Map<String, dynamic>.from(c))
               .toList();
+          final missingIds = rawCards
+              .where((c) =>
+                  (c['stem']?.toString().trim().isEmpty ?? true) &&
+                  (c['questionId']?.toString().isNotEmpty ?? false))
+              .map((c) => c['questionId'].toString())
+              .toSet()
+              .toList();
+          final contentById = <String, Map<String, dynamic>>{};
+          if (missingIds.isNotEmpty) {
+            try {
+              final idsParam = missingIds.map(Uri.encodeQueryComponent).join(',');
+              final qRes = await _client.getWithFallback(
+                '/api/v2/questions/review-cards?ids=$idsParam',
+                headers: _headers(),
+              );
+              if (qRes != null && qRes.statusCode == 200) {
+                final qDecoded = jsonDecode(qRes.body);
+                if (qDecoded is Map<String, dynamic> &&
+                    qDecoded['cards'] is List) {
+                  for (final row in (qDecoded['cards'] as List).whereType<Map>()) {
+                    final m = Map<String, dynamic>.from(row);
+                    final qid = m['questionId']?.toString() ?? '';
+                    if (qid.isNotEmpty && m['status'] == 'ok') {
+                      contentById[qid] = m;
+                    }
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+          return rawCards.map((c) {
+            final qid = c['questionId']?.toString() ?? '';
+            final hydrated = contentById[qid];
+            if (hydrated != null) {
+              final opts = hydrated['options'];
+              final correctIdx = (hydrated['correctOption'] as num?)?.toInt();
+              String answerText = c['answerText']?.toString() ?? '';
+              if (answerText.isEmpty && opts is List && correctIdx != null) {
+                for (final opt in opts) {
+                  if (opt is Map && (opt['pos'] as num?)?.toInt() == correctIdx) {
+                    answerText = opt['body']?.toString() ?? '';
+                    break;
+                  }
+                }
+                if (answerText.isEmpty &&
+                    correctIdx >= 0 &&
+                    correctIdx < opts.length) {
+                  final rawOpt = opts[correctIdx];
+                  answerText = rawOpt is Map
+                      ? (rawOpt['body']?.toString() ?? rawOpt['text']?.toString() ?? '')
+                      : rawOpt.toString();
+                }
+              }
+              return DueReviewCard.fromJson({
+                ...c,
+                'stem': hydrated['stem'] ?? c['stem'],
+                'answerText': answerText,
+                'explanation': hydrated['explanation'] ?? c['explanation'],
+              });
+            }
+            return DueReviewCard.fromJson(c);
+          }).toList();
         }
       }
     } catch (_) {}
@@ -414,9 +478,11 @@ class V2RedesignRepository {
     required String planCode,
     required String provider,
     String? wallet,
+    String? phone,
     String? couponCode,
   }) async {
     try {
+      final normalizedPhone = phone?.trim();
       final res = await _client.postWithFallback(
         '/api/v2/billing/checkout',
         headers: _headers(),
@@ -424,6 +490,8 @@ class V2RedesignRepository {
           'planCode': planCode,
           'provider': provider,
           if (wallet != null) 'wallet': wallet,
+          if (normalizedPhone != null && normalizedPhone.isNotEmpty)
+            'phone': normalizedPhone,
           if (couponCode != null && couponCode.isNotEmpty)
             'couponCode': couponCode.trim().toUpperCase(),
         }),
@@ -515,18 +583,20 @@ class V2RedesignRepository {
         '/api/v2/ai/conversations',
         headers: _headers(),
         body: jsonEncode({
-          'persona': 'socratic',
-          if (topic != null && topic.isNotEmpty) 'title': topic,
+          'persona': 'bhaiya_mentor',
         }),
       );
       if (convRes != null && convRes.statusCode >= 200 && convRes.statusCode < 300) {
         final conv = jsonDecode(convRes.body);
-        final convId = conv is Map<String, dynamic> ? conv['id']?.toString() : null;
+        final convId = conv is Map<String, dynamic>
+            ? (conv['conversationId'] ?? conv['id'])?.toString()
+            : null;
         if (convId != null && convId.isNotEmpty) {
           final res = await _client.postWithFallback(
             '/api/v2/ai/conversations/$convId/messages',
             headers: _headers(),
-            body: jsonEncode({'content': prompt}),
+            body: jsonEncode({'body': prompt}),
+            timeout: const Duration(seconds: 75),
           );
           if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
             final decoded = jsonDecode(res.body);
@@ -556,7 +626,9 @@ class V2RedesignRepository {
         final decoded = jsonDecode(res.body);
         final list = decoded is List
             ? decoded
-            : (decoded is Map<String, dynamic> ? (decoded['topics'] ?? decoded['items']) : null);
+            : (decoded is Map<String, dynamic>
+                ? (decoded['nodes'] ?? decoded['topics'] ?? decoded['items'])
+                : null);
         if (list is List) {
           return list
               .whereType<Map>()
@@ -577,11 +649,18 @@ class V2RedesignRepository {
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
+        final leagueMap = decoded is Map<String, dynamic> &&
+                decoded['league'] is Map
+            ? Map<String, dynamic>.from(decoded['league'] as Map)
+            : null;
         final list = decoded is List
             ? decoded
-            : (decoded is Map<String, dynamic>
-                ? (decoded['entries'] ?? decoded['standings'] ?? decoded['leaderboard'])
-                : null);
+            : (leagueMap?['standings'] ??
+                (decoded is Map<String, dynamic>
+                    ? (decoded['entries'] ??
+                        decoded['standings'] ??
+                        decoded['leaderboard'])
+                    : null));
         if (list is List) {
           return list
               .whereType<Map>()
@@ -597,13 +676,25 @@ class V2RedesignRepository {
   Future<int?> submitLiveExamAttempt({
     required String slug,
     required Map<String, int> answers,
+    List<int>? answerList,
+    List<int>? answerMs,
   }) async {
     try {
+      final orderedAnswers = answerList ??
+          (answers.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))
+              .map((e) => e.value)
+              .toList();
+      final orderedMs = answerMs ??
+          List<int>.filled(orderedAnswers.length, 0);
       final res = await _client.postWithFallback(
         '/api/v2/attempts/$slug/submit',
-        headers: _headers(),
+        headers: {
+          ..._headers(),
+          'Idempotency-Key': 'attempt-$slug-${DateTime.now().millisecondsSinceEpoch}',
+        },
         body: jsonEncode({
-          'answers': answers.map((k, v) => MapEntry(k, v)),
+          'answers': orderedAnswers,
+          'answerMs': orderedMs,
         }),
       );
       if (res != null && res.statusCode >= 200 && res.statusCode < 300) {
@@ -641,7 +732,7 @@ class BillingPaymentRecord {
         id: json['id']?.toString() ?? '',
         planCode: json['plan_code']?.toString() ?? '',
         provider: json['provider']?.toString() ?? '',
-        amountPaisa: (json['amount_paisa'] as num?)?.toInt() ?? 0,
+        amountPaisa: num.tryParse('${json['amount_paisa']}')?.toInt() ?? 0,
         status: json['status']?.toString() ?? 'pending',
         createdAt: json['created_at']?.toString() ?? '',
       );

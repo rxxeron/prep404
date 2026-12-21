@@ -1,13 +1,13 @@
+import '../../../../core/utils/dhaka_time.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/models/user_profile.dart';
 import '../../../../core/repositories/app_bootstrap_repository.dart';
+import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/university_roadmap_service.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/network/resilient_api_client.dart';
 import '../widgets/dashboard_university_carousel.dart';
 import '../widgets/dashboard_today_test_card.dart';
 import '../widgets/dashboard_section_pattern_list.dart';
@@ -84,31 +84,12 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
   }
 
   void _updateRemainingTime() {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day, 10, 0, 0); // 10:00 AM
-    final end = DateTime(now.year, now.month, now.day, 22, 0, 0); // 10:00 PM
-
-    String timeStr;
-    if (now.isBefore(start)) {
-      final diff = start.difference(now);
-      final hours = diff.inHours.toString().padLeft(2, "0");
-      final minutes = (diff.inMinutes % 60).toString().padLeft(2, "0");
-      final seconds = (diff.inSeconds % 60).toString().padLeft(2, "0");
-      timeStr = "Opens in $hours:$minutes:$seconds";
-    } else if (now.isAfter(end)) {
-      final tomorrowStart = start.add(const Duration(days: 1));
-      final diff = tomorrowStart.difference(now);
-      final hours = diff.inHours.toString().padLeft(2, "0");
-      final minutes = (diff.inMinutes % 60).toString().padLeft(2, "0");
-      final seconds = (diff.inSeconds % 60).toString().padLeft(2, "0");
-      timeStr = "Next in $hours:$minutes:$seconds";
-    } else {
-      final diff = end.difference(now);
-      final hours = diff.inHours.toString().padLeft(2, "0");
-      final minutes = (diff.inMinutes % 60).toString().padLeft(2, "0");
-      final seconds = (diff.inSeconds % 60).toString().padLeft(2, "0");
-      timeStr = "$hours:$minutes:$seconds left";
-    }
+    final slot = DailySlot.at();
+    final timeStr = switch (slot.phase) {
+      DailySlotPhase.upcoming => 'Opens in ${slot.clock}',
+      DailySlotPhase.live => '${slot.clock} left',
+      DailySlotPhase.closed => 'Next in ${slot.clock}',
+    };
 
     if (mounted) {
       setState(() {
@@ -129,19 +110,7 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
 
   Future<Map<String, dynamic>?> _fetchDailyTestFromBackend(
       String uniCode) async {
-    try {
-      final res = await ResilientApiClient().getWithFallback(
-        '/api/v2/exams/feed?institutionCode=${uniCode.toUpperCase()}&category=daily_live',
-        timeout: const Duration(milliseconds: 2500),
-      );
-      if (res != null && res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        if (data['success'] == true) {
-          return data;
-        }
-      }
-    } catch (_) {}
-    return null;
+    return ExamRepository().fetchActiveExamForUniversity(uniCode);
   }
 
   void _launchTodayExam({
@@ -204,7 +173,7 @@ class _PrivateUniDashboardScreenState extends State<PrivateUniDashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Good Morning, ${widget.profile.name}! 👋',
+                            '${DhakaTime.greeting()}, ${widget.profile.name}! 👋',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,

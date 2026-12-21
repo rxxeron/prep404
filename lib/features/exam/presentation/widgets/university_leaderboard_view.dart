@@ -110,7 +110,7 @@ class UniversityLeaderboardView extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(
                           !isLoaded
-                              ? 'Leaderboard Offline'
+                              ? 'Rankings not loaded yet'
                               : 'No Submissions Yet Today',
                           style: TextStyle(
                             fontSize: 14,
@@ -121,7 +121,7 @@ class UniversityLeaderboardView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           !isLoaded
-                              ? 'Start the backend server on port 4040 to sync live participant scores and ranks.'
+                              ? 'Rankings are loading or could not be reached. Check your connection and open this page again.'
                               : 'Be the first ${activeUni.shortCode} candidate to take today\'s exam and claim the #1 spot!',
                           textAlign: TextAlign.center,
                           style: TextStyle(

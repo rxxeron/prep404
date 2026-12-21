@@ -217,6 +217,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 20, vertical: 14),
                             child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Flexible(
                                   child: _buildStepPill(
@@ -228,7 +229,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                                 Flexible(
                                   child: _buildStepPill(
                                       stepIndex: 1,
-                                      title: strings.step2Title,
+                                      title: strings.step2Short,
                                       colors: colors),
                                 ),
                                 _buildStepDivider(colors),
@@ -394,7 +395,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                           subtitle: steps[i].subtitle,
                           isActive: _controller.currentStep == i,
                           isDone: _controller.currentStep > i,
-                          onTap: () => _controller.jumpToStep(i),
+                          onTap: () => _handleStepTap(i),
                         ),
                         if (i < steps.length - 1) const SizedBox(height: 8),
                       ],
@@ -478,6 +479,19 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     }
   }
 
+  void _handleStepTap(int stepIndex) {
+    if (_controller.jumpToStep(stepIndex)) return;
+    final msg = _controller.lastErrorMessage;
+    if (msg != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
   void _onNextOrComplete() async {
     final strings = AppStrings(widget.language);
     if (_controller.currentStep == 0) {
@@ -487,6 +501,16 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(strings.missingAcademicInfoMsg),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+        return;
+      }
+      final step2Err = _controller.validateStep2Error();
+      if (step2Err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(step2Err),
             backgroundColor: const Color(0xFFEF4444),
           ),
         );
@@ -519,10 +543,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         }
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-                'Your profile could not be saved. Check your connection and try again.'),
-            backgroundColor: Color(0xFFEF4444),
+              _controller.lastErrorMessage ??
+                  'Your profile could not be saved. Check your connection and try again.',
+            ),
+            backgroundColor: const Color(0xFFEF4444),
           ),
         );
       }
@@ -537,7 +563,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     final isDone = _controller.currentStep > stepIndex;
 
     return InkWell(
-      onTap: () => _controller.jumpToStep(stepIndex),
+      onTap: () => _handleStepTap(stepIndex),
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -563,10 +589,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               const SizedBox(width: 4),
             ],
             Flexible(
-              child: Text(
+              // Shrinks on narrow phones rather than cutting the word.
+              child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
                 title,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
@@ -574,7 +602,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       ? colors.primary
                       : (isDone ? colors.accentEmerald : colors.textMuted),
                 ),
-              ),
+              )),
             ),
           ],
         ),
@@ -583,7 +611,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   }
 
   Widget _buildStepDivider(AppColors colors) {
-    return Expanded(
+    return SizedBox(
+      width: 20,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Divider(color: colors.border, thickness: 1.5),

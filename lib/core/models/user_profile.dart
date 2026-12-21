@@ -107,12 +107,14 @@ class UserProfile {
 
   /// Calculates minimum days remaining until the nearest targeted exam
   int get daysUntilEarliestExam {
+    final unis = UniversityCatalog.universities;
+    if (unis.isEmpty) return 35;
     final now = DateTime.now();
     int minDays = 999;
     for (final uniId in targetSelections.keys) {
-      final uni = UniversityCatalog.universities.firstWhere(
+      final uni = unis.firstWhere(
         (u) => u.id == uniId,
-        orElse: () => UniversityCatalog.universities.first,
+        orElse: () => unis.first,
       );
       final diff = uni.estimatedExamDate.difference(now).inDays;
       if (diff >= 0 && diff < minDays) {
@@ -125,6 +127,7 @@ class UserProfile {
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
+    'displayName': name,
     'phone': phone,
     'gender': gender,
     'divisionId': divisionId,
@@ -166,58 +169,91 @@ class UserProfile {
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
-    final med = (json['medium'] == 'english') ? StudentMedium.english : StudentMedium.bangla;
-    final hscBatchVal = json['hscBatch'] as String? ?? json['academicBatch'] as String? ?? '';
-    final instVal = json['hscInstitution'] as String? ?? json['institutionName'] as String? ?? '';
+    final currStr = json['curriculum']?.toString();
+    final med = (json['medium'] == 'english' ||
+            currStr == 'cambridge' ||
+            currStr == 'edexcel' ||
+            currStr == 'ib')
+        ? StudentMedium.english
+        : StudentMedium.bangla;
+
+    String hscBatchVal =
+        json['hscBatch']?.toString() ?? json['academicBatch']?.toString() ?? '';
+    if (hscBatchVal.isEmpty && json['hsc_batch'] != null) {
+      final yr = json['hsc_batch'].toString();
+      final shortYr = yr.length >= 2 ? yr.substring(yr.length - 2) : yr;
+      hscBatchVal = med == StudentMedium.english ? "A-Level '$shortYr" : "HSC '$shortYr";
+    }
+    final instVal = (json['hscInstitution'] ??
+            json['institutionName'] ??
+            json['aLevelCollege'] ??
+            '')
+        .toString();
+
+    final rawTargets = json['targetSelections'] ?? json['target_selections'];
+    final Map<String, List<String>> parsedTargets = {};
+    if (rawTargets is Map) {
+      rawTargets.forEach((k, v) {
+        if (v is List) {
+          parsedTargets[k.toString()] = v.map((e) => e.toString()).toList();
+        }
+      });
+    }
+
+    final nctbVer = med == StudentMedium.bangla
+        ? ((json['nctbVersion'] == 'english' || currStr == 'nctb_english_version')
+            ? NctbVersion.english
+            : NctbVersion.bangla)
+        : null;
+    final engCurr = (json['englishCurriculum'] != null ||
+            currStr == 'cambridge' ||
+            currStr == 'edexcel')
+        ? ((json['englishCurriculum'] == 'edexcel' || currStr == 'edexcel')
+            ? EnglishCurriculum.edexcel
+            : EnglishCurriculum.cambridge)
+        : null;
 
     return UserProfile(
-      id: json['id'] as String? ?? 'u_local',
-      name: json['name'] as String? ?? '',
-      phone: json['phone'] as String? ?? '',
-      gender: json['gender'] as String?,
-      divisionId: json['divisionId'] as String?,
-      divisionName: json['divisionName'] as String?,
-      districtId: json['districtId'] as String?,
-      districtName: json['districtName'] as String?,
-      sscGroup: json['sscGroup'] as String?,
-      sscYear: json['sscYear'] as String?,
-      sscGpa: json['sscGpa'] as String?,
-      sscInstitution: json['sscInstitution'] as String?,
-      sscEiin: json['sscEiin'] as String?,
-      hscGroup: json['hscGroup'] as String?,
+      id: (json['id'] ?? json['user_id'])?.toString() ?? 'u_local',
+      name: (json['name'] ?? json['display_name'])?.toString() ?? '',
+      phone: (json['phone'] ?? json['phone_e164'])?.toString() ?? '',
+      gender: json['gender']?.toString(),
+      divisionId: json['divisionId']?.toString(),
+      divisionName: json['divisionName']?.toString(),
+      districtId: json['districtId']?.toString(),
+      districtName: (json['districtName'] ?? json['district'])?.toString(),
+      sscGroup: json['sscGroup']?.toString(),
+      sscYear: json['sscYear']?.toString(),
+      sscGpa: json['sscGpa']?.toString(),
+      sscInstitution: json['sscInstitution']?.toString(),
+      sscEiin: json['sscEiin']?.toString(),
+      hscGroup: json['hscGroup']?.toString(),
       hscBatch: hscBatchVal,
-      hscGpa: json['hscGpa'] as String?,
+      hscGpa: json['hscGpa']?.toString(),
       hscInstitution: instVal,
-      hscEiin: json['hscEiin'] as String?,
-      oLevelBoard: json['oLevelBoard'] as String?,
-      oLevelYear: json['oLevelYear'] as String?,
-      oLevelSubjectsCount: json['oLevelSubjectsCount'] as int?,
-      oLevelGrades: json['oLevelGrades'] as String?,
-      oLevelGpaEquiv: json['oLevelGpaEquiv'] as String?,
-      oLevelSchool: json['oLevelSchool'] as String?,
-      oLevelInstitutionId: json['oLevelInstitutionId'] as String?,
-      aLevelBoard: json['aLevelBoard'] as String?,
-      aLevelBatch: json['aLevelBatch'] as String?,
-      aLevelStatus: json['aLevelStatus'] as String?,
-      aLevelSubjectsCount: json['aLevelSubjectsCount'] as int?,
-      aLevelGrades: json['aLevelGrades'] as String?,
-      aLevelGpaEquiv: json['aLevelGpaEquiv'] as String?,
-      aLevelCollege: json['aLevelCollege'] as String?,
-      aLevelInstitutionId: json['aLevelInstitutionId'] as String?,
+      hscEiin: json['hscEiin']?.toString(),
+      oLevelBoard: json['oLevelBoard']?.toString(),
+      oLevelYear: json['oLevelYear']?.toString(),
+      oLevelSubjectsCount: (json['oLevelSubjectsCount'] as num?)?.toInt(),
+      oLevelGrades: json['oLevelGrades']?.toString(),
+      oLevelGpaEquiv: json['oLevelGpaEquiv']?.toString(),
+      oLevelSchool: json['oLevelSchool']?.toString(),
+      oLevelInstitutionId: json['oLevelInstitutionId']?.toString(),
+      aLevelBoard: json['aLevelBoard']?.toString(),
+      aLevelBatch: json['aLevelBatch']?.toString(),
+      aLevelStatus: json['aLevelStatus']?.toString(),
+      aLevelSubjectsCount: (json['aLevelSubjectsCount'] as num?)?.toInt(),
+      aLevelGrades: json['aLevelGrades']?.toString(),
+      aLevelGpaEquiv: json['aLevelGpaEquiv']?.toString(),
+      aLevelCollege: json['aLevelCollege']?.toString(),
+      aLevelInstitutionId: json['aLevelInstitutionId']?.toString(),
       medium: med,
-      nctbVersion: med == StudentMedium.bangla
-          ? (json['nctbVersion'] == 'english' ? NctbVersion.english : NctbVersion.bangla)
-          : null,
-      englishCurriculum: json['englishCurriculum'] != null
-          ? (json['englishCurriculum'] == 'edexcel' ? EnglishCurriculum.edexcel : EnglishCurriculum.cambridge)
-          : null,
+      nctbVersion: nctbVer,
+      englishCurriculum: engCurr,
       academicBatch: hscBatchVal,
       institutionName: instVal,
-      studyStreakDays: json['studyStreakDays'] as int? ?? 0,
-      targetSelections: (json['targetSelections'] as Map<String, dynamic>?)?.map(
-            (k, v) => MapEntry(k, List<String>.from(v as List)),
-          ) ??
-          {},
+      studyStreakDays: (json['studyStreakDays'] as num?)?.toInt() ?? 0,
+      targetSelections: parsedTargets,
     );
   }
 

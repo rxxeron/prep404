@@ -33,13 +33,16 @@ class _FakeLiveRedesignRepo extends V2RedesignRepository {
   Future<int?> submitLiveExamAttempt({
     required String slug,
     required Map<String, int> answers,
+    List<int>? answerList,
+    List<int>? answerMs,
   }) async =>
       3;
 }
 
 void main() {
-  test('AppRoutes enables Redesign shell as default entry', () {
-    expect(AppRoutes.useRedesignAsDefault, isTrue);
+  test('AppRoutes uses main 6-tab /dashboard shell as entry', () {
+    expect(AppRoutes.dashboard, '/dashboard');
+    expect(AppRoutes.dashboardHome, '/dashboard/home');
   });
 
   testWidgets('Phase 6 wires live V2RedesignRepository into Bhaiya, Practice, League, and LiveExam',
