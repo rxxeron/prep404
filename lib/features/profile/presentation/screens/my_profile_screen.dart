@@ -66,15 +66,17 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     super.dispose();
   }
 
-  void _show(ProfileDetails d) {
+  /// [suggest] fills empty fields from the sign-up: only on the first load, so
+  /// a number removed on purpose does not come back.
+  void _show(ProfileDetails d, {bool suggest = false}) {
     _details = d;
     _photo = d.avatarUrl;
     _missing = d.missing;
-    _name.text = d.displayName ?? widget.suggestedName;
+    _name.text = d.displayName ?? (suggest ? widget.suggestedName : '');
     _university.text = d.university ?? '';
     _subjects.text = d.subjects.join(', ');
     _studentId.text = d.studentId ?? '';
-    _phone.text = d.phone ?? widget.suggestedPhone;
+    _phone.text = d.phone ?? (suggest ? widget.suggestedPhone : '');
     _whatsapp.text = d.whatsapp ?? '';
     _birthday.text = d.dateOfBirth ?? '';
     _address.text = d.address ?? '';
@@ -84,7 +86,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     if (_error != null) setState(() => _error = null);
     try {
       final d = await _repo.fetch();
-      if (mounted) setState(() => _show(d));
+      if (mounted) setState(() => _show(d, suggest: true));
     } on ProfileApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }

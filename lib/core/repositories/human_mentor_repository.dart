@@ -214,7 +214,7 @@ class HumanMentorRepository {
   }) async {
     final res = await ResilientApiClient().postWithFallback(
       _base,
-      headers: _headers(),
+      headers: _headers(), keepServerError: true,
       timeout: const Duration(seconds: 10),
       body: jsonEncode({
         'subject': subject.trim(),
@@ -231,7 +231,7 @@ class HumanMentorRepository {
 
   Future<void> sendFollowUp(String id, String body) async {
     final res = await ResilientApiClient().postWithFallback('$_base/$id/messages',
-        headers: _headers(), body: jsonEncode({'body': body.trim()}));
+        headers: _headers(), keepServerError: true, body: jsonEncode({'body': body.trim()}));
     _ok(res);
   }
 
@@ -239,7 +239,7 @@ class HumanMentorRepository {
   Future<bool> reconnect(String id, String body) async {
     final res = await ResilientApiClient().postWithFallback(
         '$_base/$id/reconnect',
-        headers: _headers(),
+        headers: _headers(), keepServerError: true,
         timeout: const Duration(seconds: 10),
         body: jsonEncode({'body': body.trim()}));
     return _ok(res)['sameMentor'] == true;
@@ -247,7 +247,7 @@ class HumanMentorRepository {
 
   Future<void> rate(String id, int rating, {String? comment}) async {
     final res = await ResilientApiClient().postWithFallback('$_base/$id/rate',
-        headers: _headers(),
+        headers: _headers(), keepServerError: true,
         body: jsonEncode({
           'rating': rating,
           if (comment != null && comment.trim().isNotEmpty)

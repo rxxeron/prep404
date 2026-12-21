@@ -34,17 +34,21 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
     super.dispose();
   }
 
+  /// Counts loads: only the newest may change the screen.
+  int _loads = 0;
+
   Future<void> _load() async {
+    final load = ++_loads;
     try {
       final t = await HumanMentorRepository().fetchThread(widget.requestId);
-      if (!mounted) return;
+      if (!mounted || load != _loads) return;
       setState(() {
         _thread = t;
         if (_ended == false) _ended = null;
         _error = null;
       });
     } on MentorApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted && load == _loads) setState(() => _error = e.message);
     }
   }
 

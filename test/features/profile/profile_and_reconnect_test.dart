@@ -195,6 +195,63 @@ void main() {
     expect(find.text('One more doubt'), findsOneWidget);
   });
 
+  testWidgets('a server fault while reconnecting shows its reason, not "offline"',
+      (tester) async {
+    server = (req) => req.method == 'POST'
+        ? json({'message': 'mentor service is restarting'}, 503)
+        : json(thread('closed'));
+    await open(tester, const MentorThreadScreen(requestId: 'r1'));
+    await tester.enterText(find.byType(TextField), 'One more doubt');
+    await tester.tap(find.byTooltip('Reconnect'));
+    await settle(tester);
+    expect(find.text('mentor service is restarting'), findsOneWidget);
+    expect(find.text('One more doubt'), findsOneWidget);
+  });
+
+  testWidgets('a slow refresh from before the reconnect does not end the session',
+      (tester) async {
+    var status = 'closed';
+    server = (req) {
+      if (req.method == 'POST') {
+        status = 'claimed';
+        return json({'status': 'claimed', 'sameMentor': true}, 201);
+      }
+      return json(thread(status));
+    };
+    await open(tester, const MentorThreadScreen(requestId: 'r1'));
+    final slow = Completer<void>();
+    addTearDown(() => beforeReply = null);
+    beforeReply = (_) => slow.future;
+    final refresh = tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pump();
+    beforeReply = null;
+    await tester.enterText(find.byType(TextField), 'One more doubt');
+    await tester.tap(find.byTooltip('Reconnect'));
+    await settle(tester);
+    expect(find.textContaining('This session has ended'), findsNothing);
+    // the old refresh now answers with what it saw before the reconnect
+    server = (_) => json(thread('closed'));
+    slow.complete();
+    await refresh;
+    await settle(tester);
+    expect(find.textContaining('This session has ended'), findsNothing);
+  });
+
+  testWidgets('a mobile number removed on purpose does not come back',
+      (tester) async {
+    server = (req) => json({...emptyProfile, 'displayName': 'Mitu'});
+    await open(tester, const MyProfileScreen(suggestedPhone: '01712345678'));
+    expect(find.text('01712345678'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Mobile number'), '');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Profile saved.'), findsOneWidget);
+    expect(find.text('01712345678'), findsNothing);
+  });
+
   testWidgets('a complete profile is saved, starting from the sign-up name',
       (tester) async {
     Map<String, dynamic>? sent;
