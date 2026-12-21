@@ -10,6 +10,8 @@ import 'package:prep404/features/analytics/presentation/screens/study_streak_det
 import 'package:prep404/features/dashboard/presentation/screens/main_dashboard_screen.dart';
 
 /// The screens against answers in the shape the v2 services really send.
+bool _allReserved = false;
+
 /// What the study-days address answers; null = not available.
 List<Map<String, dynamic>>? _studyDays;
 
@@ -43,7 +45,7 @@ Map<String, dynamic> _reply(Uri uri) {
     case '/api/v2/questions/review-cards':
       return {
         'cards': [
-          if (uri.queryParameters['ids'] == 'q1')
+          if (uri.queryParameters['ids'] == 'q1' && !_allReserved)
             {
               'questionId': 'q1',
               'status': 'ok',
@@ -126,6 +128,15 @@ void main() {
     expect(find.text('English'), findsOneWidget);
     expect(find.text('3 to fix'), findsOneWidget);
     expect(find.text('Practise These (3)'), findsOneWidget);
+
+    // Every one is still held back by a running exam: say so.
+    _allReserved = true;
+    addTearDown(() => _allReserved = false);
+    await tester.tap(find.text('Practise These (3)'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('These questions open when the live exam closes.'),
+        findsOneWidget);
 
     await tester.tap(find.textContaining('Mistakes (').first);
     await tester.pumpAndSettle();

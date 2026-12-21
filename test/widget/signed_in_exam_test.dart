@@ -11,6 +11,7 @@ import 'package:http/testing.dart';
 import 'package:prep404/core/models/question.dart';
 import 'package:prep404/core/repositories/exam_repository.dart';
 import 'package:prep404/core/services/cache_service.dart';
+import 'package:prep404/core/services/offline_storage_service.dart';
 import 'package:prep404/core/services/supabase_service.dart';
 import 'package:prep404/features/analytics/data/models/exam_history_item.dart';
 import 'package:prep404/features/analytics/presentation/screens/exam_history_screen.dart';
@@ -29,13 +30,28 @@ FutureOr<http.Response> Function(http.Request req) _server =
 http.Response _json(Object body, [int status = 200]) =>
     http.Response(jsonEncode(body), status);
 
-String _token() {
+String _token(String id) {
   String part(Object o) =>
       base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
   final exp = DateTime.now().add(const Duration(days: 1));
   return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
-      '${part({'sub': 'u1', 'exp': exp.millisecondsSinceEpoch ~/ 1000})}.c2ln';
+      '${part({'sub': id, 'exp': exp.millisecondsSinceEpoch ~/ 1000})}.c2ln';
 }
+
+Future<void> _signIn(String id) =>
+    SupabaseService().client.auth.recoverSession(jsonEncode({
+          'access_token': _token(id),
+          'refresh_token': 'r',
+          'token_type': 'bearer',
+          'expires_in': 86400,
+          'user': {
+            'id': id,
+            'aud': 'authenticated',
+            'created_at': '2026-01-01T00:00:00Z',
+            'app_metadata': <String, dynamic>{},
+            'user_metadata': <String, dynamic>{},
+          },
+        }));
 
 Map<String, dynamic> _started({Duration left = const Duration(minutes: 30)}) =>
     {
@@ -123,19 +139,7 @@ void main() {
             'API_HOST=http://api.test');
     await http.runWithClient(() async {
       await SupabaseService().initialize();
-      await SupabaseService().client.auth.recoverSession(jsonEncode({
-            'access_token': _token(),
-            'refresh_token': 'r',
-            'token_type': 'bearer',
-            'expires_in': 86400,
-            'user': {
-              'id': 'u1',
-              'aud': 'authenticated',
-              'created_at': '2026-01-01T00:00:00Z',
-              'app_metadata': <String, dynamic>{},
-              'user_metadata': <String, dynamic>{},
-            },
-          }));
+      await _signIn('u1');
       // The API client keeps the http client it is first created with.
       await ExamRepository().fetchVaultQuestionIds();
     }, () => MockClient((req) async => _server(req)));
@@ -333,8 +337,70 @@ void main() {
             ],
           }
         : {'cards': 'nope'});
-    expect(await repo.fetchVaultQuestions('wrong'), isNull);
+    expect(await repo.fetchVaultQuestions(kind: 'wrong'), isNull);
     _server = (_) => _json({'items': <Object>[]});
-    expect((await repo.fetchVaultQuestions('wrong')), isNotNull);
+    expect(await repo.fetchVaultQuestions(kind: 'wrong'), isNotNull);
+  });
+
+  testWidgets('practice the server took is not marked or queued on the phone',
+      (tester) async {
+    _server = (req) => req.url.path.endsWith('/submit')
+        ? _json({'attemptId': _attempt, 'status': 'grading'}, 202)
+        : _json({'status': 'submitted'});
+    final queued = OfflineStorageService().getPendingSubmissions().length;
+    await _open(
+        tester,
+        _exam('practice-slow', practice: true, questions: const [
+          Question(
+            id: 'p1',
+            subjectId: 'english',
+            topicId: '1',
+            text: 'paint is to brush as',
+            options: [
+              QuestionOption(id: '1', text: 'ink'),
+              QuestionOption(id: '2', text: 'cement'),
+            ],
+            correctOptionId: '2',
+            explanation: '',
+          ),
+        ]));
+    await _submit(tester);
+    await _settle(tester, 14);
+    expect(find.text('Your answers are in'), findsOneWidget);
+    expect(OfflineStorageService().getPendingSubmissions(), hasLength(queued));
+    expect(
+        CacheService()
+            .loadExamScripts()
+            .where((s) => s['examSlug'] == 'practice-slow'),
+        isEmpty);
+    await _leave(tester);
+  });
+
+  // Last: it signs in as someone else.
+  test('another learner never sees the streak of the one before', () async {
+    http.Response progress(http.Request req) =>
+        req.url.path == '/api/v2/me/progress'
+            ? _json({
+                'streak': {'current': 2, 'longest': 2, 'freezes': 0},
+                'last7Days': <Object>[],
+              })
+            : _json({}, 404);
+    _server = progress;
+    expect(await ExamRepository().fetchUserStreakDetails(), isNotNull);
+    expect(ExamRepository.cachedStreak, isNotNull);
+
+    // Signing in during the read: the answer belongs to the first learner.
+    final senders = <String?>{};
+    _server = (req) async {
+      senders.add(req.headers['Authorization'] ?? req.headers['authorization']);
+      if (req.url.path == '/api/v2/me/progress') await _signIn('u2');
+      return progress(req);
+    };
+    expect(await ExamRepository().fetchUserStreakDetails(), isNull);
+    expect(senders, hasLength(1));
+
+    _server = (_) => _json({}, 404);
+    expect(ExamRepository.cachedStreak, isNull);
+    expect(await ExamRepository().fetchUserStreakDetails(), isNull);
   });
 }

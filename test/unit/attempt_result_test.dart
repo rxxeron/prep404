@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:prep404/core/models/attempt_result.dart';
+import 'package:prep404/core/models/exam_models.dart';
 import 'package:prep404/core/repositories/exam_repository.dart';
 
 // The answers of the assessment service (services/assessment/src/app.ts).
@@ -142,5 +143,11 @@ void main() {
     ];
     expect(ExamRepository.ownEntry(entries, 'u2')?['rank'], 2);
     expect(ExamRepository.ownEntry(entries, null), isNull);
+  });
+
+  test('a result without a rank does not claim first place', () {
+    final r = ExamSubmissionResult.fromJson({'score': 3, 'totalMarks': 10});
+    expect(r.rank, 0);
+    expect(r.totalParticipants, 0);
   });
 }

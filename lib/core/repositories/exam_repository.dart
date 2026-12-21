@@ -1000,11 +1000,12 @@ class ExamRepository {
     ];
   }
 
-  /// The vault's questions of one kind (`wrong` or `skipped`) with their right
-  /// answers. Null when they could not be loaded.
-  Future<VaultQuestions?> fetchVaultQuestions(String kind) async {
+  /// The vault's questions of one kind (`wrong` or `skipped`) or topic with
+  /// their right answers. Null when they could not be loaded.
+  Future<VaultQuestions?> fetchVaultQuestions(
+      {String? kind, Object? topicId}) async {
     try {
-      final ids = await fetchVaultQuestionIds(kind: kind);
+      final ids = await fetchVaultQuestionIds(kind: kind, topicId: topicId);
       if (ids == null) return null;
       final cards = <dynamic>[];
       // The server takes 50 at a time.
@@ -1024,17 +1025,28 @@ class ExamRepository {
   }
 
   static Map<String, dynamic>? _cachedStreakDetails;
-  static Map<String, dynamic>? get cachedStreak => _cachedStreakDetails;
+  static String? _cachedStreakLearner;
+
+  /// Only the signed-in learner's own; another one may have used the app before.
+  static Map<String, dynamic>? get cachedStreak =>
+      _cachedStreakLearner == SupabaseService().currentUser?.id
+          ? _cachedStreakDetails
+          : null;
 
   /// Fetch user-specific study streak details, timeline, and scoreboard from PostgreSQL live database
   Future<Map<String, dynamic>?> fetchUserStreakDetails({String? userId}) async {
     const path = '/api/v2/me/progress';
+    final learner = SupabaseService().currentUser?.id;
+    // Both reads as the same learner, even if someone else signs in meanwhile.
+    final headers = _appAuthHeaders;
 
     try {
-      final res = await _getWithFallback(path);
+      final res =
+          await ResilientApiClient().getWithFallback(path, headers: headers);
       if (res != null && res.statusCode == 200) {
         final parsed = jsonDecode(res.body) as Map<String, dynamic>;
-        final activity = await _getWithFallback('/api/v2/me/progress/days');
+        final activity = await ResilientApiClient()
+            .getWithFallback('/api/v2/me/progress/days', headers: headers);
         final dayBody = activity?.statusCode == 200
             ? _tryDecodeResponse(activity!.body)
             : null;
@@ -1051,13 +1063,15 @@ class ExamRepository {
                   .whereType<Map>()
                   .toList()),
         };
+        if (SupabaseService().currentUser?.id != learner) return null;
         _cachedStreakDetails = normalized;
+        _cachedStreakLearner = learner;
         return normalized;
       }
     } catch (e) {
       AppLogger.warn('Failed to fetch user streak details from database', e);
     }
-    return _cachedStreakDetails;
+    return SupabaseService().currentUser?.id == learner ? cachedStreak : null;
   }
 
   /// Fetch user notifications for in-app notification center / inbox

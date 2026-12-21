@@ -36,6 +36,16 @@ void main() {
         (2, 2, 3));
   });
 
+  test('a day with only a battle or card reviews is not a study day', () {
+    final s = streakFromProgress({
+      'streak': {'current': 1, 'lastActiveDay': '2026-12-21'},
+    }, [
+      {'day': '2026-12-21', 'questions': 3},
+      {'day': '2026-12-20', 'questions': 0, 'xp': 30},
+    ], now: monday);
+    expect(s['activeDays'], [DateTime(2026, 12, 21)]);
+  });
+
   test('a run still going is not the lowest completed one', () {
     final s = _streak(['2026-12-21', '2026-12-20'], current: 2, now: monday);
     expect(s['lowestStreak'], 0);
