@@ -35,6 +35,7 @@ class _FakeResilientClient implements ResilientApiClient {
     Object? body,
     Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 5),
+    bool keepServerError = false,
   }) =>
       handler('POST', endpointPath, body);
 

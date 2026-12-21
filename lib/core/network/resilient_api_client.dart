@@ -56,16 +56,20 @@ class ResilientApiClient {
     return null;
   }
 
-  /// Executes POST request across candidate API hosts
+  /// Executes POST request across candidate API hosts.
+  /// With [keepServerError], a 5xx reply is returned when no host did better,
+  /// so the caller can show the server's reason instead of "offline".
   Future<http.Response?> postWithFallback(
     String endpointPath, {
     Object? body,
     Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 5),
+    bool keepServerError = false,
   }) async {
     final cleanPath = endpointPath.startsWith('/') ? endpointPath : '/$endpointPath';
     final candidateHosts = AppConfig.candidateApiHosts;
 
+    http.Response? serverError;
     for (final host in candidateHosts) {
       try {
         final uri = Uri.parse('$host$cleanPath');
@@ -85,13 +89,14 @@ class ResilientApiClient {
           offlineNotifier.value = false;
           return res;
         }
+        if (keepServerError) serverError = res;
       } on TimeoutException {
         slowNetworkNotifier.value = true;
       } catch (_) {
         offlineNotifier.value = true;
       }
     }
-    return null;
+    return serverError;
   }
 
   /// Resilient HTTP PUT across candidate API hosts.

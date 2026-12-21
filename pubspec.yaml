@@ -31,6 +31,8 @@ dependencies:
   url_launcher: ^6.3.3
   shared_preferences: ^2.2.3
   uuid: ^4.4.0
+  image_picker: ^1.2.0          # Profile picture
+  image: ^4.0.0                 # Square-crop and shrink the picture before upload
   google_sign_in: ^7.2.0
   flutter_dotenv: ^6.0.1
   firebase_core: ^5.1.0

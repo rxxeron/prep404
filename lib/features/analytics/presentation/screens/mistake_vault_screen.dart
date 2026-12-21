@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../../core/models/question.dart';
+import '../../../../core/models/mistake_vault.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../exam/presentation/screens/live_model_test_screen.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
+import '../../../insights/presentation/screens/focused_practice_screen.dart';
 
 class MistakeVaultScreen extends StatefulWidget {
   final String? userId;
@@ -24,10 +24,11 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
   int _totalMistakes = 0;
   int _totalSkipped = 0;
   List<Map<String, dynamic>> _weakTopics = [];
-  List<Question> _mistakes = [];
-  List<Question> _skipped = [];
+  VaultQuestions? _mistakes;
+  VaultQuestions? _skipped;
 
-  String? _optimizingTopicId;
+  static const _practiceSize = 15;
+  Object? _openingTopicId;
 
   @override
   void initState() {
@@ -54,9 +55,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
 
     if (!mounted) return;
 
-    final hasV2Summary = summary != null &&
-        (summary['totals'] is Map || summary['topics'] is List);
-    if (summary == null || (summary['success'] != true && !hasV2Summary)) {
+    if (summary == null) {
       setState(() {
         _isLoading = false;
         _errorMessage =
@@ -65,82 +64,58 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
       return;
     }
 
-    final rawWeakTopics =
-        (summary['weakTopics'] as List?) ?? (summary['topics'] as List?) ?? [];
-    final rawMistakes = summary['mistakes'] as List? ?? [];
-    final rawSkipped = summary['skipped'] as List? ?? [];
-    final v2Totals = summary['totals'] is Map
-        ? Map<String, dynamic>.from(summary['totals'] as Map)
-        : const <String, dynamic>{};
+    final lists = await Future.wait([
+      ExamRepository().fetchVaultQuestions(kind: 'wrong'),
+      ExamRepository().fetchVaultQuestions(kind: 'skipped'),
+    ]);
+    if (!mounted) return;
 
     setState(() {
-      _totalMistakes = (summary['totalMistakes'] as num?)?.toInt() ??
-          (v2Totals['open'] as num?)?.toInt() ??
-          0;
-      _totalSkipped = (summary['totalSkipped'] as num?)?.toInt() ?? 0;
-      _weakTopics = rawWeakTopics.map((t) => Map<String, dynamic>.from(t as Map)).toList();
-      _mistakes = rawMistakes
-          .map((q) => Question.fromJson(q as Map<String, dynamic>))
-          .toList();
-      _skipped = rawSkipped
-          .map((q) => Question.fromJson(q as Map<String, dynamic>))
-          .toList();
+      _totalMistakes = summary['totalMistakes'] as int;
+      _totalSkipped = summary['totalSkipped'] as int;
+      _weakTopics = (summary['weakTopics'] as List).cast<Map<String, dynamic>>();
+      _mistakes = lists[0];
+      _skipped = lists[1];
       _isLoading = false;
     });
   }
 
-  Future<void> _launchAdaptiveReTest(Map<String, dynamic> topic) async {
-    final topicId = topic['topicId']?.toString() ?? '';
-    final topicName = topic['topicName']?.toString() ?? 'Topic Mastery';
-
-    if (topicId.isEmpty) return;
-
-    setState(() => _optimizingTopicId = topicId);
-
+  /// Practises the missed questions themselves: a right answer takes the
+  /// question out of the vault.
+  Future<void> _practiseTopic(Map<String, dynamic> topic) async {
+    final topicId = topic['topicId'];
+    if (topicId == null) return;
+    setState(() => _openingTopicId = topicId);
+    VaultQuestions? found;
     try {
-      final liveQuestions = await ExamRepository()
-          .fetchTopicPracticeQuestions(topicId, limit: 15);
-
-      if (!mounted) return;
-
-      if (liveQuestions.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'No practice questions found in database for this topic yet.',
-            ),
-          ),
-        );
-        setState(() => _optimizingTopicId = null);
-        return;
-      }
-
-      setState(() => _optimizingTopicId = null);
-
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => LiveModelTestScreen(
-            slug: 'vault_opt_$topicId',
-            title: 'Adaptive Re-Test: $topicName',
-            isPracticeMode: true,
-            initialQuestions: liveQuestions,
-            onExit: () {
-              Navigator.of(context).pop();
-              _loadVaultData(); // Refresh after practice
-            },
-          ),
-        ),
+      found = await ExamRepository().fetchVaultQuestions(topicId: topicId);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _openingTopicId = null);
+    // Questions of a running exam can't be practised yet, so they must not
+    // take the places of ones that can.
+    final ids = [for (final q in found?.questions ?? const []) q.id as String];
+    if (ids.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text((found?.locked ?? 0) > 0
+                ? 'These questions open when the live exam closes.'
+                : "Couldn't load these questions. Try again.")),
       );
-    } catch (_) {
-      if (mounted) {
-        setState(() => _optimizingTopicId = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to load live adaptive questions.'),
-          ),
-        );
-      }
+      return;
     }
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FocusedPracticeScreen(
+          title: 'Mistakes: ${topic['topicName']}',
+          request: {
+            'mode': 'vault',
+            'questionIds': ids.take(_practiceSize).toList(),
+          },
+        ),
+      ),
+    );
+    if (mounted) _loadVaultData();
   }
 
   @override
@@ -168,7 +143,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
               ),
             ),
             Text(
-              'Personalized Error Deficit & Topic Optimization',
+              'Questions to fix, topic by topic',
               style: TextStyle(fontSize: 11, color: colors.textSecondary),
             ),
           ],
@@ -366,12 +341,11 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
       itemBuilder: (context, idx) {
         final t = _weakTopics[idx];
         final rank = t['rank'] ?? (idx + 1);
-        final topicTitle = t['topicName']?.toString() ?? 'Grammar & Usage';
-        final subjectTitle = t['subjectName']?.toString() ?? 'English';
+        final topicTitle = t['topicName']?.toString() ?? 'Topic';
+        final subjectTitle = t['subjectName']?.toString() ?? '';
         final wrongCount = (t['wrongCount'] as num?)?.toInt() ?? 0;
         final skippedCount = (t['skippedCount'] as num?)?.toInt() ?? 0;
-        final deficitScore = (t['deficitScore'] as num?)?.toInt() ?? 0;
-        final isOptimizing = _optimizingTopicId == t['topicId'];
+        final isOptimizing = _openingTopicId == t['topicId'];
 
         return Container(
           margin: const EdgeInsets.only(bottom: 14),
@@ -407,7 +381,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'Rank #$rank Deficit',
+                          '#$rank to fix',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -433,7 +407,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      'Impact Score: $deficitScore',
+                      '${wrongCount + skippedCount} to fix',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -509,7 +483,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'You made $wrongCount mistakes and skipped $skippedCount questions here. Re-test this topic with live database questions to optimize your readiness.',
+                        'You made $wrongCount mistakes and skipped $skippedCount questions here. Practise them again: each one you get right leaves your vault.',
                         style: TextStyle(
                           fontSize: 11.5,
                           height: 1.4,
@@ -526,7 +500,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: isOptimizing ? null : () => _launchAdaptiveReTest(t),
+                  onPressed: isOptimizing ? null : () => _practiseTopic(t),
                   icon: isOptimizing
                       ? const SizedBox(
                           width: 14,
@@ -539,8 +513,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                       : const Icon(Icons.bolt, size: 18),
                   label: Text(
                     isOptimizing
-                        ? 'Querying Live Database...'
-                        : 'Optimize This Topic (15 Questions)',
+                        ? 'Opening…'
+                        : 'Practise These (${(wrongCount + skippedCount).clamp(1, _practiceSize)})',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -565,10 +539,14 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
 
   // TAB 2 & 3: Questions List with Green Highlight & Predefined Solutions
   Widget _buildQuestionsList(
-    List<Question> questions,
+    VaultQuestions? vault,
     String emptyMessage,
     AppColors colors,
   ) {
+    final questions = vault?.questions ?? const [];
+    final locked = vault?.locked ?? 0;
+    final lockedMessage =
+        '$locked ${locked == 1 ? 'question opens' : 'questions open'} here when the live exam closes.';
     if (questions.isEmpty) {
       return Center(
         child: Padding(
@@ -576,10 +554,21 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.check_circle_outline, size: 48, color: colors.accentEmerald),
+              Icon(
+                  vault == null
+                      ? Icons.cloud_off_rounded
+                      : locked > 0
+                          ? Icons.lock_clock_outlined
+                          : Icons.check_circle_outline,
+                  size: 48,
+                  color: colors.textSecondary),
               const SizedBox(height: 10),
               Text(
-                emptyMessage,
+                vault == null
+                    ? "Couldn't load these questions. Go back and try again."
+                    : locked > 0
+                        ? lockedMessage
+                        : emptyMessage,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
@@ -591,8 +580,13 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      itemCount: questions.length,
+      itemCount: questions.length + (locked > 0 ? 1 : 0),
       itemBuilder: (context, idx) {
+        if (idx == questions.length) {
+          return Text(lockedMessage,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: colors.textSecondary));
+        }
         final q = questions[idx];
         return Container(
           margin: const EdgeInsets.only(bottom: 16),

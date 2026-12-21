@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"pay","runtimeExecutable":"npm","runtimeArgs":["--prefix","microservices/prep404-pay","run","dev"],"port":3002},{"name":"landing","runtimeExecutable":"npm","runtimeArgs":["--prefix","microservices/prep404-landing","run","dev","--","-p","3457"],"port":3457}]}
