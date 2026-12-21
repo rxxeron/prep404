@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/routing/app_router.dart';
+import 'package:prep404/features/redesign/learner_refresh.dart';
 import 'package:prep404/features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_topics_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
@@ -61,6 +64,39 @@ void main() {
             .widget<RedesignProgressBar>(find.byType(RedesignProgressBar))
             .value,
         12 / 40);
+  });
+
+  testWidgets('L01 an older slow refresh never replaces newer progress',
+      (tester) async {
+    const map = 'GET /api/v2/me/practice-map';
+    final api = learnerApi();
+    var seen = 12;
+    api.routes[map] = (_) => (
+          200,
+          {
+            'nodes': [
+              {'topicId': 11, 'seen': seen, 'correct': 9, 'mastery': 0.64}
+            ]
+          }
+        );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RedesignPracticeTopicsScreen(
+            insights: LearningInsightsRepository(client: api)),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final slow = Completer<void>();
+    api.holds[map] = [slow];
+    LearnerRefresh.bump();
+    seen = 22;
+    LearnerRefresh.bump();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('22 of 40 done'), findsOneWidget);
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('22 of 40 done'), findsOneWidget);
   });
 
   testWidgets('L01 never calls a topic new when progress could not load',

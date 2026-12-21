@@ -259,6 +259,15 @@ class AppBootstrapRepository {
     return const [];
   }
 
+  /// Waits for [bootstrap], at most [limit], so settings that are read once (the
+  /// layout) come from the server. On a slow connection the saved ones apply.
+  static Future<void> settle(Future<Map<String, dynamic>> bootstrap,
+      {Duration limit = const Duration(seconds: 3)}) async {
+    try {
+      await bootstrap.timeout(limit);
+    } catch (_) {}
+  }
+
   Future<Map<String, dynamic>> fetchBootstrap({bool forceRefresh = false}) async {
     if (!forceRefresh && _hasCompleteBootstrap && _memorySnapshot != null) {
       return _memorySnapshot!;

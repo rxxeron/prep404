@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
@@ -52,6 +54,29 @@ void main() {
       api.of('POST', '/api/v2/practice/sessions');
   dynamic submitted(FakeV2Api api) =>
       api.of('POST', '/api/v2/practice/sessions/s1/submit').last.body['answers'];
+
+  testWidgets('leaving while it saves still updates the other pages',
+      (tester) async {
+    final api = learnerApi();
+    await open(tester, api);
+    await check(tester, 'right 1');
+    await tapAndPump(tester, 'Next question');
+    await check(tester, 'right 2');
+    final saving = Completer<void>();
+    api.holds[_submit] = [saving];
+    final before = LearnerRefresh.revision.value;
+    await tapAndPump(tester, 'See result');
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(PracticeSessionScreen), findsNothing);
+    expect(LearnerRefresh.revision.value, before);
+    saving.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(LearnerRefresh.revision.value, greaterThan(before));
+  });
 
   testWidgets('the server marks each answer and the result', (tester) async {
     final api = learnerApi();

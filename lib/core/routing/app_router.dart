@@ -93,6 +93,28 @@ class AppRoutes {
   // Battle & Practice
   static const String battle = '/battle';
   static const String practice = '/practice';
+
+  /// Addresses shown by the tab shell (the old roadmap address leads to the
+  /// plan tab). Pushing one of them would build a second shell on top.
+  static const Set<String> _tabs = {
+    dashboard,
+    dashboardHome,
+    dashboardPlan,
+    dashboardBank,
+    dashboardLive,
+    dashboardHistory,
+    dashboardRanks,
+    hikingRoadmap,
+  };
+
+  static bool isTab(String route) => _tabs.contains(Uri.parse(route).path);
+}
+
+extension ServerRouteOpening on BuildContext {
+  /// Opens an address sent by the server (a notification, a banner): tabs are
+  /// switched to, other pages open on top.
+  void openServerRoute(String route) =>
+      AppRoutes.isTab(route) ? go(route) : push(route);
 }
 
 /// Listenable that notifies GoRouter to re-evaluate route redirection

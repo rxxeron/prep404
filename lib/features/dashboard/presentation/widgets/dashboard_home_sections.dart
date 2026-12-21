@@ -167,7 +167,7 @@ class _DashboardHomeSectionsState extends State<DashboardHomeSections> {
                       child: InkWell(
                         onTap: () {
                           if (GoRouter.maybeOf(context) != null) {
-                            context.push(banner.actionRoute);
+                            context.openServerRoute(banner.actionRoute);
                           } else {
                             Navigator.of(context).push(
                               MaterialPageRoute(

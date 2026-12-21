@@ -1,3 +1,4 @@
+import '../utils/dhaka_time.dart';
 import 'university_target.dart';
 
 typedef AnnouncedExam = ({
@@ -114,8 +115,11 @@ class UserProfile {
 
   /// The next published exam of each target, soonest first. Targets without
   /// a published date are left out.
-  List<AnnouncedExam> get announcedExams {
-    final now = DateTime.now();
+  List<AnnouncedExam> get announcedExams => announcedExamsAt(DateTime.now());
+
+  /// Days are counted in Bangladesh, whatever zone the device is set to.
+  List<AnnouncedExam> announcedExamsAt(DateTime instant) {
+    final now = DhakaTime.now(instant);
     final today = DateTime.utc(now.year, now.month, now.day);
     final exams = <AnnouncedExam>[];
     for (final uni in UniversityCatalog.universities) {

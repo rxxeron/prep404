@@ -405,10 +405,11 @@ class LearningInsightsRepository {
 
   static List<CurriculumTopic>? _curriculum;
 
-  /// Every topic that has questions; null when the request failed.
-  Future<List<CurriculumTopic>?> fetchCurriculum() async {
+  /// Every topic that has questions; null when the request failed. The list is
+  /// kept while the app is open; [refresh] asks the server again.
+  Future<List<CurriculumTopic>?> fetchCurriculum({bool refresh = false}) async {
     final shared = identical(_client, ResilientApiClient());
-    if (shared && _curriculum != null) return _curriculum;
+    if (shared && !refresh && _curriculum != null) return _curriculum;
     try {
       final j = _json(await _client.getWithFallback('/api/v2/curriculum/tree',
           headers: _headers()));
@@ -430,7 +431,7 @@ class LearningInsightsRepository {
           }
         }
       }
-      if (shared) _curriculum = out;
+      if (shared && out.isNotEmpty) _curriculum = out;
       return out;
     } catch (_) {
       return null;
@@ -452,19 +453,21 @@ class LearningInsightsRepository {
     }
   }
 
-  /// Question ids of the learner's open mistakes, most missed first.
-  Future<List<String>> fetchMistakeIds({int? topicId, int limit = 10}) async {
+  /// Question ids of the learner's open mistakes, most missed first; null when
+  /// the request failed.
+  Future<List<String>?> fetchMistakeIds({int? topicId, int limit = 10}) async {
     try {
       final j = _json(await _client.getWithFallback(
           '/api/v2/me/vault${topicId == null ? '' : '?topicId=$topicId'}',
           headers: _headers()));
-      return ((j?['items'] as List?) ?? const [])
+      if (j == null || j['items'] is! List) return null;
+      return (j['items'] as List)
           .whereType<Map>()
           .map((m) => m['question_id'] as String)
           .take(limit)
           .toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 

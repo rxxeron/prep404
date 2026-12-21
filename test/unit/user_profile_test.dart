@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/university_target.dart';
 import 'package:prep404/core/models/user_profile.dart';
+import 'package:prep404/core/repositories/app_bootstrap_repository.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/onboarding/presentation/controllers/onboarding_controller.dart';
 
@@ -192,6 +193,34 @@ void main() {
       ctrl.setStudentDetails(name: 'Nadia', phone: '12345');
       expect(ctrl.jumpToStep(1), isTrue);
       expect(ctrl.currentStep, 1);
+    });
+
+    test('exam days are counted in Bangladesh, not on the device', () {
+      AppBootstrapRepository().cacheFallbackUniversities([
+        {
+          'id': 'near',
+          'code': 'NEAR',
+          'name': 'Near University',
+          'admissionCycles': [
+            {'id': 'c', 'examDate': '2026-12-22', 'examTime': '10:00 AM'}
+          ],
+        }
+      ]);
+      const profile = UserProfile(
+        id: '1',
+        name: 'Learner',
+        phone: '',
+        medium: StudentMedium.bangla,
+        academicBatch: "HSC '25",
+        institutionName: 'College',
+        targetSelections: {'near': []},
+      );
+      int? days(int utcHour) => profile
+          .announcedExamsAt(DateTime.utc(2026, 12, 21, utcHour))
+          .firstOrNull
+          ?.days;
+      expect(days(12), 1); // 18:00 on the 21st in Dhaka
+      expect(days(20), 0); // 02:00 on the 22nd in Dhaka
     });
   });
 }

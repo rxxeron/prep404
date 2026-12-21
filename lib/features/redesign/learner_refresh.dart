@@ -8,5 +8,18 @@ class LearnerRefresh {
 
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  static void bump() => revision.value++;
+  static bool _changed = false;
+
+  static void bump() {
+    _changed = false;
+    revision.value++;
+  }
+
+  /// Something changed, but the learner is still in the middle of it: the
+  /// other pages load again at the next [flush], not after every card.
+  static void markChanged() => _changed = true;
+
+  static void flush() {
+    if (_changed) bump();
+  }
 }

@@ -78,6 +78,21 @@ void main() {
       expect(selected, equals(2));
     });
 
+    testWidgets('RedesignBottomNav grows with large text', (tester) async {
+      for (final scale in [1.25, 2.0]) {
+        await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Scaffold(
+              bottomNavigationBar:
+                  RedesignBottomNav(selectedIndex: 0, onItemSelected: (_) {}),
+            ),
+          ),
+        ));
+        expect(tester.takeException(), isNull, reason: '$scale');
+      }
+    });
+
     testWidgets('TodayScreen renders brand logo, next step, goal, review, and offline banner',
         (tester) async {
       tester.view.physicalSize = const Size(400, 900);

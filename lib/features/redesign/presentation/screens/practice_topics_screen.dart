@@ -73,6 +73,8 @@ class _RedesignPracticeTopicsScreenState
   Map<int, TopicPractice>? _practice;
   bool _loading = false;
 
+  int _generation = 0;
+
   @override
   void initState() {
     super.initState();
@@ -86,11 +88,14 @@ class _RedesignPracticeTopicsScreenState
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = false}) async {
+    final generation = ++_generation;
     setState(() => _loading = true);
-    final (topics, practice) =
-        await (_insights.fetchCurriculum(), _insights.fetchPracticeMap()).wait;
-    if (!mounted) return;
+    final (topics, practice) = await (
+      _insights.fetchCurriculum(refresh: refresh),
+      _insights.fetchPracticeMap()
+    ).wait;
+    if (!mounted || generation != _generation) return;
     setState(() {
       _loading = false;
       _topics = topics ?? _topics;
@@ -120,7 +125,7 @@ class _RedesignPracticeTopicsScreenState
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 680;
       return RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => _load(refresh: true),
         color: c.actionPrimary,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

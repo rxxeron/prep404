@@ -290,9 +290,10 @@ class RedesignBottomNav extends StatelessWidget {
               onTap();
             },
             borderRadius: BorderRadius.circular(RedesignRadii.md),
-            child: SizedBox(
-              height: 58,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 58),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AnimatedContainer(

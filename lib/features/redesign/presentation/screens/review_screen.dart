@@ -25,6 +25,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       widget.repository ?? V2RedesignRepository();
   List<DueReviewCard> _cards = const [];
   int _index = 0;
+  int _generation = 0;
   int _reviewedToday = 0;
   bool _revealed = false;
   bool _isLoading = false;
@@ -56,13 +57,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   Future<void> _loadDue() async {
+    final generation = ++_generation;
     setState(() {
       _isLoading = true;
       _loadFailed = false;
       _submitError = null;
     });
     final cards = await _repo.fetchDueReviewsResult();
-    if (!mounted) return;
+    if (!mounted || generation != _generation) return;
     setState(() {
       if (cards == null) {
         _loadFailed = true;
@@ -88,6 +90,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       questionId: card.questionId,
       rating: rating,
     );
+    if (ok) LearnerRefresh.markChanged();
     if (!mounted) return;
     setState(() {
       _isSubmittingRating = false;
@@ -102,7 +105,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
       }
     });
     // The pile is loaded 20 at a time: ask for the rest, and update Today.
-    if (ok && _index >= _cards.length) LearnerRefresh.bump();
+    // Leaving earlier updates it too: the shell flushes when the page changes.
+    if (_index >= _cards.length) LearnerRefresh.flush();
   }
 
   String _intervalText(String key, int days) {

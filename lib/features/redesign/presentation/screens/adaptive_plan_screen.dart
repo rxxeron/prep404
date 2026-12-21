@@ -65,12 +65,12 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
     setState(() => _loading = true);
     final (today, topics, practice) = await (
       _repo.fetchToday(),
-      _insights.fetchCurriculum(),
+      _insights.fetchCurriculum(refresh: refresh),
       _insights.fetchPracticeMap(),
     ).wait;
     if (!mounted || generation != _generation) return;
@@ -327,7 +327,7 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
       final wide = constraints.maxWidth >= 680;
       final side = wide ? RedesignSpacing.s32 : RedesignSpacing.s16;
       return RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => _load(refresh: true),
         color: c.actionPrimary,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

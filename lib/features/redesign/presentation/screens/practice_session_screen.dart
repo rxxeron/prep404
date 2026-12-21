@@ -158,11 +158,13 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       [for (final i in items) _verdicts[i.position]?.chosen ?? 0],
       [for (final i in items) _ms[i.position] ?? 0],
     );
-    if (!mounted) return;
-    setState(() {
-      _graded = graded;
-      _stage = graded == null ? _Stage.saveFailed : _Stage.done;
-    });
+    if (mounted) {
+      setState(() {
+        _graded = graded;
+        _stage = graded == null ? _Stage.saveFailed : _Stage.done;
+      });
+    }
+    // Also when the learner left while it was saving: the session counts.
     if (graded != null) await _loadGoal();
   }
 

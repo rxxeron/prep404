@@ -69,11 +69,11 @@ mixin LearnerShellSync<T extends StatefulWidget> on State<T> {
         return;
       }
       final cur = (res['streak']['currentStreak'] as num?)?.toInt() ?? 0;
-      if (!mounted ||
-          (cur == activeStreakDays && profile.studyStreakDays == cur)) {
-        return;
-      }
-      final updated = profile.copyWith(studyStreakDays: cur);
+      // The profile may have changed while waiting: only the streak is new.
+      final current = shellProfile;
+      if (!mounted || current == null || current.id != profile.id) return;
+      if (cur == activeStreakDays && current.studyStreakDays == cur) return;
+      final updated = current.copyWith(studyStreakDays: cur);
       setState(() {
         activeStreakDays = cur;
         shellProfile = updated;

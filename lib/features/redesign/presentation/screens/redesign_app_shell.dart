@@ -93,11 +93,13 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
   }
 
   void _selectTab(int index) {
+    LearnerRefresh.flush();
     setState(() => _tab = index);
     if (_branch != 0) widget.navigationShell!.goBranch(0);
   }
 
   void _open(String route) {
+    LearnerRefresh.flush();
     if (_branchRoutes.contains(route)) {
       context.go(route);
     } else {
@@ -135,9 +137,17 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
   /// Opens what /me/today suggested: open mistakes, the weakest topic, or a
   /// mixed set.
   Future<void> _startNextStep(TodayNextStep step) async {
-    final topics = await _insights.fetchCurriculum();
+    final (topics, ids) = await (
+      _insights.fetchCurriculum(),
+      step.mode == 'vault'
+          ? _insights.fetchMistakeIds(
+              topicId: step.topicId, limit: step.questions)
+          : Future.value(const <String>[]),
+    ).wait;
     if (!mounted) return;
-    if (topics == null) {
+    // Mistakes can be practised without the topic list, but a failed request
+    // must not pass for "no mistakes".
+    if (ids == null || (ids.isEmpty && topics == null)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(context.tr(
             'Couldn’t open the session. Check your connection and try again.',
@@ -146,18 +156,13 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
       return;
     }
     final bangla = AppStrings.of(context).isBangla;
-    final topic = topics.where((t) => t.id == step.topicId).firstOrNull;
+    final topic = topics?.where((t) => t.id == step.topicId).firstOrNull;
     PracticeRequest? request;
-    if (step.mode == 'vault') {
-      final ids = await _insights.fetchMistakeIds(
-          topicId: step.topicId, limit: step.questions);
-      if (!mounted) return;
-      if (ids.isNotEmpty) {
-        request = PracticeRequest.questions(
-            ids,
-            topic?.label(bangla: bangla) ??
-                context.tr('Fix your mistakes', 'ভুলগুলো ঠিক করো'));
-      }
+    if (ids.isNotEmpty) {
+      request = PracticeRequest.questions(
+          ids,
+          topic?.label(bangla: bangla) ??
+              context.tr('Fix your mistakes', 'ভুলগুলো ঠিক করো'));
     }
     if (request == null && topic != null) {
       request = PracticeRequest.topic(
@@ -165,7 +170,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
           size: step.questions);
     }
     request ??= PracticeRequest.mixed(
-        _mixedTopics(topics), context.tr('Mixed practice', 'মিশ্র অনুশীলন'),
+        _mixedTopics(topics!), context.tr('Mixed practice', 'মিশ্র অনুশীলন'),
         size: step.questions);
     await _startSession(request);
   }

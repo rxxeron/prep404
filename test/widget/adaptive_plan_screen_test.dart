@@ -6,6 +6,7 @@ import 'package:prep404/core/repositories/app_bootstrap_repository.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
+import 'package:prep404/core/utils/dhaka_time.dart';
 import 'package:prep404/features/redesign/adaptive_plan.dart';
 import 'package:prep404/features/redesign/presentation/screens/adaptive_plan_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -158,7 +159,7 @@ void main() {
 
   testWidgets('counts down to the nearest published exam of the targets',
       (tester) async {
-    final now = DateTime.now();
+    final now = DhakaTime.now();
     Map<String, dynamic> uni(String code, int? days) => {
           'id': code.toLowerCase(),
           'code': code,

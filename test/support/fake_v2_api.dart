@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -19,6 +20,10 @@ class FakeV2Api implements ResilientApiClient {
   final Map<String, FakeRoute> routes;
   final List<FakeCall> calls = [];
 
+  /// Answers to hold back, by route: the next call takes the first one. What
+  /// it answers is decided when it is asked, as on a slow connection.
+  final Map<String, List<Completer<void>>> holds = {};
+
   FakeV2Api([Map<String, FakeRoute>? routes]) : routes = {...?routes};
 
   Iterable<FakeCall> of(String method, String path) =>
@@ -31,6 +36,8 @@ class FakeV2Api implements ResilientApiClient {
     final route = routes['$method ${path.split('?').first}'];
     if (route == null) return null;
     final (status, json) = route(decoded);
+    final held = holds['$method ${path.split('?').first}'];
+    if (held != null && held.isNotEmpty) await held.removeAt(0).future;
     return http.Response.bytes(utf8.encode(jsonEncode(json)), status,
         headers: {'content-type': 'application/json; charset=utf-8'});
   }
