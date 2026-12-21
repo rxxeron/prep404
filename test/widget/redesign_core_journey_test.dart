@@ -45,7 +45,7 @@ void main() {
       expect(textWidget.style?.color, equals(RedesignColors.light.textOnPrimary));
     });
 
-    testWidgets('RedesignBottomNav renders 4 tabs and switches selection',
+    testWidgets('RedesignBottomNav has the six tabs of the live design',
         (tester) async {
       int selected = 0;
 
@@ -62,11 +62,18 @@ void main() {
         ),
       );
 
-      for (final label in ['Today', 'Practice', 'Review', 'Progress']) {
+      for (final label in [
+        'Home',
+        'Plan',
+        'Universities',
+        'Live',
+        'History',
+        'Ranks'
+      ]) {
         expect(find.text(label), findsOneWidget);
       }
 
-      await tester.tap(find.text('Review'));
+      await tester.tap(find.text('Universities'));
       await tester.pump();
       expect(selected, equals(2));
     });

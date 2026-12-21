@@ -506,7 +506,8 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                         },
                       ),
                       ),
-                    const SizedBox(height: 20),
+                    // Room to scroll the last cards clear of the help button.
+                    const SizedBox(height: 80),
                   ],
                 ),
               ),
@@ -551,12 +552,12 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF542747) : Colors.white,
+            color: isSelected ? const Color(0xFF542747) : context.colors.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: isSelected
                   ? const Color(0xFFFF7A36)
-                  : const Color(0xFFE5E7EB),
+                  : context.colors.border,
               width: isSelected ? 1.5 : 1.2,
             ),
             boxShadow: isSelected
@@ -577,7 +578,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
               fontWeight: FontWeight.bold,
               color: isSelected
                   ? const Color(0xFFFFF3E6)
-                  : const Color(0xFF374151),
+                  : context.colors.textPrimary,
             ),
           ),
         ),

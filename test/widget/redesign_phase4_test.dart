@@ -42,7 +42,7 @@ void main() {
     await tester.tap(find.text('Chemical bonds'));
     expect(started?.id, 21);
 
-    await tester.tap(find.text('Question bank'));
+    await tester.tap(find.text('Universities'));
     expect(opened, AppRoutes.dashboardBank);
   });
 

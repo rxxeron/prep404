@@ -68,7 +68,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                   InkWell(
                     onTap: onViewRoadmap,
                     child: Text(
-                      'View Roadmap →',
+                      'View Plan →',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,

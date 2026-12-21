@@ -23,6 +23,9 @@ class TodayScreen extends StatefulWidget {
   final ValueChanged<TodayGoal>? onOpenGoalPicker;
   final VoidCallback? onStartBattle;
   final VoidCallback? onOpenPlan;
+  final VoidCallback? onOpenPractice;
+  final VoidCallback? onOpenProgress;
+  final VoidCallback? onOpenUniversities;
   final VoidCallback? onEditTargets;
   final VoidCallback? onOpenStreak;
 
@@ -40,6 +43,9 @@ class TodayScreen extends StatefulWidget {
     this.onOpenGoalPicker,
     this.onStartBattle,
     this.onOpenPlan,
+    this.onOpenPractice,
+    this.onOpenProgress,
+    this.onOpenUniversities,
     this.onEditTargets,
     this.onOpenStreak,
     this.actions = const [],
@@ -184,11 +190,77 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  /// The next step with today's goal under it, then due reviews and the exam
+  /// The way to Review, Practice, Universities and Progress. Shown even when
+  /// today could not load, as a phone has no other way there.
+  Widget _blocks(RedesignColors c) {
+    final review = _loaded?.review;
+    final due = review?.due ?? 0;
+    return RedesignBlockGrid(children: [
+      RedesignBlock(
+        icon: Icons.repeat_rounded,
+        title: due > 0
+            ? context.tr(due == 1 ? '1 card to review' : '$due cards to review',
+                '$due টি কার্ড রিভিউ বাকি')
+            : review == null
+                ? context.tr('Review', 'রিভিউ')
+                : context.tr('Nothing to review', 'রিভিউ করার কিছু নেই'),
+        caption: due > 0
+            ? context.tr('About ${review!.minutes} min',
+                'প্রায় ${review.minutes} মিনিট')
+            : context.tr('Missed questions come back here',
+                'ভুল করা প্রশ্ন এখানে ফিরবে'),
+        color: c.surfaceReviewSoft,
+        ink: c.textReview,
+        onTap: widget.onOpenReview,
+      ),
+      RedesignBlock(
+        icon: Icons.menu_book_outlined,
+        title: context.tr('Practice', 'অনুশীলন'),
+        caption: context.tr('Pick any topic', 'যেকোনো টপিক বেছে নাও'),
+        color: c.warningContainer,
+        ink: c.warningText,
+        onTap: widget.onOpenPractice,
+      ),
+      RedesignBlock(
+        icon: Icons.account_balance_outlined,
+        title: context.tr('Universities', 'বিশ্ববিদ্যালয়'),
+        caption: context.tr(
+            'Question banks & model tests', 'প্রশ্নব্যাংক ও মডেল টেস্ট'),
+        color: c.surfacePlumSoft,
+        ink: c.textBrand,
+        onTap: widget.onOpenUniversities,
+      ),
+      RedesignBlock(
+        icon: Icons.bar_chart_rounded,
+        title: context.tr('Progress', 'অগ্রগতি'),
+        caption: context.tr('Accuracy & mastery', 'সঠিকতা ও দক্ষতা'),
+        color: c.infoContainer,
+        ink: c.infoText,
+        onTap: widget.onOpenProgress,
+      ),
+    ]).animate().fadeIn(delay: 150.ms, duration: 260.ms);
+  }
+
+  Widget _layout(bool isWide, Widget main, Widget beside) => isWide
+      ? Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 7, child: main),
+            const SizedBox(width: RedesignSpacing.s16),
+            Expanded(flex: 5, child: beside),
+          ],
+        )
+      : Column(children: [
+          main,
+          const SizedBox(height: RedesignSpacing.s12),
+          beside,
+        ]);
+
+  /// The next step with today's goal under it, then the blocks and the exam
   /// countdown. Side by side when there is room.
   Widget _nextStep(RedesignColors c, bool isWide) {
     if (_loaded == null) {
-      return Container(
+      final placeholder = Container(
         width: double.infinity,
         constraints: const BoxConstraints(minHeight: 200),
         decoration: BoxDecoration(
@@ -207,10 +279,11 @@ class _TodayScreenState extends State<TodayScreen> {
                 onRetry: _refresh,
               ),
       );
+      return _layout(isWide, placeholder, _blocks(c));
     }
     final goal = _snapshot.goal;
     final isFirstDay = _isFirstDay;
-    final exam = widget.profile?.nextAnnouncedExam;
+    final exam = widget.profile?.announcedExams.firstOrNull;
 
     final heroCard = Container(
       width: double.infinity,
@@ -267,11 +340,14 @@ class _TodayScreenState extends State<TodayScreen> {
                           style: RedesignTypography.labelButton(c.textPrimary),
                         ),
                       ),
-                      Text(
-                        context.tr(
-                            '${goal.doneMinutes} of ${goal.dailyMinutes} min',
-                            '${goal.dailyMinutes} মিনিটের ${goal.doneMinutes}'),
-                        style: RedesignTypography.bodyRegular(c.textSecondary),
+                      Expanded(
+                        child: Text(
+                          textAlign: TextAlign.end,
+                          context.tr(
+                              '${goal.doneMinutes} of ${goal.dailyMinutes} min',
+                              '${goal.dailyMinutes} মিনিটের ${goal.doneMinutes}'),
+                          style: RedesignTypography.bodyRegular(c.textSecondary),
+                        ),
                       ),
                       Icon(Icons.chevron_right_rounded,
                           size: 20, color: c.textSecondary),
@@ -299,70 +375,6 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
     ).animate().fadeIn(delay: 60.ms, duration: 280.ms).slideY(begin: 0.05, end: 0);
 
-    final reviewCard = InkWell(
-      onTap: widget.onOpenReview,
-      borderRadius: BorderRadius.circular(RedesignRadii.lg),
-      child: Container(
-        padding: const EdgeInsets.all(RedesignSpacing.s20),
-        decoration: BoxDecoration(
-          color: c.surfaceReviewSoft,
-          borderRadius: BorderRadius.circular(RedesignRadii.lg),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: c.surfaceCard,
-                borderRadius: BorderRadius.circular(RedesignRadii.full),
-              ),
-              child: Icon(
-                Icons.repeat_rounded,
-                size: 20,
-                color: c.textReview,
-              ),
-            ),
-            const SizedBox(width: RedesignSpacing.s12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _snapshot.review.due > 0
-                        ? context.tr(
-                            _snapshot.review.due == 1
-                                ? '1 card to review'
-                                : '${_snapshot.review.due} cards to review',
-                            '${_snapshot.review.due} টি কার্ড রিভিউ বাকি')
-                        : context.tr('Nothing to review right now',
-                            'এখন রিভিউ করার কিছু নেই'),
-                    style: RedesignTypography.labelButton(c.textPrimary),
-                  ),
-                  const SizedBox(height: RedesignSpacing.s4),
-                  Text(
-                    _snapshot.review.due > 0
-                        ? context.tr(
-                            'About ${_snapshot.review.minutes} min. Reviewing now keeps them in memory.',
-                            'প্রায় ${_snapshot.review.minutes} মিনিট। এখন রিভিউ করলে মনে থাকবে।')
-                        : context.tr(
-                            'Questions you miss will show up here, timed so you remember them.',
-                            'ভুল করা প্রশ্নগুলো ঠিক সময়ে এখানে আসবে, যাতে মনে থাকে।'),
-                    style: RedesignTypography.bodyCaption(c.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 24,
-              color: c.textSecondary,
-            ),
-          ],
-        ),
-      ),
-    ).animate().fadeIn(delay: 150.ms, duration: 260.ms);
-
     final examCountdown = exam != null
         ? Container(
             padding: const EdgeInsets.symmetric(
@@ -381,11 +393,11 @@ class _TodayScreenState extends State<TodayScreen> {
                 Expanded(
                   child: Text(
                     exam.days == 0
-                        ? context.tr('${exam.code} admission test is today',
-                            'আজ ${exam.code} ভর্তি পরীক্ষা')
+                        ? context.tr('${exam.university.code} admission test is today',
+                            'আজ ${exam.university.code} ভর্তি পরীক্ষা')
                         : context.tr(
-                            '${exam.code} admission test in ${exam.days} ${exam.days == 1 ? 'day' : 'days'}',
-                            '${exam.code} ভর্তি পরীক্ষা ${exam.days} দিন পরে'),
+                            '${exam.university.code} admission test in ${exam.days} ${exam.days == 1 ? 'day' : 'days'}',
+                            '${exam.university.code} ভর্তি পরীক্ষা ${exam.days} দিন পরে'),
                     style: RedesignTypography.bodyRegular(c.textSecondary),
                   ),
                 ),
@@ -396,28 +408,14 @@ class _TodayScreenState extends State<TodayScreen> {
 
     final beside = Column(
       children: [
-        reviewCard,
+        _blocks(c),
         if (examCountdown != null) ...[
           const SizedBox(height: RedesignSpacing.s12),
           examCountdown,
         ],
       ],
     );
-    if (!isWide) {
-      return Column(children: [
-        heroCard,
-        const SizedBox(height: RedesignSpacing.s12),
-        beside,
-      ]);
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 7, child: heroCard),
-        const SizedBox(width: RedesignSpacing.s16),
-        Expanded(flex: 5, child: beside),
-      ],
-    );
+    return _layout(isWide, heroCard, beside);
   }
 
   bool get _isFirstDay =>

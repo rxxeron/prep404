@@ -259,25 +259,24 @@ class RedesignProgressBar extends StatelessWidget {
 /// Live is the raised orange button and opens the exam arena, so it is not one
 /// of the [selectedIndex] tabs (0-3).
 class RedesignBottomNav extends StatelessWidget {
+  /// Home · Plan · Universities · Live · History · Ranks.
   final int selectedIndex;
-  final bool liveSelected;
   final ValueChanged<int> onItemSelected;
-  final VoidCallback? onLive;
 
   const RedesignBottomNav({
     super.key,
     required this.selectedIndex,
     required this.onItemSelected,
-    this.liveSelected = false,
-    this.onLive,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
 
-    Widget item(String label, IconData icon, bool active, VoidCallback onTap,
+    Widget item(int i, String label, IconData icon, IconData activeIcon,
         {bool raised = false}) {
+      final active = i == selectedIndex;
+      void onTap() => onItemSelected(i);
       return Expanded(
         child: Semantics(
           button: true,
@@ -298,7 +297,7 @@ class RedesignBottomNav extends StatelessWidget {
                 children: [
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    width: 52,
+                    width: 48,
                     height: raised ? 36 : 32,
                     decoration: BoxDecoration(
                       color: raised
@@ -318,7 +317,7 @@ class RedesignBottomNav extends StatelessWidget {
                           : null,
                     ),
                     child: Icon(
-                      icon,
+                      active ? activeIcon : icon,
                       size: raised ? 24 : 22,
                       color: raised
                           ? c.textOnPrimary
@@ -328,15 +327,19 @@ class RedesignBottomNav extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: RedesignSpacing.s4),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: RedesignTypography.bodyCaption(
-                      raised || active ? c.textLink : c.textMuted,
-                    ).copyWith(
-                        fontWeight:
-                            raised || active ? FontWeight.w700 : null),
+                  // Six labels share a phone's width, so a long one shrinks.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: RedesignTypography.bodyCaption(
+                        raised || active ? c.textLink : c.textMuted,
+                      ).copyWith(
+                          fontSize: 11,
+                          fontWeight:
+                              raised || active ? FontWeight.w700 : null),
+                    ),
                   ),
                 ],
               ),
@@ -344,12 +347,6 @@ class RedesignBottomNav extends StatelessWidget {
           ),
         ),
       );
-    }
-
-    Widget tab(int i, String label, IconData icon, IconData activeIcon) {
-      final active = !liveSelected && i == selectedIndex;
-      return item(
-          label, active ? activeIcon : icon, active, () => onItemSelected(i));
     }
 
     return Container(
@@ -363,18 +360,19 @@ class RedesignBottomNav extends StatelessWidget {
         top: false,
         child: Row(
           children: [
-            tab(0, context.tr('Today', 'আজ'), Icons.home_outlined,
+            item(0, context.tr('Home', 'হোম'), Icons.home_outlined,
                 Icons.home_rounded),
-            tab(1, context.tr('Practice', 'অনুশীলন'), Icons.menu_book_outlined,
-                Icons.menu_book_rounded),
-            if (onLive != null)
-              item(context.tr('Live', 'লাইভ'), Icons.bolt_rounded,
-                  liveSelected, onLive!,
-                  raised: true),
-            tab(2, context.tr('Review', 'রিভিউ'), Icons.repeat_rounded,
-                Icons.repeat_rounded),
-            tab(3, context.tr('Progress', 'অগ্রগতি'), Icons.bar_chart_outlined,
-                Icons.bar_chart_rounded),
+            item(1, context.tr('Plan', 'প্ল্যান'), Icons.trending_up_rounded,
+                Icons.trending_up_rounded),
+            item(2, context.tr('Universities', 'বিশ্ববিদ্যালয়'),
+                Icons.account_balance_outlined, Icons.account_balance_rounded),
+            item(3, context.tr('Live', 'লাইভ'), Icons.bolt_rounded,
+                Icons.bolt_rounded,
+                raised: true),
+            item(4, context.tr('History', 'ইতিহাস'), Icons.history_rounded,
+                Icons.history_rounded),
+            item(5, context.tr('Ranks', 'র‍্যাঙ্ক'), Icons.emoji_events_outlined,
+                Icons.emoji_events_rounded),
           ],
         ),
       ),
@@ -619,54 +617,140 @@ class RedesignRetry extends StatelessWidget {
   }
 }
 
-/// A tappable row that opens another page.
-class RedesignLinkRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+/// A tappable tile: icon, title, and what it is about.
+class RedesignBlock extends StatelessWidget {
+  final IconData? icon;
 
-  const RedesignLinkRow({
+  /// Shown in place of [icon], such as a university logo.
+  final Widget? leading;
+  final String title;
+  final String? caption;
+
+  /// A short line at the bottom, such as "Step 1 · 8 min".
+  final String? footer;
+  final double? progress;
+  final Color? color;
+
+  /// Icon and footer colour.
+  final Color? ink;
+  final Color? textColor;
+  final VoidCallback? onTap;
+
+  const RedesignBlock({
     super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
+    this.icon,
+    this.leading,
+    required this.title,
+    this.caption,
+    this.footer,
+    this.progress,
+    this.color,
+    this.ink,
+    this.textColor,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
-    return Material(
-      color: c.surfaceCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(RedesignRadii.md),
-        side: BorderSide(color: c.borderDefault),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(RedesignSpacing.s12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: c.surfacePrimarySoft,
-                  borderRadius: BorderRadius.circular(10),
+    final ink = this.ink ?? c.textLink;
+    return Semantics(
+      button: onTap != null,
+      child: Material(
+        color: color ?? c.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(RedesignRadii.lg),
+          side: BorderSide(
+              color: color == null || color == c.surfaceCard
+                  ? c.borderDefault
+                  : ink.withValues(alpha: 0.22)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                leading ??
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: ink.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(RedesignRadii.md),
+                      ),
+                      child: Icon(icon, size: 20, color: ink),
+                    ),
+                const SizedBox(height: RedesignSpacing.s12),
+                Text(
+                  title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      RedesignTypography.labelButton(textColor ?? c.textPrimary),
                 ),
-                child: Icon(icon, size: 20, color: c.textLink),
-              ),
-              const SizedBox(width: RedesignSpacing.s12),
-              Expanded(
-                child: Text(label,
-                    style: RedesignTypography.labelButton(c.textPrimary)),
-              ),
-              Icon(Icons.chevron_right_rounded, color: c.textSecondary),
-            ],
+                if (caption != null) ...[
+                  const SizedBox(height: RedesignSpacing.s4),
+                  Text(caption!,
+                      style: RedesignTypography.bodyCaption(
+                          textColor ?? c.textSecondary)),
+                ],
+                if (progress != null) ...[
+                  const SizedBox(height: RedesignSpacing.s12),
+                  RedesignProgressBar(value: progress!),
+                ],
+                if (footer != null) ...[
+                  const SizedBox(height: RedesignSpacing.s12),
+                  Text(footer!,
+                      style: RedesignTypography.bodyCaption(ink)
+                          .copyWith(fontWeight: FontWeight.w700)),
+                ],
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Blocks side by side: two columns on a phone, up to four when there is room,
+/// one when large text needs the width. Blocks in a row are equally tall.
+class RedesignBlockGrid extends StatelessWidget {
+  final List<Widget> children;
+
+  const RedesignBlockGrid({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = RedesignSpacing.s12;
+    return LayoutBuilder(builder: (context, constraints) {
+      final least = MediaQuery.textScalerOf(context).scale(138);
+      final columns =
+          ((constraints.maxWidth + gap) / (least + gap)).floor().clamp(1, 4);
+      return Column(
+        children: [
+          for (var i = 0; i < children.length; i += columns) ...[
+            if (i > 0) const SizedBox(height: gap),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: gap,
+                children: [
+                  for (var j = i; j < i + columns; j++)
+                    Expanded(
+                      child: j < children.length
+                          ? children[j]
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    });
   }
 }

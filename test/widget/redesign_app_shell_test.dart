@@ -10,7 +10,10 @@ import 'package:prep404/core/routing/app_router.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/features/dashboard/presentation/screens/app_shell.dart';
+import 'package:prep404/features/question_bank/presentation/screens/question_bank_screen.dart';
+import 'package:prep404/features/redesign/presentation/screens/adaptive_plan_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/redesign_app_shell.dart';
+import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_v2_api.dart';
@@ -111,18 +114,21 @@ void main() {
     expect(api.of('GET', '/api/v2/me/today'), hasLength(2));
   });
 
-  testWidgets('with no connection and nothing saved, every tab offers a retry',
+  testWidgets('with no connection and nothing saved, every page offers a retry',
       (tester) async {
     await pumpShell(tester, FakeV2Api());
-    for (final (label, title) in [
-      ('Today', 'Couldn’t load today'),
+    expect(find.text('Couldn’t load today'), findsOneWidget);
+    for (final (block, title) in [
       ('Practice', 'Couldn’t load the topics'),
       ('Review', 'Couldn’t load your reviews'),
       ('Progress', 'Couldn’t load your progress'),
     ]) {
-      await tester.tap(tab(label));
+      await tester.tap(find.text(block));
       await tester.pumpAndSettle();
-      expect(find.text(title), findsOneWidget, reason: label);
+      expect(find.text(title), findsOneWidget, reason: block);
+      await tester.tap(find.text('Back to Home'));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsNothing, reason: block);
     }
   });
 
@@ -170,38 +176,44 @@ void main() {
     expect(find.byType(AppShell), findsNothing);
 
     final router = container.read(appRouterProvider(_initialize));
-    for (final (route, title) in [
-      (AppRoutes.dashboardBank, 'Question bank'),
-      (AppRoutes.dashboardHistory, 'Exam history'),
-      (AppRoutes.dashboardPlan, 'Study plan'),
-      (AppRoutes.dashboardRanks, 'Rankings'),
+    // The plan loads only when it is opened.
+    expect(find.byType(AdaptivePlanScreen, skipOffstage: false), findsNothing);
+    for (final (i, label, route, page) in [
+      (1, 'Plan', AppRoutes.dashboardPlan, AdaptivePlanScreen),
+      (2, 'Universities', AppRoutes.dashboardBank, QuestionBankScreen),
+      (3, 'Live', AppRoutes.dashboardLive, null),
+      (4, 'History', AppRoutes.dashboardHistory, null),
+      (5, 'Ranks', AppRoutes.dashboardRanks, null),
+      (0, 'Home', AppRoutes.dashboardHome, TodayScreen),
     ]) {
-      router.go(route);
+      await tester.tap(tab(label));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text(title), findsWidgets, reason: route);
-      expect(find.byTooltip('Back'), findsWidgets, reason: route);
-      expect(find.byType(RedesignBottomNav), findsOneWidget, reason: route);
+      expect(router.state.uri.path, route);
+      expect(
+          tester
+              .widget<RedesignBottomNav>(find.byType(RedesignBottomNav))
+              .selectedIndex,
+          i,
+          reason: label);
+      if (route == AppRoutes.dashboardBank) {
+        expect(
+            tester
+                .getRect(find.byType(FloatingActionButton))
+                .overlaps(tester.getRect(find.text('Model Tests'))),
+            isFalse);
+      }
+      if (page != null) {
+        expect(find.byType(page), findsOneWidget, reason: label);
+      }
     }
 
-    // Live has its own button in the bar, so its page needs no way back.
-    await tester.tap(tab('Live'));
+    // The old roadmap address leads to the plan too.
+    router.go(AppRoutes.hikingRoadmap);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(seconds: 1));
-    expect(router.state.uri.path, AppRoutes.dashboardLive);
-    expect(find.byTooltip('Back'), findsNothing);
-    expect(
-        tester
-            .widget<RedesignBottomNav>(find.byType(RedesignBottomNav))
-            .liveSelected,
-        isTrue);
-
-    // A tab leaves the page and shows that tab.
-    await tester.tap(tab('Practice'));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 1));
-    expect(router.state.uri.path, AppRoutes.dashboardHome);
-    expect(find.byTooltip('Back'), findsNothing);
+    expect(router.state.uri.path, AppRoutes.dashboardPlan);
+    expect(find.byType(AdaptivePlanScreen), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
 }

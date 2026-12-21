@@ -17,6 +17,7 @@ import '../../../../core/widgets/redesign_components.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../dashboard/presentation/learner_shell_sync.dart';
 import '../../learner_refresh.dart';
+import 'adaptive_plan_screen.dart';
 import 'goal_picker_sheet.dart';
 import 'practice_session_screen.dart';
 import 'practice_topics_screen.dart';
@@ -24,13 +25,13 @@ import 'progress_screen.dart';
 import 'review_screen.dart';
 import 'today_screen.dart';
 
-/// The signed-in app: Today · Practice · Live · Review · Progress, with Bhaiya
-/// one tap away. The other dashboard pages (exams, question bank, history, plan,
-/// rankings) keep their own routes and open inside the same frame.
+/// The signed-in app: Home · Plan · Universities · Live · History · Ranks, with
+/// Bhaiya one tap away. Practice, Review and Progress are blocks on Home, and
+/// in the sidebar on a wide screen.
 class RedesignAppShell extends ConsumerStatefulWidget {
   final int initialTab;
 
-  /// The dashboard branches; branch 0 is this shell's own four tabs.
+  /// The dashboard branches; this shell draws the first two (Home and Plan).
   final StatefulNavigationShell? navigationShell;
   final V2RedesignRepository? repository;
   final LearningInsightsRepository? insights;
@@ -59,13 +60,16 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
     AppRoutes.dashboardRanks,
   ];
 
-  static final _liveBranch = _branchRoutes.indexOf(AppRoutes.dashboardLive);
+  static final _planBranch = _branchRoutes.indexOf(AppRoutes.dashboardPlan);
 
   final GlobalKey _contentKey = GlobalKey();
   late final _insights = widget.insights ?? LearningInsightsRepository();
   late int _tab = widget.initialTab.clamp(0, 3);
   late final AppLifecycleListener _lifecycle;
   DateTime _lastRefresh = DateTime.now();
+
+  /// The plan loads the first time it is opened, then stays.
+  bool _planOpened = false;
 
   int get _branch => widget.navigationShell?.currentIndex ?? 0;
 
@@ -197,11 +201,23 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
     });
     final profile = ref.watch(userProfileProvider);
     final more = moreDestinations(context);
+    if (_branch == _planBranch) _planOpened = true;
 
-    Widget contentFor(bool desktop) => KeyedSubtree(
+    Widget contentFor(bool desktop) {
+      Widget page(Widget child) => Column(
+            children: [
+              if (!desktop) _BackHome(onBack: () => _selectTab(0)),
+              Expanded(child: child),
+            ],
+          );
+      return KeyedSubtree(
           key: _contentKey,
           child: IndexedStack(
-            index: _branch == 0 ? _tab : 4,
+            index: _branch == 0
+                ? _tab
+                : _branch == _planBranch
+                    ? 4
+                    : 5,
             children: [
               TodayScreen(
                 profile: profile,
@@ -212,6 +228,9 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                 onOpenGoalPicker: _openGoalPicker,
                 onStartBattle: () => context.push(AppRoutes.battle),
                 onOpenPlan: () => _open(AppRoutes.dashboardPlan),
+                onOpenPractice: () => _selectTab(1),
+                onOpenProgress: () => _selectTab(3),
+                onOpenUniversities: () => _open(AppRoutes.dashboardBank),
                 onEditTargets: () =>
                     context.push(AppRoutes.onboarding, extra: profile),
                 onOpenStreak: () => context.push(AppRoutes.streakModal),
@@ -246,44 +265,51 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                         ),
                       ],
               ),
-              RedesignPracticeTopicsScreen(
+              page(RedesignPracticeTopicsScreen(
                 insights: widget.insights,
                 onStartTopic: _startTopic,
                 onOpen: _open,
-              ),
-              ReviewScreen(repository: widget.repository),
-              ProgressScreen(
+              )),
+              page(ReviewScreen(repository: widget.repository)),
+              page(ProgressScreen(
                 repository: widget.repository,
                 insights: widget.insights,
                 onOpenProfile:
                     desktop ? null : () => context.push(AppRoutes.profile),
                 onOpenRankings: () => _open(AppRoutes.dashboardRanks),
-                onOpenInsights: () => context.push(AppRoutes.insights),
-              ),
-              if (widget.navigationShell != null)
-                Column(
-                  children: [
-                    if (!desktop && _branch != 0 && _branch != _liveBranch)
-                      _BranchHeader(
-                        title: more
-                                .where((m) => m.route == _branchRoutes[_branch])
-                                .firstOrNull
-                                ?.label ??
-                            '',
-                        onBack: () => _selectTab(_tab),
-                      ),
-                    Expanded(child: widget.navigationShell!),
-                  ],
-                ),
+                onOpenInsights: () => _open(AppRoutes.dashboardPlan),
+              )),
+              if (_planOpened)
+                AdaptivePlanScreen(
+                  profile: profile,
+                  repository: widget.repository,
+                  insights: widget.insights,
+                  onStartNextStep: _startNextStep,
+                  onStartTopic: _startTopic,
+                  onOpenReview: () => _selectTab(2),
+                  onOpenGoalPicker: _openGoalPicker,
+                  onOpenUniversity: (u) => context.push(
+                    AppRoutes.universityDetail,
+                    extra: {
+                      'universityKey': u.code.toLowerCase(),
+                      'universityName': u.fullName,
+                      'shortCode': u.code,
+                    },
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              if (widget.navigationShell != null) widget.navigationShell!,
             ],
           ),
         );
+    }
 
     return PopScope(
-      // System back returns to Today before it leaves the app.
+      // System back returns to Home before it leaves the app.
       canPop: _branch == 0 && _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _selectTab(_branch == 0 ? 0 : _tab);
+        if (!didPop) _selectTab(0);
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -327,25 +353,31 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
             ),
             floatingActionButton: desktop
                 ? null
-                : FloatingActionButton.extended(
-                    heroTag: 'ask_bhaiya_fab',
-                    tooltip: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
-                    backgroundColor: c.surfaceHero,
-                    foregroundColor: c.textOnDark,
-                    elevation: 4,
-                    onPressed: _askBhaiya,
-                    icon: const Icon(Icons.psychology_alt_rounded, size: 20),
-                    label: Text(context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
-                        style: RedesignTypography.labelButton(c.textOnDark)
-                            .copyWith(fontSize: 13)),
+                : Padding(
+                    // Clears the filter buttons at the foot of Universities.
+                    padding: EdgeInsets.only(
+                        bottom: _branchRoutes[_branch] == AppRoutes.dashboardBank
+                            ? 64
+                            : 0),
+                    child: FloatingActionButton.extended(
+                      heroTag: 'ask_bhaiya_fab',
+                      tooltip: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
+                      backgroundColor: c.surfaceHero,
+                      foregroundColor: c.textOnDark,
+                      elevation: 4,
+                      onPressed: _askBhaiya,
+                      icon: const Icon(Icons.psychology_alt_rounded, size: 20),
+                      label: Text(context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
+                          style: RedesignTypography.labelButton(c.textOnDark)
+                              .copyWith(fontSize: 13)),
+                    ),
                   ),
             bottomNavigationBar: desktop
                 ? null
                 : RedesignBottomNav(
-                    selectedIndex: _tab,
-                    onItemSelected: _selectTab,
-                    liveSelected: _branch == _liveBranch,
-                    onLive: () => _open(AppRoutes.dashboardLive),
+                    selectedIndex: _branch,
+                    onItemSelected: (i) =>
+                        i == 0 ? _selectTab(0) : _open(_branchRoutes[i]),
                   ),
           );
         },
@@ -381,36 +413,25 @@ class _NotificationsButton extends StatelessWidget {
       );
 }
 
-/// Title and way back for a page opened from Practice.
-class _BranchHeader extends StatelessWidget {
-  final String title;
+/// The way back from Practice, Review or Progress on a phone.
+class _BackHome extends StatelessWidget {
   final VoidCallback onBack;
 
-  const _BranchHeader({required this.title, required this.onBack});
+  const _BackHome({required this.onBack});
 
   @override
-  Widget build(BuildContext context) {
-    final c = RedesignColors.of(context);
-    return SizedBox(
-      height: 56,
-      child: Row(
-        children: [
-          const SizedBox(width: RedesignSpacing.s4),
-          IconButton(
-            tooltip: context.tr('Back', 'ফিরে যাও'),
-            icon: Icon(Icons.arrow_back_rounded, color: c.textPrimary),
-            onPressed: onBack,
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: onBack,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            foregroundColor: RedesignColors.of(context).textPrimary,
           ),
-          Expanded(
-            child: Text(title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: RedesignTypography.displayH3(c.textPrimary)),
-          ),
-        ],
-      ),
-    );
-  }
+          icon: const Icon(Icons.arrow_back_rounded),
+          label: Text(context.tr('Back to Home', 'হোমে ফিরে যাও')),
+        ),
+      );
 }
 
 class _DesktopNavSidebar extends StatelessWidget {
@@ -439,7 +460,7 @@ class _DesktopNavSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      (context.tr('Today', 'আজ'), Icons.home_outlined),
+      (context.tr('Home', 'হোম'), Icons.home_outlined),
       (context.tr('Practice', 'অনুশীলন'), Icons.menu_book_outlined),
       (context.tr('Review', 'রিভিউ'), Icons.repeat_rounded),
       (context.tr('Progress', 'অগ্রগতি'), Icons.bar_chart_outlined),

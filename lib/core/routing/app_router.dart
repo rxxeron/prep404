@@ -330,7 +330,7 @@ final appRouterProvider =
               path: AppRoutes.dashboardHome,
               name: 'dashboardHome',
               builder: (context, state) {
-                // The redesign shell draws its own four tabs for this branch.
+                // The redesign shell draws Home, Practice, Review and Progress.
                 if (!useClassicLayout) return const SizedBox.shrink();
                 final profile = notifier.userProfile!;
                 return PrivateUniDashboardScreen(
@@ -364,16 +364,20 @@ final appRouterProvider =
             GoRoute(
               path: AppRoutes.dashboardPlan,
               name: 'dashboardPlan',
-              builder: (context, state) => AdmissionHikingRoadmapScreen(
-                targetUniversityKeys: ref
-                        .watch(userProfileProvider)
-                        ?.targetSelections
-                        .keys
-                        .toList() ??
-                    [],
-                onStartTest: () => context.go(AppRoutes.dailyExam),
-                isEnglish: !AppStrings.of(context).isBangla,
-              ),
+              builder: (context, state) {
+                // The redesign shell draws the adaptive plan itself.
+                if (!useClassicLayout) return const SizedBox.shrink();
+                return AdmissionHikingRoadmapScreen(
+                  targetUniversityKeys: ref
+                          .watch(userProfileProvider)
+                          ?.targetSelections
+                          .keys
+                          .toList() ??
+                      [],
+                  onStartTest: () => context.go(AppRoutes.dailyExam),
+                  isEnglish: !AppStrings.of(context).isBangla,
+                );
+              },
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -814,6 +818,8 @@ final appRouterProvider =
           GoRoute(
             path: 'roadmap',
             name: 'hikingRoadmap',
+            redirect: (context, state) =>
+                useClassicLayout ? null : AppRoutes.dashboardPlan,
             builder: (context, state) {
               final profile = notifier.userProfile;
               return AdmissionHikingRoadmapScreen(
