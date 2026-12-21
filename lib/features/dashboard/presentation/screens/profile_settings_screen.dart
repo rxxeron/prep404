@@ -14,6 +14,7 @@ import 'notification_settings_screen.dart';
 import 'about_us_screen.dart';
 import 'reported_questions_screen.dart';
 import '../../../human_mentor/presentation/screens/mentor_requests_screen.dart';
+import '../../../profile/presentation/screens/my_profile_screen.dart';
 import 'subscription_screen.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/models/university_target.dart';
@@ -1062,6 +1063,22 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   title: 'Privacy Policy',
                   onTap: () =>
                       _showComingSoonSnackBar(context, 'Privacy Policy'),
+                ),
+                _buildDivider(colors),
+                _buildMenuItem(
+                  colors: colors,
+                  iconContainerColor: const Color(0xFFFFE8DB),
+                  iconColor: const Color(0xFFFF7A36),
+                  icon: Icons.person_rounded,
+                  title: AppStrings.of(context).myProfileTitle,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MyProfileScreen(
+                        suggestedName: _currentProfile.name,
+                        suggestedPhone: _currentProfile.phone,
+                      ),
+                    ),
+                  ),
                 ),
                 _buildDivider(colors),
                 _buildMenuItem(
