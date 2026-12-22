@@ -257,7 +257,27 @@ class V2RedesignRepository {
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
-          final parsed = TodaySnapshot.fromJson(decoded);
+          var parsed = TodaySnapshot.fromJson(decoded);
+          // Reconcile due review count when /api/v2/me/review/due returns cards
+          // whose question text is withheld/gone by /api/v2/questions/review-cards.
+          if (parsed.review.due > 0) {
+            final reconciled = await _reconcileRenderableReviewCount(
+              limit: parsed.review.due.clamp(1, 50),
+            );
+            if (reconciled != null && reconciled != parsed.review.due) {
+              parsed = TodaySnapshot(
+                day: parsed.day,
+                goal: parsed.goal,
+                streak: parsed.streak,
+                review: TodayReviewSummary(
+                  due: reconciled,
+                  minutes: reconciled == 0 ? 0 : (reconciled * 0.75).ceil(),
+                ),
+                nextStep: parsed.nextStep,
+                isOfflineFallback: parsed.isOfflineFallback,
+              );
+            }
+          }
           if (cacheKey != null) {
             _cache.write(cacheKey, res.body);
           }
@@ -296,6 +316,55 @@ class V2RedesignRepository {
       return res != null && res.statusCode >= 200 && res.statusCode < 300;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Returns the count of actually renderable due review cards when the server
+  /// returned due cards that had to be hydrated and some were withheld/gone.
+  /// Returns `null` if the endpoint returned no cards or failed.
+  Future<int?> _reconcileRenderableReviewCount({int limit = 20}) async {
+    try {
+      final res = await _client.getWithFallback(
+        '/api/v2/me/review/due?limit=$limit',
+        headers: _headers(),
+      );
+      if (res == null || res.statusCode != 200) return null;
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map<String, dynamic> || decoded['cards'] is! List) {
+        return null;
+      }
+      final rawCards = (decoded['cards'] as List)
+          .whereType<Map>()
+          .map((c) => Map<String, dynamic>.from(c))
+          .toList();
+      if (rawCards.isEmpty) return null;
+      final missingIds = rawCards
+          .where((c) =>
+              (c['stem']?.toString().trim().isEmpty ?? true) &&
+              (c['questionId']?.toString().isNotEmpty ?? false))
+          .map((c) => c['questionId'].toString())
+          .toSet()
+          .toList();
+      if (missingIds.isEmpty) return rawCards.length;
+      final idsParam = missingIds.map(Uri.encodeQueryComponent).join(',');
+      final qRes = await _client.getWithFallback(
+        '/api/v2/questions/review-cards?ids=$idsParam',
+        headers: _headers(),
+      );
+      if (qRes == null || qRes.statusCode != 200) return null;
+      final qDecoded = jsonDecode(qRes.body);
+      final okIds = <String>{};
+      for (final row in ((qDecoded as Map)['cards'] as List).whereType<Map>()) {
+        if (row['status'] == 'ok') {
+          okIds.add(row['questionId']?.toString() ?? '');
+        }
+      }
+      return rawCards.where((c) {
+        final qid = c['questionId']?.toString() ?? '';
+        return !missingIds.contains(qid) || okIds.contains(qid);
+      }).length;
+    } catch (_) {
+      return null;
     }
   }
 

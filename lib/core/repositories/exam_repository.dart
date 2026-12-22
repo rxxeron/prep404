@@ -13,6 +13,7 @@ import '../services/supabase_service.dart';
 import '../network/resilient_api_client.dart';
 import 'app_bootstrap_repository.dart';
 import '../models/negative_marking.dart';
+import '../utils/dhaka_time.dart';
 
 /// Central Exam & Question Bank Repository
 /// Connected exclusively to the Prep404 Microservices API Gateway (:4040) with local cache resilience.
@@ -436,10 +437,56 @@ class ExamRepository {
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
         if (rawExams.isEmpty) continue;
-        final chosen = rawExams.firstWhere(
-          (e) => e['state'] == 'live',
-          orElse: () => rawExams.first,
-        );
+        final nowDhaka = DhakaTime.now();
+        DateTime? parseStartDhaka(Map<String, dynamic> e) {
+          final raw = e['starts_at']?.toString() ??
+              e['startsAt']?.toString() ??
+              e['opens_at']?.toString() ??
+              e['opensAt']?.toString();
+          if (raw == null || raw.isEmpty) return null;
+          final parsed = DateTime.tryParse(raw);
+          if (parsed == null) return null;
+          return parsed.toUtc().add(const Duration(hours: 6));
+        }
+
+        bool isSameDhakaDay(DateTime a, DateTime b) =>
+            a.year == b.year && a.month == b.month && a.day == b.day;
+
+        final liveExam = rawExams.cast<Map<String, dynamic>?>().firstWhere(
+              (e) => e?['state'] == 'live',
+              orElse: () => null,
+            );
+        final todayExam = liveExam ??
+            rawExams.cast<Map<String, dynamic>?>().firstWhere(
+              (e) {
+                final dt = e == null ? null : parseStartDhaka(e);
+                return dt != null && isSameDhakaDay(dt, nowDhaka);
+              },
+              orElse: () => null,
+            );
+
+        Map<String, dynamic> chosen;
+        bool isUpcomingFutureDay = false;
+        if (todayExam != null) {
+          chosen = todayExam;
+        } else {
+          final sortedUpcoming = List<Map<String, dynamic>>.from(rawExams)
+            ..sort((a, b) {
+              final da = parseStartDhaka(a);
+              final db = parseStartDhaka(b);
+              if (da == null && db == null) return 0;
+              if (da == null) return 1;
+              if (db == null) return -1;
+              return da.compareTo(db);
+            });
+          chosen = sortedUpcoming.first;
+          final dt = parseStartDhaka(chosen);
+          isUpcomingFutureDay = dt != null &&
+              DateTime(dt.year, dt.month, dt.day).isAfter(
+                DateTime(nowDhaka.year, nowDhaka.month, nowDhaka.day),
+              );
+        }
+        final chosenStart = parseStartDhaka(chosen);
         final questionCount = (chosen['questionCount'] as num?)?.toInt() ??
             (chosen['item_count'] as num?)?.toInt() ??
             0;
@@ -459,6 +506,8 @@ class ExamRepository {
           'negativeMark': (chosen['negativeMark'] as num?)?.toDouble() ??
               (chosen['negative_mark'] as num?)?.toDouble() ??
               0.0,
+          'isUpcomingFutureDay': isUpcomingFutureDay,
+          'startsAtDhaka': chosenStart?.toIso8601String(),
           'exams': rawExams,
         };
       } catch (_) {}

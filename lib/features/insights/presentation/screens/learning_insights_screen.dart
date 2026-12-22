@@ -36,11 +36,10 @@ class _LearningInsightsScreenState extends State<LearningInsightsScreen> {
     final results = await Future.wait([_repo.fetchInsights(), _repo.fetchSubjects()]);
     final insights = results[0] as LearnerInsights?;
     final subjects = results[1] as List<CurriculumSubject>;
-    // names for the subjects that show up in the insights
-    final used = insights?.subjects.map((s) => s.subjectCode).toSet() ?? {};
-    final names = await Future.wait(subjects
-        .where((s) => used.contains(s.code))
-        .map((s) => _repo.fetchTopicNames(s.id)));
+    // Load topic names across all subjects (insights can group legacy/mixed
+    // topics under 'general', whose code does not match a single subject).
+    final names = await Future.wait(
+        subjects.map((s) => _repo.fetchTopicNames(s.id)));
     if (!mounted) return;
     setState(() {
       _insights = insights;
