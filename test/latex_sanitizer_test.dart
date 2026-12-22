@@ -37,9 +37,16 @@ void main() {
 
   test('LatexSanitizer strips leaked OCR prompt prefix and normalizes PUA glyphs', () {
     const input =
-        'Question Number: 01 Question Stem with LaTeX Math Expressions: \uF06C=0, m=0';
+        'Question Number: 01 Question Stem with LaTeX Math Expressions: \uF06C=0, \uF06C = 500 nm';
+    final out = LatexSanitizer.normalizeGlyphs(input);
+    expect(out, equals('l=0, λ = 500 nm'));
+  });
+
+  test('LatexSanitizer does not borrow closing dollar from a later math expression', () {
+    const input = r'It costs $5 then $x$ increases.';
     final out = LatexSanitizer.preprocessDocument(input);
-    expect(out, equals('l=0, m=0'));
+    expect(out, contains(r'\$5'));
+    expect(out, contains(r'$x$'));
   });
 
   test('LatexSanitizer normalizes unsupported macros and double-braced subscripts', () {
