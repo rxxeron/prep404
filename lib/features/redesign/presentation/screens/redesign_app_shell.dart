@@ -365,17 +365,14 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                         bottom: _branchRoutes[_branch] == AppRoutes.dashboardBank
                             ? 64
                             : 0),
-                    child: FloatingActionButton.extended(
+                    child: FloatingActionButton(
                       heroTag: 'ask_bhaiya_fab',
                       tooltip: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
                       backgroundColor: c.surfaceHero,
                       foregroundColor: c.textOnDark,
                       elevation: 4,
                       onPressed: _askBhaiya,
-                      icon: const Icon(Icons.psychology_alt_rounded, size: 20),
-                      label: Text(context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
-                          style: RedesignTypography.labelButton(c.textOnDark)
-                              .copyWith(fontSize: 13)),
+                      child: const Icon(Icons.psychology_alt_rounded, size: 24),
                     ),
                   ),
             bottomNavigationBar: desktop
