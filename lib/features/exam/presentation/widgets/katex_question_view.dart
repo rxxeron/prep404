@@ -499,7 +499,13 @@ class MathTextSpan extends StatelessWidget {
         .replaceAll(r'\geq', ' ≥ ')
         .replaceAll(r'\approx', ' ≈ ')
         .replaceAll(r'\infty', ' ∞ ')
-        .replaceAll(r'\degree', '°');
+        .replaceAll(r'\degree', '°')
+        .replaceAll('\uF0B0', '°')
+        .replaceAll('\uF0B1', '±')
+        .replaceAll('\uF0D7', '×')
+        .replaceAll('\uF0B8', '÷')
+        .replaceAll('\uF02D', '−')
+        .replaceAll('\uF03D', '=');
   }
 
   @override

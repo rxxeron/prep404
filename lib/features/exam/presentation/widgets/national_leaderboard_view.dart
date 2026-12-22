@@ -108,11 +108,12 @@ class NationalLeaderboardView extends StatelessWidget {
                       Divider(height: 1, color: colors.borderSubtle),
                   itemBuilder: (context, idx) {
                     final item = rankings[idx];
-                    final rank = item['rank']?.toString() ?? '#${idx + 1}';
+                    final rank = '#${idx + 1}';
                     final name = item['name']?.toString() ?? 'Candidate';
                     final badge = item['badge']?.toString() ?? 'HSC Candidate';
                     final targetUni = item['targetUni']?.toString() ?? '';
                     final testsTaken = item['testsTaken'] ?? item['exams'] ?? 0;
+                    final testsLabel = testsTaken == 1 ? 'Test' : 'Tests';
                     final scoreText = item['score']?.toString() ?? '';
                     final prepRating = item['prepRating'] ?? 0;
 
@@ -151,7 +152,7 @@ class NationalLeaderboardView extends StatelessWidget {
                         ],
                       ),
                       subtitle: Text(
-                        '$badge • $testsTaken Tests • Rating: $prepRating',
+                        '$badge • $testsTaken $testsLabel • Rating: $prepRating',
                         style: TextStyle(
                             fontSize: 11, color: colors.textSecondary),
                       ),
