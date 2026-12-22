@@ -155,7 +155,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
       // curriculum's dropdowns actually display (without touching the inactive
       // curriculum, whose setter also writes _academicBatch).
       final isEnglishMedium =
-          widget.controller.medium == StudentMedium.englishMedium;
+          widget.controller.medium == StudentMedium.english;
       if (!isEnglishMedium) {
         if (_hscBatchOptions.isNotEmpty &&
             !_hscBatchOptions.contains(widget.controller.hscBatch)) {
