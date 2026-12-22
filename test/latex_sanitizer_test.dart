@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/utils/latex_sanitizer.dart';
+import 'package:prep404/features/redesign/presentation/widgets/question_text.dart';
+
+void main() {
+  test('LatexSanitizer splits Bangla text out of inline math so KaTeX does not fail', () {
+    const input = r'$ \text{এমন একটি } a \in \mathbb{R}^+ \text{ যা হলো?} $';
+    final out = LatexSanitizer.preprocessDocument(input);
+    expect(out, contains('এমন একটি'));
+    expect(out, contains(r'$a \in \mathbb{R}^+$'));
+    expect(out, contains('যা হলো?'));
+  });
+
+  test('LatexSanitizer repairs missing opening dollar before raw LaTeX', () {
+    const input = r'\lim_{{x\to 0}}\frac{x(\cos x + \cos 2x)}{\sin x}$ এর মান কত?';
+    final out = LatexSanitizer.preprocessDocument(input);
+    expect(out.startsWith(r'$\lim_'), isTrue);
+    expect(out, contains('এর মান কত?'));
+  });
+
+  test('LatexSanitizer protects currency dollar amounts from math pairing', () {
+    const input = r'Kyle bought a $2,000 bond that yields 6% and paid $120.';
+    final out = LatexSanitizer.preprocessDocument(input);
+    expect(out, contains(r'\$2,000'));
+    expect(out, contains(r'\$120'));
+  });
+
+  test('LatexSanitizer normalizes unsupported macros and double-braced subscripts', () {
+    final tex = LatexSanitizer.sanitizeTexExpression(
+      r'\\lim_{{x\to 0}} \ce{H2O} + 30\degree \implies y ^ { 2 }',
+    );
+    expect(tex, contains(r'\lim_{x\to 0}'));
+    expect(tex, contains(r'\mathrm{H2O}'));
+    expect(tex, contains(r'30^\circ'));
+    expect(tex, contains(r'\Rightarrow'));
+    expect(tex, contains('y^{2}'));
+  });
+
+  testWidgets('QuestionText renders mixed Bangla + KaTeX without throwing', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: QuestionText(
+            r'$y = \frac{1}{x}$ হলে, $y_{98} = কত?$',
+            style: TextStyle(fontSize: 16),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

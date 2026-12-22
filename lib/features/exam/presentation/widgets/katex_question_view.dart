@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/latex_sanitizer.dart';
 import 'question_report_button.dart';
 
 /// Renders complex math & science examination questions with native KaTeX.
@@ -521,36 +522,9 @@ class MathTextSpan extends StatelessWidget {
     this.height = 1.45,
   });
 
-  String _cleanSymbols(String raw) {
-    return raw
-        .replaceAll(r'\r\n', '\n')
-        .replaceAll(r'\n', '\n')
-        .replaceAll(r'\t', ' ')
-        .replaceAll(r'\implies', ' ⟹ ')
-        .replaceAll(r'\iff', ' ⟺ ')
-        .replaceAll(r'\rightarrow', ' → ')
-        .replaceAll(r'\to', ' → ')
-        .replaceAll(r'\leftarrow', ' ← ')
-        .replaceAll(r'\pm', ' ± ')
-        .replaceAll(r'\times', ' × ')
-        .replaceAll(r'\div', ' ÷ ')
-        .replaceAll(r'\neq', ' ≠ ')
-        .replaceAll(r'\leq', ' ≤ ')
-        .replaceAll(r'\geq', ' ≥ ')
-        .replaceAll(r'\approx', ' ≈ ')
-        .replaceAll(r'\infty', ' ∞ ')
-        .replaceAll(r'\degree', '°')
-        .replaceAll('\uF0B0', '°')
-        .replaceAll('\uF0B1', '±')
-        .replaceAll('\uF0D7', '×')
-        .replaceAll('\uF0B8', '÷')
-        .replaceAll('\uF02D', '−')
-        .replaceAll('\uF03D', '=');
-  }
-
   @override
   Widget build(BuildContext context) {
-    final sanitized = _cleanSymbols(text);
+    final sanitized = LatexSanitizer.preprocessDocument(text);
     final lines = sanitized.split('\n');
 
     if (lines.length > 1) {
@@ -600,37 +574,60 @@ class MathTextSpan extends StatelessWidget {
     return Text.rich(TextSpan(style: baseStyle, children: spans));
   }
 
+  static final RegExp _mathToken = RegExp(
+    r'\$\$([^$]+?)\$\$|(?<!\\)\$([^$\n]+?)(?<!\\)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]',
+  );
+
   Widget _buildLine(String line) {
-    final parts = line.split(r'$');
-    if (parts.length <= 1) {
-      return _buildStyledText(line);
+    final matches = _mathToken.allMatches(line).toList();
+    if (matches.isEmpty) {
+      return _buildStyledText(line.replaceAll(r'\$', r'$'));
+    }
+
+    final children = <Widget>[];
+    var cursor = 0;
+    for (final m in matches) {
+      if (m.start > cursor) {
+        final plain =
+            line.substring(cursor, m.start).replaceAll(r'\$', r'$');
+        if (plain.isNotEmpty) children.add(_buildStyledText(plain));
+      }
+      final rawTex =
+          (m.group(1) ?? m.group(2) ?? m.group(3) ?? m.group(4) ?? '').trim();
+      if (rawTex.isNotEmpty) {
+        final tex = LatexSanitizer.sanitizeTexExpression(rawTex);
+        children.add(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Math.tex(
+              tex,
+              textStyle: TextStyle(fontSize: fontSize, color: color),
+              mathStyle: m.group(1) != null || m.group(4) != null
+                  ? MathStyle.display
+                  : MathStyle.text,
+              onErrorFallback: (_) => Text(
+                LatexSanitizer.readableMathFallback(rawTex),
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: fontWeight,
+                  color: color,
+                  height: height,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      cursor = m.end;
+    }
+    if (cursor < line.length) {
+      final tail = line.substring(cursor).replaceAll(r'\$', r'$');
+      if (tail.isNotEmpty) children.add(_buildStyledText(tail));
     }
 
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: List.generate(parts.length, (i) {
-        final part = parts[i];
-        if (part.isEmpty) return const SizedBox.shrink();
-        final isMath = i % 2 == 1;
-
-        if (isMath) {
-          return Math.tex(
-            part,
-            textStyle: TextStyle(fontSize: fontSize, color: color),
-            mathStyle: MathStyle.text,
-            onErrorFallback: (_) => Text(
-              part,
-              style: TextStyle(
-                fontSize: fontSize,
-                color: color,
-                height: height,
-              ),
-            ),
-          );
-        } else {
-          return _buildStyledText(part);
-        }
-      }),
+      children: children,
     );
   }
 }
