@@ -14,6 +14,7 @@ class KaTeXQuestionView extends StatelessWidget {
   final bool showExplanation;
   final bool isOmrMode;
   final Map<String, int>? peerOptionDistribution;
+  final VoidCallback? onRequestHint;
 
   const KaTeXQuestionView({
     super.key,
@@ -24,6 +25,7 @@ class KaTeXQuestionView extends StatelessWidget {
     this.showExplanation = false,
     this.isOmrMode = false,
     this.peerOptionDistribution,
+    this.onRequestHint,
   });
 
   @override
@@ -68,26 +70,64 @@ class KaTeXQuestionView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (isOmrMode)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.bubble_chart, size: 12, color: colors.accentAmber),
-                          const SizedBox(width: 4),
-                          Text(
-                            'OMR Bubble Mode',
-                            style: TextStyle(fontSize: 11, color: colors.textSecondary, fontWeight: FontWeight.w600),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (onRequestHint != null) ...[
+                        InkWell(
+                          onTap: onRequestHint,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: colors.primaryLight,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                  color: colors.primary.withValues(alpha: 0.35)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.psychology_alt_rounded,
+                                    size: 14, color: colors.primary),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Hint',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                        if (isOmrMode) const SizedBox(width: 6),
+                      ],
+                      if (isOmrMode)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bubble_chart, size: 12, color: colors.accentAmber),
+                              const SizedBox(width: 4),
+                              Text(
+                                'OMR Bubble Mode',
+                                style: TextStyle(fontSize: 11, color: colors.textSecondary, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 14),

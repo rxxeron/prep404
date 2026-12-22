@@ -28,6 +28,7 @@ import '../widgets/exam_dialogs.dart';
 import '../widgets/exam_bottom_action_bar.dart';
 import '../widgets/exam_mode_selection_view.dart';
 import '../widgets/software_omr_sheet_view.dart';
+import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 
 /// Premier Dual-Mode (In-App vs OMR) Continuous Scroll Exam Runner
 class LiveModelTestScreen extends ConsumerStatefulWidget {
@@ -1056,6 +1057,16 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                               selectedOptionId: _userAnswers[q.id],
                               onOptionSelected: (optId) =>
                                   _selectOption(q.id, optId),
+                              onRequestHint: () => BatchedHintSheet.show(
+                                context,
+                                cacheKey: 'exam_${q.id}',
+                                questionStem: q.text,
+                                options: q.options.map((o) => o.text).toList(),
+                                preloadedHints: q.hints,
+                                topic: q.subjectId.isNotEmpty
+                                    ? q.subjectId
+                                    : _examTitle,
+                              ),
                             );
                           },
                         ),

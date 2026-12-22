@@ -10,6 +10,7 @@ import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
+import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 import '../../learner_refresh.dart';
 import '../widgets/question_text.dart';
 import 'session_result_view.dart';
@@ -381,28 +382,68 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
     );
   }
 
-  Widget _checkBar(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(RedesignSpacing.s20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_checkFailed) ...[
-              RedesignBanner(
-                tone: RedesignBannerTone.warning,
-                message: context.tr('Couldn’t check that answer. Try again.',
-                    'উত্তরটি যাচাই করা গেল না। আবার চেষ্টা করো।'),
-              ),
-              const SizedBox(height: RedesignSpacing.s12),
-            ],
-            RedesignButton(
-              label: context.tr('Check answer', 'উত্তর দেখো'),
-              loadingLabel: context.tr('Checking…', 'দেখা হচ্ছে…'),
-              isLoading: _checking,
-              onPressed: _selected == null ? null : _check,
+  void _openHints() {
+    final item = _item;
+    BatchedHintSheet.show(
+      context,
+      cacheKey: 'practice_${item.questionId}',
+      questionStem: item.stem,
+      options: item.options.map((o) => o.body).toList(),
+      topic: widget.request.title,
+      repository: widget.repository,
+    );
+  }
+
+  Widget _checkBar(BuildContext context) {
+    final c = RedesignColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(RedesignSpacing.s20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_checkFailed) ...[
+            RedesignBanner(
+              tone: RedesignBannerTone.warning,
+              message: context.tr('Couldn’t check that answer. Try again.',
+                  'উত্তরটি যাচাই করা গেল না। আবার চেষ্টা করো।'),
             ),
+            const SizedBox(height: RedesignSpacing.s12),
           ],
-        ),
-      );
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: _openHints,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: c.textBrand,
+                  side: BorderSide(color: c.borderDefault),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(RedesignRadii.md),
+                  ),
+                ),
+                icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+                label: Text(
+                  context.tr('Hint', 'হিন্ট'),
+                  style: RedesignTypography.labelButton(c.textBrand)
+                      .copyWith(fontSize: 13),
+                ),
+              ),
+              const SizedBox(width: RedesignSpacing.s12),
+              Expanded(
+                child: RedesignButton(
+                  label: context.tr('Check answer', 'উত্তর দেখো'),
+                  loadingLabel: context.tr('Checking…', 'দেখা হচ্ছে…'),
+                  isLoading: _checking,
+                  onPressed: _selected == null ? null : _check,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _feedbackSheet(BuildContext context, RedesignColors c,
       PracticeItem item, PracticeVerdict verdict) {
