@@ -184,7 +184,7 @@ class CurriculumSubject {
       {required this.id, required this.code, required this.name});
 }
 
-/// A topic from the public curriculum, with its live question count.
+/// A topic from the public curriculum, with its live question count and HSC paper/chapter.
 class CurriculumTopic {
   final int id;
   final String name;
@@ -192,6 +192,11 @@ class CurriculumTopic {
   final String subjectCode;
   final String subjectName;
   final int questions;
+  final int? chapterId;
+  final String chapterName;
+  final String chapterNameBn;
+  final int? paper;
+  final int? chapterNumber;
   const CurriculumTopic({
     required this.id,
     required this.name,
@@ -199,10 +204,18 @@ class CurriculumTopic {
     required this.subjectCode,
     required this.subjectName,
     required this.questions,
+    this.chapterId,
+    this.chapterName = '',
+    this.chapterNameBn = '',
+    this.paper,
+    this.chapterNumber,
   });
 
   String label({required bool bangla}) =>
       bangla && nameBn.isNotEmpty ? nameBn : name;
+
+  String chapterLabel({required bool bangla}) =>
+      bangla && chapterNameBn.isNotEmpty ? chapterNameBn : chapterName;
 }
 
 /// What this learner has done in one topic (GET /api/v2/me/practice-map).
@@ -480,6 +493,11 @@ class LearningInsightsRepository {
               subjectCode: s['code'] as String,
               subjectName: s['name'] as String,
               questions: questions,
+              chapterId: (c['id'] as num?)?.toInt(),
+              chapterName: c['name'] as String? ?? '',
+              chapterNameBn: c['nameBn'] as String? ?? '',
+              paper: (c['paper'] as num?)?.toInt(),
+              chapterNumber: (c['chapterNumber'] as num?)?.toInt(),
             ));
           }
         }
