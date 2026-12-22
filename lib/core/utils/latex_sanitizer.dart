@@ -17,7 +17,13 @@ class LatexSanitizer {
   static final RegExp _hasMathSignal = RegExp(
     r'\$|\\\(|\\\[|\*\*|\\(?:frac|sqrt|times|cdot|vec|hat|lim|int|sum|theta|lambda|omega|alpha|beta|gamma|Delta|pi|sin|cos|tan|text|mathrm|mathbb)\b',
   );
-  static final RegExp _currencyDollar = RegExp(r'\$\d[\d,]*(?:\.\d+)?(?:\s|$|[.,;?!])');
+  static final RegExp _currencyDollar =
+      RegExp(r'\$\d[\d,]*(?:\.\d+)?(?:\s|$|[.,;?!])');
+  static final RegExp _leakedOcrPrefix = RegExp(
+    r'^Question\s+Number:\s*\d+\s*Question\s+Stem\s+with\s+LaTeX\s+Math\s+Expressions:\s*',
+    caseSensitive: false,
+  );
+  static final RegExp _closingMathDollar = RegExp(r'(?<!\s)(?<!\\)\$(?!\d)');
 
   /// Returns true if [raw] contains Markdown bold or any LaTeX math signal.
   static bool needsRichRender(String raw) => _hasMathSignal.hasMatch(raw);
@@ -28,20 +34,42 @@ class LatexSanitizer {
       .replaceAll('\uF0B1', '±')
       .replaceAll('\uF0D7', '×')
       .replaceAll('\uF0B8', '÷')
+      .replaceAll('\uF02B', '+')
       .replaceAll('\uF02D', '−')
-      .replaceAll('\uF03D', '=');
+      .replaceAll('\uF03D', '=')
+      .replaceAll('\uF0A3', '≤')
+      .replaceAll('\uF0B3', '≥')
+      .replaceAll('\uF0B9', '≠')
+      .replaceAll('\uF06C', 'l')
+      .replaceAll('\uF061', 'α')
+      .replaceAll('\uF062', 'β')
+      .replaceAll('\uF067', 'γ')
+      .replaceAll('\uF064', 'δ')
+      .replaceAll('\uF06D', 'μ')
+      .replaceAll('\uF070', 'π')
+      .replaceAll('\uF071', 'θ')
+      .replaceAll('\uF072', 'ρ')
+      .replaceAll('\uF073', 'σ')
+      .replaceAll('\uF077', 'ω')
+      .replaceAll('\uF044', 'Δ')
+      .replaceAll('\uF057', 'Ω');
 
   /// Prepares a full Bangla/English/LaTeX string before block/inline tokenization.
   static String preprocessDocument(String raw) {
     var out = normalizeGlyphs(raw)
+        .replaceFirst(_leakedOcrPrefix, '')
         .replaceAll(r'\r\n', '\n')
         .replaceAllMapped(_doubleEscapedCmd, (m) => '\\${m.group(1)}');
 
-    // Protect currency like "$2,000" from being paired as a math delimiter.
-    // Only escape if there is an odd number of single '$' signs or the '$'
-    // clearly starts a currency amount followed by space/punctuation.
+    // Protect currency like "$2,000" or "$120." from being paired as a math
+    // delimiter, while preserving number-leading math like "$32 ft s^{-1}$"
+    // or "$16 ft$" that has a valid closing '$' on the same line.
     out = out.replaceAllMapped(_currencyDollar, (m) {
       final token = m.group(0)!;
+      final restOfLine = out.substring(m.end).split('\n').first;
+      if (!token.contains(',') && _closingMathDollar.hasMatch(restOfLine)) {
+        return token;
+      }
       return token.replaceFirst(r'$', r'\$');
     });
 

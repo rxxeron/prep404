@@ -26,6 +26,22 @@ void main() {
     expect(out, contains(r'\$120'));
   });
 
+  test('LatexSanitizer preserves number-leading LaTeX with Bangla inside delimiters', () {
+    const input = r'$32 ft s^{-1}আদিবেগে ভূমির সাথে30^\circ$ কোণে নিক্ষেপ করলে $16 ft$ হবে।';
+    final out = LatexSanitizer.preprocessDocument(input);
+    expect(out, contains(r'$32 ft s^{-1}$'));
+    expect(out, contains('আদিবেগে ভূমির সাথে'));
+    expect(out, contains(r'$30^\circ$'));
+    expect(out, contains(r'$16 ft$'));
+  });
+
+  test('LatexSanitizer strips leaked OCR prompt prefix and normalizes PUA glyphs', () {
+    const input =
+        'Question Number: 01 Question Stem with LaTeX Math Expressions: \uF06C=0, m=0';
+    final out = LatexSanitizer.preprocessDocument(input);
+    expect(out, equals('l=0, m=0'));
+  });
+
   test('LatexSanitizer normalizes unsupported macros and double-braced subscripts', () {
     final tex = LatexSanitizer.sanitizeTexExpression(
       r'\\lim_{{x\to 0}} \ce{H2O} + 30\degree \implies y ^ { 2 }',
