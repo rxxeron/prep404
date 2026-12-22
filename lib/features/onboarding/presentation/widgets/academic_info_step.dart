@@ -151,24 +151,29 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
         _isLoading = false;
       });
 
-      // Keep saved batch/year values synchronized with what the dropdowns
-      // actually display so a user who does not touch a dropdown never saves
-      // a hidden default that differs from the visible selection.
-      if (_hscBatchOptions.isNotEmpty &&
-          !_hscBatchOptions.contains(widget.controller.hscBatch)) {
-        widget.controller.setHscDetails(batch: _hscBatchOptions.first);
-      }
-      if (_sscYearOptions.isNotEmpty &&
-          !_sscYearOptions.contains(widget.controller.sscYear)) {
-        widget.controller.setSscDetails(year: _sscYearOptions.first);
-      }
-      if (_aLevelBatchOptions.isNotEmpty &&
-          !_aLevelBatchOptions.contains(widget.controller.aLevelBatch)) {
-        widget.controller.setALevelDetails(batch: _aLevelBatchOptions.first);
-      }
-      if (_oLevelYearOptions.isNotEmpty &&
-          !_oLevelYearOptions.contains(widget.controller.oLevelYear)) {
-        widget.controller.setOLevelDetails(year: _oLevelYearOptions.first);
+      // Keep saved batch/year values synchronized with what the active
+      // curriculum's dropdowns actually display (without touching the inactive
+      // curriculum, whose setter also writes _academicBatch).
+      final isEnglishMedium =
+          widget.controller.medium == StudentMedium.englishMedium;
+      if (!isEnglishMedium) {
+        if (_hscBatchOptions.isNotEmpty &&
+            !_hscBatchOptions.contains(widget.controller.hscBatch)) {
+          widget.controller.setHscDetails(batch: _hscBatchOptions.first);
+        }
+        if (_sscYearOptions.isNotEmpty &&
+            !_sscYearOptions.contains(widget.controller.sscYear)) {
+          widget.controller.setSscDetails(year: _sscYearOptions.first);
+        }
+      } else {
+        if (_aLevelBatchOptions.isNotEmpty &&
+            !_aLevelBatchOptions.contains(widget.controller.aLevelBatch)) {
+          widget.controller.setALevelDetails(batch: _aLevelBatchOptions.first);
+        }
+        if (_oLevelYearOptions.isNotEmpty &&
+            !_oLevelYearOptions.contains(widget.controller.oLevelYear)) {
+          widget.controller.setOLevelDetails(year: _oLevelYearOptions.first);
+        }
       }
 
       // Preserve restored draft values before setDivision clears district fields

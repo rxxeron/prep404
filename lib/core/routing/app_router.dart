@@ -775,6 +775,7 @@ final appRouterProvider =
               final profile = notifier.userProfile;
               final slug = state.pathParameters['slug'] ?? 'live-model-test';
               return LiveModelTestScreen(
+                key: ValueKey('exam-$slug'),
                 slug: slug,
                 candidateName: profile?.name ?? 'Candidate',
                 candidateCollege: profile?.institutionName ?? 'College',
@@ -794,6 +795,7 @@ final appRouterProvider =
                   state.uri.queryParameters['slug'] ??
                   'live-model-test';
               return LiveModelTestScreen(
+                key: ValueKey('exam-$slug'),
                 slug: slug,
                 title: extra['title'] as String?,
                 durationMinutes: extra['durationMinutes'] as int? ?? 30,

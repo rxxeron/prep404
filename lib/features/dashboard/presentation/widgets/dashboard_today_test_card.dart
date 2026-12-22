@@ -110,11 +110,8 @@ class DashboardTodayTestCard extends StatelessWidget {
         final isUpcomingFutureDay = testData['isUpcomingFutureDay'] == true;
         final examState = testData['state']?.toString().toLowerCase() ?? '';
         final isLiveWindow = !isUpcomingFutureDay &&
-            (examState == 'live' ||
-                (examState != 'closed' &&
-                    examState != 'upcoming' &&
-                    nowHour >= 10 &&
-                    nowHour < 22));
+            examState != 'closed' &&
+            (examState == 'live' || (nowHour >= 10 && nowHour < 22));
         final startsAtRaw = testData['startsAtDhaka']?.toString() ??
             testData['starts_at']?.toString() ??
             testData['startsAt']?.toString();
