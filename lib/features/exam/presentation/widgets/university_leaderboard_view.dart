@@ -29,19 +29,21 @@ class UniversityLeaderboardView extends StatelessWidget {
         final rawLeaderboard =
             isLoaded ? (testData!['leaderboard'] as List? ?? []) : [];
 
-        final leaderboardItems = rawLeaderboard.isNotEmpty
-            ? rawLeaderboard
-                .where((item) =>
-                    ((item as Map<String, dynamic>)['name']
-                            ?.toString()
-                            .trim()
-                            .toLowerCase() ??
-                        '') !=
-                    'deleted learner')
-                .map((item) {
-                final m = item as Map<String, dynamic>;
+        final filteredLeaderboard = rawLeaderboard
+            .where((item) =>
+                ((item as Map<String, dynamic>)['name']
+                        ?.toString()
+                        .trim()
+                        .toLowerCase() ??
+                    '') !=
+                'deleted learner')
+            .toList();
+
+        final leaderboardItems = filteredLeaderboard.isNotEmpty
+            ? filteredLeaderboard.asMap().entries.map((entry) {
+                final m = entry.value as Map<String, dynamic>;
                 return UniversityLeaderboardEntry(
-                  rank: m['rank']?.toString() ?? '#',
+                  rank: '#${entry.key + 1}',
                   name: m['name']?.toString() ?? 'Candidate',
                   score: m['score']?.toString() ?? '0.0',
                   badge:
