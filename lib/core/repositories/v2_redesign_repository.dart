@@ -257,7 +257,29 @@ class V2RedesignRepository {
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
-          final parsed = TodaySnapshot.fromJson(decoded);
+          var parsed = TodaySnapshot.fromJson(decoded);
+          // Reconcile due review count with actually renderable cards so Home
+          // never advertises cards that Review will hide (e.g. withheld/gone).
+          if (parsed.review.due > 0) {
+            final renderable = await fetchDueReviewsResult(
+              limit: parsed.review.due.clamp(1, 50),
+            );
+            if (renderable != null && renderable.length != parsed.review.due) {
+              parsed = TodaySnapshot(
+                day: parsed.day,
+                goal: parsed.goal,
+                streak: parsed.streak,
+                review: TodayReviewSummary(
+                  due: renderable.length,
+                  minutes: renderable.isEmpty
+                      ? 0
+                      : (renderable.length * 0.75).ceil(),
+                ),
+                nextStep: parsed.nextStep,
+                isOfflineFallback: parsed.isOfflineFallback,
+              );
+            }
+          }
           if (cacheKey != null) {
             _cache.write(cacheKey, res.body);
           }

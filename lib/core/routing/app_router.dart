@@ -769,13 +769,32 @@ final appRouterProvider =
             },
           ),
           GoRoute(
+            path: 'exam/:slug',
+            name: 'sharedExam',
+            builder: (context, state) {
+              final profile = notifier.userProfile;
+              final slug = state.pathParameters['slug'] ?? 'live-model-test';
+              return LiveModelTestScreen(
+                slug: slug,
+                candidateName: profile?.name ?? 'Candidate',
+                candidateCollege: profile?.institutionName ?? 'College',
+                onExit: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.dashboard),
+              );
+            },
+          ),
+          GoRoute(
             path: 'exams/live',
             name: 'liveModelTest',
             builder: (context, state) {
               final profile = notifier.userProfile;
               final extra = state.extra as Map<String, dynamic>? ?? {};
+              final slug = (extra['slug'] as String?) ??
+                  state.uri.queryParameters['slug'] ??
+                  'live-model-test';
               return LiveModelTestScreen(
-                slug: extra['slug'] as String? ?? 'live-model-test',
+                slug: slug,
                 title: extra['title'] as String?,
                 durationMinutes: extra['durationMinutes'] as int? ?? 30,
                 negativeMark:
@@ -783,7 +802,9 @@ final appRouterProvider =
                 isPracticeMode: extra['isPracticeMode'] as bool? ?? false,
                 candidateName: profile?.name ?? 'Candidate',
                 candidateCollege: profile?.institutionName ?? 'College',
-                onExit: () => context.pop(),
+                onExit: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.dashboard),
               );
             },
           ),

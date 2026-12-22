@@ -107,10 +107,34 @@ class DashboardTodayTestCard extends StatelessWidget {
             : 'Penalty: -${negativeMark.toStringAsFixed(2)}';
 
         final nowHour = DhakaTime.now().hour;
-        final isLiveWindow = nowHour >= 10 && nowHour < 22;
+        final isUpcomingFutureDay = testData['isUpcomingFutureDay'] == true;
+        final examState = testData['state']?.toString().toLowerCase() ?? '';
+        final isLiveWindow = !isUpcomingFutureDay &&
+            (examState == 'live' ||
+                (examState != 'closed' &&
+                    examState != 'upcoming' &&
+                    nowHour >= 10 &&
+                    nowHour < 22));
+        final startsAtRaw = testData['startsAtDhaka']?.toString() ??
+            testData['starts_at']?.toString() ??
+            testData['startsAt']?.toString();
+        final startsAtDt =
+            startsAtRaw != null ? DateTime.tryParse(startsAtRaw) : null;
+        const months = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        ];
+        final upcomingDateLabel = startsAtDt != null
+            ? '${startsAtDt.day} ${months[startsAtDt.month - 1]}'
+            : 'Upcoming';
+        final headerLabel = isUpcomingFutureDay
+            ? '${currentUni.shortCode} Upcoming Test ($upcomingDateLabel)'
+            : "${currentUni.shortCode} Today's Test (10 AM - 10 PM)";
         final attempted = ExamRepository().hasUsedAttempt(examId);
         final enrolledText = attempted
             ? "You've used today's attempt"
+            : isUpcomingFutureDay
+            ? '⏳ Scheduled for $upcomingDateLabel (10:00 AM - 10:00 PM)'
             : !isLiveWindow
             ? (nowHour < 10
                 ? '⏳ Opens Today at 10:00 AM for ${currentUni.shortCode}'
@@ -166,7 +190,7 @@ class DashboardTodayTestCard extends StatelessWidget {
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
-                              "${currentUni.shortCode} Today's Test (10 AM - 10 PM)",
+                              headerLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -230,6 +254,30 @@ class DashboardTodayTestCard extends StatelessWidget {
                       TextButton(
                         onPressed: () => context.push(AppRoutes.examHistory),
                         child: const Text('See result'),
+                      )
+                    else if (!isLiveWindow)
+                      ElevatedButton.icon(
+                        onPressed: null,
+                        icon: Icon(
+                          isUpcomingFutureDay
+                              ? Icons.schedule_rounded
+                              : Icons.lock_clock_rounded,
+                          size: 15,
+                        ),
+                        label: Text(
+                          isUpcomingFutureDay ? 'Opens Soon' : 'Slot Closed',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 12),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          disabledBackgroundColor: colors.surfaceElevated,
+                          disabledForegroundColor: colors.textMuted,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                          elevation: 0,
+                        ),
                       )
                     else
                     PrepBounceTap(
