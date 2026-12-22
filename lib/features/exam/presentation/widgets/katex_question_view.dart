@@ -578,40 +578,64 @@ class MathTextSpan extends StatelessWidget {
     r'\$\$([^$]+?)\$\$|(?<!\\)\$([^$\n]+?)(?<!\\)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]',
   );
 
+  void _appendStyledSpans(List<InlineSpan> spans, String segment) {
+    if (!segment.contains('**')) {
+      spans.add(TextSpan(text: segment));
+      return;
+    }
+    var cursor = 0;
+    for (final match in _boldPattern.allMatches(segment)) {
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: segment.substring(cursor, match.start)));
+      }
+      spans.add(TextSpan(
+        text: match.group(1),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ));
+      cursor = match.end;
+    }
+    if (cursor < segment.length) {
+      spans.add(TextSpan(text: segment.substring(cursor)));
+    }
+  }
+
   Widget _buildLine(String line) {
     final matches = _mathToken.allMatches(line).toList();
     if (matches.isEmpty) {
       return _buildStyledText(line.replaceAll(r'\$', r'$'));
     }
 
-    final children = <Widget>[];
+    final baseStyle = TextStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+    );
+    final spans = <InlineSpan>[];
     var cursor = 0;
     for (final m in matches) {
       if (m.start > cursor) {
         final plain =
             line.substring(cursor, m.start).replaceAll(r'\$', r'$');
-        if (plain.isNotEmpty) children.add(_buildStyledText(plain));
+        if (plain.isNotEmpty) _appendStyledSpans(spans, plain);
       }
       final rawTex =
           (m.group(1) ?? m.group(2) ?? m.group(3) ?? m.group(4) ?? '').trim();
       if (rawTex.isNotEmpty) {
         final tex = LatexSanitizer.sanitizeTexExpression(rawTex);
-        children.add(
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Math.tex(
-              tex,
-              textStyle: TextStyle(fontSize: fontSize, color: color),
-              mathStyle: m.group(1) != null || m.group(4) != null
-                  ? MathStyle.display
-                  : MathStyle.text,
-              onErrorFallback: (_) => Text(
-                LatexSanitizer.readableMathFallback(rawTex),
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: fontWeight,
-                  color: color,
-                  height: height,
+        final isDisplay = m.group(1) != null || m.group(4) != null;
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Math.tex(
+                tex,
+                textStyle: TextStyle(fontSize: fontSize, color: color),
+                mathStyle: isDisplay ? MathStyle.display : MathStyle.text,
+                onErrorFallback: (_) => Text(
+                  LatexSanitizer.readableMathFallback(rawTex),
+                  style: baseStyle,
                 ),
               ),
             ),
@@ -622,12 +646,9 @@ class MathTextSpan extends StatelessWidget {
     }
     if (cursor < line.length) {
       final tail = line.substring(cursor).replaceAll(r'\$', r'$');
-      if (tail.isNotEmpty) children.add(_buildStyledText(tail));
+      if (tail.isNotEmpty) _appendStyledSpans(spans, tail);
     }
 
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: children,
-    );
+    return Text.rich(TextSpan(style: baseStyle, children: spans));
   }
 }

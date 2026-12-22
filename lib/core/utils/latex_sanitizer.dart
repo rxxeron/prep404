@@ -17,19 +17,45 @@ class LatexSanitizer {
   static final RegExp _hasMathSignal = RegExp(
     r'\$|\\\(|\\\[|\*\*|\\(?:frac|sqrt|times|cdot|vec|hat|lim|int|sum|theta|lambda|omega|alpha|beta|gamma|Delta|pi|sin|cos|tan|text|mathrm|mathbb)\b',
   );
-  static final RegExp _currencyDollar = RegExp(r'\$\d[\d,]*(?:\.\d+)?(?:\s|$|[.,;?!])');
+  static final RegExp _currencyDollar =
+      RegExp(r'\$\d[\d,]*(?:\.\d+)?(?:\s|$|[.,;?!])');
+  static final RegExp _leakedOcrPrefix = RegExp(
+    r'^Question\s+Number:\s*\d+\s*Question\s+Stem\s+with\s+LaTeX\s+Math\s+Expressions:\s*',
+    caseSensitive: false,
+  );
+  static final RegExp _quantumL = RegExp(r'\uF06C(?=\s*=\s*[0-3](?:\s*,|\s*$))');
 
   /// Returns true if [raw] contains Markdown bold or any LaTeX math signal.
   static bool needsRichRender(String raw) => _hasMathSignal.hasMatch(raw);
 
-  /// Normalizes legacy Symbol-font PUA glyphs (common in NCTB PDF OCR).
+  /// Normalizes legacy Symbol-font PUA glyphs (common in NCTB PDF OCR) and
+  /// strips leaked OCR prompt prefixes on both plain-text and rich-math paths.
   static String normalizeGlyphs(String raw) => raw
+      .replaceFirst(_leakedOcrPrefix, '')
       .replaceAll('\uF0B0', '°')
       .replaceAll('\uF0B1', '±')
       .replaceAll('\uF0D7', '×')
       .replaceAll('\uF0B8', '÷')
+      .replaceAll('\uF02B', '+')
       .replaceAll('\uF02D', '−')
-      .replaceAll('\uF03D', '=');
+      .replaceAll('\uF03D', '=')
+      .replaceAll('\uF0A3', '≤')
+      .replaceAll('\uF0B3', '≥')
+      .replaceAll('\uF0B9', '≠')
+      .replaceAll(_quantumL, 'l')
+      .replaceAll('\uF06C', 'λ')
+      .replaceAll('\uF061', 'α')
+      .replaceAll('\uF062', 'β')
+      .replaceAll('\uF067', 'γ')
+      .replaceAll('\uF064', 'δ')
+      .replaceAll('\uF06D', 'μ')
+      .replaceAll('\uF070', 'π')
+      .replaceAll('\uF071', 'θ')
+      .replaceAll('\uF072', 'ρ')
+      .replaceAll('\uF073', 'σ')
+      .replaceAll('\uF077', 'ω')
+      .replaceAll('\uF044', 'Δ')
+      .replaceAll('\uF057', 'Ω');
 
   /// Prepares a full Bangla/English/LaTeX string before block/inline tokenization.
   static String preprocessDocument(String raw) {
@@ -37,11 +63,15 @@ class LatexSanitizer {
         .replaceAll(r'\r\n', '\n')
         .replaceAllMapped(_doubleEscapedCmd, (m) => '\\${m.group(1)}');
 
-    // Protect currency like "$2,000" from being paired as a math delimiter.
-    // Only escape if there is an odd number of single '$' signs or the '$'
-    // clearly starts a currency amount followed by space/punctuation.
+    // Protect currency like "$2,000" or "$5" from being paired as a math
+    // delimiter, while preserving number-leading math like "$32 ft s^{-1}$"
+    // or "$16 ft$" whose immediately next '$' on the line closes the span.
     out = out.replaceAllMapped(_currencyDollar, (m) {
       final token = m.group(0)!;
+      final restOfLine = out.substring(m.end).split('\n').first;
+      if (!token.contains(',') && _hasImmediateClosingMathDollar(restOfLine)) {
+        return token;
+      }
       return token.replaceFirst(r'$', r'\$');
     });
 
@@ -63,6 +93,18 @@ class LatexSanitizer {
     });
 
     return out;
+  }
+
+  static bool _hasImmediateClosingMathDollar(String restOfLine) {
+    final idx = restOfLine.indexOf(r'$');
+    if (idx <= 0) return false;
+    final prev = restOfLine[idx - 1];
+    if (prev == r'\' || prev.trim().isEmpty) return false;
+    if (idx + 1 < restOfLine.length &&
+        RegExp(r'\d').hasMatch(restOfLine[idx + 1])) {
+      return false;
+    }
+    return true;
   }
 
   static String _splitBanglaOutOfInlineMath(String inner) {
