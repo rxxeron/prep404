@@ -143,9 +143,12 @@ class ExamModeSelectionView extends StatelessWidget {
               icon: Icons.radio_button_checked_rounded,
               iconColor: colors.accentAmber,
               title: 'OMR Bubble Sheet Simulation',
-              timeBadge: '${durationMinutes + 15} Mins (+15m)',
-              description:
-                  'Authentic pencil bubble sheet simulator. Extra 15 mins buffer time granted to simulate offline private university test halls.',
+              timeBadge: isPracticeMode
+                  ? '${durationMinutes + 15} Mins (+15m)'
+                  : '$durationMinutes Mins',
+              description: isPracticeMode
+                  ? 'Authentic pencil bubble sheet simulator with extra 15 mins practice buffer.'
+                  : 'Authentic pencil bubble sheet simulator with locked bubble selection, matching offline exam halls.',
               highlightBadge: 'AUTHENTIC EXAM HALL OMR',
               onTap: () => onSelectMode(ExamRunnerMode.omrBubble),
             ),

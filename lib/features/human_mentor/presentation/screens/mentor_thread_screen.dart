@@ -68,6 +68,8 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
         _ended = false;
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
               content: Text(
                   same ? s.mentorReconnectedSame : s.mentorReconnectedOther)));
         }
@@ -91,7 +93,10 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
       await HumanMentorRepository().rate(widget.requestId, stars);
       if (!mounted) return;
       setState(() => _ended = true);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.mentorThanks)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+          content: Text(s.mentorThanks)));
       await _load();
     } on MentorApiException catch (e) {
       if (mounted) setState(() => _error = e.message);

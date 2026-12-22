@@ -524,18 +524,40 @@ class MathTextSpan extends StatelessWidget {
     return _buildLine(sanitized);
   }
 
+  static final RegExp _boldPattern = RegExp(r'\*\*(.+?)\*\*');
+
+  Widget _buildStyledText(String segment) {
+    final baseStyle = TextStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+    );
+    if (!segment.contains('**')) {
+      return Text(segment, style: baseStyle);
+    }
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final match in _boldPattern.allMatches(segment)) {
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: segment.substring(cursor, match.start)));
+      }
+      spans.add(TextSpan(
+        text: match.group(1),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ));
+      cursor = match.end;
+    }
+    if (cursor < segment.length) {
+      spans.add(TextSpan(text: segment.substring(cursor)));
+    }
+    return Text.rich(TextSpan(style: baseStyle, children: spans));
+  }
+
   Widget _buildLine(String line) {
     final parts = line.split(r'$');
     if (parts.length <= 1) {
-      return Text(
-        line,
-        style: TextStyle(
-          fontSize: fontSize,
-          fontWeight: fontWeight,
-          color: color,
-          height: height,
-        ),
-      );
+      return _buildStyledText(line);
     }
 
     return Wrap(
@@ -560,15 +582,7 @@ class MathTextSpan extends StatelessWidget {
             ),
           );
         } else {
-          return Text(
-            part,
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              color: color,
-              height: height,
-            ),
-          );
+          return _buildStyledText(part);
         }
       }),
     );

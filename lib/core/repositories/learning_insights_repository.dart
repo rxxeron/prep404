@@ -54,15 +54,34 @@ class TopicStanding {
     required this.openMistakes,
   });
 
-  factory TopicStanding.fromJson(Map<String, dynamic> j) => TopicStanding(
-        topicId: (j['topicId'] as num).toInt(),
-        subjectCode: j['subjectCode'] as String? ?? 'unknown',
-        seen: (j['seen'] as num?)?.toInt() ?? 0,
-        accuracy: (j['accuracy'] as num?)?.toInt(),
-        mastery: (j['mastery'] as num?)?.toInt() ?? 0,
-        level: j['level'] as String? ?? 'new',
-        openMistakes: (j['openMistakes'] as num?)?.toInt() ?? 0,
-      );
+  factory TopicStanding.fromJson(Map<String, dynamic> j) {
+    final seen = (j['seen'] as num?)?.toInt() ?? 0;
+    final correct = (j['correct'] as num?)?.toInt();
+    final rawMastery = (j['mastery'] as num?)?.toInt();
+    final ewma = (j['ewma'] as num?)?.toDouble();
+    final mastery = rawMastery ?? (ewma != null ? (ewma * 100).round().clamp(0, 100) : 0);
+    final rawAccuracy = (j['accuracy'] as num?)?.toInt();
+    final accuracy = rawAccuracy ?? (correct != null && seen > 0 ? ((correct / seen) * 100).round() : null);
+    final level = (j['level'] as String?) ??
+        (seen == 0
+            ? 'new'
+            : mastery >= 80
+                ? 'mastered'
+                : mastery >= 65
+                    ? 'strong'
+                    : mastery >= 40
+                        ? 'learning'
+                        : 'weak');
+    return TopicStanding(
+      topicId: ((j['topicId'] ?? j['topic_id']) as num).toInt(),
+      subjectCode: (j['subjectCode'] ?? j['subject_code']) as String? ?? 'general',
+      seen: seen,
+      accuracy: accuracy,
+      mastery: mastery,
+      level: level,
+      openMistakes: ((j['openMistakes'] ?? j['open_mistakes']) as num?)?.toInt() ?? 0,
+    );
+  }
 }
 
 class Recommendation {
@@ -106,19 +125,53 @@ class LearnerInsights {
     required this.recommendations,
   });
 
-  bool get isEmpty => subjects.isEmpty && recommendations.isEmpty;
+  bool get isEmpty =>
+      subjects.isEmpty &&
+      weakTopics.isEmpty &&
+      strengths.isEmpty &&
+      recommendations.isEmpty;
 
   factory LearnerInsights.fromJson(Map<String, dynamic> j) {
     List<Map<String, dynamic>> list(String k) => ((j[k] as List?) ?? const [])
         .whereType<Map>()
         .map((m) => Map<String, dynamic>.from(m))
         .toList();
+
+    final rawSubjects = list('subjects').map(SubjectStanding.fromJson).toList();
+    final rawWeak = (list('weakTopics').isNotEmpty
+            ? list('weakTopics')
+            : list('weakestTopics'))
+        .map(TopicStanding.fromJson)
+        .toList();
+    final rawStrengths = (list('strengths').isNotEmpty
+            ? list('strengths')
+            : list('strongestTopics'))
+        .map(TopicStanding.fromJson)
+        .toList();
+    var recs = list('recommendations').map(Recommendation.fromJson).toList();
+
+    // Synthesize actionable recommendations from weakest topics when v2 /me/insights omits them.
+    if (recs.isEmpty && rawWeak.isNotEmpty) {
+      recs = rawWeak
+          .take(3)
+          .map(
+            (t) => Recommendation(
+              kind: 'practice_topic',
+              reason:
+                  'Mastery is ${t.mastery}% (${t.seen} answered) — drill this topic to lift your score.',
+              topicId: t.topicId,
+              subjectCode: t.subjectCode == 'general' ? null : t.subjectCode,
+              practice: {'topicId': t.topicId, 'count': 10},
+            ),
+          )
+          .toList();
+    }
+
     return LearnerInsights(
-      subjects: list('subjects').map(SubjectStanding.fromJson).toList(),
-      weakTopics: list('weakTopics').map(TopicStanding.fromJson).toList(),
-      strengths: list('strengths').map(TopicStanding.fromJson).toList(),
-      recommendations:
-          list('recommendations').map(Recommendation.fromJson).toList(),
+      subjects: rawSubjects,
+      weakTopics: rawWeak,
+      strengths: rawStrengths,
+      recommendations: recs,
     );
   }
 }
