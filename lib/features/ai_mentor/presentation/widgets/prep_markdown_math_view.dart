@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/latex_sanitizer.dart';
 
 /// Renders Markdown (headings, bold, italic, bullets, dividers) + LaTeX math
 /// (`$$...$$`, `\[...\]`, `$...$`, `\(...\)`) cleanly for Prep404 Bhaiya chat bubbles.
@@ -20,7 +21,8 @@ class PrepMarkdownMathView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final blocks = _splitBlocks(data);
+    final preprocessed = LatexSanitizer.preprocessDocument(data);
+    final blocks = _splitBlocks(preprocessed);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,10 +55,13 @@ class PrepMarkdownMathView extends StatelessWidget {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Math.tex(
-                block.text,
+                LatexSanitizer.sanitizeTexExpression(block.text),
                 mathStyle: MathStyle.display,
                 textStyle: baseStyle.copyWith(fontSize: (baseStyle.fontSize ?? 14) + 1),
-                onErrorFallback: (_) => Text(block.text, style: baseStyle),
+                onErrorFallback: (_) => Text(
+                  LatexSanitizer.readableMathFallback(block.text),
+                  style: baseStyle,
+                ),
               ),
             ),
           );
@@ -141,17 +146,39 @@ class PrepMarkdownMathView extends StatelessWidget {
     return result;
   }
 
+  Widget _inlineMathWidget(String rawTex, TextStyle style) {
+    final sanitized = LatexSanitizer.sanitizeTexExpression(rawTex);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 1),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Math.tex(
+          sanitized,
+          mathStyle: MathStyle.text,
+          textStyle: style,
+          onErrorFallback: (_) => Text(
+            LatexSanitizer.readableMathFallback(rawTex),
+            style: style,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildRichLine(String line, TextStyle style) {
     final spans = <InlineSpan>[];
     // Matches: inline math $...$ or \(...\), bold **...**, italic *...*, inline code `...`
     final tokenPattern = RegExp(
-      r'\$([^$\n]+?)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*|\*([^*\n]+?)\*|`([^`\n]+?)`',
+      r'(?<!\\)\$([^$\n]+?)(?<!\\)\$|\\\((.+?)\\\)|\*\*(.+?)\*\*|\*([^*\n]+?)\*|`([^`\n]+?)`',
     );
 
     int cursor = 0;
     for (final m in tokenPattern.allMatches(line)) {
       if (m.start > cursor) {
-        spans.add(TextSpan(text: line.substring(cursor, m.start), style: style));
+        spans.add(TextSpan(
+          text: line.substring(cursor, m.start).replaceAll(r'\$', r'$'),
+          style: style,
+        ));
       }
 
       final inlineTex = m.group(1) ?? m.group(2);
@@ -163,15 +190,7 @@ class PrepMarkdownMathView extends StatelessWidget {
         spans.add(
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1),
-              child: Math.tex(
-                inlineTex.trim(),
-                mathStyle: MathStyle.text,
-                textStyle: style,
-                onErrorFallback: (_) => Text(inlineTex, style: style),
-              ),
-            ),
+            child: _inlineMathWidget(inlineTex, style),
           ),
         );
       } else if (boldText != null) {
@@ -197,7 +216,10 @@ class PrepMarkdownMathView extends StatelessWidget {
     }
 
     if (cursor < line.length) {
-      spans.add(TextSpan(text: line.substring(cursor), style: style));
+      spans.add(TextSpan(
+        text: line.substring(cursor).replaceAll(r'\$', r'$'),
+        style: style,
+      ));
     }
 
     return Text.rich(TextSpan(children: spans));
@@ -205,31 +227,29 @@ class PrepMarkdownMathView extends StatelessWidget {
 
   List<InlineSpan> _parseInnerMath(String text, TextStyle style) {
     final innerSpans = <InlineSpan>[];
-    final mathPattern = RegExp(r'\$([^$\n]+?)\$|\\\((.+?)\\\)');
+    final mathPattern = RegExp(r'(?<!\\)\$([^$\n]+?)(?<!\\)\$|\\\((.+?)\\\)');
     int pos = 0;
     for (final m in mathPattern.allMatches(text)) {
       if (m.start > pos) {
-        innerSpans.add(TextSpan(text: text.substring(pos, m.start), style: style));
+        innerSpans.add(TextSpan(
+          text: text.substring(pos, m.start).replaceAll(r'\$', r'$'),
+          style: style,
+        ));
       }
       final tex = (m.group(1) ?? m.group(2) ?? '').trim();
       innerSpans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 1),
-            child: Math.tex(
-              tex,
-              mathStyle: MathStyle.text,
-              textStyle: style,
-              onErrorFallback: (_) => Text(tex, style: style),
-            ),
-          ),
+          child: _inlineMathWidget(tex, style),
         ),
       );
       pos = m.end;
     }
     if (pos < text.length) {
-      innerSpans.add(TextSpan(text: text.substring(pos), style: style));
+      innerSpans.add(TextSpan(
+        text: text.substring(pos).replaceAll(r'\$', r'$'),
+        style: style,
+      ));
     }
     return innerSpans;
   }
