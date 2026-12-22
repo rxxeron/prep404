@@ -232,6 +232,8 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
           content: Text(e.toString().replaceFirst('Exception: ', '')),
           backgroundColor: context.colors.dangerRed,
         ),

@@ -16,7 +16,11 @@ class NationalLeaderboardView extends StatelessWidget {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: overallLeaderboardFuture,
       builder: (context, snapshot) {
-        final rankings = snapshot.data ?? [];
+        final rankings = (snapshot.data ?? [])
+            .where((item) =>
+                (item['name']?.toString().trim().toLowerCase() ?? '') !=
+                'deleted learner')
+            .toList();
         final isLoading = snapshot.connectionState == ConnectionState.waiting;
 
         return Column(
