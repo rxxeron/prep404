@@ -7,6 +7,7 @@ import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
 import '../widgets/topic_blocks.dart';
+import 'practice_session_screen.dart';
 
 typedef MoreDestination = ({String label, IconData icon, String route});
 
@@ -48,6 +49,7 @@ List<MoreDestination> moreDestinations(BuildContext context) => [
 class RedesignPracticeTopicsScreen extends StatefulWidget {
   final LearningInsightsRepository? insights;
   final ValueChanged<CurriculumTopic>? onStartTopic;
+  final ValueChanged<PracticeRequest>? onStartCustomPractice;
 
   /// Opens another part of the app by route.
   final ValueChanged<String>? onOpen;
@@ -56,6 +58,7 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
     super.key,
     this.insights,
     this.onStartTopic,
+    this.onStartCustomPractice,
     this.onOpen,
   });
 
@@ -140,6 +143,18 @@ class _RedesignPracticeTopicsScreenState
               practice: _practice,
               wide: wide,
               onStartTopic: widget.onStartTopic,
+              onStartCustomPractice: widget.onStartCustomPractice == null
+                  ? null
+                  : (selected, count) {
+                      final bangla = AppStrings.of(context).isBangla;
+                      final request = _buildCustomRequest(
+                        context,
+                        selected,
+                        count,
+                        bangla: bangla,
+                      );
+                      widget.onStartCustomPractice!(request);
+                    },
             ),
             const SizedBox(height: RedesignSpacing.s24),
             Text(context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
@@ -157,5 +172,42 @@ class _RedesignPracticeTopicsScreenState
         ),
       );
     });
+  }
+
+  PracticeRequest _buildCustomRequest(
+    BuildContext context,
+    List<CurriculumTopic> selected,
+    int questionCount, {
+    required bool bangla,
+  }) {
+    if (selected.length == 1) {
+      final t = selected.first;
+      return PracticeRequest.topic(
+        t.id,
+        '${t.subjectName} · ${t.label(bangla: bangla)}',
+        size: questionCount,
+      );
+    }
+    final ids = selected.map((t) => t.id).take(20).toList();
+    final uniqueChapters = selected
+        .map((t) => t.chapterLabel(bangla: bangla))
+        .where((name) => name.isNotEmpty)
+        .toSet();
+    final uniqueSubjects = selected.map((t) => t.subjectName).toSet();
+    final String title;
+    if (uniqueChapters.length == 1 && uniqueSubjects.length == 1) {
+      title = '${uniqueSubjects.first} · ${uniqueChapters.first}';
+    } else if (uniqueSubjects.length == 1) {
+      title = context.tr(
+        '${uniqueSubjects.first} · Custom (${ids.length} topics)',
+        '${uniqueSubjects.first} · কাস্টম (${ids.length} টপিক)',
+      );
+    } else {
+      title = context.tr(
+        'Custom Practice (${ids.length} topics)',
+        'কাস্টম অনুশীলন (${ids.length} টপিক)',
+      );
+    }
+    return PracticeRequest.mixed(ids, title, size: questionCount);
   }
 }

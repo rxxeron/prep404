@@ -273,6 +273,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
               page(RedesignPracticeTopicsScreen(
                 insights: widget.insights,
                 onStartTopic: _startTopic,
+                onStartCustomPractice: _startSession,
                 onOpen: _open,
               )),
               page(ReviewScreen(repository: widget.repository)),
