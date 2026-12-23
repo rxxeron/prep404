@@ -1,0 +1,40 @@
+name: Uptime check
+
+# Watches the live addresses from outside. Phone messages need two repository secrets, ALERT_TELEGRAM_BOT_TOKEN and
+# ALERT_TELEGRAM_CHAT_ID. Without them a failed run still shows here and GitHub emails whoever last edited the schedule.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/uptime/**"
+      - ".github/workflows/uptime.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: uptime-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test the checker
+        if: github.event_name == 'pull_request'
+        run: node --test tools/uptime/check.test.mjs
+      - name: Check every address
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_TELEGRAM_BOT_TOKEN: ${{ secrets.ALERT_TELEGRAM_BOT_TOKEN }}
+          ALERT_TELEGRAM_CHAT_ID: ${{ secrets.ALERT_TELEGRAM_CHAT_ID }}
+        run: |
+          PREVIOUS=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow uptime.yml --branch main --status completed --limit 1 --json conclusion --jq '.[0].conclusion // ""')
+          export PREVIOUS
+          node tools/uptime/check.mjs
