@@ -32,6 +32,9 @@ class BatchedHintSheet extends StatefulWidget {
     this.repository,
   });
 
+  /// A learner in the middle of a question should not wait longer than this.
+  static const waitLimit = Duration(seconds: 20);
+
   /// Session-scoped cache so reopening hints for the same question costs 0 AI calls.
   static final Map<String, List<String>> _hintCache = {};
 
@@ -157,7 +160,9 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
           'HINT 3: (first concrete setup step without the final answer)\n\n'
           'Question:\n${widget.questionStem}$optLines';
 
-      final reply = await _repo.askBhaiya(prompt, topic: widget.topic);
+      final reply = await _repo
+          .askBhaiya(prompt, topic: widget.topic)
+          .timeout(BatchedHintSheet.waitLimit);
       final parsed = BatchedHintSheet.parseBatchedHints(reply);
       if (!mounted) return;
       if (parsed.isEmpty) {
@@ -181,8 +186,8 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
       setState(() {
         _loading = false;
         _error = context.tr(
-          'Bhaiya AI is waking up or offline. Try again in a moment.',
-          'ভাইয়া এআই চালু হচ্ছে বা অফলাইন। একটু পরে আবার চেষ্টা করো।',
+          'No hint right now. Try again, or check your answer to read the explanation.',
+          'এখন হিন্ট পাওয়া গেল না। আবার চেষ্টা করো, অথবা উত্তর দিয়ে ব্যাখ্যা পড়ো।',
         );
       });
     }

@@ -921,7 +921,10 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
           onPressed: () {
             showDialog(
               context: context,
-              builder: (ctx) => ExamQuitConfirmDialog(onQuit: widget.onExit),
+              builder: (ctx) => ExamQuitConfirmDialog(
+                onQuit: widget.onExit,
+                answersAreSaved: _examSessionId != null,
+              ),
             );
           },
         ),

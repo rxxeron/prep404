@@ -313,6 +313,18 @@ class ExamRepository {
     return error.contains(' ') ? error : fallback;
   }
 
+  /// When an exam that has not started yet opens, or null if it isn't listed.
+  Future<String?> _opensAt(String slug) async {
+    final exams = await fetchLiveExams(limit: 200);
+    for (final e in exams) {
+      if (e['slug'] != slug && e['id'] != slug) continue;
+      final at = DateTime.tryParse(e['opens_at']?.toString() ?? '');
+      if (at == null || !at.isAfter(DateTime.now())) return null;
+      return DhakaTime.label(e['opens_at']);
+    }
+    return null;
+  }
+
   /// Start a backend-owned attempt. This request is deliberately not retried
   /// through host fallbacks because starting a session writes telemetry rows.
   Future<StartedExamSession> startDynamicExamSession(String slug) async {
@@ -335,6 +347,10 @@ class ExamRepository {
       if (data?['error'] == 'attempt_limit') {
         markAttemptUsed(slug);
         throw const ExamAttemptUsedException();
+      }
+      if (data?['error'] == 'exam_not_open') {
+        final opens = await _opensAt(slug);
+        if (opens != null) throw StateError('This exam opens on $opens.');
       }
       throw StateError(_examError(
           data, 'This exam could not be started. Please try again.'));

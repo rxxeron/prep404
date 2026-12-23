@@ -88,9 +88,13 @@ class ExamSubmitConfirmDialog extends StatelessWidget {
 class ExamQuitConfirmDialog extends StatelessWidget {
   final VoidCallback onQuit;
 
+  /// Whether the server keeps the answers of this attempt.
+  final bool answersAreSaved;
+
   const ExamQuitConfirmDialog({
     super.key,
     required this.onQuit,
+    this.answersAreSaved = false,
   });
 
   @override
@@ -105,7 +109,10 @@ class ExamQuitConfirmDialog extends StatelessWidget {
       ),
       title: Text('Quit Examination?', style: TextStyle(color: colors.textPrimary)),
       content: Text(
-        'If you leave now, your progress will not be saved.',
+        answersAreSaved
+            ? 'Your answers are saved. The clock keeps running, and you can '
+                'come back until the time is up.'
+            : 'If you leave now, your answers will not be saved.',
         style: TextStyle(color: colors.textSecondary),
       ),
       actions: [

@@ -16,7 +16,10 @@ import 'package:prep404/core/services/supabase_service.dart';
 import 'package:prep404/features/analytics/data/models/exam_history_item.dart';
 import 'package:prep404/features/analytics/presentation/screens/exam_history_screen.dart';
 import 'package:prep404/features/analytics/presentation/screens/exam_script_review_screen.dart';
+import 'package:prep404/core/utils/dhaka_time.dart';
 import 'package:prep404/features/exam/presentation/screens/live_model_test_screen.dart';
+import 'package:prep404/features/exam/presentation/screens/model_test_catalog_screen.dart';
+import 'package:prep404/features/exam/presentation/widgets/exam_dialogs.dart';
 import 'package:prep404/features/exam/presentation/widgets/exam_timer_pill.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -144,6 +147,80 @@ void main() {
       await ExamRepository().fetchVaultQuestionIds();
     }, () => MockClient((req) async => _server(req)));
     expect(SupabaseService().currentUser?.id, 'u1');
+  });
+
+  Map<String, dynamic> listed(String slug, String title, Duration opensIn) {
+    final opens = DateTime.now().toUtc().add(opensIn);
+    return {
+      'id': 'id-$slug',
+      'slug': slug,
+      'title': title,
+      'state': 'live',
+      'institution_code': 'AUST',
+      'category_slug': 'model_test',
+      'opens_at': opens.toIso8601String(),
+      'closes_at': opens.add(const Duration(days: 2)).toIso8601String(),
+      'questionCount': 60,
+      'durationMinutes': 45,
+      'negativeMark': 0.25,
+    };
+  }
+
+  testWidgets('an exam that has not started says when it opens',
+      (tester) => http.runWithClient(() async {
+            final exam = listed('later', 'Later', const Duration(hours: 30));
+            _server = (req) => req.url.path.endsWith('/attempts')
+                ? _json({'error': 'exam_not_open'}, 409)
+                : _json({
+                    'exams': [exam]
+                  });
+            await _open(tester, _exam('later'));
+            await _settle(tester, 2);
+            expect(
+                find.textContaining(
+                    'opens on ${DhakaTime.label(exam['opens_at'])}'),
+                findsOneWidget);
+            await _leave(tester);
+          }, () => MockClient((req) async => _server(req))));
+
+  testWidgets('the catalog shows the server\'s own numbers and start times',
+      (tester) => http.runWithClient(() async {
+            final later =
+                listed('later', 'Later paper', const Duration(hours: 30));
+            var starts = 0;
+            _server = (req) {
+              if (req.url.path.endsWith('/attempts')) starts++;
+              return _json({
+                'exams': [
+                  listed('now', 'Open paper', const Duration(hours: -1)),
+                  later,
+                ]
+              });
+            };
+            await _open(tester, const ModelTestCatalogScreen());
+            await _settle(tester, 2);
+            expect(find.text('60 questions • 45 min • -0.25 per wrong answer'),
+                findsNWidgets(2));
+            expect(find.text('LIVE NOW'), findsOneWidget);
+            expect(find.text('Opens ${DhakaTime.label(later['opens_at'])}'),
+                findsOneWidget);
+            expect(find.textContaining('Registered'), findsNothing);
+            await tester.tap(find.text('Start exam'));
+            await _settle(tester);
+            expect(find.text('Start this exam now?'), findsOneWidget);
+            await tester.tap(find.text('Not yet'));
+            await _settle(tester);
+            expect(starts, 0);
+            await _leave(tester);
+          }, () => MockClient((req) async => _server(req))));
+
+  testWidgets('leaving an exam tells the truth about saved answers',
+      (tester) async {
+    await _open(tester,
+        ExamQuitConfirmDialog(onQuit: () {}, answersAreSaved: true));
+    expect(find.textContaining('Your answers are saved'), findsOneWidget);
+    await _open(tester, ExamQuitConfirmDialog(onQuit: () {}));
+    expect(find.textContaining('will not be saved'), findsOneWidget);
   });
 
   testWidgets('accepted answers are locked while marking takes long',
