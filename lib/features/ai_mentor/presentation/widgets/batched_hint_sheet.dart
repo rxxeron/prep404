@@ -186,8 +186,8 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
       setState(() {
         _loading = false;
         _error = context.tr(
-          'No hint right now. Try again, or check your answer to read the explanation.',
-          'এখন হিন্ট পাওয়া গেল না। আবার চেষ্টা করো, অথবা উত্তর দিয়ে ব্যাখ্যা পড়ো।',
+          'No hint right now. Try again in a moment.',
+          'এখন হিন্ট পাওয়া গেল না। একটু পর আবার চেষ্টা করো।',
         );
       });
     }

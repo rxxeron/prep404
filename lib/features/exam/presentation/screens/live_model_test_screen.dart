@@ -923,7 +923,9 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
               context: context,
               builder: (ctx) => ExamQuitConfirmDialog(
                 onQuit: widget.onExit,
-                answersAreSaved: _examSessionId != null,
+                answersAreSaved:
+                    _examSessionId != null && !widget.isPracticeMode,
+                hasUnsavedAnswers: _autosaver.hasUnsaved,
               ),
             );
           },

@@ -214,11 +214,32 @@ void main() {
             await _leave(tester);
           }, () => MockClient((req) async => _server(req))));
 
+  testWidgets('an exam in the open catalog becomes startable when it opens',
+      (tester) => http.runWithClient(() async {
+            final soon = listed('soon', 'Soon', const Duration(seconds: 4));
+            _server = (_) => _json({
+                  'exams': [soon]
+                });
+            await _open(tester, const ModelTestCatalogScreen());
+            expect(find.text('Start exam'), findsNothing);
+            await tester.runAsync(
+                () => Future<void>.delayed(const Duration(seconds: 4)));
+            await _settle(tester, 6);
+            expect(find.text('Start exam'), findsOneWidget);
+            await _leave(tester);
+          }, () => MockClient((req) async => _server(req))));
+
   testWidgets('leaving an exam tells the truth about saved answers',
       (tester) async {
     await _open(tester,
         ExamQuitConfirmDialog(onQuit: () {}, answersAreSaved: true));
     expect(find.textContaining('Your answers are saved'), findsOneWidget);
+    await _open(
+        tester,
+        ExamQuitConfirmDialog(
+            onQuit: () {}, answersAreSaved: true, hasUnsavedAnswers: true));
+    expect(find.textContaining('not saved yet'), findsOneWidget);
+    expect(find.textContaining('Your answers are saved'), findsNothing);
     await _open(tester, ExamQuitConfirmDialog(onQuit: () {}));
     expect(find.textContaining('will not be saved'), findsOneWidget);
   });

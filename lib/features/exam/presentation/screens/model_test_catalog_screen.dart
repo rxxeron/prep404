@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -28,10 +30,39 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   String _selectedTypeFilter =
       'all'; // 'all', 'model_test', 'uni_exam', 'section_exam'
 
+  /// Redraws the list when the next exam opens or closes.
+  Timer? _nextChange;
+
   @override
   void initState() {
     super.initState();
     _loadExams();
+  }
+
+  @override
+  void dispose() {
+    _nextChange?.cancel();
+    super.dispose();
+  }
+
+  void _watchSchedule() {
+    _nextChange?.cancel();
+    final now = DateTime.now();
+    final changes = [
+      for (final exam in _exams)
+        for (final key in const ['opens_at', 'closes_at'])
+          DateTime.tryParse(exam[key]?.toString() ?? ''),
+    ].whereType<DateTime>().where((t) => t.isAfter(now)).toList()
+      ..sort();
+    if (changes.isEmpty) return;
+    // At most an hour at a time: browsers cut very long timers short.
+    final wait = changes.first.difference(now) + const Duration(seconds: 1);
+    const hour = Duration(hours: 1);
+    _nextChange = Timer(wait < hour ? wait : hour, () {
+      if (!mounted) return;
+      setState(() {});
+      _watchSchedule();
+    });
   }
 
   Future<void> _loadExams() async {
@@ -43,6 +74,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
           _exams = list;
           _isLoading = false;
         });
+        _watchSchedule();
       }
     } catch (_) {
       if (mounted) {

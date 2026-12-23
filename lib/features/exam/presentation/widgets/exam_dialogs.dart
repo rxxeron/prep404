@@ -91,10 +91,14 @@ class ExamQuitConfirmDialog extends StatelessWidget {
   /// Whether the server keeps the answers of this attempt.
   final bool answersAreSaved;
 
+  /// Whether some answers have not reached the server yet.
+  final bool hasUnsavedAnswers;
+
   const ExamQuitConfirmDialog({
     super.key,
     required this.onQuit,
     this.answersAreSaved = false,
+    this.hasUnsavedAnswers = false,
   });
 
   @override
@@ -109,10 +113,14 @@ class ExamQuitConfirmDialog extends StatelessWidget {
       ),
       title: Text('Quit Examination?', style: TextStyle(color: colors.textPrimary)),
       content: Text(
-        answersAreSaved
-            ? 'Your answers are saved. The clock keeps running, and you can '
-                'come back until the time is up.'
-            : 'If you leave now, your answers will not be saved.',
+        !answersAreSaved
+            ? 'If you leave now, your answers will not be saved.'
+            : hasUnsavedAnswers
+                ? 'Your latest answers are not saved yet. If you leave now, '
+                    'you may lose them. The clock keeps running, and you can '
+                    'come back until the time is up.'
+                : 'Your answers are saved. The clock keeps running, and you '
+                    'can come back until the time is up.',
         style: TextStyle(color: colors.textSecondary),
       ),
       actions: [
