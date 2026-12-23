@@ -78,6 +78,30 @@ void main() {
     expect(find.byType(RedesignBottomNav), findsOneWidget);
   });
 
+  // 23 Dec, live: one more link pushed the profile off the bottom of a laptop screen.
+  for (final height in [650.0, 784.0]) {
+    testWidgets('Bhaiya and the profile stay in view at $height px',
+        (tester) async {
+      tester.view.physicalSize = Size(1280, height);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const ProviderScope(
+          child: MaterialApp(home: RedesignAppShell())));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      for (final label in ['Ask Bhaiya', 'Account']) {
+        expect(tester.getRect(find.text(label)).bottom, lessThan(height),
+            reason: '$label is cut off');
+      }
+      final last = find.text('My classes');
+      await tester.ensureVisible(last);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.getRect(last).bottom,
+          lessThan(tester.getRect(find.text('Ask Bhaiya')).top));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('OnboardingFlowScreen adapts between desktop sidebar and mobile',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
