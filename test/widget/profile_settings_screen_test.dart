@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/user_profile.dart';
 import 'package:prep404/core/models/university_target.dart';
+import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/dashboard/presentation/screens/profile_settings_screen.dart';
 
 void main() {
@@ -18,6 +19,23 @@ void main() {
         'nsu': ['seps_cse'],
       },
     );
+
+    // 23 Dec, live: logging out clears the switch on the phone, so everyone who signed in was told to turn on
+    // reminders that were already on.
+    for (final (saved, text) in [
+      (null, 'Practice reminders are turned on'),
+      (true, 'Practice reminders are turned on'),
+      (false, 'Turn on notifications so you never miss practice!'),
+    ]) {
+      testWidgets('the reminder line is right when the phone holds $saved', (tester) async {
+        final cache = CacheService();
+        if (saved != null) cache.write('practice_reminders_enabled', saved);
+        addTearDown(() => cache.remove('practice_reminders_enabled'));
+        await tester.pumpWidget(MaterialApp(home: ProfileSettingsScreen(profile: testProfile, onLogOut: () {})));
+        expect(find.text(text), findsOneWidget);
+        expect(find.textContaining('on this device'), findsNothing);
+      });
+    }
 
     testWidgets('renders all Prep404-style profile sections in English',
         (WidgetTester tester) async {
@@ -44,7 +62,7 @@ void main() {
       // Verify reminder banner and link account
       expect(
           find.textContaining(
-              'Turn on notifications so you never miss practice!'),
+              'Practice reminders are turned on'),
           findsOneWidget);
       expect(find.text('Linked Accounts'), findsOneWidget);
 

@@ -54,7 +54,7 @@ class ProfileSettingsScreen extends StatefulWidget {
 
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   late UserProfile _currentProfile;
-  bool _practiceRemindersEnabled = false;
+  bool _practiceRemindersEnabled = true;
   bool _analyticsConsentEnabled = true;
   bool _analyticsConsentLoading = false;
   bool _analyticsConsentAvailable = true;
@@ -67,8 +67,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   void initState() {
     super.initState();
     _currentProfile = widget.profile;
+    // On until the learner turns them off, as on the server.
     _practiceRemindersEnabled =
-        CacheService().read<bool>('practice_reminders_enabled') ?? false;
+        CacheService().read<bool>('practice_reminders_enabled') ?? true;
     // Reflect the effective AnalyticsService state (not legacy cache).
     _analyticsConsentEnabled = AnalyticsService().enabled;
     _loadAnalyticsConsent();
@@ -694,7 +695,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           const SizedBox(height: 2),
                           Text(
                             _practiceRemindersEnabled
-                                ? 'Your reminder preference is saved on this device'
+                                ? 'Tap to choose which reminders you get'
                                 : 'Tap to manage your reminder preference',
                             style: TextStyle(
                               fontSize: 11,
