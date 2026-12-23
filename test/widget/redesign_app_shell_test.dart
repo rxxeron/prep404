@@ -15,6 +15,7 @@ import 'package:prep404/features/dashboard/presentation/screens/app_shell.dart';
 import 'package:prep404/features/question_bank/presentation/screens/question_bank_screen.dart';
 import 'package:prep404/features/redesign/learner_refresh.dart';
 import 'package:prep404/features/redesign/presentation/screens/adaptive_plan_screen.dart';
+import 'package:prep404/features/redesign/presentation/screens/practice_topics_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/redesign_app_shell.dart';
 import 'package:prep404/features/redesign/presentation/screens/review_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
@@ -196,10 +197,12 @@ void main() {
       ('Review', 'Couldn’t load your reviews'),
       ('Progress', 'Couldn’t load your progress'),
     ]) {
-      await tester.tap(find.text(block));
+      // The phone bar has a Practice tab too: the first match is Home's block.
+      await tester.tap(find.text(block).first);
       await tester.pumpAndSettle();
       expect(find.text(title), findsOneWidget, reason: block);
-      await tester.tap(find.text('Back to Home'));
+      // Practice is a tab, so it needs no way back of its own.
+      await tester.tap(find.text(block == 'Practice' ? 'Home' : 'Back to Home'));
       await tester.pumpAndSettle();
       expect(find.text(title), findsNothing, reason: block);
     }
@@ -252,11 +255,11 @@ void main() {
     // The plan loads only when it is opened.
     expect(find.byType(AdaptivePlanScreen, skipOffstage: false), findsNothing);
     for (final (i, label, route, page) in [
-      (1, 'Plan', AppRoutes.dashboardPlan, AdaptivePlanScreen),
-      (2, 'Universities', AppRoutes.dashboardBank, QuestionBankScreen),
-      (3, 'Live', AppRoutes.dashboardLive, null),
-      (4, 'History', AppRoutes.dashboardHistory, null),
-      (5, 'Ranks', AppRoutes.dashboardRanks, null),
+      (2, 'Plan', AppRoutes.dashboardPlan, AdaptivePlanScreen),
+      (3, 'Universities', AppRoutes.dashboardBank, QuestionBankScreen),
+      (4, 'Live', AppRoutes.dashboardLive, null),
+      (5, 'History', AppRoutes.dashboardHistory, null),
+      (1, 'Practice', AppRoutes.dashboardHome, RedesignPracticeTopicsScreen),
       (0, 'Home', AppRoutes.dashboardHome, TodayScreen),
     ]) {
       await tester.tap(tab(label));
@@ -280,6 +283,16 @@ void main() {
         expect(find.byType(page), findsOneWidget, reason: label);
       }
     }
+
+    // Rankings opens from Practice and Progress: no tab claims it.
+    router.go(AppRoutes.dashboardRanks);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+        tester
+            .widget<RedesignBottomNav>(find.byType(RedesignBottomNav))
+            .selectedIndex,
+        -1);
 
     // The old roadmap address leads to the plan too.
     router.go(AppRoutes.hikingRoadmap);

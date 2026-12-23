@@ -8,6 +8,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
@@ -255,9 +256,20 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
     final c = RedesignColors.of(context);
     final retry = context.tr('Try again', 'আবার চেষ্টা করো');
     final Widget body = switch (_stage) {
-      _Stage.opening ||
-      _Stage.saving =>
-        Center(child: CircularProgressIndicator(color: c.actionPrimary)),
+      _Stage.opening => const PrepPageSkeleton(cardCount: 1),
+      _Stage.saving => Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            CircularProgressIndicator(color: c.actionPrimary),
+            const SizedBox(height: RedesignSpacing.s16),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                  context.tr(
+                      'Saving your answers…', 'তোমার উত্তর সেভ হচ্ছে…'),
+                  style: RedesignTypography.bodyRegular(c.textSecondary)),
+            ),
+          ]),
+        ),
       _Stage.openFailed => RedesignRetry(
           title: context.tr('Couldn’t open this session', 'সেশনটি খোলা গেল না'),
           message: context.tr('Check your connection and try again.',

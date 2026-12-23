@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/routing/app_router.dart';
@@ -19,9 +20,13 @@ class ExamHistoryScreen extends StatefulWidget {
   final VoidCallback onPracticeMistakes;
   final bool isEnglish;
 
+  /// The attempt to open once the list is here (from a "result ready" message).
+  final String? openAttemptId;
+
   const ExamHistoryScreen({
     super.key,
     this.userId,
+    this.openAttemptId,
     required this.onPracticeMistakes,
     this.isEnglish = true,
   });
@@ -45,6 +50,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
   List<ExamHistoryItem> _historyList = [];
   bool _isLoading = true;
   int _latestLoad = 0;
+  late String? _attemptToOpen = widget.openAttemptId;
   AnalyticsScope _selectedScope = AnalyticsScope.overall;
   String _selectedUniversityFilter = 'ALL';
 
@@ -274,6 +280,18 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
         _skippedCount = skippedCount;
         _isLoading = false;
       });
+      final wanted = _attemptToOpen;
+      final attempt = items.where((i) => i.id == wanted).firstOrNull;
+      if (wanted == null) return;
+      _attemptToOpen = null;
+      if (attempt != null) {
+        _openScriptDetail(attempt);
+      } else {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+            content: Text(context.tr(
+                'Couldn’t find that result. Refresh this list to look again.',
+                'ফলাফলটি পাওয়া গেল না। আবার দেখতে তালিকাটি রিফ্রেশ করো।'))));
+      }
     }
   }
 

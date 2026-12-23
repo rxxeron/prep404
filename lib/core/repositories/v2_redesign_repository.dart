@@ -323,6 +323,43 @@ class V2RedesignRepository {
     }
   }
 
+  /// The six notification switches, by the server's names, and whether this
+  /// account ever chose them. Null when the request failed.
+  Future<({Map<String, bool> switches, bool isSet})?>
+      fetchNotificationSettings() async {
+    try {
+      final res = await _client.getWithFallback(
+          '/api/v2/me/notification-settings',
+          headers: _headers());
+      if (res == null || res.statusCode != 200) return null;
+      final s = (jsonDecode(res.body) as Map)['settings'];
+      if (s is! Map) return null;
+      return (
+        switches: {
+          for (final e in s.entries)
+            if (e.key != 'isSet' && e.value is bool)
+              '${e.key}': e.value as bool,
+        },
+        isSet: s['isSet'] == true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Saves the given switches; the others keep their value.
+  Future<bool> saveNotificationSettings(Map<String, bool> switches) async {
+    try {
+      final res = await _client.putWithFallback(
+          '/api/v2/me/notification-settings',
+          headers: _headers(),
+          body: jsonEncode(switches));
+      return res != null && res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Returns the count of actually renderable due review cards when the server
   /// returned due cards that had to be hydrated and some were withheld/gone.
   /// Returns `null` if the endpoint returned no cards or failed.
@@ -668,6 +705,8 @@ class V2RedesignRepository {
   }
 
   /// POST /api/v2/ai/conversations -> /messages (L09 Ask Bhaiya Socratic tutor).
+  /// Throws when there is no reply, so a made-up one is never shown as
+  /// Bhaiya's.
   Future<String> askBhaiya(String prompt, {String? topic}) async {
     try {
       final convRes = await _client.postWithFallback(
@@ -703,7 +742,7 @@ class V2RedesignRepository {
         }
       }
     } catch (_) {}
-    return 'Let’s work through this step by step: list the known quantities and target unknown first. Which core principle connects them directly?';
+    throw StateError('Bhaiya did not reply');
   }
 
   /// GET /api/v2/me/practice-map (L01 Practice topics with mastery & due counts).

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../ai_mentor/presentation/widgets/prep_markdown_math_view.dart';
 
 /// Runs one v2 practice session (topic, subject or mixed) and shows the result
@@ -78,7 +79,7 @@ class _FocusedPracticeScreenState extends State<FocusedPracticeScreen> {
             icon: const Icon(Icons.close), onPressed: () => context.pop()),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const PrepPageSkeleton(cardCount: 1)
           : _result != null
               ? _resultView(context)
               : _session == null || _session!.items.isEmpty

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../exam/presentation/widgets/answers_locked_notice.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 import '../../data/models/exam_history_item.dart';
@@ -169,7 +170,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
           // Question Scripts List
           Expanded(
             child: _isLoadingQuestions
-                ? const Center(child: CircularProgressIndicator())
+                ? const PrepPageSkeleton()
                 : filteredQuestions.isEmpty
                     ? Center(
                         child: Text(

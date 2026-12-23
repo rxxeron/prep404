@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../main.dart';
 import '../../../../core/services/question_report_service.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -687,7 +688,7 @@ class _ReportedQuestionsScreenState
         future: _reportsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const PrepPageSkeleton();
           }
 
           if (snapshot.hasError) {

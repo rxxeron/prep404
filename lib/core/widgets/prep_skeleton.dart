@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../localization/app_strings.dart';
 import '../theme/app_theme.dart';
 
 /// A low-distraction loading placeholder that follows the active Prep404 theme.
@@ -88,38 +89,40 @@ class PrepPageSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const PrepSkeleton(width: 190, height: 24, radius: 8),
-        const SizedBox(height: 12),
-        const PrepSkeleton(width: 260, height: 14, radius: 7),
-        const SizedBox(height: 24),
-        for (var i = 0; i < cardCount; i++) ...[
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: context.colors.border),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PrepSkeleton(width: 150, height: 17, radius: 7),
-                SizedBox(height: 12),
-                PrepSkeleton(height: 12, radius: 6),
-                SizedBox(height: 8),
-                PrepSkeleton(width: 220, height: 12, radius: 6),
-                SizedBox(height: 18),
-                PrepSkeleton(height: 42, radius: 12),
-              ],
-            ),
-          ),
-          if (i < cardCount - 1) const SizedBox(height: 14),
-        ],
-      ],
-    );
+    return Semantics(
+        label: context.tr('Loading', 'লোড হচ্ছে'),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const PrepSkeleton(width: 190, height: 24, radius: 8),
+            const SizedBox(height: 12),
+            const PrepSkeleton(width: 260, height: 14, radius: 7),
+            const SizedBox(height: 24),
+            for (var i = 0; i < cardCount; i++) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: context.colors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: context.colors.border),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PrepSkeleton(width: 150, height: 17, radius: 7),
+                    SizedBox(height: 12),
+                    PrepSkeleton(height: 12, radius: 6),
+                    SizedBox(height: 8),
+                    PrepSkeleton(width: 220, height: 12, radius: 6),
+                    SizedBox(height: 18),
+                    PrepSkeleton(height: 42, radius: 12),
+                  ],
+                ),
+              ),
+              if (i < cardCount - 1) const SizedBox(height: 14),
+            ],
+          ],
+        ));
   }
 }
 
@@ -130,28 +133,30 @@ class PrepInlineSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          const Row(
-            children: [
-              PrepSkeleton(width: 42, height: 42, radius: 12),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PrepSkeleton(width: 150, height: 14, radius: 7),
-                    SizedBox(height: 8),
-                    PrepSkeleton(height: 11, radius: 6),
-                  ],
-                ),
+    return Semantics(
+        label: context.tr('Loading', 'লোড হচ্ছে'),
+        child: Column(
+          children: [
+            for (var i = 0; i < count; i++) ...[
+              const Row(
+                children: [
+                  PrepSkeleton(width: 42, height: 42, radius: 12),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PrepSkeleton(width: 150, height: 14, radius: 7),
+                        SizedBox(height: 8),
+                        PrepSkeleton(height: 11, radius: 6),
+                      ],
+                    ),
+                  ),
+                ],
               ),
+              if (i < count - 1) const SizedBox(height: 16),
             ],
-          ),
-          if (i < count - 1) const SizedBox(height: 16),
-        ],
-      ],
-    );
+          ],
+        ));
   }
 }
