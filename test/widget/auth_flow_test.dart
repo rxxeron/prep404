@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/network/resilient_api_client.dart';
 import 'package:prep404/features/auth/presentation/screens/auth_screen.dart';
 
 void main() {
   group('Auth Flow Widget Tests', () {
+    testWidgets('says why when the sign-in ended by itself, and only then',
+        (WidgetTester tester) async {
+      final ended = ResilientApiClient.sessionExpiredNotifier;
+      addTearDown(() => ended.value = false);
+      await tester.pumpWidget(
+        MaterialApp(home: AuthScreen(onAuthSuccess: (token, user) {})),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      final reason = find.text('Your sign-in ended. Please sign in again.');
+      expect(reason, findsNothing);
+      ended.value = true;
+      await tester.pump();
+      expect(reason, findsOneWidget);
+    });
+
     testWidgets('registration fields expose their labels to screen readers',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 1920);

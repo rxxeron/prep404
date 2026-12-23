@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
+import 'session_renewal.dart';
 
 /// Central Resilient Network Client for Prep404
 /// Automatically iterates over candidate hosts with timeout and fallback heuristics
@@ -13,6 +14,7 @@ class ResilientApiClient {
   final http.Client _client = http.Client();
 
   /// Global notifiers for app-wide reactive state management
+  /// True after a sign-in ended without the learner logging out; the sign-in page says so.
   static final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> slowNetworkNotifier = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> offlineNotifier = ValueNotifier<bool>(false);
@@ -20,10 +22,20 @@ class ResilientApiClient {
   /// True once the server says an admin has blocked this account.
   static final ValueNotifier<bool> accountBlockedNotifier = ValueNotifier<bool>(false);
 
+  /// Sends a request. If its sign-in had run out, renews it and sends once more.
+  static Future<http.Response> _send(
+    Map<String, String> headers,
+    Duration timeout,
+    Future<http.Response> Function(Map<String, String> headers) request,
+  ) async {
+    final res = await request(headers).timeout(timeout);
+    final renewed = await SessionRenewal.after(res.statusCode, headers['Authorization']);
+    if (renewed == null) return res;
+    return request({...headers, 'Authorization': renewed}).timeout(timeout);
+  }
+
   static void _noteRefusal(http.Response res) {
-    if (res.statusCode == 401) {
-      sessionExpiredNotifier.value = true;
-    } else if (res.statusCode == 403 && res.body.contains('"account_suspended"')) {
+    if (res.statusCode == 403 && res.body.contains('"account_suspended"')) {
       accountBlockedNotifier.value = true;
     }
   }
@@ -63,7 +75,8 @@ class ResilientApiClient {
           ...defaultHeaders,
           if (headers != null) ...headers,
         };
-        final res = await _client.get(uri, headers: mergedHeaders).timeout(timeout);
+        final res = await _send(mergedHeaders, timeout,
+            (headers) => _client.get(uri, headers: headers));
         _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
@@ -101,9 +114,8 @@ class ResilientApiClient {
           'Content-Type': 'application/json',
           if (headers != null) ...headers,
         };
-        final res = await _client
-            .post(uri, headers: mergedHeaders, body: body)
-            .timeout(timeout);
+        final res = await _send(mergedHeaders, timeout,
+            (headers) => _client.post(uri, headers: headers, body: body));
         _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
@@ -139,9 +151,8 @@ class ResilientApiClient {
           'Content-Type': 'application/json',
           if (headers != null) ...headers,
         };
-        final res = await _client
-            .put(uri, headers: mergedHeaders, body: body)
-            .timeout(timeout);
+        final res = await _send(mergedHeaders, timeout,
+            (headers) => _client.put(uri, headers: headers, body: body));
         _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
@@ -174,9 +185,8 @@ class ResilientApiClient {
           ...defaultHeaders,
           if (headers != null) ...headers,
         };
-        final res = await _client
-            .delete(uri, headers: withoutBody(mergedHeaders))
-            .timeout(timeout);
+        final res = await _send(withoutBody(mergedHeaders), timeout,
+            (headers) => _client.delete(uri, headers: headers));
         _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
