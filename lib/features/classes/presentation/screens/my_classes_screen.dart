@@ -6,6 +6,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/class_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../../redesign/presentation/screens/practice_session_screen.dart';
 
@@ -176,9 +177,7 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
                       const SizedBox(height: RedesignSpacing.s24),
                       if (classes == null)
                         _loading
-                            ? Center(
-                                child: CircularProgressIndicator(
-                                    color: c.actionPrimary))
+                            ? const PrepInlineSkeleton()
                             : RedesignRetry(
                                 title: context.tr('Couldn’t load your classes',
                                     'তোমার ক্লাসগুলো লোড করা গেল না'),
