@@ -26,11 +26,13 @@ class SessionRenewal {
     return token == null ? null : '$scheme$token';
   }
 
-  /// The account a token belongs to, or null when it can't be read.
-  static String? _account(String? token) {
+  /// The account and session a token belongs to, or null when it can't be
+  /// read. A renewed token keeps both; signing in again starts a new session.
+  static String? _session(String? token) {
     try {
       final payload = base64Url.normalize(token!.split('.')[1]);
-      return (jsonDecode(utf8.decode(base64Url.decode(payload))) as Map)['sub'] as String?;
+      final claims = jsonDecode(utf8.decode(base64Url.decode(payload))) as Map;
+      return claims['sub'] == null ? null : '${claims['sub']} ${claims['session_id']}';
     } catch (_) {
       return null;
     }
@@ -39,10 +41,10 @@ class SessionRenewal {
   Future<String?> _replace(String refused) async {
     // Someone else may have signed in on this phone since the request left.
     // Their sign-in must never carry another learner's request.
-    final account = _account(refused);
-    if (account == null) return null;
+    final session = _session(refused);
+    if (session == null) return null;
     final token = await _newer(refused);
-    return _account(token) == account && _account(current()) == account ? token : null;
+    return _session(token) == session && _session(current()) == session ? token : null;
   }
 
   Future<String?> _newer(String refused) async {

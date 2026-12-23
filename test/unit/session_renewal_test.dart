@@ -11,12 +11,13 @@ import 'package:prep404/core/network/session_renewal.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
-String signIn(String account, String name) =>
-    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': account}))).replaceAll('=', '')}.$name';
+String signIn(String account, String name, {String session = 's1'}) =>
+    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': account, 'session_id': session}))).replaceAll('=', '')}.$name';
 
 void main() {
   final oldToken = signIn('learner', 'old'), newToken = signIn('learner', 'new');
   final someoneElse = signIn('someone else', 'new');
+  final sameAgain = signIn('learner', 'new', session: 's2');
   var token = oldToken, renewals = 0;
   String? renewed = newToken;
   final sent = <String>[];
@@ -25,7 +26,7 @@ void main() {
   Future<http.Response> server(http.Request r) async {
     final auth = r.headers['authorization'] ?? r.headers['Authorization'];
     sent.add('${r.method} ${auth?.replaceAll(RegExp(r'h\..*\.'), '')} ${r.body}'.trim());
-    return http.Response('{}', auth == 'Bearer $newToken' || auth == 'Bearer $someoneElse' ? 200 : 401);
+    return http.Response('{}', {newToken, someoneElse, sameAgain}.any((t) => auth == 'Bearer $t') ? 200 : 401);
   }
 
   Future<T> online<T>(Future<T> Function(ResilientApiClient api) body) =>
@@ -87,19 +88,24 @@ void main() {
     expect(renewals, 1);
   });
 
-  test('a request is never sent again with the sign-in of someone else', () async {
-    token = someoneElse; // signed in before the refusal arrived
-    var res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: old, body: '{}'));
-    expect(res?.statusCode, 401);
-    expect(renewals, 0);
+  for (final (who, theirs) in [
+    ('someone else', someoneElse),
+    ('the same learner after logging out', sameAgain),
+  ]) {
+    test('a request is never sent again with a new sign-in of $who', () async {
+      token = theirs; // signed in before the refusal arrived
+      var res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: old, body: '{}'));
+      expect(res?.statusCode, 401);
+      expect(renewals, 0);
 
-    token = oldToken;
-    renewed = someoneElse; // signed in while the renewal was running
-    res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: old, body: '{}'));
-    expect(res?.statusCode, 401);
-    expect(renewals, 1);
-    expect(sent, ['POST Bearer old {}', 'POST Bearer old {}']);
-  });
+      token = oldToken;
+      renewed = theirs; // signed in while the renewal was running
+      res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: old, body: '{}'));
+      expect(res?.statusCode, 401);
+      expect(renewals, 1);
+      expect(sent, ['POST Bearer old {}', 'POST Bearer old {}']);
+    });
+  }
 
   test('requests that do not go through the shared client are renewed too', () async {
     await http.runWithClient(() async {
