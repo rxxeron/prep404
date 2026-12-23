@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:prep404/core/network/resilient_api_client.dart';
 import 'package:prep404/core/network/session_renewal.dart';
+import 'package:prep404/core/services/cache_service.dart';
+import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
 void main() {
   var token = 'old', renewals = 0;
@@ -86,6 +88,19 @@ void main() {
       expect(sent, ['POST Bearer old সালাম', 'POST Bearer new সালাম']);
       client.close();
     }, () => MockClient(server));
+  });
+
+  test('the battle page asks for its history again with the renewed sign-in', () async {
+    CacheService().write('auth_token', 'old');
+    addTearDown(() => CacheService().write('auth_token', ''));
+    await http.runWithClient(() async {
+      final battle = BattleController(userId: () => 'learner');
+      while (battle.state.isLoadingHistory) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      battle.dispose();
+    }, () => MockClient(server));
+    expect(sent, containsAllInOrder(['GET Bearer old', 'GET Bearer new']));
   });
 
   test('a visitor without a sign-in is not renewed', () async {

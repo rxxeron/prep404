@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/models/question.dart';
+import '../../../../core/network/session_renewal.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/supabase_service.dart';
 
@@ -381,6 +382,7 @@ class BattleController extends ChangeNotifier {
   int _session = 0;
   bool _isDisposed = false;
 
+  late final http.Client _http = RenewingClient();
   final BattleSocketConnector _connect;
   final String? Function() _accessToken;
   final String Function() _userId;
@@ -426,7 +428,7 @@ class BattleController extends ChangeNotifier {
         'Accept': 'application/json',
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
-      final res = await http.get(
+      final res = await _http.get(
         Uri.parse('$_apiBaseUrl/battle/history'),
         headers: headers,
       );
@@ -497,7 +499,7 @@ class BattleController extends ChangeNotifier {
   /// Fetches all universities and program patterns from PostgreSQL
   Future<void> loadUniversityPrograms() async {
     try {
-      final response = await http.get(
+      final response = await _http.get(
         Uri.parse('$_apiBaseUrl/battle/formats'),
         headers: {
           'X-Prep404-App-Client': AppConfig.appClientHeader,
@@ -911,7 +913,7 @@ class BattleController extends ChangeNotifier {
       throw StateError('Please sign in to report a player.');
     }
     final note = details.trim();
-    final response = await http.post(
+    final response = await _http.post(
       Uri.parse('$_apiBaseUrl/battle/reports'),
       headers: {
         'Authorization': 'Bearer $token',
