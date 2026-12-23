@@ -11,8 +11,8 @@ import 'package:prep404/core/network/session_renewal.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
-String signIn(String account, String name, {String session = 's1'}) =>
-    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': account, 'session_id': session}))).replaceAll('=', '')}.$name';
+String signIn(String account, String name, {String? session = 's1'}) =>
+    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': account, if (session != null) 'session_id': session}))).replaceAll('=', '')}.$name';
 
 void main() {
   final oldToken = signIn('learner', 'old'), newToken = signIn('learner', 'new');
@@ -106,6 +106,14 @@ void main() {
       expect(sent, ['POST Bearer old {}', 'POST Bearer old {}']);
     });
   }
+
+  test('a sign-in that does not name its session is not used to send again', () async {
+    token = newToken;
+    final unnamed = {'Authorization': 'Bearer ${signIn('learner', 'old', session: null)}'};
+    final res = await online((api) => api.getWithFallback('/api/v2/me', headers: unnamed));
+    expect(res?.statusCode, 401);
+    expect(sent, hasLength(1));
+  });
 
   test('requests that do not go through the shared client are renewed too', () async {
     await http.runWithClient(() async {

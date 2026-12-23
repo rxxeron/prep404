@@ -32,7 +32,8 @@ class SessionRenewal {
     try {
       final payload = base64Url.normalize(token!.split('.')[1]);
       final claims = jsonDecode(utf8.decode(base64Url.decode(payload))) as Map;
-      return claims['sub'] == null ? null : '${claims['sub']} ${claims['session_id']}';
+      final account = claims['sub'], session = claims['session_id'];
+      return account == null || session == null ? null : '$account $session';
     } catch (_) {
       return null;
     }
@@ -90,7 +91,8 @@ class RenewingClient extends http.BaseClient {
     if (request is! http.Request) return res;
     final renewed = await SessionRenewal.after(res.statusCode, request.headers['Authorization']);
     if (renewed == null) return res;
-    await res.stream.drain<void>();
+    // not awaited: the session was checked just now and must not change first
+    res.stream.drain<void>().ignore();
     return _inner.send(http.Request(request.method, request.url)
       ..headers.addAll({...request.headers, 'Authorization': renewed})
       ..bodyBytes = request.bodyBytes);
