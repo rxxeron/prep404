@@ -460,7 +460,7 @@ class ApiClient {
     final response = await _httpClient
         .delete(
           Uri.parse('$baseUrl/me'),
-          headers: _headers(),
+          headers: ResilientApiClient.withoutBody(_headers()),
         )
         .timeout(const Duration(seconds: 12));
     if (response.statusCode < 200 || response.statusCode >= 300) {

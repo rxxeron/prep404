@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/network/resilient_api_client.dart';
 import 'core/repositories/app_bootstrap_repository.dart';
 import 'core/services/supabase_service.dart';
 import 'core/services/api_client.dart';
@@ -19,6 +20,7 @@ import 'core/models/user_profile.dart';
 import 'core/services/cache_service.dart';
 import 'core/services/remote_config_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/account_blocked_screen.dart';
 import 'core/widgets/keyboard_focus_ring.dart';
 import 'core/widgets/maintenance_screen.dart';
 import 'core/widgets/prep404_entry_splash.dart';
@@ -169,7 +171,10 @@ class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
       builder: (context, child) {
         return KeyboardFocusRing(
             child: ListenableBuilder(
-          listenable: RemoteConfigService(),
+          listenable: Listenable.merge([
+            RemoteConfigService(),
+            ResilientApiClient.accountBlockedNotifier,
+          ]),
           builder: (context, _) {
             final rc = RemoteConfigService();
             if (rc.maintenanceEnabled) {
@@ -177,6 +182,15 @@ class _Prep404AppBodyState extends ConsumerState<_Prep404AppBody> {
                 status: rc.maintenance,
                 isRefreshing: rc.isRefreshing,
                 onRetry: () => unawaited(rc.refresh()),
+              );
+            }
+            if (ResilientApiClient.accountBlockedNotifier.value) {
+              return AccountBlockedScreen(
+                onCheckAgain: () => ResilientApiClient.recheckBlocked(SupabaseService().currentAccessToken),
+                onSignOut: () async {
+                  await ref.read(authStateProvider.notifier).signOut();
+                  ResilientApiClient.accountBlockedNotifier.value = false;
+                },
               );
             }
             return child ?? const SizedBox.shrink();

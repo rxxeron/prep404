@@ -259,7 +259,8 @@ class RedesignProgressBar extends StatelessWidget {
 /// Live is the raised orange button and opens the exam arena, so it is not one
 /// of the [selectedIndex] tabs (0-3).
 class RedesignBottomNav extends StatelessWidget {
-  /// Home · Plan · Universities · Live · History · Ranks.
+  /// Home · Practice · Plan · Universities · Live · History; any other number
+  /// selects none.
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
 
@@ -274,8 +275,11 @@ class RedesignBottomNav extends StatelessWidget {
     final c = RedesignColors.of(context);
 
     Widget item(int i, String label, IconData icon, IconData activeIcon,
-        {bool raised = false}) {
+        {bool live = false}) {
       final active = i == selectedIndex;
+      // Live keeps its orange, but is only filled in when it is open: one tab
+      // looks selected at a time.
+      final raised = live && active;
       void onTap() => onItemSelected(i);
       return Expanded(
         child: Semantics(
@@ -322,7 +326,7 @@ class RedesignBottomNav extends StatelessWidget {
                       size: raised ? 24 : 22,
                       color: raised
                           ? c.textOnPrimary
-                          : active
+                          : active || live
                               ? c.textLink
                               : c.textMuted,
                     ),
@@ -335,11 +339,10 @@ class RedesignBottomNav extends StatelessWidget {
                       label,
                       maxLines: 1,
                       style: RedesignTypography.bodyCaption(
-                        raised || active ? c.textLink : c.textMuted,
+                        active ? c.textLink : c.textMuted,
                       ).copyWith(
                           fontSize: 11,
-                          fontWeight:
-                              raised || active ? FontWeight.w700 : null),
+                          fontWeight: active ? FontWeight.w700 : null),
                     ),
                   ),
                 ],
@@ -363,17 +366,17 @@ class RedesignBottomNav extends StatelessWidget {
           children: [
             item(0, context.tr('Home', 'হোম'), Icons.home_outlined,
                 Icons.home_rounded),
-            item(1, context.tr('Plan', 'প্ল্যান'), Icons.trending_up_rounded,
+            item(1, context.tr('Practice', 'অনুশীলন'),
+                Icons.edit_note_rounded, Icons.edit_note_rounded),
+            item(2, context.tr('Plan', 'প্ল্যান'), Icons.trending_up_rounded,
                 Icons.trending_up_rounded),
-            item(2, context.tr('Universities', 'বিশ্ববিদ্যালয়'),
+            item(3, context.tr('Universities', 'বিশ্ববিদ্যালয়'),
                 Icons.account_balance_outlined, Icons.account_balance_rounded),
-            item(3, context.tr('Live', 'লাইভ'), Icons.bolt_rounded,
+            item(4, context.tr('Live', 'লাইভ'), Icons.bolt_rounded,
                 Icons.bolt_rounded,
-                raised: true),
-            item(4, context.tr('History', 'ইতিহাস'), Icons.history_rounded,
+                live: true),
+            item(5, context.tr('History', 'ইতিহাস'), Icons.history_rounded,
                 Icons.history_rounded),
-            item(5, context.tr('Ranks', 'র‍্যাঙ্ক'), Icons.emoji_events_outlined,
-                Icons.emoji_events_rounded),
           ],
         ),
       ),

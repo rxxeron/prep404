@@ -8,6 +8,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
@@ -255,9 +256,20 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
     final c = RedesignColors.of(context);
     final retry = context.tr('Try again', 'আবার চেষ্টা করো');
     final Widget body = switch (_stage) {
-      _Stage.opening ||
-      _Stage.saving =>
-        Center(child: CircularProgressIndicator(color: c.actionPrimary)),
+      _Stage.opening => const PrepPageSkeleton(cardCount: 1),
+      _Stage.saving => Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            CircularProgressIndicator(color: c.actionPrimary),
+            const SizedBox(height: RedesignSpacing.s16),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                  context.tr(
+                      'Saving your answers…', 'তোমার উত্তর সেভ হচ্ছে…'),
+                  style: RedesignTypography.bodyRegular(c.textSecondary)),
+            ),
+          ]),
+        ),
       _Stage.openFailed => RedesignRetry(
           title: context.tr('Couldn’t open this session', 'সেশনটি খোলা গেল না'),
           message: context.tr('Check your connection and try again.',
@@ -267,9 +279,11 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
         ),
       _Stage.noQuestions => RedesignRetry(
           icon: Icons.inbox_outlined,
-          title: context.tr('No questions here yet', 'এখানে এখনো প্রশ্ন নেই'),
-          message: context.tr('Pick another topic to practise for now.',
-              'আপাতত অন্য একটি টপিক বেছে নাও।'),
+          title: context.tr('No questions to practise right now',
+              'এখন অনুশীলনের প্রশ্ন নেই'),
+          message: context.tr(
+              'There may be none here yet, or they may be locked while a model test that uses them is open. Pick another topic for now.',
+              'এখানে হয়তো এখনো প্রশ্ন নেই, অথবা চলমান কোনো মডেল টেস্টে থাকায় সেগুলো বন্ধ আছে। আপাতত অন্য একটি টপিক বেছে নাও।'),
           action: context.tr('Go back', 'ফিরে যাও'),
           onRetry: () => Navigator.of(context).pop(),
         ),

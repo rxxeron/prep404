@@ -45,7 +45,7 @@ void main() {
       expect(textWidget.style?.color, equals(RedesignColors.light.textOnPrimary));
     });
 
-    testWidgets('RedesignBottomNav has the six tabs of the live design',
+    testWidgets('RedesignBottomNav has six tabs, and only the open one looks selected',
         (tester) async {
       int selected = 0;
 
@@ -64,18 +64,29 @@ void main() {
 
       for (final label in [
         'Home',
+        'Practice',
         'Plan',
         'Universities',
         'Live',
-        'History',
-        'Ranks'
+        'History'
       ]) {
         expect(find.text(label), findsOneWidget);
       }
 
+      List<String> bold() => [
+            for (final t in tester.widgetList<Text>(find.descendant(
+                of: find.byType(RedesignBottomNav),
+                matching: find.byType(Text))))
+              if (t.style?.fontWeight == FontWeight.w700) t.data!
+          ];
+      expect(bold(), ['Home']);
       await tester.tap(find.text('Universities'));
       await tester.pump();
-      expect(selected, equals(2));
+      expect(selected, equals(3));
+      expect(bold(), ['Universities']);
+      await tester.tap(find.text('Live'));
+      await tester.pump();
+      expect(bold(), ['Live']);
     });
 
     testWidgets('RedesignBottomNav grows with large text', (tester) async {

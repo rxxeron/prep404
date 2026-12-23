@@ -3,6 +3,7 @@ import '../../../../core/models/mistake_vault.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 import '../../../insights/presentation/screens/focused_practice_screen.dart';
 
@@ -150,7 +151,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const PrepPageSkeleton()
           : _errorMessage != null
               ? Center(
                   child: Padding(

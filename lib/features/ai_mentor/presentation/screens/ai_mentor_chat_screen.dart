@@ -336,8 +336,18 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                             icon: Icon(Icons.delete_outline_rounded,
                                 size: 18, color: colors.textSecondary),
                             onPressed: () async {
-                              await _repo.archiveSession(s.id);
+                              final deleted = await _repo.archiveSession(s.id);
                               if (!mounted) return;
+                              if (!deleted) {
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'This chat could not be deleted. Please try again.'),
+                                  ),
+                                );
+                                return;
+                              }
                               setState(() {
                                 _sessions.removeWhere((x) => x.id == s.id);
                                 if (_sessionId == s.id) _startFreshChat();

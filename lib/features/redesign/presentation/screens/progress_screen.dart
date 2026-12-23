@@ -4,6 +4,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
 
@@ -78,7 +79,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final progress = _progress;
     if (progress == null) {
       return _loading
-          ? Center(child: CircularProgressIndicator(color: c.actionPrimary))
+          ? const PrepPageSkeleton()
           : RedesignRetry(
               title: context.tr('Couldn’t load your progress',
                   'তোমার অগ্রগতি লোড করা গেল না'),

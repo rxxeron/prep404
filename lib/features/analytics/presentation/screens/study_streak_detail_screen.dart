@@ -5,6 +5,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../widgets/streak_calendar.dart';
 
 /// Representation of a distinct continuous study streak run
@@ -340,7 +341,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: colors.tangerine))
+          ? const PrepPageSkeleton()
           : SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Column(

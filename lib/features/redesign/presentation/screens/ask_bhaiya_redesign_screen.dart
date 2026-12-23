@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
@@ -73,10 +74,16 @@ class _AskBhaiyaRedesignScreenState extends State<AskBhaiyaRedesignScreen> {
       _sending = true;
     });
 
-    final reply = await (widget.onAsk?.call(text) ??
-        _repo.askBhaiya(text, topic: widget.initialTopic));
+    String? answer;
+    try {
+      answer = await (widget.onAsk?.call(text) ??
+          _repo.askBhaiya(text, topic: widget.initialTopic));
+    } catch (_) {}
 
     if (!mounted) return;
+    final reply = answer ??
+        context.tr('Bhaiya can’t answer right now. Try again in a moment.',
+            'ভাইয়া এখন উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করো।');
     setState(() {
       _messages.add(_BhaiyaMessage(isUser: false, text: reply));
       _sending = false;

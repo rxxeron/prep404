@@ -5,6 +5,7 @@ import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 
 enum RedesignPaymentStatus { confirming, active, failed }
@@ -400,9 +401,7 @@ class _RedesignBillingHistoryScreenState
       ),
       body: SafeArea(
         child: _loading
-            ? Center(
-                child: CircularProgressIndicator(color: c.actionPrimary),
-              )
+            ? const PrepPageSkeleton()
             : RefreshIndicator(
                 color: c.actionPrimary,
                 onRefresh: _load,
