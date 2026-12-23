@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// Gets a token the server accepts after it refused one.
 /// Many requests are refused at once when a sign-in runs out, so they share one renewal.
 class SessionRenewal {
-  SessionRenewal({required this.current, required this.refresh, this.now = DateTime.now});
+  SessionRenewal({required this.current, required this.refresh, this.now = DateTime.now, this.watch = Stopwatch.new});
 
   /// Set when sign-in is ready.
   static SessionRenewal? instance;
@@ -14,13 +14,15 @@ class SessionRenewal {
   final String? Function() current;
   final Future<String?> Function() refresh;
   final DateTime Function() now;
+  final Stopwatch Function() watch;
 
   Future<String?>? _running;
   DateTime? _renewedAt, _failedAt;
 
-  /// How far this phone's clock is ahead of the server's, known from the last
-  /// renewal. On a phone that is ahead, a brand-new sign-in would look run out.
-  Duration _ahead = Duration.zero;
+  /// The last renewed token, when it was asked for and how long it lasts. Its
+  /// age is measured, not read from the phone's clock: that may be hours off,
+  /// or be set right meanwhile.
+  ({String token, DateTime asked, Stopwatch age, Duration lasts})? _latest;
 
   static const _scheme = 'Bearer ';
 
@@ -67,8 +69,13 @@ class SessionRenewal {
 
   bool _ranOut(String? authorization) {
     if (authorization == null || !authorization.startsWith(_scheme)) return false;
-    final end = _claims(authorization.substring(_scheme.length))?['exp'];
-    return end is num && end * 1000 <= now().subtract(_ahead).millisecondsSinceEpoch;
+    final token = authorization.substring(_scheme.length), latest = _latest;
+    if (token == latest?.token) {
+      // the stopwatch stands still while the phone sleeps, the clock can be set back
+      return latest!.age.elapsed >= latest.lasts || now().difference(latest.asked) >= latest.lasts;
+    }
+    final end = _claims(token)?['exp'];
+    return end is num && end * 1000 <= now().millisecondsSinceEpoch;
   }
 
   /// The account and session a token belongs to, or null when it can't be
@@ -98,12 +105,15 @@ class SessionRenewal {
   }
 
   Future<String?> _renew() async {
+    final asked = now(), age = watch()..start();
     try {
       final token = await refresh().timeout(const Duration(seconds: 8));
-      final arrived = _renewedAt = now();
+      _renewedAt = now();
       _failedAt = null;
-      final issued = _claims(token)?['iat'];
-      if (issued is num) _ahead = arrived.difference(DateTime.fromMillisecondsSinceEpoch((issued * 1000).toInt()));
+      final claims = _claims(token), issued = claims?['iat'], end = claims?['exp'];
+      if (token != null && issued is num && end is num) {
+        _latest = (token: token, asked: asked, age: age, lasts: Duration(seconds: (end - issued).toInt()));
+      }
       return token;
     } catch (_) {
       _failedAt = now();

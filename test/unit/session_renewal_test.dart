@@ -22,6 +22,19 @@ String signIn(String account, String name, {String? session = 's1', Duration? en
   return 'h.${base64Url.encode(utf8.encode(jsonEncode(claims))).replaceAll('=', '')}.$name';
 }
 
+/// A stopwatch the test moves on by hand.
+class HandWatch implements Stopwatch {
+  HandWatch(this.time);
+  final Duration Function() time;
+  Duration _from = Duration.zero;
+  @override
+  void start() => _from = time();
+  @override
+  Duration get elapsed => time() - _from;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 void main() {
   final oldToken = signIn('learner', 'old'), newToken = signIn('learner', 'new');
   final someoneElse = signIn('someone else', 'new');
@@ -210,8 +223,10 @@ void main() {
   group('a phone with a wrong clock', () {
     // the phone's time; the server's is two hours behind it
     late DateTime phone;
+    var awake = Duration.zero; // stands still while the phone sleeps
     const ahead = Duration(hours: 2), lasts = Duration(hours: 1);
     var fails = false;
+    var slow = Duration.zero; // how long a renewal takes
     Future<int> requests(int n) async {
       await http.runWithClient(() async {
         for (var i = 0; i < n; i++) {
@@ -224,13 +239,17 @@ void main() {
 
     setUp(() {
       fails = false;
+      slow = awake = Duration.zero;
       phone = DateTime.now().add(ahead);
       token = signIn('learner', 'old', issued: phone.subtract(ahead), endsIn: lasts);
       SessionRenewal.instance = SessionRenewal(
         now: () => phone,
+        watch: () => HandWatch(() => awake),
         current: () => token,
         refresh: () async {
           renewals++;
+          phone = phone.add(slow);
+          awake += slow;
           if (fails) throw Exception('offline');
           return token = signIn('learner', 'new $renewals', issued: phone.subtract(ahead), endsIn: lasts);
         },
@@ -243,6 +262,22 @@ void main() {
       expect(await requests(2), 1);
       phone = phone.add(const Duration(minutes: 11));
       expect(await requests(2), 2);
+    });
+
+    test('notices the end of the sign-in after its clock was set right', () async {
+      expect(await requests(1), 1);
+      phone = phone.subtract(ahead);
+      expect(await requests(2), 1);
+      phone = phone.add(const Duration(minutes: 61));
+      awake += const Duration(minutes: 61);
+      expect(await requests(1), 2);
+    });
+
+    test('counts from the moment the renewal was asked for, not when it arrived', () async {
+      slow = const Duration(seconds: 6);
+      expect(await requests(1), 1);
+      phone = phone.add(lasts - slow);
+      expect(await requests(1), 2);
     });
 
     test('tries again after a failed renewal when the clock is set back', () async {
