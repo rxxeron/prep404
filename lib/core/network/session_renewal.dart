@@ -34,8 +34,10 @@ class SessionRenewal {
     if (renewal == null || !renewal._ranOut(authorization)) return authorization;
     // it may have been renewed meanwhile, also after a try that seemed to fail
     final session = _session(authorization!.substring(_scheme.length)), newest = renewal.current();
-    if (session != null && _session(newest) == session && !renewal._ranOut('$_scheme$newest')) return '$_scheme$newest';
-    if (renewal._justNow(renewal._failedAt)) return authorization;
+    final own = session != null && _session(newest) == session ? '$_scheme$newest' : null;
+    if (own != null && !renewal._ranOut(own)) return own;
+    // too soon for another try. What the app holds now is still the better guess: the phone's clock may be wrong about it
+    if (renewal._justNow(renewal._failedAt)) return own ?? authorization;
     final renewed = await after(401, authorization).timeout(const Duration(seconds: 2), onTimeout: () {
       renewal._failedAt = renewal.now();
       return null;

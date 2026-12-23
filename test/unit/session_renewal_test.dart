@@ -280,6 +280,23 @@ void main() {
       expect(await requests(1), 2);
     });
 
+    test('uses a sign-in the app renewed by itself, also right after a failed renewal', () async {
+      fails = true;
+      final sentWith = <String?>[];
+      Future<void> request(String withToken) => http.runWithClient(
+          () => RenewingClient.once(
+              (client) => client.get(Uri.parse('https://api.test/me'), headers: {'Authorization': 'Bearer $withToken'})),
+          () => MockClient((r) async {
+                sentWith.add(r.headers['Authorization']);
+                return http.Response('{}', 200);
+              }));
+      final ranOut = token;
+      await request(ranOut);
+      final byItself = token = signIn('learner', 'by itself', issued: phone.subtract(ahead), endsIn: lasts);
+      await request(ranOut);
+      expect(sentWith, ['Bearer $ranOut', 'Bearer $byItself']);
+    });
+
     test('tries again after a failed renewal when the clock is set back', () async {
       fails = true;
       expect(await requests(3), 1);
