@@ -482,22 +482,23 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   Widget _withPanda(PracticeItem item, PracticeVerdict verdict, Widget sheet) {
     final right = verdict.correct;
     if (right == null || !Companion.isOn) return sheet;
-    if (_pandaAt != item.position) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _verdict == null || _item.position != item.position) {
-          return;
-        }
-        final area = _questionAreaKey.currentContext?.findRenderObject();
-        final last = _lastOptionKey.currentContext?.findRenderObject();
-        if (area is! RenderBox || last is! RenderBox) return;
-        final areaEnd = area.localToGlobal(Offset(0, area.size.height)).dy;
-        final lastEnd = last.localToGlobal(Offset(0, last.size.height)).dy;
-        if (areaEnd - lastEnd >= PandaPeek.above(right)) {
-          setState(() => _pandaAt = item.position);
-        }
-      });
-      return sheet;
-    }
+    // Measured again when the window or the text size changes.
+    MediaQuery.sizeOf(context);
+    MediaQuery.textScalerOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _verdict == null || _item.position != item.position) {
+        return;
+      }
+      final area = _questionAreaKey.currentContext?.findRenderObject();
+      final last = _lastOptionKey.currentContext?.findRenderObject();
+      if (area is! RenderBox || last is! RenderBox) return;
+      final areaEnd = area.localToGlobal(Offset(0, area.size.height)).dy;
+      final lastEnd = last.localToGlobal(Offset(0, last.size.height)).dy;
+      final fits = areaEnd - lastEnd >= PandaPeek.above(right);
+      final at = fits ? item.position : null;
+      if (at != _pandaAt) setState(() => _pandaAt = at);
+    });
+    if (_pandaAt != item.position) return sheet;
     return Stack(
       clipBehavior: Clip.none,
       children: [

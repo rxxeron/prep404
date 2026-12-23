@@ -956,25 +956,30 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   onTap: () => _openNotificationsSettings(colors),
                 ),
                 _buildDivider(colors),
-                if (Companion.allowed) ...[
-                  _buildMenuItem(
-                    colors: colors,
-                    iconContainerColor: const Color(0xFFFFF3E6),
-                    iconColor: const Color(0xFF542747),
-                    icon: Icons.pets_rounded,
-                    title: context.tr('Show the panda', 'পান্ডা দেখাও'),
-                    trailing: Switch.adaptive(
-                      key: const Key('panda_switch'),
-                      value: Companion.shown,
-                      activeTrackColor: colors.primary,
-                      onChanged: (on) =>
-                          setState(() => Companion.setShown(on)),
-                    ),
-                    onTap: () => setState(
-                        () => Companion.setShown(!Companion.shown)),
-                  ),
-                  _buildDivider(colors),
-                ],
+                ListenableBuilder(
+                  listenable: Companion.changes,
+                  builder: (context, _) => !Companion.allowed
+                      ? const SizedBox.shrink()
+                      : Column(children: [
+                            _buildMenuItem(
+                              colors: colors,
+                              iconContainerColor: const Color(0xFFFFF3E6),
+                              iconColor: const Color(0xFF542747),
+                              icon: Icons.pets_rounded,
+                              title: context.tr('Show the panda', 'পান্ডা দেখাও'),
+                              trailing: Switch.adaptive(
+                                key: const Key('panda_switch'),
+                                value: Companion.shown,
+                                activeTrackColor: colors.primary,
+                                onChanged: (on) =>
+                                    setState(() => Companion.setShown(on)),
+                              ),
+                              onTap: () => setState(
+                                  () => Companion.setShown(!Companion.shown)),
+                            ),
+                            _buildDivider(colors),
+                        ]),
+                ),
                 _buildMenuItem(
                   colors: colors,
                   iconContainerColor: const Color(0xFFE0E7FF),

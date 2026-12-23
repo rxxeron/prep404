@@ -289,9 +289,9 @@ class _TodayScreenState extends State<TodayScreen> {
         ],
       ),
     );
-    return ValueListenableBuilder<int>(
-      valueListenable: Companion.changes,
-      builder: (context, _, __) => !Companion.isOn
+    return ListenableBuilder(
+      listenable: Companion.changes,
+      builder: (context, _) => !Companion.isOn
           ? words
           : LayoutBuilder(
               builder: (context, box) => Row(

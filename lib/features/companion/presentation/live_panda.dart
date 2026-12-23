@@ -30,15 +30,42 @@ class LivePanda extends StatefulWidget {
   State<LivePanda> createState() => _LivePandaState();
 }
 
-class _LivePandaState extends State<LivePanda> {
+class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   PandaSend? _send;
   Timer? _giveUp;
   bool _ready = false;
   bool _failed = Companion.preferStill;
-  bool _noPicture = false;
+  bool _calm = false;
+
+  /// Pictures that could not be loaded.
+  final Set<String> _missing = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(Companion.recheck());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_calm) {
+      // The live frame goes away; a later one has to get ready by itself.
+      _giveUp?.cancel();
+      _send = null;
+      _ready = false;
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _giveUp?.cancel();
     super.dispose();
   }
@@ -55,7 +82,8 @@ class _LivePandaState extends State<LivePanda> {
 
   void _onOpen(PandaSend send) {
     _send = send;
-    _giveUp ??= Timer(const Duration(seconds: 25), () {
+    _giveUp?.cancel();
+    _giveUp = Timer(const Duration(seconds: 25), () {
       if (mounted && !_ready) setState(() => _failed = true);
     });
   }
@@ -86,15 +114,15 @@ class _LivePandaState extends State<LivePanda> {
 
   @override
   Widget build(BuildContext context) {
-    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final live = !_failed && !calm && pandaFrameSupported;
-    if (_noPicture && !(live && _ready)) {
+    final mood = widget.day.mood;
+    final picture = Companion.stillUrl(mood);
+    final live = !_failed && !_calm && pandaFrameSupported;
+    if (_missing.contains(picture) && !(live && _ready)) {
       // Keep the frame loading, without holding an empty space open.
       return live
           ? SizedBox(width: 0, height: 0, child: _frame())
           : const SizedBox.shrink();
     }
-    final mood = widget.day.mood;
     return Semantics(
       image: true,
       label: switch (mood) {
@@ -116,14 +144,14 @@ class _LivePandaState extends State<LivePanda> {
             children: [
               if (!(live && _ready))
                 Image.network(
-                  Companion.stillUrl(mood),
+                  picture,
                   fit: BoxFit.contain,
                   gaplessPlayback: true,
                   excludeFromSemantics: true,
                   errorBuilder: (_, __, ___) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && !_noPicture) {
-                        setState(() => _noPicture = true);
+                      if (mounted && !_missing.contains(picture)) {
+                        setState(() => _missing.add(picture));
                       }
                     });
                     return const SizedBox.shrink();

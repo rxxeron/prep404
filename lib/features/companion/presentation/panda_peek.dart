@@ -24,16 +24,18 @@ class PandaPeek extends StatefulWidget {
 
 class _PandaPeekState extends State<PandaPeek> {
   MemoryImage? _image;
-  bool _asked = false;
+  bool? _still;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_asked) return;
-    _asked = true;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_still == still) return;
+    _still = still;
     Companion.clip(right: widget.right, still: still).then((Uint8List? bytes) {
-      if (bytes != null && mounted) setState(() => _image = MemoryImage(bytes));
+      if (bytes == null || !mounted || _still != still) return;
+      _image?.evict();
+      setState(() => _image = MemoryImage(bytes));
     });
   }
 

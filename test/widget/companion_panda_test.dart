@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/repositories/app_bootstrap_repository.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/services/cache_service.dart';
@@ -126,6 +127,60 @@ void main() {
       expect(find.byType(LivePanda), findsNothing);
       expect(find.text('Start session'), findsOneWidget);
     });
+
+    testWidgets('app-config turns it off while Home is open', (tester) async {
+      await show(tester);
+      expect(find.byType(LivePanda), findsOneWidget);
+      remote(false);
+      AppBootstrapRepository.changes.value++;
+      await tester.pump();
+      expect(find.byType(LivePanda), findsNothing);
+    });
+  });
+
+  testWidgets('a picture that failed does not block the next one',
+      (tester) async {
+    Future<void> show(int done) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Center(
+          child: LivePanda(
+              day: PandaDay(
+                  streak: 4, doneMinutes: done, goalMinutes: 20, due: 3)),
+        ),
+      ));
+    }
+
+    await show(0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(Image), findsNothing);
+    await show(8);
+    expect(
+      tester.widget<Image>(find.byType(Image)).image,
+      NetworkImage(Companion.stillUrl(PandaMood.happy)),
+    );
+  });
+
+  testWidgets('a clip already showing follows the reduced-motion setting',
+      (tester) async {
+    final still = Uint8List.fromList(_dot);
+    // Set here so both arrive on this test's own clock.
+    Companion.debugSetClip('right', _dot);
+    Companion.debugSetClip('right_still', still);
+    Future<Uint8List> shown(bool calm) async {
+      await tester.pumpWidget(MediaQuery(
+        data: MediaQueryData(disableAnimations: calm),
+        child: const Directionality(
+            textDirection: TextDirection.ltr, child: PandaPeek(right: true)),
+      ));
+      await tester.pump();
+      await tester.pump();
+      return (tester.widget<Image>(find.byType(Image)).image as MemoryImage)
+          .bytes;
+    }
+
+    expect(await shown(false), same(_dot));
+    expect(await shown(true), same(still));
   });
 
   group('practice', () {
@@ -169,6 +224,18 @@ void main() {
       await answer(tester, 'right 1', height: 560);
       expect(find.byType(PandaPeek), findsNothing);
       expect(find.text('Right.'), findsOneWidget);
+    });
+
+    testWidgets('leaves when the window gets too small, and comes back',
+        (tester) async {
+      await answer(tester, 'right 1');
+      expect(find.byType(PandaPeek), findsOneWidget);
+      tester.view.physicalSize = const Size(400, 560);
+      await tester.pumpAndSettle();
+      expect(find.byType(PandaPeek), findsNothing);
+      tester.view.physicalSize = const Size(400, 900);
+      await tester.pumpAndSettle();
+      expect(find.byType(PandaPeek), findsOneWidget);
     });
 
     testWidgets('stays away when it is turned off', (tester) async {

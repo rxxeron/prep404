@@ -74,19 +74,28 @@ class Companion {
   static const String _shownKey = 'companion_shown';
   static const String _stillUntilKey = 'companion_still_until';
 
-  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+  static final ValueNotifier<int> _switched = ValueNotifier<int>(0);
+
+  /// Fires when [isOn] may have changed: the learner's switch, or new settings
+  /// from the server.
+  static final Listenable changes =
+      Listenable.merge([_switched, AppBootstrapRepository.changes]);
 
   /// The learner's own switch in Settings. On until they turn it off.
   static bool get shown => CacheService().read<bool>(_shownKey) ?? true;
 
   static void setShown(bool on) {
     CacheService().write(_shownKey, on);
-    changes.value++;
+    _switched.value++;
   }
 
   static bool get allowed => AppBootstrapRepository().isPandaAllowed;
 
   static bool get isOn => allowed && shown;
+
+  /// Asks again whether the panda is allowed, for an app left open for long.
+  static Future<void> recheck() => AppBootstrapRepository()
+      .fetchBootstrap(maxAge: const Duration(minutes: 15));
 
   /// A phone that could not draw the live panda smoothly gets the still one for
   /// a week, then tries again.
