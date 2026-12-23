@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/routing/app_router.dart';
@@ -281,9 +282,15 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
       });
       final wanted = _attemptToOpen;
       final attempt = items.where((i) => i.id == wanted).firstOrNull;
-      if (wanted != null && attempt != null) {
-        _attemptToOpen = null;
+      if (wanted == null) return;
+      _attemptToOpen = null;
+      if (attempt != null) {
         _openScriptDetail(attempt);
+      } else {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+            content: Text(context.tr(
+                'Couldn’t find that result. Refresh this list to look again.',
+                'ফলাফলটি পাওয়া গেল না। আবার দেখতে তালিকাটি রিফ্রেশ করো।'))));
       }
     }
   }

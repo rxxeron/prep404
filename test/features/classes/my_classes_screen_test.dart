@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:prep404/core/repositories/class_repository.dart';
 import 'package:prep404/features/classes/presentation/screens/my_classes_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_session_screen.dart';
@@ -145,6 +148,118 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Leave class').last);
     await tester.pumpAndSettle();
     expect(api.of('POST', '/api/v2/classes/c1/leave'), hasLength(1));
+  });
+
+  testWidgets('an assigned exam asks first, then opens that exam',
+      (tester) async {
+    final api = FakeV2Api({
+      'GET /api/v2/classes': (_) => (
+            200,
+            cls(work: [
+              {'id': 'a1', 'title': 'Mock', 'exam_id': 'e-7', 'due_at': soon},
+            ])
+          ),
+    });
+    await tester.pumpWidget(MaterialApp.router(
+        routerConfig: GoRouter(routes: [
+      GoRoute(
+          path: '/',
+          builder: (_, __) =>
+              MyClassesScreen(repository: ClassRepository(client: api))),
+      GoRoute(
+          path: '/exam/:slug',
+          builder: (_, s) => Text('Exam ${s.pathParameters['slug']}')),
+    ])));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Mock'));
+    await tester.tap(find.text('Mock'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not yet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exam e-7'), findsNothing);
+    await tester.tap(find.text('Mock'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start exam'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exam e-7'), findsOneWidget);
+  });
+
+  testWidgets('a left class goes away even when the list cannot be loaded',
+      (tester) async {
+    var online = true;
+    final api = FakeV2Api({
+      'GET /api/v2/classes': (_) => online ? (200, cls()) : (500, {}),
+      'POST /api/v2/classes/c1/leave': (_) {
+        online = false;
+        return (200, {'left': true});
+      },
+    });
+    await pump(tester, api);
+    await tester.tap(find.text('Leave class'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Leave class').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Physics batch A'), findsNothing);
+  });
+
+  testWidgets('a slow first load does not hide a class joined since',
+      (tester) async {
+    var joined = false;
+    final api = FakeV2Api({
+      'GET /api/v2/classes': (_) => (200, joined ? cls() : {'classes': []}),
+      'POST /api/v2/classes/join': (_) {
+        joined = true;
+        return (200, {'classId': 'c1', 'name': 'Physics batch A'});
+      },
+    });
+    final first = Completer<void>();
+    api.holds['GET /api/v2/classes'] = [first];
+    tester.view.physicalSize = const Size(400, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+        home: MyClassesScreen(repository: ClassRepository(client: api))));
+    await tester.pump();
+    await tester.enterText(
+        find.byKey(const ValueKey('class_code')), 'ABCDEFG2');
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.tap(find.text('Join class'));
+    await tester.pumpAndSettle();
+    expect(find.text('Physics batch A'), findsOneWidget);
+    first.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Physics batch A'), findsOneWidget);
+  });
+
+  testWidgets('work closes on time while the list stays open', (tester) async {
+    final due = DateTime.now().add(const Duration(seconds: 3));
+    PracticeRequest? started;
+    await pump(
+        tester,
+        FakeV2Api({
+          'GET /api/v2/classes': (_) => (
+                200,
+                cls(work: [
+                  {
+                    'id': 'a1',
+                    'title': 'Vectors',
+                    'topic_ids': [4],
+                    'question_target': 5,
+                    'due_at': due.toIso8601String()
+                  },
+                ])
+              ),
+        }),
+        onStart: (r) => started = r);
+    expect(find.textContaining('Due '), findsOneWidget);
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(seconds: 3)));
+    // The row still looks open; the tap checks the time again.
+    await tester.tap(find.text('Vectors'));
+    await tester.pumpAndSettle();
+    expect(started, isNull);
+    expect(find.textContaining('Closed '), findsOneWidget);
   });
 
   testWidgets('a failed load offers a retry instead of "no classes"',

@@ -7,7 +7,9 @@ import '../services/supabase_service.dart';
 class ClassAssignment {
   final String id;
   final String title;
-  final bool isExam;
+
+  /// The exam to sit, or null for topic practice.
+  final String? examId;
   final List<int> topicIds;
   final int target;
   final int answered;
@@ -18,7 +20,7 @@ class ClassAssignment {
   const ClassAssignment({
     required this.id,
     required this.title,
-    required this.isExam,
+    this.examId,
     this.topicIds = const [],
     this.target = 0,
     this.answered = 0,
@@ -27,11 +29,13 @@ class ClassAssignment {
     this.completed = false,
   });
 
+  bool get isExam => examId != null;
+
   factory ClassAssignment.fromJson(Map<String, dynamic> json) =>
       ClassAssignment(
         id: '${json['id']}',
         title: json['title']?.toString() ?? '',
-        isExam: json['exam_id'] != null,
+        examId: json['exam_id']?.toString(),
         topicIds: [
           for (final t in (json['topic_ids'] as List?) ?? const [])
             if (t is num) t.toInt(),

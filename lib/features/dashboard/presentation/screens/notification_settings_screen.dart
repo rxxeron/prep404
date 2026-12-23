@@ -44,10 +44,18 @@ class _NotificationSettingsScreenState
   late final _repo = widget.repository ?? V2RedesignRepository();
   late final String? _userId =
       widget.userId ?? SupabaseService().currentUser?.id;
+
+  /// What the screen shows, including switches still being saved.
   final Map<String, bool> _on = {};
 
-  /// Switches being saved: a slow first load must not undo them.
-  final Set<String> _touched = {};
+  /// What was really saved: a switch goes back to this when saving fails, and
+  /// only this is kept on the phone.
+  final Map<String, bool> _confirmed = {};
+
+  final Set<String> _saving = {};
+
+  /// Saved from this screen, so newer than the first load.
+  final Set<String> _savedHere = {};
 
   bool _isOn(String key) => _on[key] ?? true;
 
@@ -59,7 +67,7 @@ class _NotificationSettingsScreenState
     if (owner == null || owner == _userId) {
       for (final key in _serverNames.keys) {
         final saved = cache.read<bool>(key);
-        if (saved != null) _on[key] = saved;
+        if (saved != null) _on[key] = _confirmed[key] = saved;
       }
     }
     _loadFromAccount();
@@ -71,16 +79,23 @@ class _NotificationSettingsScreenState
     if (saved == null || !mounted) return;
     if (!saved.isSet && _on.containsValue(false)) {
       // Chosen on this phone before the account kept them: hand them over.
+      final sent = {for (final key in _serverNames.keys) key: _isOn(key)};
       final ok = await _repo.saveNotificationSettings({
-        for (final e in _serverNames.entries) e.value: _isOn(e.key),
+        for (final e in _serverNames.entries) e.value: sent[e.key]!,
       });
-      if (ok) _remember();
+      if (!ok) return;
+      for (final e in sent.entries) {
+        if (!_savedHere.contains(e.key)) _confirmed[e.key] = e.value;
+      }
+      _remember();
       return;
     }
     setState(() {
       for (final e in _serverNames.entries) {
         final value = saved.switches[e.value];
-        if (value != null && !_touched.contains(e.key)) _on[e.key] = value;
+        if (value == null || _savedHere.contains(e.key)) continue;
+        _confirmed[e.key] = value;
+        if (!_saving.contains(e.key)) _on[e.key] = value;
       }
     });
     _remember();
@@ -89,28 +104,34 @@ class _NotificationSettingsScreenState
   void _remember() {
     final cache = CacheService();
     for (final key in _serverNames.keys) {
-      cache.write(key, _isOn(key));
+      cache.write(key, _confirmed[key] ?? true);
     }
     if (_userId != null) cache.write(_keyOwner, _userId);
   }
 
   Future<void> _set(String key, bool value) async {
-    final before = _isOn(key);
-    _touched.add(key);
     setState(() => _on[key] = value);
-    final ok = _userId == null ||
-        await _repo.saveNotificationSettings({_serverNames[key]!: value});
-    // A newer tap on the same switch decides instead.
-    if (!mounted || _isOn(key) != value) return;
-    if (!ok) {
-      setState(() => _on[key] = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(context.tr(
-              'Couldn’t save this. Check your connection and try again.',
-              'সেভ করা গেল না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'))));
-      return;
-    }
-    _remember();
+    // One save at a time for each switch; it sends the newest choice next.
+    if (!_saving.add(key)) return;
+    bool sent;
+    bool ok;
+    do {
+      sent = _isOn(key);
+      ok = _userId == null ||
+          await _repo.saveNotificationSettings({_serverNames[key]!: sent});
+      if (ok) {
+        _confirmed[key] = sent;
+        _savedHere.add(key);
+        _remember();
+      }
+    } while (_isOn(key) != sent);
+    _saving.remove(key);
+    if (ok || !mounted) return;
+    setState(() => _on[key] = _confirmed[key] ?? true);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.tr(
+            'Couldn’t save this. Check your connection and try again.',
+            'সেভ করা গেল না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'))));
   }
 
   Widget _buildGroupCard({

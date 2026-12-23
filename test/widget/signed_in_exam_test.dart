@@ -317,6 +317,20 @@ void main() {
     await _leave(tester);
   });
 
+  testWidgets('a "result ready" message says when its attempt is missing',
+      (tester) async {
+    _server = (_) => _json({'items': []});
+    await _open(
+        tester,
+        Scaffold(
+            body: ExamHistoryScreen(
+                openAttemptId: 'not-listed', onPracticeMistakes: () {})));
+    await _settle(tester);
+    expect(find.textContaining('Couldn’t find that result'), findsOneWidget);
+    expect(find.byType(ExamScriptReviewScreen), findsNothing);
+    await _leave(tester);
+  });
+
   testWidgets('a locked script says when its answers open', (tester) async {
     final opens = DateTime(2030, 12, 21, 22);
     _server = (req) => req.url.path == '/api/v2/attempts/$_attempt'

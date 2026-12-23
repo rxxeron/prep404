@@ -1,10 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/class_repository.dart';
-import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
@@ -31,26 +32,56 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
   bool _agreed = false;
   bool _joining = false;
   String? _error;
+  int _latestLoad = 0;
+
+  /// Redraws the list when the next piece of work opens or closes.
+  Timer? _nextChange;
+  late final AppLifecycleListener _resumed;
 
   @override
   void initState() {
     super.initState();
+    _resumed = AppLifecycleListener(onResume: _load);
     _load();
   }
 
   @override
   void dispose() {
+    _nextChange?.cancel();
+    _resumed.dispose();
     _code.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
+    final load = ++_latestLoad;
     setState(() => _loading = true);
     final classes = await _repo.fetchMine();
-    if (!mounted) return;
+    // A slower, older load must not replace a newer one.
+    if (!mounted || load != _latestLoad) return;
     setState(() {
       _loading = false;
       _classes = classes ?? _classes;
+    });
+    _watchDates();
+  }
+
+  void _watchDates() {
+    _nextChange?.cancel();
+    final now = DateTime.now();
+    final changes = [
+      for (final cls in _classes ?? const <LearnerClass>[])
+        for (final work in cls.assignments) ...[work.opensAt, work.dueAt],
+    ].whereType<DateTime>().where((t) => t.isAfter(now)).toList()
+      ..sort();
+    if (changes.isEmpty) return;
+    // At most an hour at a time: browsers cut very long timers short.
+    final wait = changes.first.difference(now) + const Duration(seconds: 1);
+    const hour = Duration(hours: 1);
+    _nextChange = Timer(wait < hour ? wait : hour, () {
+      if (!mounted) return;
+      setState(() {});
+      _watchDates();
     });
   }
 
@@ -129,12 +160,56 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
           'ক্লাস ছাড়া গেল না। আবার চেষ্টা করো।'));
       return;
     }
+    setState(() => _classes = [
+          for (final c in _classes ?? const <LearnerClass>[])
+            if (c.id != cls.id) c,
+        ]);
     await _load();
   }
 
+  static bool _notOpenYet(ClassAssignment work) =>
+      work.opensAt != null && DateTime.now().isBefore(work.opensAt!);
+
+  static bool _closed(ClassAssignment work) =>
+      work.dueAt != null && DateTime.now().isAfter(work.dueAt!);
+
+  static bool _canStart(ClassAssignment work) =>
+      !work.completed &&
+      !_closed(work) &&
+      !_notOpenYet(work) &&
+      (work.isExam || work.topicIds.isNotEmpty);
+
+  /// Opening an exam uses the attempt and starts its clock, so ask first.
+  Future<void> _openExam(ClassAssignment work) async {
+    final start = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(
+            context.tr('Start this exam now?', 'পরীক্ষাটি এখন শুরু করবে?')),
+        content: Text(context.tr(
+            'The clock starts as soon as it opens and keeps running if you leave.',
+            'খোলার সঙ্গে সঙ্গে সময় গণনা শুরু হবে, বের হয়ে গেলেও চলতে থাকবে।')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(context.tr('Not yet', 'এখন না'))),
+          TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(context.tr('Start exam', 'শুরু করো'))),
+        ],
+      ),
+    );
+    if (start != true || !mounted) return;
+    if (!_canStart(work)) return setState(() {});
+    await context.push('/exam/${Uri.encodeComponent(work.examId!)}');
+    if (mounted) _load();
+  }
+
   void _open(ClassAssignment work) {
+    // The list may be older than the closing time.
+    if (!_canStart(work)) return setState(() {});
     if (work.isExam) {
-      context.go(AppRoutes.dashboardLive);
+      _openExam(work);
       return;
     }
     final request = PracticeRequest.mixed(
@@ -308,9 +383,6 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
       );
 
   Widget _workRow(RedesignColors c, ClassAssignment work) {
-    final now = DateTime.now();
-    final late = work.dueAt != null && now.isAfter(work.dueAt!);
-    final notYet = work.opensAt != null && now.isBefore(work.opensAt!);
     String day(DateTime? d) {
       if (d == null) return '';
       final l = MaterialLocalizations.of(context);
@@ -319,10 +391,10 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
 
     final status = work.completed
         ? context.tr('Done', 'শেষ')
-        : notYet
+        : _notOpenYet(work)
             ? context.tr(
                 'Opens ${day(work.opensAt)}', '${day(work.opensAt)}-এ শুরু')
-            : late
+            : _closed(work)
                 ? context.tr('Closed ${day(work.dueAt)}',
                     '${day(work.dueAt)}-এ বন্ধ হয়েছে')
                 : context.tr(
@@ -330,10 +402,7 @@ class _MyClassesScreenState extends State<MyClassesScreen> {
     final count = !work.isExam && work.target > 0
         ? ' · ${work.answered}/${work.target}'
         : '';
-    final canStart = !work.completed &&
-        !late &&
-        !notYet &&
-        (work.isExam || work.topicIds.isNotEmpty);
+    final canStart = _canStart(work);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(
