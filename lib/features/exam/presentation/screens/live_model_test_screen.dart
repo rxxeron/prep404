@@ -1062,16 +1062,21 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                               selectedOptionId: _userAnswers[q.id],
                               onOptionSelected: (optId) =>
                                   _selectOption(q.id, optId),
-                              onRequestHint: () => BatchedHintSheet.show(
-                                context,
-                                cacheKey: 'exam_${q.id}',
-                                questionStem: q.text,
-                                options: q.options.map((o) => o.text).toList(),
-                                preloadedHints: q.hints,
-                                topic: q.subjectId.isNotEmpty
-                                    ? q.subjectId
-                                    : _examTitle,
-                              ),
+                              // No help in an exam that counts.
+                              onRequestHint: !_isPractice
+                                  ? null
+                                  : () => BatchedHintSheet.show(
+                                        context,
+                                        cacheKey: 'exam_${q.id}',
+                                        questionStem: q.text,
+                                        options: q.options
+                                            .map((o) => o.text)
+                                            .toList(),
+                                        preloadedHints: q.hints,
+                                        topic: q.subjectId.isNotEmpty
+                                            ? q.subjectId
+                                            : _examTitle,
+                                      ),
                             );
                           },
                         ),

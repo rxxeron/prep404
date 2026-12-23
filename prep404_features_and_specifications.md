@@ -594,6 +594,9 @@ The backend is built for high concurrency, zero data corruption, and robust anti
 - **Server-Authoritative Scoring (`ExamScoringService`)**: All mark additions and -0.25 deductions are computed server-side inside atomic database transactions.
 - **Idempotent Submissions (`ExamIdempotencyService`)**: Every submission requires an `Idempotency-Key` header with SHA-256 request payload hashing. Duplicate or replayed network requests return the cached result rather than recording multiple attempts.
 - **One Ranked Attempt Enforcement**: Unique index on `(exam_id, user_id)` ensures only the candidate's first timed submission enters the official merit leaderboard. Subsequent submissions are logged as unranked practice attempts.
+- **No Help in Exams That Count**: The hint button shows in practice only. While a ranked attempt runs, the AI tutor refuses chat messages (`409 exam_running`) until it is handed in or its time is over.
+- **Names on Boards**: Exam and overall leaderboards need a sign-in and show other learners as "Nusrat J."; staff see full names.
+- **Account Deletion**: `DELETE /api/v2/me` removes the profile, the sign-in at the auth provider, practice history, opened hints, printed sheets, chats and activity events. Exam results stay without a name, and payment records stay for the accounts. An active staff account must lose its role first.
 - **Session Revocation & RBAC**: Staff JWTs are checked against Redis session keys; password changes or role modifications invalidate existing tokens immediately.
 - **Postgres Advisory Locks**: Critical operations (such as ensuring at least one super-admin always exists) leverage `pg_advisory_xact_lock` to prevent concurrency race conditions.
 

@@ -380,6 +380,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     }
   }
 
+  /// Opens a page of prep404.app in the browser.
+  Future<void> _openSitePage(String title, String page) async {
+    final url = Uri.https('prep404.app', page);
+    var opened = false;
+    try {
+      opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (opened || !mounted) return;
+    _showOptionDetails(title, context.colors, 'You can read it at $url');
+  }
+
   void _showComingSoonSnackBar(BuildContext context, String title) {
     final colors = context.colors;
     final message = switch (title) {
@@ -396,9 +407,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       'Prep404 Blog' => 'The Prep404 blog is not connected in this app build.',
       'About Us' =>
         'Prep404 helps students prepare for university admission with question practice, mock tests, and a personalized study plan.',
-      'Terms of Service' ||
-      'Privacy Policy' =>
-        'The published $title document is not configured in this app build.',
       'Facebook Link' ||
       'Google Link' ||
       'Apple Link' =>
@@ -1051,8 +1059,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   iconColor: const Color(0xFF542747),
                   icon: Icons.description_outlined,
                   title: 'Terms of Service',
-                  onTap: () =>
-                      _showComingSoonSnackBar(context, 'Terms of Service'),
+                  onTap: () => _openSitePage('Terms of Service', '/terms/'),
                 ),
                 _buildDivider(colors),
                 _buildMenuItem(
@@ -1061,8 +1068,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   iconColor: const Color(0xFF542747),
                   icon: Icons.shield_outlined,
                   title: 'Privacy Policy',
-                  onTap: () =>
-                      _showComingSoonSnackBar(context, 'Privacy Policy'),
+                  onTap: () => _openSitePage('Privacy Policy', '/privacy/'),
                 ),
                 _buildDivider(colors),
                 _buildMenuItem(
