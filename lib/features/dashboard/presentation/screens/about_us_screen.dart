@@ -218,7 +218,7 @@ class AboutUsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'support@prep404.com',
+                    'support@prep404.app',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/app_config.dart';
+import '../../../../core/network/resilient_api_client.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/app_language_menu_button.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_state_views.dart';
+import '../../../../core/widgets/redesign_components.dart';
 import '../../../../core/animations/prep_animations.dart';
 import '../../../../core/widgets/prep_shake_error.dart';
 import '../../../../core/widgets/prep404_logo.dart';
@@ -904,6 +906,26 @@ class _AuthScreenState extends State<AuthScreen> {
                                             ),
                                           ),
                                           const SizedBox(height: 18),
+
+                                          ValueListenableBuilder(
+                                            valueListenable: ResilientApiClient
+                                                .sessionExpiredNotifier,
+                                            builder: (context, ended, _) => ended
+                                                ? Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                            bottom: 18),
+                                                    child: RedesignBanner(
+                                                      tone: RedesignBannerTone
+                                                          .warning,
+                                                      message: _language ==
+                                                              AppLanguage.bangla
+                                                          ? 'তোমার সাইন-ইনের মেয়াদ শেষ। আবার সাইন ইন করো।'
+                                                          : 'Your sign-in ended. Please sign in again.',
+                                                    ),
+                                                  )
+                                                : const SizedBox.shrink(),
+                                          ),
 
                                           // 2. Direct Social OAuth (Google, plus Facebook when enabled)
                                           SocialSignInButtons(
