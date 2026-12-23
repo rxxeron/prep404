@@ -279,9 +279,11 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
         ),
       _Stage.noQuestions => RedesignRetry(
           icon: Icons.inbox_outlined,
-          title: context.tr('No questions here yet', 'এখানে এখনো প্রশ্ন নেই'),
-          message: context.tr('Pick another topic to practise for now.',
-              'আপাতত অন্য একটি টপিক বেছে নাও।'),
+          title: context.tr('No questions to practise right now',
+              'এখন অনুশীলনের প্রশ্ন নেই'),
+          message: context.tr(
+              'There may be none here yet, or they may be locked while a model test that uses them is open. Pick another topic for now.',
+              'এখানে হয়তো এখনো প্রশ্ন নেই, অথবা চলমান কোনো মডেল টেস্টে থাকায় সেগুলো বন্ধ আছে। আপাতত অন্য একটি টপিক বেছে নাও।'),
           action: context.tr('Go back', 'ফিরে যাও'),
           onRetry: () => Navigator.of(context).pop(),
         ),

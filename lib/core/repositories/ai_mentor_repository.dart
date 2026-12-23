@@ -409,18 +409,16 @@ class AiMentorRepository {
     );
   }
 
-  Future<void> archiveSession(String sessionId) async {
-    final headers = _authHeaders();
-    for (final host in AppConfig.candidateApiHosts) {
-      try {
-        final res = await http
-            .delete(
-              Uri.parse('$host/api/v2/ai/conversations/$sessionId'),
-              headers: headers,
-            )
-            .timeout(const Duration(seconds: 6));
-        if (res.statusCode >= 200 && res.statusCode < 300) return;
-      } catch (_) {}
-    }
+  /// False when the server did not delete the chat, so it must stay listed.
+  Future<bool> archiveSession(String sessionId) async {
+    final res = await ResilientApiClient().deleteWithFallback(
+      '/api/v2/ai/conversations/$sessionId',
+      headers: _authHeaders(),
+      timeout: const Duration(seconds: 6),
+    );
+    // 404: it is already gone.
+    return res != null &&
+        ((res.statusCode >= 200 && res.statusCode < 300) ||
+            res.statusCode == 404);
   }
 }

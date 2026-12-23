@@ -54,10 +54,20 @@ class _RedesignDeleteAccountScreenState
     if (!mounted) return;
     setState(() => _deleting = false);
     if (ok) {
-      widget.onDeleted?.call();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Your account is scheduled for deletion.')),
+      );
+      // Leaving the screen stops a second request.
+      if (widget.onDeleted != null) {
+        widget.onDeleted!();
+      } else {
+        Navigator.of(context).maybePop();
+      }
     } else {
       setState(() {
-        _error = 'We could not schedule account deletion right now. Please try again.';
+        _error =
+            'We could not schedule account deletion right now. Please try again.';
       });
     }
   }
@@ -65,89 +75,94 @@ class _RedesignDeleteAccountScreenState
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
-    return Scaffold(
-      backgroundColor: c.bgPage,
-      appBar: AppBar(
+    // A sent request cannot be taken back, so stay until the server answers.
+    return PopScope(
+      canPop: !_deleting,
+      child: Scaffold(
         backgroundColor: c.bgPage,
-        elevation: 0,
-        title: Text(
-          'Delete account',
-          style: RedesignTypography.displayH3(c.textPrimary),
+        appBar: AppBar(
+          backgroundColor: c.bgPage,
+          elevation: 0,
+          title: Text(
+            'Delete account',
+            style: RedesignTypography.displayH3(c.textPrimary),
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(RedesignSpacing.s24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(RedesignSpacing.s16),
-                decoration: BoxDecoration(
-                  color: c.errorContainer,
-                  borderRadius: BorderRadius.circular(RedesignRadii.md),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.warning_amber_rounded, color: c.errorText),
-                    const SizedBox(width: RedesignSpacing.s12),
-                    Expanded(
-                      child: Text(
-                        'Your account will be scheduled for deletion immediately once you confirm.',
-                        style: RedesignTypography.bodyRegular(c.errorText),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: RedesignSpacing.s20),
-              Text(
-                'What gets removed',
-                style: RedesignTypography.displayH3(c.textPrimary),
-              ),
-              const SizedBox(height: RedesignSpacing.s8),
-              Text(
-                'Your profile, study streaks, mistake review history, and active session tokens will be permanently removed. Payment receipts required by law are anonymized.',
-                style: RedesignTypography.bodyRegular(c.textSecondary),
-              ),
-              const SizedBox(height: RedesignSpacing.s24),
-              TextField(
-                controller: _confirmController,
-                style: RedesignTypography.bodyRegular(c.textPrimary),
-                decoration: InputDecoration(
-                  labelText: 'Type DELETE to confirm',
-                  hintText: 'DELETE',
-                  filled: true,
-                  fillColor: c.bgSubtle,
-                  border: OutlineInputBorder(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(RedesignSpacing.s24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(RedesignSpacing.s16),
+                  decoration: BoxDecoration(
+                    color: c.errorContainer,
                     borderRadius: BorderRadius.circular(RedesignRadii.md),
-                    borderSide: BorderSide(color: c.borderDefault),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.warning_amber_rounded, color: c.errorText),
+                      const SizedBox(width: RedesignSpacing.s12),
+                      Expanded(
+                        child: Text(
+                          'Your account will be scheduled for deletion immediately once you confirm.',
+                          style: RedesignTypography.bodyRegular(c.errorText),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              if (_error != null) ...[
+                const SizedBox(height: RedesignSpacing.s20),
+                Text(
+                  'What gets removed',
+                  style: RedesignTypography.displayH3(c.textPrimary),
+                ),
+                const SizedBox(height: RedesignSpacing.s8),
+                Text(
+                  'Your profile, study streaks, mistake review history, and active session tokens will be permanently removed. Payment receipts required by law are anonymized.',
+                  style: RedesignTypography.bodyRegular(c.textSecondary),
+                ),
+                const SizedBox(height: RedesignSpacing.s24),
+                TextField(
+                  controller: _confirmController,
+                  style: RedesignTypography.bodyRegular(c.textPrimary),
+                  decoration: InputDecoration(
+                    labelText: 'Type DELETE to confirm',
+                    hintText: 'DELETE',
+                    filled: true,
+                    fillColor: c.bgSubtle,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(RedesignRadii.md),
+                      borderSide: BorderSide(color: c.borderDefault),
+                    ),
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: RedesignSpacing.s12),
+                  RedesignBanner(
+                    message: _error!,
+                    tone: RedesignBannerTone.warning,
+                  ),
+                ],
+                const SizedBox(height: RedesignSpacing.s24),
+                RedesignButton(
+                  label: 'Confirm account deletion',
+                  loadingLabel: 'Scheduling deletion…',
+                  isLoading: _deleting,
+                  onPressed: _canConfirm ? _submitDelete : null,
+                ),
                 const SizedBox(height: RedesignSpacing.s12),
-                RedesignBanner(
-                  message: _error!,
-                  tone: RedesignBannerTone.warning,
+                RedesignButton(
+                  label: 'Keep my account',
+                  variant: RedesignButtonVariant.secondary,
+                  onPressed:
+                      _deleting ? null : () => Navigator.of(context).maybePop(),
                 ),
               ],
-              const SizedBox(height: RedesignSpacing.s24),
-              RedesignButton(
-                label: 'Confirm account deletion',
-                loadingLabel: 'Scheduling deletion…',
-                isLoading: _deleting,
-                onPressed: _canConfirm ? _submitDelete : null,
-              ),
-              const SizedBox(height: RedesignSpacing.s12),
-              RedesignButton(
-                label: 'Keep my account',
-                variant: RedesignButtonVariant.secondary,
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            ],
-          ).animate().fadeIn(duration: 240.ms),
+            ).animate().fadeIn(duration: 240.ms),
+          ),
         ),
       ),
     );
