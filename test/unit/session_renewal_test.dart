@@ -1,5 +1,7 @@
 // 23 Dec, live: opening the app after the sign-in had run out sent 18 requests with the old one. All were refused, and
 // Home said "You're offline" over old data, although the connection was fine.
+import 'dart:convert';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,16 +11,21 @@ import 'package:prep404/core/network/session_renewal.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
+String signIn(String account, String name) =>
+    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': account}))).replaceAll('=', '')}.$name';
+
 void main() {
-  var token = 'old', renewals = 0;
-  String? renewed = 'new';
+  final oldToken = signIn('learner', 'old'), newToken = signIn('learner', 'new');
+  final someoneElse = signIn('someone else', 'new');
+  var token = oldToken, renewals = 0;
+  String? renewed = newToken;
   final sent = <String>[];
 
   // the client is created once, on first use, so one mock serves every test
   Future<http.Response> server(http.Request r) async {
     final auth = r.headers['authorization'] ?? r.headers['Authorization'];
-    sent.add('${r.method} $auth ${r.body}'.trim());
-    return http.Response('{}', auth == 'Bearer new' ? 200 : 401);
+    sent.add('${r.method} ${auth?.replaceAll(RegExp(r'h\..*\.'), '')} ${r.body}'.trim());
+    return http.Response('{}', auth == 'Bearer $newToken' || auth == 'Bearer $someoneElse' ? 200 : 401);
   }
 
   Future<T> online<T>(Future<T> Function(ResilientApiClient api) body) =>
@@ -26,9 +33,9 @@ void main() {
 
   setUp(() {
     dotenv.loadFromString(envString: 'CORE_API_URL=https://api.test', isOptional: true);
-    token = 'old';
+    token = oldToken;
     renewals = 0;
-    renewed = 'new';
+    renewed = newToken;
     sent.clear();
     SessionRenewal.instance = SessionRenewal(
       current: () => token,
@@ -43,7 +50,7 @@ void main() {
   });
   tearDown(() => SessionRenewal.instance = null);
 
-  const old = {'Authorization': 'Bearer old'};
+  final old = {'Authorization': 'Bearer $oldToken'};
 
   test('requests refused together share one renewal and are sent again', () async {
     final all = await online((api) => Future.wait([
@@ -56,7 +63,7 @@ void main() {
   });
 
   test('a request still carrying the old sign-in uses the one already renewed', () async {
-    token = 'new';
+    token = newToken;
     final res = await online((api) => api.getWithFallback('/api/v2/me', headers: old));
     expect(res?.statusCode, 200);
     expect(renewals, 0);
@@ -70,7 +77,7 @@ void main() {
   });
 
   test('a new sign-in that is refused as well is not renewed again and again', () async {
-    renewed = 'also refused';
+    renewed = signIn('learner', 'also refused');
     await online((api) async {
       for (var i = 0; i < 4; i++) {
         final res = await api.getWithFallback('/api/v2/me', headers: {'Authorization': 'Bearer $token'});
@@ -78,6 +85,20 @@ void main() {
       }
     });
     expect(renewals, 1);
+  });
+
+  test('a request is never sent again with the sign-in of someone else', () async {
+    token = someoneElse; // signed in before the refusal arrived
+    var res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: old, body: '{}'));
+    expect(res?.statusCode, 401);
+    expect(renewals, 0);
+
+    token = oldToken;
+    renewed = someoneElse; // signed in while the renewal was running
+    res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: old, body: '{}'));
+    expect(res?.statusCode, 401);
+    expect(renewals, 1);
+    expect(sent, ['POST Bearer old {}', 'POST Bearer old {}']);
   });
 
   test('requests that do not go through the shared client are renewed too', () async {
@@ -91,7 +112,7 @@ void main() {
   });
 
   test('the battle page asks for its history again with the renewed sign-in', () async {
-    CacheService().write('auth_token', 'old');
+    CacheService().write('auth_token', oldToken);
     addTearDown(() => CacheService().write('auth_token', ''));
     await http.runWithClient(() async {
       final battle = BattleController(userId: () => 'learner');

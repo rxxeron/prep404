@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -25,7 +26,26 @@ class SessionRenewal {
     return token == null ? null : '$scheme$token';
   }
 
+  /// The account a token belongs to, or null when it can't be read.
+  static String? _account(String? token) {
+    try {
+      final payload = base64Url.normalize(token!.split('.')[1]);
+      return (jsonDecode(utf8.decode(base64Url.decode(payload))) as Map)['sub'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String?> _replace(String refused) async {
+    // Someone else may have signed in on this phone since the request left.
+    // Their sign-in must never carry another learner's request.
+    final account = _account(refused);
+    if (account == null) return null;
+    final token = await _newer(refused);
+    return _account(token) == account && _account(current()) == account ? token : null;
+  }
+
+  Future<String?> _newer(String refused) async {
     final now = current();
     if (now == null || now.isEmpty) return null;
     if (now != refused) return now;
@@ -51,6 +71,16 @@ class SessionRenewal {
 /// Sends a request again with a renewed sign-in when the one it had ran out.
 class RenewingClient extends http.BaseClient {
   final http.Client _inner = http.Client();
+
+  /// One request with a client of its own, closed when the answer is in.
+  static Future<T> once<T>(Future<T> Function(http.Client client) request) async {
+    final client = RenewingClient();
+    try {
+      return await request(client);
+    } finally {
+      client.close();
+    }
+  }
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {

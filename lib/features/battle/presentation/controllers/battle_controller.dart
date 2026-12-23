@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/models/question.dart';
@@ -382,7 +381,6 @@ class BattleController extends ChangeNotifier {
   int _session = 0;
   bool _isDisposed = false;
 
-  late final http.Client _http = RenewingClient();
   final BattleSocketConnector _connect;
   final String? Function() _accessToken;
   final String Function() _userId;
@@ -428,10 +426,10 @@ class BattleController extends ChangeNotifier {
         'Accept': 'application/json',
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
-      final res = await _http.get(
-        Uri.parse('$_apiBaseUrl/battle/history'),
-        headers: headers,
-      );
+      final res = await RenewingClient.once((http) => http.get(
+            Uri.parse('$_apiBaseUrl/battle/history'),
+            headers: headers,
+          ));
       if (res.statusCode == 200) {
         final body = json.decode(res.body);
         if (body is Map<String, dynamic>) {
@@ -499,13 +497,13 @@ class BattleController extends ChangeNotifier {
   /// Fetches all universities and program patterns from PostgreSQL
   Future<void> loadUniversityPrograms() async {
     try {
-      final response = await _http.get(
-        Uri.parse('$_apiBaseUrl/battle/formats'),
-        headers: {
-          'X-Prep404-App-Client': AppConfig.appClientHeader,
-          'Accept': 'application/json',
-        },
-      );
+      final response = await RenewingClient.once((http) => http.get(
+            Uri.parse('$_apiBaseUrl/battle/formats'),
+            headers: {
+              'X-Prep404-App-Client': AppConfig.appClientHeader,
+              'Accept': 'application/json',
+            },
+          ));
       if (response.statusCode == 200) {
         final body = json.decode(response.body);
         final rawList = body is Map<String, dynamic>
@@ -913,20 +911,20 @@ class BattleController extends ChangeNotifier {
       throw StateError('Please sign in to report a player.');
     }
     final note = details.trim();
-    final response = await _http.post(
-      Uri.parse('$_apiBaseUrl/battle/reports'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: json.encode({
-        'matchId': matchId,
-        'reportedId': opponentId,
-        'reason': category,
-        if (note.isNotEmpty) 'note': note,
-      }),
-    ).timeout(const Duration(seconds: 10));
+    final response = await RenewingClient.once((http) => http.post(
+          Uri.parse('$_apiBaseUrl/battle/reports'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: json.encode({
+            'matchId': matchId,
+            'reportedId': opponentId,
+            'reason': category,
+            if (note.isNotEmpty) 'note': note,
+          }),
+        )).timeout(const Duration(seconds: 10));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('Your report could not be sent. Please try again.');
     }
