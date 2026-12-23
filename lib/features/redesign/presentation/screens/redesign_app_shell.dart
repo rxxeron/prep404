@@ -486,107 +486,113 @@ class _DesktopNavSidebar extends StatelessWidget {
       (context.tr('Review', 'রিভিউ'), Icons.repeat_rounded),
       (context.tr('Progress', 'অগ্রগতি'), Icons.bar_chart_outlined),
     ];
+    const header = Padding(
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Prep404Logo(height: 36, onDark: true),
+          SizedBox(height: 6),
+          Text(
+            kIsWeb
+                ? 'Student Web App · app.prep404.app'
+                : 'Student Workspace · Prep404',
+            style: TextStyle(
+              color: Color(0xFFC4B5C0),
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+    final links = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, t) in tabs.indexed)
+          _SidebarNavTile(
+            label: t.$1,
+            icon: t.$2,
+            selected: selectedTab == i,
+            onTap: () => onSelect(i),
+          ),
+        const Divider(height: 24, color: Color(0x33FFFFFF)),
+        for (final m in more)
+          _SidebarNavTile(
+            label: m.label,
+            icon: m.icon,
+            selected: selectedRoute == m.route,
+            onTap: () => onOpen(m.route),
+          ),
+      ],
+    );
+    final footer = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        RedesignButton(
+          label: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
+          onPressed: onAskBhaiya,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const ThemeToggleIconButton(color: Colors.white),
+            notifications,
+          ],
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          child: ListTile(
+            onTap: onOpenProfile,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12)),
+            leading: const Icon(Icons.account_circle_outlined,
+                color: Colors.white),
+            title: Text(
+              profileName.isEmpty
+                  ? context.tr('Account', 'অ্যাকাউন্ট')
+                  : profileName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    const inset = EdgeInsets.symmetric(horizontal: 16, vertical: 24);
     return Container(
       width: 244,
       color: const Color(0xFF2E1426),
       child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight:
-                  (constraints.maxHeight - 48).clamp(0.0, double.infinity),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Column(
+        // Only the links scroll, so Bhaiya and the profile stay in view. A
+        // window too low for that scrolls as a whole.
+        builder: (context, constraints) => constraints.maxHeight < 520
+            ? SingleChildScrollView(
+                padding: inset,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [header, links, footer],
+                ),
+              )
+            : Padding(
+                padding: inset,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Prep404Logo(height: 36, onDark: true),
-                          SizedBox(height: 6),
-                          Text(
-                            kIsWeb
-                                ? 'Student Web App · app.prep404.app'
-                                : 'Student Workspace · Prep404',
-                            style: TextStyle(
-                              color: Color(0xFFC4B5C0),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    for (final (i, t) in tabs.indexed)
-                      _SidebarNavTile(
-                        label: t.$1,
-                        icon: t.$2,
-                        selected: selectedTab == i,
-                        onTap: () => onSelect(i),
-                      ),
-                    const Divider(height: 24, color: Color(0x33FFFFFF)),
-                    for (final m in more)
-                      _SidebarNavTile(
-                        label: m.label,
-                        icon: m.icon,
-                        selected: selectedRoute == m.route,
-                        onTap: () => onOpen(m.route),
-                      ),
-                    const SizedBox(height: 12),
-                    RedesignButton(
-                      label: context.tr('Ask Bhaiya', 'ভাইয়াকে জিজ্ঞাসা করো'),
-                      onPressed: onAskBhaiya,
-                    ),
-                    const SizedBox(height: 16),
+                    header,
+                    Expanded(child: SingleChildScrollView(child: links)),
+                    footer,
                   ],
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        const ThemeToggleIconButton(color: Colors.white),
-                        notifications,
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Material(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      child: ListTile(
-                        onTap: onOpenProfile,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        leading: const Icon(Icons.account_circle_outlined,
-                            color: Colors.white),
-                        title: Text(
-                          profileName.isEmpty
-                              ? context.tr('Account', 'অ্যাকাউন্ট')
-                              : profileName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+              ),
       ),
     );
   }
