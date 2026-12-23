@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../network/resilient_api_client.dart';
+import '../network/session_renewal.dart';
 import '../services/supabase_service.dart';
 
 class AiChatSessionItem {
@@ -222,7 +223,7 @@ class AiMentorRepository {
     required String sessionId,
     required String content,
   }) async* {
-    final client = http.Client();
+    final client = RenewingClient();
     try {
       http.StreamedResponse? streamed;
       String? lastError;

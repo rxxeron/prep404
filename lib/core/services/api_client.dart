@@ -7,6 +7,7 @@ import '../config/app_config.dart';
 import '../models/user_profile.dart';
 import '../models/university_target.dart';
 import '../network/resilient_api_client.dart';
+import '../network/session_renewal.dart';
 import '../repositories/university_repository.dart';
 import 'cache_service.dart';
 import 'supabase_service.dart';
@@ -25,7 +26,7 @@ class ApiClient {
     http.Client? httpClient,
     CacheService? cache,
   })  : baseUrl = baseUrl ?? AppConfig.apiBaseUrl,
-        _httpClient = httpClient ?? http.Client(),
+        _httpClient = httpClient ?? RenewingClient(),
         _cache = cache ?? CacheService();
 
   /// Headers with JSON content and optional JWT

@@ -486,8 +486,8 @@ class _TodayScreenState extends State<TodayScreen> {
                 RedesignBanner(
                   tone: RedesignBannerTone.offline,
                   message: context.tr(
-                      'You’re offline. This is what we last loaded for you.',
-                      'তুমি অফলাইনে আছ। এগুলো শেষবার লোড হওয়া তথ্য।'),
+                      'Couldn’t refresh just now. This is what we last loaded for you.',
+                      'এখন নতুন তথ্য আনা যায়নি। এগুলো শেষবার লোড হওয়া তথ্য।'),
                 ),
               ],
               const SizedBox(height: RedesignSpacing.s16),

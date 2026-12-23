@@ -130,7 +130,7 @@ void main() {
 
       expect(find.byType(Prep404Logo), findsOneWidget);
       expect(
-        find.text('You’re offline. This is what we last loaded for you.'),
+        find.text('Couldn’t refresh just now. This is what we last loaded for you.'),
         findsOneWidget,
       );
       expect(find.text('12'), findsOneWidget);

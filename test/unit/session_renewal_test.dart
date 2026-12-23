@@ -1,0 +1,96 @@
+// 23 Dec, live: opening the app after the sign-in had run out sent 18 requests with the old one. All were refused, and
+// Home said "You're offline" over old data, although the connection was fine.
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:prep404/core/network/resilient_api_client.dart';
+import 'package:prep404/core/network/session_renewal.dart';
+
+void main() {
+  var token = 'old', renewals = 0;
+  String? renewed = 'new';
+  final sent = <String>[];
+
+  // the client is created once, on first use, so one mock serves every test
+  Future<http.Response> server(http.Request r) async {
+    final auth = r.headers['authorization'] ?? r.headers['Authorization'];
+    sent.add('${r.method} $auth ${r.body}'.trim());
+    return http.Response('{}', auth == 'Bearer new' ? 200 : 401);
+  }
+
+  Future<T> online<T>(Future<T> Function(ResilientApiClient api) body) =>
+      http.runWithClient(() => body(ResilientApiClient()), () => MockClient(server));
+
+  setUp(() {
+    dotenv.loadFromString(envString: 'CORE_API_URL=https://api.test', isOptional: true);
+    token = 'old';
+    renewals = 0;
+    renewed = 'new';
+    sent.clear();
+    SessionRenewal.instance = SessionRenewal(
+      current: () => token,
+      refresh: () async {
+        renewals++;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        final t = renewed;
+        if (t == null) throw Exception('refused');
+        return token = t;
+      },
+    );
+  });
+  tearDown(() => SessionRenewal.instance = null);
+
+  const old = {'Authorization': 'Bearer old'};
+
+  test('requests refused together share one renewal and are sent again', () async {
+    final all = await online((api) => Future.wait([
+          for (var i = 0; i < 5; i++) api.getWithFallback('/api/v2/me/$i', headers: old),
+          api.postWithFallback('/api/v2/me/events', headers: old, body: '{"a":1}'),
+        ]));
+    expect(all.map((r) => r?.statusCode), everyElement(200));
+    expect(renewals, 1);
+    expect(sent.where((s) => s.startsWith('POST')), ['POST Bearer old {"a":1}', 'POST Bearer new {"a":1}']);
+  });
+
+  test('a request still carrying the old sign-in uses the one already renewed', () async {
+    token = 'new';
+    final res = await online((api) => api.getWithFallback('/api/v2/me', headers: old));
+    expect(res?.statusCode, 200);
+    expect(renewals, 0);
+  });
+
+  test('when the sign-in really ended the refusal is passed on, once', () async {
+    renewed = null;
+    final res = await online((api) => api.getWithFallback('/api/v2/me', headers: old));
+    expect(res?.statusCode, 401);
+    expect(sent, hasLength(1));
+  });
+
+  test('a new sign-in that is refused as well is not renewed again and again', () async {
+    renewed = 'also refused';
+    await online((api) async {
+      for (var i = 0; i < 4; i++) {
+        final res = await api.getWithFallback('/api/v2/me', headers: {'Authorization': 'Bearer $token'});
+        expect(res?.statusCode, 401);
+      }
+    });
+    expect(renewals, 1);
+  });
+
+  test('requests that do not go through the shared client are renewed too', () async {
+    await http.runWithClient(() async {
+      final client = RenewingClient();
+      final res = await client.post(Uri.parse('https://api.test/api/v2/ai/chat'), headers: old, body: 'সালাম');
+      expect(res.statusCode, 200);
+      expect(sent, ['POST Bearer old সালাম', 'POST Bearer new সালাম']);
+      client.close();
+    }, () => MockClient(server));
+  });
+
+  test('a visitor without a sign-in is not renewed', () async {
+    final res = await online((api) => api.getWithFallback('/api/v2/exams/feed'));
+    expect(res?.statusCode, 401);
+    expect(renewals, 0);
+  });
+}
