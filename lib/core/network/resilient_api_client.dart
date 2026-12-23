@@ -17,6 +17,24 @@ class ResilientApiClient {
   static final ValueNotifier<bool> slowNetworkNotifier = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> offlineNotifier = ValueNotifier<bool>(false);
 
+  /// True once the server says an admin has blocked this account.
+  static final ValueNotifier<bool> accountBlockedNotifier = ValueNotifier<bool>(false);
+
+  static void _noteRefusal(http.Response res) {
+    if (res.statusCode == 401) {
+      sessionExpiredNotifier.value = true;
+    } else if (res.statusCode == 403 && res.body.contains('"account_suspended"')) {
+      accountBlockedNotifier.value = true;
+    }
+  }
+
+  /// Asks the server again; lifts the block only when it accepts the account.
+  static Future<void> recheckBlocked(String? token) async {
+    final res = await ResilientApiClient().getWithFallback('/api/v2/me',
+        headers: {if (token != null) 'Authorization': 'Bearer $token'});
+    if (res != null && res.statusCode == 200) accountBlockedNotifier.value = false;
+  }
+
   Map<String, String> get defaultHeaders => {
         'X-Prep404-App-Client': AppConfig.appClientHeader,
         'Accept': 'application/json',
@@ -46,9 +64,7 @@ class ResilientApiClient {
           if (headers != null) ...headers,
         };
         final res = await _client.get(uri, headers: mergedHeaders).timeout(timeout);
-        if (res.statusCode == 401) {
-          sessionExpiredNotifier.value = true;
-        }
+        _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
           offlineNotifier.value = false;
@@ -88,9 +104,7 @@ class ResilientApiClient {
         final res = await _client
             .post(uri, headers: mergedHeaders, body: body)
             .timeout(timeout);
-        if (res.statusCode == 401) {
-          sessionExpiredNotifier.value = true;
-        }
+        _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
           offlineNotifier.value = false;
@@ -128,9 +142,7 @@ class ResilientApiClient {
         final res = await _client
             .put(uri, headers: mergedHeaders, body: body)
             .timeout(timeout);
-        if (res.statusCode == 401) {
-          sessionExpiredNotifier.value = true;
-        }
+        _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
           offlineNotifier.value = false;
@@ -165,9 +177,7 @@ class ResilientApiClient {
         final res = await _client
             .delete(uri, headers: withoutBody(mergedHeaders))
             .timeout(timeout);
-        if (res.statusCode == 401) {
-          sessionExpiredNotifier.value = true;
-        }
+        _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {
           slowNetworkNotifier.value = false;
           offlineNotifier.value = false;

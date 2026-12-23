@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/services/cache_service.dart';
+import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 
 /// Dedicated full screen for managing user notification preferences
 class NotificationSettingsScreen extends StatefulWidget {
-  const NotificationSettingsScreen({super.key});
+  final V2RedesignRepository? repository;
+  final String? userId;
+
+  const NotificationSettingsScreen({super.key, this.repository, this.userId});
 
   @override
   State<NotificationSettingsScreen> createState() =>
@@ -21,34 +27,111 @@ class _NotificationSettingsScreenState
   static const String _keyContentUpdates = 'content_updates_enabled';
   static const String _keyWeeklySummary = 'weekly_summary_enabled';
 
-  bool _practiceReminders = true;
-  bool _streakAlerts = true;
-  bool _circularAlerts = true;
-  bool _examDateAlerts = true;
-  bool _contentUpdates = true;
-  bool _weeklySummary = true;
+  /// The server's name for each switch.
+  static const Map<String, String> _serverNames = {
+    _keyPracticeReminders: 'practiceReminders',
+    _keyStreakAlerts: 'streakAlerts',
+    _keyCircularAlerts: 'circularAlerts',
+    _keyExamDateAlerts: 'examScheduleAlerts',
+    _keyContentUpdates: 'contentUpdates',
+    _keyWeeklySummary: 'weeklySummary',
+  };
+
+  /// Whose switches this phone holds; empty for ones saved before the account
+  /// kept them.
+  static const String _keyOwner = 'notification_settings_owner';
+
+  late final _repo = widget.repository ?? V2RedesignRepository();
+  late final String? _userId =
+      widget.userId ?? SupabaseService().currentUser?.id;
+
+  /// What the screen shows, including switches still being saved.
+  final Map<String, bool> _on = {};
+
+  /// What was really saved: a switch goes back to this when saving fails, and
+  /// only this is kept on the phone.
+  final Map<String, bool> _confirmed = {};
+
+  final Set<String> _saving = {};
+
+  /// Saved from this screen, so newer than the first load.
+  final Set<String> _savedHere = {};
+
+  bool _isOn(String key) => _on[key] ?? true;
 
   @override
   void initState() {
     super.initState();
-    _loadPreferences();
-  }
-
-  void _loadPreferences() {
     final cache = CacheService();
-    setState(() {
-      _practiceReminders = cache.read<bool>(_keyPracticeReminders) ?? true;
-      _streakAlerts = cache.read<bool>(_keyStreakAlerts) ?? true;
-      _circularAlerts = cache.read<bool>(_keyCircularAlerts) ?? true;
-      _examDateAlerts = cache.read<bool>(_keyExamDateAlerts) ?? true;
-      _contentUpdates = cache.read<bool>(_keyContentUpdates) ?? true;
-      _weeklySummary = cache.read<bool>(_keyWeeklySummary) ?? true;
-    });
+    final owner = cache.read<String>(_keyOwner);
+    if (owner == null || owner == _userId) {
+      for (final key in _serverNames.keys) {
+        final saved = cache.read<bool>(key);
+        if (saved != null) _on[key] = _confirmed[key] = saved;
+      }
+    }
+    _loadFromAccount();
   }
 
-  void _updatePreference(String key, bool value, void Function() apply) {
-    setState(apply);
-    CacheService().write(key, value);
+  Future<void> _loadFromAccount() async {
+    if (_userId == null) return;
+    final saved = await _repo.fetchNotificationSettings();
+    if (saved == null || !mounted) return;
+    if (!saved.isSet && _on.containsValue(false)) {
+      // Chosen on this phone before the account kept them: hand them over.
+      final sent = {for (final key in _serverNames.keys) key: _isOn(key)};
+      final ok = await _repo.saveNotificationSettings({
+        for (final e in _serverNames.entries) e.value: sent[e.key]!,
+      });
+      if (!ok) return;
+      for (final e in sent.entries) {
+        if (!_savedHere.contains(e.key)) _confirmed[e.key] = e.value;
+      }
+      _remember();
+      return;
+    }
+    setState(() {
+      for (final e in _serverNames.entries) {
+        final value = saved.switches[e.value];
+        if (value == null || _savedHere.contains(e.key)) continue;
+        _confirmed[e.key] = value;
+        if (!_saving.contains(e.key)) _on[e.key] = value;
+      }
+    });
+    _remember();
+  }
+
+  void _remember() {
+    final cache = CacheService();
+    for (final key in _serverNames.keys) {
+      cache.write(key, _confirmed[key] ?? true);
+    }
+    if (_userId != null) cache.write(_keyOwner, _userId);
+  }
+
+  Future<void> _set(String key, bool value) async {
+    setState(() => _on[key] = value);
+    // One save at a time for each switch; it sends the newest choice next.
+    if (!_saving.add(key)) return;
+    bool sent;
+    bool ok;
+    do {
+      sent = _isOn(key);
+      ok = _userId == null ||
+          await _repo.saveNotificationSettings({_serverNames[key]!: sent});
+      if (ok) {
+        _confirmed[key] = sent;
+        _savedHere.add(key);
+        _remember();
+      }
+    } while (_isOn(key) != sent);
+    _saving.remove(key);
+    if (ok || !mounted) return;
+    setState(() => _on[key] = _confirmed[key] ?? true);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.tr(
+            'Couldn’t save this. Check your connection and try again.',
+            'সেভ করা গেল না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'))));
   }
 
   Widget _buildGroupCard({
@@ -196,12 +279,8 @@ class _NotificationSettingsScreenState
                   title: 'Daily Practice Reminders',
                   subtitle:
                       'Timely reminders to complete your scheduled topic practice.',
-                  value: _practiceReminders,
-                  onChanged: (val) => _updatePreference(
-                    _keyPracticeReminders,
-                    val,
-                    () => _practiceReminders = val,
-                  ),
+                  value: _isOn(_keyPracticeReminders),
+                  onChanged: (val) => _set(_keyPracticeReminders, val),
                 ),
                 _buildDivider(colors),
                 _buildSwitchRow(
@@ -209,12 +288,8 @@ class _NotificationSettingsScreenState
                   title: 'Streak Saver Alert',
                   subtitle:
                       'Get notified before midnight if your practice streak is about to reset.',
-                  value: _streakAlerts,
-                  onChanged: (val) => _updatePreference(
-                    _keyStreakAlerts,
-                    val,
-                    () => _streakAlerts = val,
-                  ),
+                  value: _isOn(_keyStreakAlerts),
+                  onChanged: (val) => _set(_keyStreakAlerts, val),
                 ),
               ],
             ),
@@ -233,12 +308,8 @@ class _NotificationSettingsScreenState
                   title: 'Circular & Deadline Alerts',
                   subtitle:
                       'Immediate alerts when application windows open or close for your targeted universities.',
-                  value: _circularAlerts,
-                  onChanged: (val) => _updatePreference(
-                    _keyCircularAlerts,
-                    val,
-                    () => _circularAlerts = val,
-                  ),
+                  value: _isOn(_keyCircularAlerts),
+                  onChanged: (val) => _set(_keyCircularAlerts, val),
                 ),
                 _buildDivider(colors),
                 _buildSwitchRow(
@@ -246,12 +317,8 @@ class _NotificationSettingsScreenState
                   title: 'Exam Reschedule Notices',
                   subtitle:
                       'Critical push alerts if official admission exam dates or shift timings change.',
-                  value: _examDateAlerts,
-                  onChanged: (val) => _updatePreference(
-                    _keyExamDateAlerts,
-                    val,
-                    () => _examDateAlerts = val,
-                  ),
+                  value: _isOn(_keyExamDateAlerts),
+                  onChanged: (val) => _set(_keyExamDateAlerts, val),
                 ),
               ],
             ),
@@ -270,12 +337,8 @@ class _NotificationSettingsScreenState
                   title: 'New Exam Papers & Variants',
                   subtitle:
                       'Notifies when new past year questions or KaTeX formula sets are published.',
-                  value: _contentUpdates,
-                  onChanged: (val) => _updatePreference(
-                    _keyContentUpdates,
-                    val,
-                    () => _contentUpdates = val,
-                  ),
+                  value: _isOn(_keyContentUpdates),
+                  onChanged: (val) => _set(_keyContentUpdates, val),
                 ),
                 _buildDivider(colors),
                 _buildSwitchRow(
@@ -283,12 +346,8 @@ class _NotificationSettingsScreenState
                   title: 'Weekly Readiness Report',
                   subtitle:
                       'A weekly summary of your topic accuracy, strengths, and target admission readiness score.',
-                  value: _weeklySummary,
-                  onChanged: (val) => _updatePreference(
-                    _keyWeeklySummary,
-                    val,
-                    () => _weeklySummary = val,
-                  ),
+                  value: _isOn(_keyWeeklySummary),
+                  onChanged: (val) => _set(_keyWeeklySummary, val),
                 ),
               ],
             ),

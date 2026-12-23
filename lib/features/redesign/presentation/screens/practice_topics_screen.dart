@@ -4,6 +4,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
 import '../widgets/topic_blocks.dart';
@@ -42,6 +43,11 @@ List<MoreDestination> moreDestinations(BuildContext context) => [
         label: context.tr('1v1 battle', '১ বনাম ১ ব্যাটল'),
         icon: Icons.sports_kabaddi_rounded,
         route: AppRoutes.battle,
+      ),
+      (
+        label: context.tr('My classes', 'আমার ক্লাস'),
+        icon: Icons.groups_rounded,
+        route: AppRoutes.myClasses,
       ),
     ];
 
@@ -112,19 +118,6 @@ class _RedesignPracticeTopicsScreenState
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
     final topics = _topics;
-    if (topics == null) {
-      return _loading
-          ? Center(child: CircularProgressIndicator(color: c.actionPrimary))
-          : RedesignRetry(
-              title: context.tr(
-                  'Couldn’t load the topics', 'টপিকগুলো লোড করা গেল না'),
-              message: context.tr('Check your connection and try again.',
-                  'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
-              action: context.tr('Try again', 'আবার চেষ্টা করো'),
-              onRetry: _load,
-            );
-    }
-
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 680;
       return RefreshIndicator(
@@ -138,24 +131,37 @@ class _RedesignPracticeTopicsScreenState
             Text(context.tr('Practice', 'অনুশীলন'),
                 style: RedesignTypography.displayH2(c.textPrimary)),
             const SizedBox(height: RedesignSpacing.s12),
-            TopicBlocks(
-              topics: topics,
-              practice: _practice,
-              wide: wide,
-              onStartTopic: widget.onStartTopic,
-              onStartCustomPractice: widget.onStartCustomPractice == null
-                  ? null
-                  : (selected, count) {
-                      final bangla = AppStrings.of(context).isBangla;
-                      final request = _buildCustomRequest(
-                        context,
-                        selected,
-                        count,
-                        bangla: bangla,
-                      );
-                      widget.onStartCustomPractice!(request);
-                    },
-            ),
+            if (topics == null)
+              _loading
+                  ? const PrepInlineSkeleton(count: 5)
+                  : RedesignRetry(
+                      title: context.tr('Couldn’t load the topics',
+                          'টপিকগুলো লোড করা গেল না'),
+                      message: context.tr(
+                          'Check your connection and try again.',
+                          'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
+                      action: context.tr('Try again', 'আবার চেষ্টা করো'),
+                      onRetry: _load,
+                    )
+            else
+              TopicBlocks(
+                topics: topics,
+                practice: _practice,
+                wide: wide,
+                onStartTopic: widget.onStartTopic,
+                onStartCustomPractice: widget.onStartCustomPractice == null
+                    ? null
+                    : (selected, count) {
+                        final bangla = AppStrings.of(context).isBangla;
+                        final request = _buildCustomRequest(
+                          context,
+                          selected,
+                          count,
+                          bangla: bangla,
+                        );
+                        widget.onStartCustomPractice!(request);
+                      },
+              ),
             const SizedBox(height: RedesignSpacing.s24),
             Text(context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
                 style: RedesignTypography.labelOverline(c.textBrand)),

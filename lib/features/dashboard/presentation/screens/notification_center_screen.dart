@@ -6,6 +6,7 @@ import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 
 /// In-App Notification Center & Inbox Screen
 /// Supports rich attachments (images), multi-event action handlers,
@@ -261,7 +262,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               onRefresh: _loadNotifications,
               color: colors.tangerine,
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const PrepPageSkeleton()
                   : filtered.isEmpty
                       ? _buildEmptyState(colors)
                       : ListView.separated(

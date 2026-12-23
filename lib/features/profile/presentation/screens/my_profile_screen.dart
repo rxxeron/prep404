@@ -6,6 +6,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/profile_details_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 
 /// Opens the phone's photo picker; null when the person backs out.
 Future<Uint8List?> pickProfilePhoto() async {
@@ -245,10 +246,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       return Scaffold(
         backgroundColor: colors.background,
         appBar: AppBar(title: Text(s.myProfileTitle)),
-        body: Center(
-          child: _error == null
-              ? CircularProgressIndicator(color: colors.primary)
-              : Padding(
+        body: _error == null
+            ? const PrepPageSkeleton()
+            : Center(
+                child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     error,
@@ -257,7 +258,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         onPressed: _load, child: Text(s.profileRetry)),
                   ]),
                 ),
-        ),
+              ),
       );
     }
     return Scaffold(

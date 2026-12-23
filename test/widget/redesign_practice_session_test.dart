@@ -199,6 +199,6 @@ void main() {
     final api = learnerApi();
     api.routes[_start] = (_) => (409, {'error': 'no_questions'});
     await open(tester, api);
-    expect(find.text('No questions here yet'), findsOneWidget);
+    expect(find.text('No questions to practise right now'), findsOneWidget);
   });
 }
