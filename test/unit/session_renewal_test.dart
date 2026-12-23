@@ -11,8 +11,14 @@ import 'package:prep404/core/network/session_renewal.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
-String signIn(String account, String name, {String? session = 's1'}) =>
-    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': account, if (session != null) 'session_id': session}))).replaceAll('=', '')}.$name';
+String signIn(String account, String name, {String? session = 's1', Duration? endsIn}) {
+  final claims = {
+    'sub': account,
+    if (session != null) 'session_id': session,
+    if (endsIn != null) 'exp': DateTime.now().add(endsIn).millisecondsSinceEpoch ~/ 1000,
+  };
+  return 'h.${base64Url.encode(utf8.encode(jsonEncode(claims))).replaceAll('=', '')}.$name';
+}
 
 void main() {
   final oldToken = signIn('learner', 'old'), newToken = signIn('learner', 'new');
@@ -136,6 +142,70 @@ void main() {
       battle.dispose();
     }, () => MockClient(server));
     expect(sent, containsAllInOrder(['GET Bearer old', 'GET Bearer new']));
+  });
+
+  // 23 Dec, live: Home sent 19 requests with a sign-in it could tell had run out, and then all of them again.
+  group('a sign-in that has already run out', () {
+    final ranOut = signIn('learner', 'old', endsIn: const Duration(minutes: -5));
+    final headers = {'Authorization': 'Bearer $ranOut'};
+    setUp(() => token = ranOut);
+
+    test('is renewed before the first requests are sent', () async {
+      final all = await online((api) => Future.wait([
+            for (var i = 0; i < 5; i++) api.getWithFallback('/api/v2/me/$i', headers: headers),
+            api.postWithFallback('/api/v2/me/events', headers: headers, body: '{"a":1}'),
+          ]));
+      expect(all.map((r) => r?.statusCode), everyElement(200));
+      expect(renewals, 1);
+      expect(sent, hasLength(6));
+      expect(sent, everyElement(contains('Bearer new')));
+    });
+
+    test('is renewed first for requests outside the shared client too', () async {
+      await http.runWithClient(() async {
+        final res = await RenewingClient.once(
+            (client) => client.post(Uri.parse('https://api.test/api/v2/ai/chat'), headers: headers, body: 'সালাম'));
+        expect(res.statusCode, 200);
+      }, () => MockClient(server));
+      expect(sent, ['POST Bearer new সালাম']);
+    });
+
+    test('is never replaced by the sign-in of someone else', () async {
+      renewed = someoneElse;
+      final res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: headers, body: '{}'));
+      expect(res?.statusCode, 401);
+      expect(sent, ['POST Bearer old {}']);
+    });
+
+    test('holds requests up only once when there is no connection', () async {
+      SessionRenewal.instance = SessionRenewal(
+        current: () => token,
+        refresh: () => Future.delayed(const Duration(seconds: 6), () => throw Exception('offline')),
+      );
+      final noConnection = MockClient((_) async => throw http.ClientException('offline'));
+      final watch = Stopwatch()..start();
+      await http.runWithClient(() async {
+        for (var i = 0; i < 4; i++) {
+          await expectLater(
+              RenewingClient.once((client) => client.get(Uri.parse('https://api.test/$i'), headers: headers)),
+              throwsA(isA<http.ClientException>()));
+        }
+      }, () => noConnection);
+      expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    });
+  });
+
+  test('a sign-in that still holds is sent as it is', () async {
+    token = signIn('learner', 'old', endsIn: const Duration(minutes: 5));
+    await http.runWithClient(
+        () => RenewingClient.once(
+            (client) => client.get(Uri.parse('https://api.test/api/v2/me'), headers: {'Authorization': 'Bearer $token'})),
+        () => MockClient((r) async {
+              sent.add(r.headers['Authorization'] ?? '');
+              return http.Response('{}', 200);
+            }));
+    expect(sent, ['Bearer $token']);
+    expect(renewals, 0);
   });
 
   test('a visitor without a sign-in is not renewed', () async {

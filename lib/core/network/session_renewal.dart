@@ -15,28 +15,55 @@ class SessionRenewal {
   final Future<String?> Function() refresh;
 
   Future<String?>? _running;
-  DateTime? _renewedAt;
+  DateTime? _renewedAt, _failedAt;
+
+  static const _scheme = 'Bearer ';
+
+  /// The `Authorization` to send a request with. A sign-in that has already run
+  /// out would only be refused, so the request waits a moment for a new one.
+  /// Without a connection only the first requests wait.
+  static Future<String?> before(String? authorization) async {
+    final renewal = instance;
+    if (renewal == null || !_ranOut(authorization) || _justNow(renewal._failedAt)) return authorization;
+    final renewed = await after(401, authorization).timeout(const Duration(seconds: 2), onTimeout: () {
+      renewal._failedAt = DateTime.now();
+      return null;
+    });
+    return renewed ?? authorization;
+  }
 
   /// The `Authorization` to send a refused request again with, or null when
   /// the refusal stands.
   static Future<String?> after(int status, String? authorization) async {
-    const scheme = 'Bearer ';
-    if (status != 401 || authorization == null || !authorization.startsWith(scheme)) return null;
-    final token = await instance?._replace(authorization.substring(scheme.length));
-    return token == null ? null : '$scheme$token';
+    if (status != 401 || authorization == null || !authorization.startsWith(_scheme)) return null;
+    final token = await instance?._replace(authorization.substring(_scheme.length));
+    return token == null ? null : '$_scheme$token';
+  }
+
+  static bool _justNow(DateTime? time) =>
+      time != null && DateTime.now().difference(time) < const Duration(seconds: 30);
+
+  static Map? _claims(String? token) {
+    try {
+      final payload = base64Url.normalize(token!.split('.')[1]);
+      return jsonDecode(utf8.decode(base64Url.decode(payload))) as Map;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static bool _ranOut(String? authorization) {
+    if (authorization == null || !authorization.startsWith(_scheme)) return false;
+    final end = _claims(authorization.substring(_scheme.length))?['exp'];
+    return end is num && end * 1000 <= DateTime.now().millisecondsSinceEpoch;
   }
 
   /// The account and session a token belongs to, or null when it can't be
   /// read. A renewed token keeps both; signing in again starts a new session.
   static String? _session(String? token) {
-    try {
-      final payload = base64Url.normalize(token!.split('.')[1]);
-      final claims = jsonDecode(utf8.decode(base64Url.decode(payload))) as Map;
-      final account = claims['sub'], session = claims['session_id'];
-      return account == null || session == null ? null : '$account $session';
-    } catch (_) {
-      return null;
-    }
+    final claims = _claims(token);
+    final account = claims?['sub'], session = claims?['session_id'];
+    return account == null || session == null ? null : '$account $session';
   }
 
   Future<String?> _replace(String refused) async {
@@ -53,10 +80,7 @@ class SessionRenewal {
     if (now == null || now.isEmpty) return null;
     if (now != refused) return now;
     // a brand-new token was refused too: renewing again would not help
-    final last = _renewedAt;
-    if (last != null && DateTime.now().difference(last) < const Duration(seconds: 30)) {
-      return null;
-    }
+    if (_justNow(_renewedAt)) return null;
     return _running ??= _renew().whenComplete(() => _running = null);
   }
 
@@ -64,14 +88,17 @@ class SessionRenewal {
     try {
       final token = await refresh().timeout(const Duration(seconds: 8));
       _renewedAt = DateTime.now();
+      _failedAt = null;
       return token;
     } catch (_) {
+      _failedAt = DateTime.now();
       return null;
     }
   }
 }
 
-/// Sends a request again with a renewed sign-in when the one it had ran out.
+/// Sends each request with a sign-in that still holds, and once more with a
+/// renewed one when the server refuses it.
 class RenewingClient extends http.BaseClient {
   final http.Client _inner = http.Client();
 
@@ -87,6 +114,8 @@ class RenewingClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final authorization = await SessionRenewal.before(request.headers['Authorization']);
+    if (authorization != null) request.headers['Authorization'] = authorization;
     final res = await _inner.send(request);
     if (request is! http.Request) return res;
     final renewed = await SessionRenewal.after(res.statusCode, request.headers['Authorization']);
