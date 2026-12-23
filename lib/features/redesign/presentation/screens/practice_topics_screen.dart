@@ -4,6 +4,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
 import '../widgets/topic_blocks.dart';
@@ -114,7 +115,7 @@ class _RedesignPracticeTopicsScreenState
     final topics = _topics;
     if (topics == null) {
       return _loading
-          ? Center(child: CircularProgressIndicator(color: c.actionPrimary))
+          ? const PrepPageSkeleton()
           : RedesignRetry(
               title: context.tr(
                   'Couldn’t load the topics', 'টপিকগুলো লোড করা গেল না'),

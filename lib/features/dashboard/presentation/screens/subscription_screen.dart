@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/repositories/billing_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import 'upgrade_screen.dart';
 
 /// Server-Driven Subscription & Billing History Screen powered by `prep404-billing-service (:4047)`
@@ -216,7 +217,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const PrepPageSkeleton()
           : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(

@@ -4,6 +4,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/human_mentor_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import 'ask_mentor_sheet.dart';
 import 'mentor_thread_screen.dart';
 
@@ -115,7 +116,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
                 ),
               ])
             : items == null
-                ? Center(child: CircularProgressIndicator(color: colors.primary))
+                ? const PrepPageSkeleton()
                 : items.isEmpty
                     ? ListView(padding: const EdgeInsets.all(32), children: [
                         const SizedBox(height: 48),

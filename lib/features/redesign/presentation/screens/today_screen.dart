@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../dashboard/presentation/widgets/dashboard_home_sections.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/user_profile.dart';
@@ -269,7 +270,9 @@ class _TodayScreenState extends State<TodayScreen> {
           border: Border.all(color: c.borderDefault),
         ),
         child: _isLoading
-            ? Center(child: CircularProgressIndicator(color: c.actionPrimary))
+            ? const Padding(
+                padding: EdgeInsets.all(RedesignSpacing.s20),
+                child: PrepInlineSkeleton())
             : RedesignRetry(
                 title:
                     context.tr('Couldn’t load today', 'আজকের তথ্য লোড করা গেল না'),

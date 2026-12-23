@@ -5,6 +5,7 @@ import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
 import '../widgets/question_text.dart';
@@ -120,11 +121,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final c = RedesignColors.of(context);
 
     if (_isLoading) {
-      return Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(c.actionReview),
-        ),
-      );
+      return const PrepPageSkeleton();
     }
 
     if (_loadFailed) {
