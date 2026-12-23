@@ -22,14 +22,17 @@ class ResilientApiClient {
   /// True once the server says an admin has blocked this account.
   static final ValueNotifier<bool> accountBlockedNotifier = ValueNotifier<bool>(false);
 
-  /// Sends a request. If its sign-in had run out, renews it and sends once more.
+  /// Sends a request with a sign-in that still holds. When the server refuses
+  /// it all the same, renews it and sends once more.
   static Future<http.Response> _send(
     Map<String, String> headers,
     Duration timeout,
     Future<http.Response> Function(Map<String, String> headers) request,
   ) async {
-    final res = await request(headers).timeout(timeout);
-    final renewed = await SessionRenewal.after(res.statusCode, headers['Authorization']);
+    final authorization = await SessionRenewal.before(headers['Authorization']);
+    final current = {...headers, if (authorization != null) 'Authorization': authorization};
+    final res = await request(current).timeout(timeout);
+    final renewed = await SessionRenewal.after(res.statusCode, authorization);
     if (renewed == null) return res;
     return request({...headers, 'Authorization': renewed}).timeout(timeout);
   }
