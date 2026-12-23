@@ -5,6 +5,7 @@ import '../../../../core/utils/readable_width.dart';
 import '../../../../core/services/analytics_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/routing/app_router.dart';
 import 'learner_support_screen.dart';
@@ -380,7 +381,18 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     }
   }
 
-  /// Opens a page of prep404.app in the browser.
+  /// A row that opens a page of prep404.app. On the web it is a real link,
+  /// which no browser blocks; on a phone the address shows if nothing opens it.
+  Widget _sitePageRow(String title, String page,
+          Widget Function(VoidCallback onTap) row) =>
+      kIsWeb
+          ? Link(
+              uri: Uri.https('prep404.app', page),
+              target: LinkTarget.blank,
+              builder: (_, follow) => row(() => follow?.call()),
+            )
+          : row(() => _openSitePage(title, page));
+
   Future<void> _openSitePage(String title, String page) async {
     final url = Uri.https('prep404.app', page);
     var opened = false;
@@ -1053,22 +1065,30 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   },
                 ),
                 _buildDivider(colors),
-                _buildMenuItem(
-                  colors: colors,
-                  iconContainerColor: const Color(0xFFFFF3E6),
-                  iconColor: const Color(0xFF542747),
-                  icon: Icons.description_outlined,
-                  title: 'Terms of Service',
-                  onTap: () => _openSitePage('Terms of Service', '/terms/'),
+                _sitePageRow(
+                  'Terms of Service',
+                  '/terms/',
+                  (onTap) => _buildMenuItem(
+                    colors: colors,
+                    iconContainerColor: const Color(0xFFFFF3E6),
+                    iconColor: const Color(0xFF542747),
+                    icon: Icons.description_outlined,
+                    title: 'Terms of Service',
+                    onTap: onTap,
+                  ),
                 ),
                 _buildDivider(colors),
-                _buildMenuItem(
-                  colors: colors,
-                  iconContainerColor: const Color(0xFFFFF3E6),
-                  iconColor: const Color(0xFF542747),
-                  icon: Icons.shield_outlined,
-                  title: 'Privacy Policy',
-                  onTap: () => _openSitePage('Privacy Policy', '/privacy/'),
+                _sitePageRow(
+                  'Privacy Policy',
+                  '/privacy/',
+                  (onTap) => _buildMenuItem(
+                    colors: colors,
+                    iconContainerColor: const Color(0xFFFFF3E6),
+                    iconColor: const Color(0xFF542747),
+                    icon: Icons.shield_outlined,
+                    title: 'Privacy Policy',
+                    onTap: onTap,
+                  ),
                 ),
                 _buildDivider(colors),
                 _buildMenuItem(

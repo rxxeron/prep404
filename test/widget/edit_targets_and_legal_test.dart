@@ -26,9 +26,14 @@ const _learner = UserProfile(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('saving an edit closes the page, also when it was built again without knowing it is an edit',
+  // The wide page has a "Sign Out" button, the narrow one an icon with this tooltip.
+  for (final (width, signOut) in [
+    (1000.0, find.text('Sign Out')),
+    (420.0, find.byTooltip('Sign Out / Back to Login')),
+  ]) {
+    testWidgets('at $width, saving an edit closes the page, also when it was built again without knowing it is an edit',
       (tester) => http.runWithClient(() async {
-            tester.view.physicalSize = const Size(900, 2400);
+            tester.view.physicalSize = Size(width, 2400);
             tester.view.devicePixelRatio = 1;
             addTearDown(tester.view.reset);
             var editing = true;
@@ -60,7 +65,7 @@ void main() {
             await tester.pumpAndSettle();
             rebuild(() => editing = false); // what a router refresh does on the web
             await tester.pump();
-            expect(find.byTooltip('Sign Out / Back to Login'), findsNothing);
+            expect(signOut, findsNothing);
             await tester.tap(find.text('Save Changes'));
             for (var i = 0; i < 20; i++) {
               await tester.pump(const Duration(milliseconds: 100));
@@ -68,6 +73,7 @@ void main() {
             expect(find.byType(OnboardingFlowScreen), findsNothing);
             expect(returned?.targetSelections.keys, ['nsu']);
           }, () => MockClient((_) async => http.Response('{}', 200))));
+  }
 
   testWidgets('Terms and Privacy open the published pages', (tester) async {
     final opened = <String>[];
