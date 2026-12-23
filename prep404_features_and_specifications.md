@@ -722,6 +722,7 @@ flowchart LR
 - **Admin Panel Push Notifications Studio (`admin/`)**:
   - Dedicated `/notifications` studio in Next.js Admin Studio (`NotificationStudio`).
   - Broadcast targeting selector: All Learners, University Cohort (BRAC, NSU, AIUB, AUST, EWU, UIU, DIU, UAP), or Single Candidate UUID.
+  - **Confirmation before sending**: "Review & send" shows the audience and the exact message. Sending to everyone or to a university needs `SEND` typed; a single student needs one more click. A single-student message without a valid user ID, or a university message without a university, is refused and never falls back to everyone.
   - Live device preview mockup rendering simulated push banner on mobile.
   - Historical campaign table showing recipient count, open counts, and conversion telemetry.
 
@@ -749,7 +750,9 @@ flowchart LR
     - **Fresh Question Indicator**: Visual green badge confirming questions with zero prior appearances.
   - **Full Setted Question Preview Pop-Up**: Clean focused modal allowing question setters to review the complete setted question (stem with KaTeX, all 4 option cards with the correct option highlighted, complete step-by-step mathematical explanation, and progressive Socratic hints).
   - **Scheduled Live Windows**: Set `starts_at` (live release time) and `ends_at` (window close time), or use presets (Immediate 7-Day Live, Tomorrow 24h Window, Private Draft).
-  - **Exam Operations Modification**: Every exam card features an "Edit exam" button to modify metadata, duration, total marks, negative marking, schedule windows, and atomically update linked questions.
+  - **Exam Operations Modification**: Draft exam cards have an "Edit exam" button for title, duration, total marks, negative marking, exam window and questions (`PUT /api/v2/management/exams/:id`, drafts only; a scheduled exam changes through Reschedule). The server stores marks per question, so the editor converts the total and says when it does not divide evenly. University and track are fixed after creation. Saving stays off until the exam's current questions have loaded.
+  - **Confirmed Platform Switches (`settings-circles-tab.tsx`)**: Turning maintenance on needs `MAINTENANCE` typed. Turning maintenance off and every feature switch need a confirmation. Writing the raw `maintenance` or `features` key needs `OVERWRITE` typed.
+  - **Bulk Import Parsing (`admin/src/lib/bulk-import.ts`)**: Reads CSV, TSV and JSON with quoted commas, tabs and line breaks. A row with a missing or unknown answer, an empty or repeated option, or the wrong number of columns is refused with its line number; nothing is guessed. The admin must choose the subject and topic.
   - **Comprehensive Exam Results & Submissions**: Active exams list orders exams by submission count so exams with student attempts (e.g. BRACU, EWU) appear first; includes both live and practice mode attempts in merit order.
 
 - **University Academics & Institutions Management Studio (`admin/` & `server/`)**:
