@@ -174,7 +174,11 @@ Prep404 replaces boring question lists with an interactive, gamified journey ins
 ---
 
 ### **2.5 Comprehensive Question Bank (`features/question_bank/`)**
-- **University Past Paper Archive**: Complete archive of authentic previous years' entrance exams (BUET, DU, Medical, NSU, BRACU, IUB, AUST, etc.).
+- **Past papers and model tests to practise**: every admission test, model test and daily exam that has closed can be practised (`POST /api/v2/practice/sessions`, mode `paper`). The student gets all its questions in their order, with the answer and explanation after each one. It never changes a ranking.
+  - **Where**: the university page (tabs Past papers and Model tests), the model test catalogue under "To practise", and the exam page, which lists the chosen university's papers and the daily exams of the last 30 days. Each shows the student's own score when they took it. The counts on the university cards include them.
+  - **Long papers**: any question can be skipped. A paper that is left half way opens again after the last answered question.
+  - **Daily exams** have a different paper for everyone. A student practises their own, or gets a new one if they missed the day.
+  - **On 24 December 2026** the server had 20 past admission tests and 49 model tests, all from private universities. There are none yet for BUET, DU, GST or Medical.
 - **Chapter-Wise Syllabus Directory**: Questions organized strictly by NCTB / Cambridge chapters (e.g. Higher Math: Vectors, Calculus, Conics; Physics: Dynamics, Work-Energy-Power, Thermodynamics).
 - **Architecture & Spatial Drill Partition**: Specialized visual and spatial reasoning questions for Architecture candidates (isolated to prevent English/General Math overlap).
 - **Metadata Badges**: Every question displays official source university/year, chapter taxonomy, difficulty rating (Easy, Medium, Hard), and bookmark status.
@@ -311,7 +315,7 @@ stateDiagram-v2
   - The progress service adds a question when a graded exam or practice session has it wrong or skipped, and takes it out when the student gets it right in a later graded session. The app never writes to the vault itself.
   - **Weak Topics**: topics with open questions, with their wrong and skipped counts and an "N to fix" badge. Names come from `GET /api/v2/curriculum/tree`.
   - **Practise These**: opens a graded practice session (`POST /api/v2/practice/sessions`, mode `vault`) with up to 15 of that topic's own missed questions. The vault reloads on return.
-  - **Mistakes and Skipped lists**: question, right answer and explanation from `GET /api/v2/questions/review-cards`. Questions of an exam that is still open are counted, with a note that they open when it closes. A failed load says so rather than showing an empty vault.
+  - **Mistakes and Skipped lists**: question, right answer and explanation from `GET /api/v2/questions/review-cards`. Questions of an exam that is still open are left out of the counts, the lists, due reviews and the next step on Home, because nobody can practise them yet. A note says how many there are and when the first one comes back (`locked` in the server's answers). A failed load says so rather than showing an empty vault.
 - **FSRS Spaced Repetition Integration**: Memory stability bars indicating retention decay:
   - **Fresh / Mastered (90–100%)**: Emerald Green `#10B981`
   - **Review Recommended (60–89%)**: Amber Orange `#F59E0B`

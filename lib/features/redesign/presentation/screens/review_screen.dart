@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/models/locked_questions.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
@@ -25,6 +26,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   late final V2RedesignRepository _repo =
       widget.repository ?? V2RedesignRepository();
   List<DueReviewCard> _cards = const [];
+  LockedQuestions _locked = LockedQuestions.none;
   int _index = 0;
   int _generation = 0;
   int _reviewedToday = 0;
@@ -64,13 +66,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
       _loadFailed = false;
       _submitError = null;
     });
-    final cards = await _repo.fetchDueReviewsResult();
+    final due = await _repo.fetchDueReviews();
     if (!mounted || generation != _generation) return;
     setState(() {
-      if (cards == null) {
+      if (due == null) {
         _loadFailed = true;
       } else {
-        _cards = cards;
+        _cards = due.cards;
+        _locked = due.locked;
         _index = 0;
         _revealed = false;
       }
@@ -135,7 +138,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     if (_cards.isEmpty || _index >= _cards.length) {
-      return _AllCaughtUpView(reviewedToday: _reviewedToday, onRefresh: _loadDue);
+      return _AllCaughtUpView(
+          reviewedToday: _reviewedToday, locked: _locked, onRefresh: _loadDue);
     }
 
     final card = _cards[_index];
@@ -328,10 +332,12 @@ class _RatingTile extends StatelessWidget {
 
 class _AllCaughtUpView extends StatelessWidget {
   final int reviewedToday;
+  final LockedQuestions locked;
   final VoidCallback onRefresh;
 
   const _AllCaughtUpView({
     required this.reviewedToday,
+    required this.locked,
     required this.onRefresh,
   });
 
@@ -387,6 +393,17 @@ class _AllCaughtUpView extends StatelessWidget {
           textAlign: TextAlign.center,
           style: RedesignTypography.bodyRegular(c.textSecondary),
         ),
+        if (locked.count > 0) ...[
+          const SizedBox(height: RedesignSpacing.s16),
+          RedesignBanner(
+            tone: RedesignBannerTone.locked,
+            message: context.tr(
+                '${locked.count == 1 ? '1 more card waits' : '${locked.count} more cards wait'} for an exam that is still open.'
+                    '${locked.opens == null ? '' : ' The first comes back on ${locked.opens}.'}',
+                'আরও ${locked.count} টি কার্ড একটি চলমান পরীক্ষা শেষ হওয়ার অপেক্ষায় আছে।'
+                    '${locked.opens == null ? '' : ' প্রথমটি ফিরবে ${locked.opens}।'}'),
+          ),
+        ],
         const SizedBox(height: RedesignSpacing.s24),
         RedesignButton(
           label: context.tr('Check for more', 'আরও আছে কি দেখো'),
