@@ -404,7 +404,6 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       questionStem: item.stem,
       options: item.options.map((o) => o.body).toList(),
       topic: widget.request.title,
-      repository: widget.repository,
     );
   }
 

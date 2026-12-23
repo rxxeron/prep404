@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../network/resilient_api_client.dart';
@@ -121,7 +123,40 @@ class AiHandoverSuggestion {
   }
 }
 
+/// What a learner waits for while there is no answer yet.
+class AiProgress {
+  /// `waiting`, `waking`, `thinking` or `reconnecting`.
+  final String state;
+
+  /// Questions before this one, while it waits in line.
+  final int ahead;
+
+  const AiProgress(this.state, {this.ahead = 0});
+
+  factory AiProgress.fromJson(Map<String, dynamic> j) => AiProgress(
+        j['state']?.toString() ?? 'thinking',
+        ahead: (j['ahead'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Why there is no answer. A learner reads words, never the code.
+class AiNoReply implements Exception {
+  final String code;
+  const AiNoReply(this.code);
+
+  /// Asking again right away can help.
+  bool get canRetry => code != 'quota_exceeded' && code != 'exam_running';
+
+  @override
+  String toString() => 'AiNoReply($code)';
+}
+
 class AiMentorRepository {
+  /// Tests give their own.
+  @visibleForTesting
+  static http.Client Function()? clientForTests;
+  http.Client _newClient() => clientForTests?.call() ?? RenewingClient();
+
   static final AiMentorRepository _instance = AiMentorRepository._internal();
   factory AiMentorRepository() => _instance;
   AiMentorRepository._internal();
@@ -191,15 +226,13 @@ class AiMentorRepository {
       }),
       timeout: const Duration(seconds: 8),
     );
-    if (res == null) {
-      throw Exception('Cannot reach Prep404 server. Please check your connection.');
-    }
+    if (res == null) throw const AiNoReply('offline');
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode >= 200 && res.statusCode < 300) {
       final raw = data['session'] ?? data['conversation'] ?? data;
       return AiChatSessionItem.fromJson(Map<String, dynamic>.from(raw as Map));
     }
-    throw Exception(data['error']?.toString() ?? 'Could not start chat session.');
+    throw AiNoReply(data['error']?.toString() ?? 'error');
   }
 
   Future<List<AiChatMessageItem>> fetchMessages(String sessionId) async {
@@ -217,101 +250,164 @@ class AiMentorRepository {
         .toList();
   }
 
-  /// Sends a chat turn to `/api/v2/ai/conversations/:id/messages` and yields
-  /// normalized (`token`, `done`) events for both JSON and SSE responses.
+  /// Sends one message and yields what happens: `status` while the learner
+  /// waits (see [AiProgress]), `token` with the answer, then `done`. A server
+  /// that is just restarting is tried again; a line that breaks half way is
+  /// followed up, because the server still finishes and keeps the answer.
+  /// Throws [AiNoReply] when there is none.
   Stream<Map<String, dynamic>> streamMessage({
     required String sessionId,
     required String content,
   }) async* {
-    final client = RenewingClient();
+    final client = _newClient();
     try {
-      http.StreamedResponse? streamed;
-      String? lastError;
-
-      for (final host in AppConfig.candidateApiHosts) {
+      http.StreamedResponse? res;
+      for (var attempt = 0; res == null; attempt++) {
+        String? code;
         try {
-          final uri = Uri.parse('$host/api/v2/ai/conversations/$sessionId/messages');
-          final req = http.Request('POST', uri);
-          req.headers.addAll({
-            ..._authHeaders(),
-            'Accept': 'application/json, text/event-stream',
-          });
-          req.body = jsonEncode({'body': content});
-
-          final res = await client.send(req).timeout(const Duration(seconds: 75));
-          if (res.statusCode == 200) {
-            streamed = res;
+          final req = http.Request(
+              'POST',
+              Uri.parse(
+                  '${AppConfig.candidateApiHosts.first}/api/v2/ai/conversations/$sessionId/messages'))
+            ..headers.addAll({
+              ..._authHeaders(),
+              'Accept': 'application/json, text/event-stream',
+            })
+            ..body = jsonEncode({'body': content});
+          final answer = await client.send(req).timeout(_answerLimit);
+          if (answer.statusCode == 200) {
+            res = answer;
             break;
           }
-          final errBody = await res.stream.bytesToString();
-          try {
-            final parsed = jsonDecode(errBody) as Map<String, dynamic>;
-            lastError = parsed['message']?.toString() ?? parsed['error']?.toString() ?? 'HTTP ${res.statusCode}';
-          } catch (_) {
-            lastError = 'HTTP ${res.statusCode}';
+          final body = _map(await answer.stream.bytesToString());
+          code = body?['error']?.toString();
+          // Refused for a reason the learner can read, or already tried hard.
+          if (code != null || answer.statusCode < 500) {
+            throw AiNoReply(code ?? 'error');
           }
-          if (res.statusCode >= 400 && res.statusCode < 500) break;
-        } catch (e) {
-          lastError = e.toString();
+        } on AiNoReply {
+          rethrow;
+        } on TimeoutException {
+          throw const AiNoReply('ai_unavailable');
+        } catch (_) {
+          code = 'offline';
         }
-      }
-
-      if (streamed == null) {
-        throw Exception(
-          lastError ?? 'Prep404 AI server is currently unavailable. Please try again.',
-        );
+        if (attempt >= _pauses.length) throw AiNoReply(code ?? 'restarting');
+        yield {'type': 'status', 'state': 'reconnecting'};
+        await Future<void>.delayed(_pauses[attempt]);
       }
 
       final startedAt = DateTime.now();
-      final contentType = (streamed.headers['content-type'] ?? '').toLowerCase();
-      if (!contentType.contains('text/event-stream')) {
-        final rawBody = await streamed.stream
-            .bytesToString()
-            .timeout(const Duration(seconds: 70));
-        final data = jsonDecode(rawBody) as Map<String, dynamic>;
-        final reply = data['reply']?.toString() ?? '';
-        if (reply.isNotEmpty) {
-          yield {'type': 'token', 'token': reply};
-        }
-        final msgId = data['messageId']?.toString();
-        yield {
-          'type': 'done',
-          'assistantMessageId': msgId,
-          'messageId': msgId,
-          'latencyMs': (data['latencyMs'] as num?)?.toInt() ??
-              DateTime.now().difference(startedAt).inMilliseconds,
-          'remainingToday': data['remainingToday'],
-          if (data['handover'] is Map) 'handover': Map<String, dynamic>.from(data['handover'] as Map),
-        };
+      if (!(res.headers['content-type'] ?? '').contains('text/event-stream')) {
+        final data = _map(
+            await res.stream.bytesToString().timeout(_answerLimit));
+        yield* Stream.fromIterable(_whole(data, startedAt));
         return;
       }
 
-      String buffer = '';
-      await for (final chunk in streamed.stream
+      // The server sends a sign of life every ten seconds.
+      final lines = StreamIterator(res.stream
+          .timeout(const Duration(seconds: 35))
           .transform(utf8.decoder)
-          .timeout(const Duration(seconds: 70))) {
-        buffer += chunk;
-        final parts = buffer.split('\n\n');
-        buffer = parts.removeLast();
-
-        for (final part in parts) {
-          for (final line in part.split('\n')) {
-            final trimmed = line.trim();
-            if (!trimmed.startsWith('data:')) continue;
-            final jsonStr = trimmed.substring(5).trim();
-            if (jsonStr.isEmpty) continue;
-            try {
-              final event = jsonDecode(jsonStr);
-              if (event is Map<String, dynamic>) {
-                yield event;
-              }
-            } catch (_) {}
+          .transform(const LineSplitter()));
+      try {
+        while (await lines.moveNext()) {
+          if (!lines.current.startsWith('data:')) continue;
+          final event = _map(lines.current.substring(5));
+          if (event == null) continue;
+          if (event['type'] == 'error') {
+            throw AiNoReply(event['code']?.toString() ?? 'ai_unavailable');
           }
+          yield event;
+          if (event['type'] == 'done') return;
         }
+      } on AiNoReply {
+        rethrow;
+      } catch (_) {
+        // Looked up below.
+      } finally {
+        // Not waited for: the answer is in, or there is none.
+        lines.cancel().ignore();
       }
+      yield {'type': 'status', 'state': 'reconnecting'};
+      final late = await _storedAnswer(sessionId, content);
+      if (late == null) throw const AiNoReply('offline');
+      yield {'type': 'token', 'token': late.content};
+      yield {'type': 'done', 'assistantMessageId': late.id};
     } finally {
       client.close();
     }
+  }
+
+  static const _answerLimit = Duration(seconds: 75);
+
+  /// A deploy restarts the server in well under a minute.
+  @visibleForTesting
+  static List<Duration> pauses = const [
+    Duration(seconds: 2),
+    Duration(seconds: 6),
+    Duration(seconds: 15),
+  ];
+  List<Duration> get _pauses => pauses;
+
+  static Map<String, dynamic>? _map(String raw) {
+    try {
+      final v = jsonDecode(raw);
+      return v is Map<String, dynamic> ? v : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// The same events from one JSON answer.
+  static List<Map<String, dynamic>> _whole(
+      Map<String, dynamic>? data, DateTime startedAt) {
+    final reply = data?['reply']?.toString() ?? '';
+    if (reply.isEmpty) throw const AiNoReply('ai_unavailable');
+    return [
+      {'type': 'token', 'token': reply},
+      {
+        'type': 'done',
+        'assistantMessageId': data!['messageId']?.toString(),
+        'latencyMs': (data['latencyMs'] as num?)?.toInt() ??
+            DateTime.now().difference(startedAt).inMilliseconds,
+        'remainingToday': data['remainingToday'],
+        if (data['handover'] is Map) 'handover': data['handover'],
+      },
+    ];
+  }
+
+  /// The answer to [question] once the server has stored it.
+  Future<AiChatMessageItem?> _storedAnswer(
+      String sessionId, String question) async {
+    for (var i = 0; i < 8; i++) {
+      await Future<void>.delayed(followUpEvery);
+      final messages = await fetchMessages(sessionId);
+      if (messages.length < 2) continue;
+      final [..., asked, answer] = messages;
+      if (answer.role == 'assistant' && asked.content == question) return answer;
+    }
+    return null;
+  }
+
+  @visibleForTesting
+  static Duration followUpEvery = const Duration(seconds: 6);
+
+  /// One question outside the chat, such as a hint. The answer as text.
+  Future<String> ask(String prompt,
+      {String contextType = 'general',
+      void Function(AiProgress progress)? onProgress}) async {
+    final session = await createSession(contextType: contextType);
+    final text = StringBuffer();
+    await for (final event
+        in streamMessage(sessionId: session.id, content: prompt)) {
+      if (event['type'] == 'status') {
+        onProgress?.call(AiProgress.fromJson(event));
+      } else if (event['type'] == 'token') {
+        text.write(event['token'] ?? '');
+      }
+    }
+    return text.toString();
   }
 
   /// Escalates an AI conversation to a human mentor or support ticket (1-tap handover).

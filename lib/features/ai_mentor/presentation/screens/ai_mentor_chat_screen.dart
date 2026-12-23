@@ -1,14 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../../core/repositories/ai_mentor_repository.dart';
 import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/readable_width.dart';
+import '../ai_words.dart';
 import '../widgets/prep_markdown_math_view.dart';
 import '../../../human_mentor/presentation/screens/ask_mentor_sheet.dart';
 import '../../../../core/localization/app_strings.dart';
 
-/// Prep404 Bhaiya — Senior Brother AI Mentor Chat
-/// Streams real-time replies from the Lab PC Gemma 4 fleet (via Cloudflare Tunnels)
-/// in English, Bangla (বাংলা), or Banglish, with full DB conversation history.
+/// Chat with Bhaiya, the AI study helper, in English, Bangla or Banglish. While
+/// there is no answer it says why: waiting in line, waking up or thinking.
 class AiMentorChatScreen extends StatefulWidget {
   final String? initialSessionId;
   final String contextType;
@@ -49,6 +52,11 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   bool _replyDelivered = false;
 
   bool get _bhaiyaReady => _fleetAvailable || _replyDelivered;
+
+  AiProgress _progress = const AiProgress('thinking');
+
+  /// The question that got no answer, and why.
+  ({String question, AiNoReply why})? _unanswered;
 
   List<Map<String, String>> get _starterPrompts {
     final dynamicPrompts = AppBootstrapRepository().aiStarterPrompts;
@@ -111,6 +119,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       _sessionId = sessionId;
       _sessionTitle = match?.title ?? 'Prep404 Bhaiya';
       _messages = msgs;
+      _unanswered = null;
       _isLoadingHistory = false;
     });
     _scrollToBottom();
@@ -121,6 +130,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       _sessionId = null;
       _sessionTitle = 'Prep404 Bhaiya';
       _messages = [];
+      _unanswered = null;
     });
   }
 
@@ -142,7 +152,13 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
     if (text.isEmpty || _isStreaming) return;
     _inputController.clear();
 
-    setState(() => _isStreaming = true);
+    // Asking the same thing again after a failure adds no second bubble.
+    final again = _unanswered?.question == text;
+    setState(() {
+      _isStreaming = true;
+      _progress = const AiProgress('thinking');
+      _unanswered = null;
+    });
 
     try {
       // Create a DB session on the first message
@@ -162,7 +178,8 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       setState(() {
         _messages = [
           ..._messages,
-          AiChatMessageItem(id: tempUserId, role: 'user', content: text),
+          if (!again)
+            AiChatMessageItem(id: tempUserId, role: 'user', content: text),
           AiChatMessageItem(
             id: tempAsstId,
             role: 'assistant',
@@ -173,9 +190,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       });
       _scrollToBottom();
 
-      // Buffer incoming tokens silently while showing a natural "Bhaiya is typing"
-      // indicator, then deliver the complete message in one smooth reveal (like a
-      // real boro bhai texting — zero shaking, zero broken half-rendered Markdown).
+      // The whole answer shows at once: half a formula would jump about.
       final buffer = StringBuffer();
       String? realAsstId;
       int? latencyMs;
@@ -186,7 +201,9 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       )) {
         if (!mounted) return;
         final type = event['type']?.toString();
-        if (type == 'meta') {
+        if (type == 'status') {
+          setState(() => _progress = AiProgress.fromJson(event));
+        } else if (type == 'meta') {
           final newTitle = event['sessionTitle']?.toString();
           if (newTitle != null && newTitle.isNotEmpty && newTitle != _sessionTitle) {
             setState(() => _sessionTitle = newTitle);
@@ -204,20 +221,19 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
 
       if (!mounted) return;
       final finalContent = buffer.toString().trim();
+      if (finalContent.isEmpty) throw const AiNoReply('ai_unavailable');
       setState(() {
         final idx = _messages.indexWhere((m) => m.id == tempAsstId);
         if (idx != -1) {
           _messages[idx] = _messages[idx].copyWith(
             id: realAsstId ?? tempAsstId,
-            content: finalContent.isEmpty
-                ? 'Sorry bhai, connection ta ektu drop hoye geche. Abar bolo!'
-                : finalContent,
+            content: finalContent,
             latencyMs: latencyMs,
             isStreaming: false,
           );
         }
         _isStreaming = false;
-        _replyDelivered = finalContent.isNotEmpty;
+        _replyDelivered = true;
       });
       _scrollToBottom();
       _repo.fetchSessions().then((list) {
@@ -229,15 +245,12 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
         _messages.removeWhere((m) => m.isStreaming && m.content.isEmpty);
         _isStreaming = false;
         _replyDelivered = false;
+        _unanswered = (
+          question: text,
+          why: e is AiNoReply ? e : const AiNoReply('ai_unavailable'),
+        );
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: context.colors.dangerRed,
-        ),
-      );
+      _scrollToBottom();
     }
   }
 
@@ -429,15 +442,18 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                         ),
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        _isStreaming
-                            ? 'Bhaiya is typing… this can take a minute'
-                            : _bhaiyaReady
-                            ? 'Senior Mentor • English / বাংলা / Banglish'
-                            : 'Connecting to Prep404 Bhaiya...',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: colors.textSecondary,
+                      Flexible(
+                        child: Text(
+                          _bhaiyaReady
+                              ? 'AI study helper • English / বাংলা / Banglish'
+                              : context.tr('AI study helper • resting now',
+                                  'AI স্টাডি হেল্পার • এখন বিশ্রামে'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -474,12 +490,19 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                   )
                 : _messages.isEmpty
                     ? _buildEmptyWelcome(colors)
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, idx) =>
-                            _buildMessageBubble(_messages[idx], colors),
+                    : LayoutBuilder(
+                        builder: (context, box) => ListView.builder(
+                          controller: _scrollController,
+                          padding: EdgeInsets.symmetric(
+                              horizontal: readableGutter(box.maxWidth),
+                              vertical: 16),
+                          itemCount:
+                              _messages.length + (_unanswered == null ? 0 : 1),
+                          itemBuilder: (context, idx) =>
+                              idx == _messages.length
+                                  ? _buildNoReply(colors)
+                                  : _buildMessageBubble(_messages[idx], colors),
+                        ),
                       ),
           ),
           _buildInputBar(colors),
@@ -516,7 +539,9 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Write in English, বাংলা, or Banglish — study doubts, exam stress, or admission strategy. Everything is saved in your history.',
+            context.tr(
+                'Write in English, বাংলা or Banglish about any subject, your study plan or exam stress. Bhaiya is an AI and can be wrong, so check important answers.',
+                'যেকোনো বিষয়, পড়ার প্ল্যান বা পরীক্ষার চাপ নিয়ে বাংলা, English বা Banglish-এ লেখো। ভাইয়া একটা AI, ভুল হতে পারে, তাই জরুরি উত্তর মিলিয়ে নিও।'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -586,7 +611,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.84,
+          maxWidth: math.min(MediaQuery.sizeOf(context).width * 0.84, 620),
         ),
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -605,6 +630,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
           children: [
             if (!isUser && msg.isStreaming)
               _BhaiyaTypingIndicator(
+                text: _progress.words(context),
                 dotColor: colors.primary,
                 textColor: colors.textSecondary,
               )
@@ -651,6 +677,50 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                 ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// In the chat, where the answer would have been, with a way to go on.
+  Widget _buildNoReply(AppColors colors) {
+    final unanswered = _unanswered!;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 620),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        decoration: BoxDecoration(
+          color: colors.surfaceElevated,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                unanswered.why.words(context),
+                style: TextStyle(
+                    fontSize: 14, height: 1.45, color: colors.textPrimary),
+              ),
+            ),
+            Wrap(
+              children: [
+                if (unanswered.why.canRetry)
+                  TextButton(
+                    onPressed: () => _sendMessage(unanswered.question),
+                    child: Text(context.tr('Try again', 'আবার চেষ্টা করো')),
+                  ),
+                TextButton(
+                  onPressed: _askHumanMentor,
+                  child: Text(AppStrings.of(context).mentorAskHuman),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -738,12 +808,14 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   }
 }
 
-/// Calm Messenger-style animated 3-dot typing indicator while Bhaiya composes a reply.
+/// What Bhaiya is doing, with three moving dots.
 class _BhaiyaTypingIndicator extends StatefulWidget {
+  final String text;
   final Color dotColor;
   final Color textColor;
 
   const _BhaiyaTypingIndicator({
+    required this.text,
     required this.dotColor,
     required this.textColor,
   });
@@ -776,12 +848,14 @@ class _BhaiyaTypingIndicatorState extends State<_BhaiyaTypingIndicator>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'Bhaiya is typing',
-          style: TextStyle(
-            fontSize: 13,
-            fontStyle: FontStyle.italic,
-            color: widget.textColor,
+        Flexible(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              widget.text,
+              style: TextStyle(
+                  fontSize: 14, height: 1.4, color: widget.textColor),
+            ),
           ),
         ),
         const SizedBox(width: 6),
