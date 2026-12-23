@@ -171,10 +171,16 @@ class SoftwareOmrSheetView extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Candidate: $candidateName',
-                    style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                  Expanded(
+                    child: Text(
+                      'Candidate: $candidateName',
+                      style:
+                          TextStyle(color: colors.textSecondary, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Consumer(builder: (context, ref, _) {
                     final currentAnsweredCount = answerStateKey == null
                         ? answeredCount
@@ -330,12 +336,17 @@ class SoftwareOmrSheetView extends StatelessWidget {
                       ),
                       const SizedBox(width: 14),
 
-                      // OMR Bubbles: (A), (B), (C), (D)
+                      // One bubble per option. The letter is only the label:
+                      // the answer is the option's own id, which the server
+                      // numbers from 1.
                       Expanded(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: ['A', 'B', 'C', 'D'].map((letter) {
-                            final isSelected = selectedOpt == letter;
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceAround,
+                          runSpacing: 8,
+                          children: q.options.indexed.map((entry) {
+                            final (position, option) = entry;
+                            final letter = String.fromCharCode(65 + position);
+                            final isSelected = selectedOpt == option.id;
                             return Listener(
                               onPointerDown: selectedOpt == null
                                   ? (_) => onFingerThinkStart?.call(q.id)
@@ -346,7 +357,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                                 onTap: selectedOpt == null
                                     ? () {
                                         HapticFeedback.selectionClick();
-                                        onOptionSelected(q.id, letter);
+                                        onOptionSelected(q.id, option.id);
                                       }
                                     : null,
                                 child: AnimatedContainer(

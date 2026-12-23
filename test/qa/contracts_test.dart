@@ -46,6 +46,39 @@ void main() {
       expect(ExamRepository.savedAnswersFor(questions, null), isEmpty);
     });
 
+    test('an answer resumes as the same option when ids are not positions', () {
+      final q = Question.fromJson({
+        'id': 'q',
+        'body': 'Question',
+        'options': [
+          for (final id in ['v', 'w', 'x', 'y', 'z']) {'id': id, 'body': id},
+        ],
+      });
+      Map<String, String> resume(int saved) =>
+          ExamRepository.savedAnswersFor([q], {
+            'answers': [saved],
+          });
+      expect(resume(5), {'q': 'z'});
+      expect(resume(0), isEmpty);
+      expect(resume(6), isEmpty);
+    });
+
+    test('an option whose id is the saved number wins', () {
+      final q = Question.fromJson({
+        'id': 'q',
+        'body': 'Question',
+        'options': [
+          {'id': '2', 'body': 'two'},
+          {'id': 'x', 'body': 'x'},
+        ],
+      });
+      expect(
+          ExamRepository.savedAnswersFor([q], {
+            'answers': [2],
+          }),
+          {'q': '2'});
+    });
+
     test('time left follows the server clock, not the device clock', () {
       expect(
         ExamRepository.timeLeftUntil(

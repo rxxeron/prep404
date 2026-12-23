@@ -238,22 +238,28 @@ class ExamRepository {
     if (answers is! List) return const {};
     return {
       for (final (i, q) in questions.indexed)
-        if (i < answers.length &&
-            q.options.any((o) => o.id == answers[i].toString()))
-          q.id: answers[i].toString(),
+        if (i < answers.length && answers[i] != 0)
+          // An option whose id is the number wins, so it is written last.
+          for (final exact in const [false, true])
+            for (final o in q.options)
+              if ((o.id == '${answers[i]}') == exact &&
+                  _answerNumber(q, o.id) == answers[i])
+                q.id: o.id,
     };
+  }
+
+  /// The number the server stores for an option. Saving and resuming both use
+  /// it, so an answer always comes back as the option that was picked.
+  static int _answerNumber(Question q, String? optionId) {
+    if (optionId == null || optionId.isEmpty) return 0;
+    final parsed = int.tryParse(optionId);
+    if (parsed != null && parsed >= 0 && parsed <= 6) return parsed;
+    return q.options.indexWhere((o) => o.id == optionId) + 1;
   }
 
   static List<int> _orderedAnswers(
           List<Question> questions, Map<String, String> answers) =>
-      questions.map((q) {
-        final picked = answers[q.id];
-        if (picked == null || picked.isEmpty) return 0;
-        final parsed = int.tryParse(picked);
-        if (parsed != null && parsed >= 0 && parsed <= 6) return parsed;
-        final idx = q.options.indexWhere((o) => o.id == picked);
-        return idx >= 0 ? idx + 1 : 0;
-      }).toList();
+      [for (final q in questions) _answerNumber(q, answers[q.id])];
 
   static List<int> _orderedMs(
           List<Question> questions, Map<String, Map<String, int>>? timing) =>
