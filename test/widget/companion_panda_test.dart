@@ -1,0 +1,180 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/repositories/learning_insights_repository.dart';
+import 'package:prep404/core/repositories/v2_redesign_repository.dart';
+import 'package:prep404/core/services/cache_service.dart';
+import 'package:prep404/features/companion/data/companion.dart';
+import 'package:prep404/features/companion/presentation/live_panda.dart';
+import 'package:prep404/features/companion/presentation/panda_frame_api.dart';
+import 'package:prep404/features/companion/presentation/panda_peek.dart';
+import 'package:prep404/features/redesign/presentation/screens/practice_session_screen.dart';
+import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
+
+import '../support/fake_v2_api.dart';
+
+/// A 1×1 picture.
+final Uint8List _dot = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+TodaySnapshot _today({int done = 0, int streak = 4, int due = 8}) =>
+    TodaySnapshot(
+      day: '2026-12-24',
+      goal: TodayGoal(
+          dailyMinutes: 20, doneMinutes: done, met: done >= 20, isSet: true),
+      streak: TodayStreak(current: streak, activeToday: done > 0),
+      review: TodayReviewSummary(due: due, minutes: 4),
+      nextStep: const TodayNextStep(
+        mode: 'vault',
+        questions: 10,
+        minutes: 8,
+        reason: 'last_mistakes',
+        title: 'Units & Dimensions',
+      ),
+    );
+
+void main() {
+  void remote(Object? value) => CacheService().write(
+        'app_bootstrap_snapshot_v1',
+        jsonEncode({
+          'config': {if (value != null) 'feature.panda': value}
+        }),
+      );
+
+  setUp(() {
+    remote(null);
+    Companion.setShown(true);
+    Companion.debugSetClip('right', _dot);
+    Companion.debugSetClip('wrong', _dot);
+  });
+
+  group('energy', () {
+    PandaDay day(int streak, int done, int due) =>
+        PandaDay(streak: streak, doneMinutes: done, goalMinutes: 20, due: due);
+
+    test('a new day is sleepy, studying makes it happy, the goal makes it glow',
+        () {
+      expect(day(4, 0, 12).energy, 33);
+      expect(day(4, 0, 12).mood, PandaMood.sleepy);
+      expect(day(4, 8, 3).mood, PandaMood.happy);
+      expect(day(5, 20, 0).energy, 90);
+      expect(day(5, 20, 0).mood, PandaMood.glowing);
+    });
+
+    test('stays between 0 and 100, also with no goal', () {
+      expect(day(900, 900, 0).energy, 100);
+      expect(
+          const PandaDay(streak: 0, doneMinutes: 5, goalMinutes: 0, due: 3)
+              .energy,
+          25);
+    });
+  });
+
+  test('only messages from the panda page are read', () {
+    expect(readPandaMessage('{"panda":1,"type":"ready"}')?['type'], 'ready');
+    for (final junk in [null, 5, '', '{', '[]', '{"type":"ready"}', 'x' * 3000]) {
+      expect(readPandaMessage(junk), isNull);
+    }
+  });
+
+  group('Home', () {
+    Future<void> show(WidgetTester tester, {double width = 400}) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(body: TodayScreen(initialSnapshot: _today()))));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('shows the panda and keeps the start button', (tester) async {
+      await show(tester);
+      expect(find.byType(LivePanda), findsOneWidget);
+      expect(find.text('Units & Dimensions'), findsOneWidget);
+      expect(find.text('Start session'), findsOneWidget);
+    });
+
+    testWidgets('fits a small phone', (tester) async {
+      await show(tester, width: 320);
+      expect(tester.takeException(), isNull);
+      expect(tester.widget<LivePanda>(find.byType(LivePanda)).width, 108);
+    });
+
+    testWidgets('gives its space back when no picture loads', (tester) async {
+      await show(tester);
+      // The test client answers every picture with an error.
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getSize(find.byType(LivePanda)), Size.zero);
+    });
+
+    testWidgets('the learner can turn it off and on', (tester) async {
+      await show(tester);
+      Companion.setShown(false);
+      await tester.pump();
+      expect(find.byType(LivePanda), findsNothing);
+      Companion.setShown(true);
+      await tester.pump();
+      expect(find.byType(LivePanda), findsOneWidget);
+    });
+
+    testWidgets('app-config turns it off for everyone', (tester) async {
+      remote(false);
+      await show(tester);
+      expect(find.byType(LivePanda), findsNothing);
+      expect(find.text('Start session'), findsOneWidget);
+    });
+  });
+
+  group('practice', () {
+    Future<void> answer(WidgetTester tester, String option,
+        {double height = 900}) async {
+      tester.view.physicalSize = Size(400, height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final api = learnerApi();
+      await tester.pumpWidget(MaterialApp(
+        home: PracticeSessionScreen(
+          request: PracticeRequest.topic(11, 'Vectors'),
+          insights: LearningInsightsRepository(client: api),
+          repository: V2RedesignRepository(client: api),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(PandaPeek), findsNothing);
+      await tester.tap(find.text(option));
+      await tester.pump();
+      await tester.tap(find.text('Check answer'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('looks over the sheet after an answer, covering no option',
+        (tester) async {
+      await answer(tester, 'right 1');
+      expect(tester.widget<PandaPeek>(find.byType(PandaPeek)).right, isTrue);
+      final top = tester.getTopLeft(find.byType(PandaPeek)).dy;
+      for (final option in ['right 1', 'wrong 1']) {
+        expect(tester.getBottomLeft(find.text(option)).dy, lessThan(top));
+      }
+    });
+
+    testWidgets('only its eyes show after a wrong answer', (tester) async {
+      await answer(tester, 'wrong 1');
+      expect(tester.widget<PandaPeek>(find.byType(PandaPeek)).right, isFalse);
+    });
+
+    testWidgets('stays away when there is no room', (tester) async {
+      await answer(tester, 'right 1', height: 560);
+      expect(find.byType(PandaPeek), findsNothing);
+      expect(find.text('Right.'), findsOneWidget);
+    });
+
+    testWidgets('stays away when it is turned off', (tester) async {
+      Companion.setShown(false);
+      await answer(tester, 'right 1');
+      expect(find.byType(PandaPeek), findsNothing);
+    });
+  });
+}

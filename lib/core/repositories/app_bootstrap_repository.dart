@@ -203,6 +203,14 @@ class AppBootstrapRepository {
     return config is Map && config['app.student_layout'] == 'classic';
   }
 
+  /// The panda companion is on unless the public app-config key
+  /// `feature.panda` is false, which hides it for everyone without a release.
+  bool get isPandaAllowed {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final config = snap['config'];
+    return !(config is Map && config['feature.panda'] == false);
+  }
+
   DashboardLayoutConfig get dashboardLayout {
     final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
     final raw = snap['dashboardLayout'];
