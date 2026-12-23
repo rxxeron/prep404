@@ -216,6 +216,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
     final profile = ref.watch(userProfileProvider);
     final more = moreDestinations(context);
     if (_branch == _planBranch) _planOpened = true;
+    final inFront = ModalRoute.isCurrentOf(context) ?? true;
 
     Widget contentFor(bool desktop) {
       Widget page(Widget child, {bool back = true}) => Column(
@@ -248,6 +249,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                 onEditTargets: () =>
                     context.push(AppRoutes.onboarding, extra: profile),
                 onOpenStreak: () => context.push(AppRoutes.streakModal),
+                isInFront: inFront && _branch == 0 && _tab == 0,
                 actions: desktop
                     ? const []
                     : [

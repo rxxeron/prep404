@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/live_panda.dart';
 import '../../../dashboard/presentation/widgets/dashboard_home_sections.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/user_profile.dart';
@@ -33,6 +35,9 @@ class TodayScreen extends StatefulWidget {
   /// Buttons beside the logo (theme, notifications, profile).
   final List<Widget> actions;
 
+  /// False while another tab or page covers Home, so the panda can rest.
+  final bool isInFront;
+
   const TodayScreen({
     super.key,
     this.profile,
@@ -50,6 +55,7 @@ class TodayScreen extends StatefulWidget {
     this.onEditTargets,
     this.onOpenStreak,
     this.actions = const [],
+    this.isInFront = true,
   });
 
   @override
@@ -257,6 +263,60 @@ class _TodayScreenState extends State<TodayScreen> {
           beside,
         ]);
 
+  /// What to do next, with the panda standing on the start button beside it.
+  Widget _nextStepWords(RedesignColors c, bool isFirstDay) {
+    final words = Padding(
+      padding: const EdgeInsets.only(bottom: RedesignSpacing.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isFirstDay
+                ? context.tr('START HERE', 'এখান থেকে শুরু')
+                : context.tr('YOUR NEXT STEP', 'তোমার পরের ধাপ'),
+            style: RedesignTypography.labelOverline(c.textLink),
+          ),
+          const SizedBox(height: RedesignSpacing.s8),
+          Text(
+            _nextStepTitle(_snapshot.nextStep),
+            style: RedesignTypography.displayH2(c.textPrimary),
+          ),
+          const SizedBox(height: RedesignSpacing.s4),
+          Text(
+            _nextStepSubtitle(_snapshot.nextStep),
+            style: RedesignTypography.bodyRegular(c.textSecondary),
+          ),
+        ],
+      ),
+    );
+    return ListenableBuilder(
+      listenable: Companion.changes,
+      builder: (context, _) => !Companion.isOn
+          ? words
+          : LayoutBuilder(
+              builder: (context, box) => Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: words),
+                  Transform.translate(
+                    offset: const Offset(0, 1),
+                    child: LivePanda(
+                      width: box.maxWidth < 290 ? 108 : 140,
+                      active: widget.isInFront,
+                      day: PandaDay(
+                        streak: _snapshot.streak.current,
+                        doneMinutes: _snapshot.goal.doneMinutes,
+                        goalMinutes: _snapshot.goal.dailyMinutes,
+                        due: _snapshot.review.due,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
   /// The next step with today's goal under it, then the blocks and the exam
   /// countdown. Side by side when there is room.
   Widget _nextStep(RedesignColors c, bool isWide) {
@@ -299,23 +359,7 @@ class _TodayScreenState extends State<TodayScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isFirstDay
-                ? context.tr('START HERE', 'এখান থেকে শুরু')
-                : context.tr('YOUR NEXT STEP', 'তোমার পরের ধাপ'),
-            style: RedesignTypography.labelOverline(c.textLink),
-          ),
-          const SizedBox(height: RedesignSpacing.s8),
-          Text(
-            _nextStepTitle(_snapshot.nextStep),
-            style: RedesignTypography.displayH2(c.textPrimary),
-          ),
-          const SizedBox(height: RedesignSpacing.s4),
-          Text(
-            _nextStepSubtitle(_snapshot.nextStep),
-            style: RedesignTypography.bodyRegular(c.textSecondary),
-          ),
-          const SizedBox(height: RedesignSpacing.s16),
+          _nextStepWords(c, isFirstDay),
           RedesignButton(
             label: isFirstDay
                 ? context.tr('Start check-in', 'চেক-ইন শুরু করো')

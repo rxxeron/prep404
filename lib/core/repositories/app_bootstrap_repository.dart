@@ -1,4 +1,7 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
 import '../models/community_link.dart';
 import '../models/university_target.dart';
 import '../network/resilient_api_client.dart';
@@ -203,6 +206,14 @@ class AppBootstrapRepository {
     return config is Map && config['app.student_layout'] == 'classic';
   }
 
+  /// The panda companion is on unless the public app-config key
+  /// `feature.panda` is false, which hides it for everyone without a release.
+  bool get isPandaAllowed {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final config = snap['config'];
+    return !(config is Map && config['feature.panda'] == false);
+  }
+
   DashboardLayoutConfig get dashboardLayout {
     final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
     final raw = snap['dashboardLayout'];
@@ -268,8 +279,21 @@ class AppBootstrapRepository {
     } catch (_) {}
   }
 
-  Future<Map<String, dynamic>> fetchBootstrap({bool forceRefresh = false}) async {
-    if (!forceRefresh && _hasCompleteBootstrap && _memorySnapshot != null) {
+  /// Fires when settings arrive from the server, for screens already open.
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  DateTime? _fetchedAt;
+
+  /// [maxAge] asks the server again when the settings in memory are older.
+  Future<Map<String, dynamic>> fetchBootstrap(
+      {bool forceRefresh = false, Duration? maxAge}) async {
+    final fetchedAt = _fetchedAt;
+    final tooOld = maxAge != null &&
+        (fetchedAt == null || DateTime.now().difference(fetchedAt) > maxAge);
+    if (!forceRefresh &&
+        !tooOld &&
+        _hasCompleteBootstrap &&
+        _memorySnapshot != null) {
       return _memorySnapshot!;
     }
 
@@ -297,6 +321,8 @@ class AppBootstrapRepository {
           }
           _cache.write(_cacheKey, jsonEncode(decoded));
           _hydrateFromSnapshot(decoded, complete: true);
+          _fetchedAt = DateTime.now();
+          changes.value++;
           return decoded;
         }
       }

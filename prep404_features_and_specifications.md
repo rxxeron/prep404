@@ -155,7 +155,12 @@ The main landing screen serves as the daily operational base for candidates:
   - **Mistake Vault** (Crimson badge)
   - **Socratic AI Doubt Solver** (Emerald indicator)
 - **Subject Mastery & Syllabus Progress Tracker**: Visual progress bars showing chapter completion and retention strength across Physics, Chemistry, Mathematics, Biology, English, and General Knowledge.
-- **The Phoenix Companion Widget**: Dynamic mascot dialogues providing motivating, context-aware nudges based on recent performance.
+- **The Panda Companion** (`lib/features/companion/`): A 3D panda that lives in the "Your next step" card on Home, standing on the start button, and looks over the answer sheet after each practice answer.
+  - **Mood**: Energy from 0 to 100, worked out on the device from `/api/v2/me/today` (streak, minutes studied, reviews due). Effort fills it, never marks. Low energy means sleepy, never ill or upset.
+  - **Practice**: Smiles after a right answer; only its eyes show after a wrong one. It appears only when there is free space above the sheet, so it never covers a question or an answer. It is not shown while a question is being answered, in live exams or model tests, in Ask Bhaiya, or on payment pages.
+  - **Where its files live**: `https://panda.prep404.app` (3D model, content packs, pictures and clips). They are not in this repository. Home embeds `companion.html` from there in a web view (Android, iOS) or a frame (web); override with `--dart-define=PANDA_BASE_URL`.
+  - **Fallbacks**: A still picture shows until the live panda is ready, and stays if the device is too slow (remembered for 7 days), offline, or set to reduce motion. With no picture either, the card looks as it did before.
+  - **Off switches**: "Show the panda" in Settings for one learner; the public app-config key `feature.panda` = `false` for everyone, without a release.
 
 ---
 
