@@ -238,10 +238,13 @@ class ExamRepository {
     if (answers is! List) return const {};
     return {
       for (final (i, q) in questions.indexed)
-        if (i < answers.length)
-          for (final o in q.options)
-            if (answers[i] != 0 && _answerNumber(q, o.id) == answers[i])
-              q.id: o.id,
+        if (i < answers.length && answers[i] != 0)
+          // An option whose id is the number wins, so it is written last.
+          for (final exact in const [false, true])
+            for (final o in q.options)
+              if ((o.id == '${answers[i]}') == exact &&
+                  _answerNumber(q, o.id) == answers[i])
+                q.id: o.id,
     };
   }
 

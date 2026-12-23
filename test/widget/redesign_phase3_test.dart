@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
@@ -9,6 +11,7 @@ import 'package:prep404/features/redesign/presentation/screens/redesign_utility_
 class _FakeV2RedesignRepository extends V2RedesignRepository {
   bool cancelCalled = false;
   bool deleteCalled = false;
+  Completer<void>? pending;
   int? savedMinutes;
   String? savedReminderAt;
 
@@ -39,6 +42,7 @@ class _FakeV2RedesignRepository extends V2RedesignRepository {
   @override
   Future<bool> deleteAccount() async {
     deleteCalled = true;
+    await pending?.future;
     return true;
   }
 
@@ -158,6 +162,34 @@ void main() {
     expect(find.byType(RedesignDeleteAccountScreen), findsNothing);
     expect(
         find.text('Your account is scheduled for deletion.'), findsOneWidget);
+    expect(signedOut, 1);
+  });
+
+  testWidgets('the screen cannot be left while deletion is being requested',
+      (tester) async {
+    final repo = _FakeV2RedesignRepository()..pending = Completer<void>();
+    var signedOut = 0;
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: RedesignProfileSettingsScreen(
+          repository: repo, onSignOut: () => signedOut++),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'DELETE');
+    await tester.pump();
+    await tester.tap(find.text('Confirm account deletion'));
+    await tester.pump();
+    await tester.tap(find.text('Keep my account'), warnIfMissed: false);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(RedesignDeleteAccountScreen), findsOneWidget);
+    repo.pending!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(RedesignDeleteAccountScreen), findsNothing);
     expect(signedOut, 1);
   });
 

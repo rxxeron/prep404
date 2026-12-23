@@ -63,6 +63,22 @@ void main() {
       expect(resume(6), isEmpty);
     });
 
+    test('an option whose id is the saved number wins', () {
+      final q = Question.fromJson({
+        'id': 'q',
+        'body': 'Question',
+        'options': [
+          {'id': '2', 'body': 'two'},
+          {'id': 'x', 'body': 'x'},
+        ],
+      });
+      expect(
+          ExamRepository.savedAnswersFor([q], {
+            'answers': [2],
+          }),
+          {'q': '2'});
+    });
+
     test('time left follows the server clock, not the device clock', () {
       expect(
         ExamRepository.timeLeftUntil(
