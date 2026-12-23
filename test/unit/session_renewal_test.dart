@@ -11,8 +11,29 @@ import 'package:prep404/core/network/session_renewal.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
-String signIn(String account, String name, {String? session = 's1'}) =>
-    'h.${base64Url.encode(utf8.encode(jsonEncode({'sub': account, if (session != null) 'session_id': session}))).replaceAll('=', '')}.$name';
+String signIn(String account, String name, {String? session = 's1', Duration? endsIn, DateTime? issued}) {
+  final ends = endsIn == null ? null : (issued ?? DateTime.now()).add(endsIn);
+  final claims = {
+    'sub': account,
+    if (session != null) 'session_id': session,
+    if (issued != null) 'iat': issued.millisecondsSinceEpoch ~/ 1000,
+    if (ends != null) 'exp': ends.millisecondsSinceEpoch ~/ 1000,
+  };
+  return 'h.${base64Url.encode(utf8.encode(jsonEncode(claims))).replaceAll('=', '')}.$name';
+}
+
+/// A stopwatch the test moves on by hand.
+class HandWatch implements Stopwatch {
+  HandWatch(this.time);
+  final Duration Function() time;
+  Duration _from = Duration.zero;
+  @override
+  void start() => _from = time();
+  @override
+  Duration get elapsed => time() - _from;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 void main() {
   final oldToken = signIn('learner', 'old'), newToken = signIn('learner', 'new');
@@ -136,6 +157,165 @@ void main() {
       battle.dispose();
     }, () => MockClient(server));
     expect(sent, containsAllInOrder(['GET Bearer old', 'GET Bearer new']));
+  });
+
+  // 23 Dec, live: Home sent 19 requests with a sign-in it could tell had run out, and then all of them again.
+  group('a sign-in that has already run out', () {
+    final ranOut = signIn('learner', 'old', endsIn: const Duration(minutes: -5));
+    final headers = {'Authorization': 'Bearer $ranOut'};
+    setUp(() => token = ranOut);
+
+    test('is renewed before the first requests are sent', () async {
+      final all = await online((api) => Future.wait([
+            for (var i = 0; i < 5; i++) api.getWithFallback('/api/v2/me/$i', headers: headers),
+            api.postWithFallback('/api/v2/me/events', headers: headers, body: '{"a":1}'),
+          ]));
+      expect(all.map((r) => r?.statusCode), everyElement(200));
+      expect(renewals, 1);
+      expect(sent, hasLength(6));
+      expect(sent, everyElement(contains('Bearer new')));
+    });
+
+    test('is renewed first for requests outside the shared client too', () async {
+      await http.runWithClient(() async {
+        final res = await RenewingClient.once(
+            (client) => client.post(Uri.parse('https://api.test/api/v2/ai/chat'), headers: headers, body: 'সালাম'));
+        expect(res.statusCode, 200);
+      }, () => MockClient(server));
+      expect(sent, ['POST Bearer new সালাম']);
+    });
+
+    test('is never replaced by the sign-in of someone else', () async {
+      renewed = someoneElse;
+      final res = await online((api) => api.postWithFallback('/api/v2/me/events', headers: headers, body: '{}'));
+      expect(res?.statusCode, 401);
+      expect(sent, ['POST Bearer old {}']);
+    });
+
+    test('holds requests up only once when there is no connection', () async {
+      SessionRenewal.instance = SessionRenewal(
+        current: () => token,
+        refresh: () => Future.delayed(const Duration(seconds: 6), () => throw Exception('offline')),
+      );
+      final noConnection = MockClient((_) async => throw http.ClientException('offline'));
+      final watch = Stopwatch()..start();
+      await http.runWithClient(() async {
+        for (var i = 0; i < 4; i++) {
+          await expectLater(
+              RenewingClient.once((client) => client.get(Uri.parse('https://api.test/$i'), headers: headers)),
+              throwsA(isA<http.ClientException>()));
+        }
+      }, () => noConnection);
+      expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    });
+
+    test('renewed by the app itself after a failed try is used at once', () async {
+      renewed = null;
+      await online((api) => api.getWithFallback('/api/v2/me', headers: headers));
+      token = newToken; // stored a moment later
+      sent.clear();
+      final res = await online((api) => api.getWithFallback('/api/v2/me', headers: headers));
+      expect(res?.statusCode, 200);
+      expect(sent, ['GET Bearer new']);
+    });
+  });
+
+  group('a phone with a wrong clock', () {
+    // the phone's time; the server's is two hours behind it
+    late DateTime phone;
+    var awake = Duration.zero; // stands still while the phone sleeps
+    const ahead = Duration(hours: 2), lasts = Duration(hours: 1);
+    var fails = false;
+    var slow = Duration.zero; // how long a renewal takes
+    Future<int> requests(int n) async {
+      await http.runWithClient(() async {
+        for (var i = 0; i < n; i++) {
+          await RenewingClient.once(
+              (client) => client.get(Uri.parse('https://api.test/$i'), headers: {'Authorization': 'Bearer $token'}));
+        }
+      }, () => MockClient((_) async => http.Response('{}', 200)));
+      return renewals;
+    }
+
+    setUp(() {
+      fails = false;
+      slow = awake = Duration.zero;
+      phone = DateTime.now().add(ahead);
+      token = signIn('learner', 'old', issued: phone.subtract(ahead), endsIn: lasts);
+      SessionRenewal.instance = SessionRenewal(
+        now: () => phone,
+        watch: () => HandWatch(() => awake),
+        current: () => token,
+        refresh: () async {
+          renewals++;
+          phone = phone.add(slow);
+          awake += slow;
+          if (fails) throw Exception('offline');
+          return token = signIn('learner', 'new $renewals', issued: phone.subtract(ahead), endsIn: lasts);
+        },
+      );
+    });
+
+    test('renews once, and again only when the sign-in has really run out', () async {
+      expect(await requests(2), 1);
+      phone = phone.add(const Duration(minutes: 50));
+      expect(await requests(2), 1);
+      phone = phone.add(const Duration(minutes: 11));
+      expect(await requests(2), 2);
+    });
+
+    test('notices the end of the sign-in after its clock was set right', () async {
+      expect(await requests(1), 1);
+      phone = phone.subtract(ahead);
+      expect(await requests(2), 1);
+      phone = phone.add(const Duration(minutes: 61));
+      awake += const Duration(minutes: 61);
+      expect(await requests(1), 2);
+    });
+
+    test('counts from the moment the renewal was asked for, not when it arrived', () async {
+      slow = const Duration(seconds: 6);
+      expect(await requests(1), 1);
+      phone = phone.add(lasts - slow);
+      expect(await requests(1), 2);
+    });
+
+    test('uses a sign-in the app renewed by itself, also right after a failed renewal', () async {
+      fails = true;
+      final sentWith = <String?>[];
+      Future<void> request(String withToken) => http.runWithClient(
+          () => RenewingClient.once(
+              (client) => client.get(Uri.parse('https://api.test/me'), headers: {'Authorization': 'Bearer $withToken'})),
+          () => MockClient((r) async {
+                sentWith.add(r.headers['Authorization']);
+                return http.Response('{}', 200);
+              }));
+      final ranOut = token;
+      await request(ranOut);
+      final byItself = token = signIn('learner', 'by itself', issued: phone.subtract(ahead), endsIn: lasts);
+      await request(ranOut);
+      expect(sentWith, ['Bearer $ranOut', 'Bearer $byItself']);
+    });
+
+    test('tries again after a failed renewal when the clock is set back', () async {
+      fails = true;
+      expect(await requests(3), 1);
+      phone = phone.subtract(const Duration(minutes: 5));
+      expect(await requests(3), 2);
+    });
+  });
+
+  test('a sign-in that still holds is sent as it is', () async {
+    token = signIn('learner', 'old', endsIn: const Duration(minutes: 5));
+    await http.runWithClient(
+        () => RenewingClient.once(
+            (client) => client.get(Uri.parse('https://api.test/api/v2/me'), headers: {'Authorization': 'Bearer $token'})),
+        () => MockClient((r) async {
+              sent.add(r.headers['Authorization'] ?? '');
+              return http.Response('{}', 200);
+            }));
+    expect(sent, ['Bearer $token']);
+    expect(renewals, 0);
   });
 
   test('a visitor without a sign-in is not renewed', () async {
