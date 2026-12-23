@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
+import 'package:prep404/features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/onboarding_auth_reminder_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/payment_status_billing_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/redesign_utility_screens.dart';
@@ -133,6 +134,31 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('deleting from the profile confirms, leaves the screen and signs out',
+      (tester) async {
+    var signedOut = 0;
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: RedesignProfileSettingsScreen(
+        repository: _FakeV2RedesignRepository(),
+        onSignOut: () => signedOut++,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'DELETE');
+    await tester.pump();
+    await tester.tap(find.text('Confirm account deletion'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RedesignDeleteAccountScreen), findsNothing);
+    expect(
+        find.text('Your account is scheduled for deletion.'), findsOneWidget);
+    expect(signedOut, 1);
   });
 
   testWidgets('U02 DeleteAccountScreen requires typing DELETE before calling DELETE /api/v2/me',

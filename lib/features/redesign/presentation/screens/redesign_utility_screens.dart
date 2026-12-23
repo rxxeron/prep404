@@ -54,7 +54,16 @@ class _RedesignDeleteAccountScreenState
     if (!mounted) return;
     setState(() => _deleting = false);
     if (ok) {
-      widget.onDeleted?.call();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Your account is scheduled for deletion.')),
+      );
+      // Leaving the screen stops a second request.
+      if (widget.onDeleted != null) {
+        widget.onDeleted!();
+      } else {
+        Navigator.of(context).maybePop();
+      }
     } else {
       setState(() {
         _error = 'We could not schedule account deletion right now. Please try again.';
