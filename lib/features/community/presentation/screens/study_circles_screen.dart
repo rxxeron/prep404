@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/study_circles_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../battle/presentation/controllers/battle_controller.dart';
 import '../../../battle/presentation/widgets/battle_arena_view.dart';
 
@@ -120,7 +121,7 @@ class _StudyCirclesScreenState extends State<StudyCirclesScreen> {
             if (_error != null && data == null)
               _ErrorCard(message: _error!, onRetry: _load)
             else if (data == null)
-              const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator()))
+              const PrepInlineSkeleton()
             else ...[
               if (_error != null) ...[
                 _ErrorCard(message: _error!, onRetry: _load),
@@ -231,7 +232,7 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
             if (d == null && _error != null)
               _ErrorCard(message: _error!, onRetry: _load)
             else if (d == null)
-              const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator()))
+              const PrepInlineSkeleton()
             else ...[
               Text(
                 bn ? '${d.circle.memberCount} জন সদস্য · ${bandLabel(d.circle.levelBand, bn)}' : '${d.circle.memberCount} members · ${bandLabel(d.circle.levelBand, bn)}',

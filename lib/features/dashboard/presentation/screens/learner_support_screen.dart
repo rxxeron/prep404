@@ -3,6 +3,7 @@ import '../../../../core/utils/readable_width.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/services/api_client.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 
 class LearnerSupportScreen extends StatefulWidget {
   const LearnerSupportScreen({super.key});
@@ -250,10 +251,7 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
             ]),
             const SizedBox(height: 8),
             if (_loading && _requests.isEmpty)
-              const Center(
-                  child: Padding(
-                      padding: EdgeInsets.all(28),
-                      child: CircularProgressIndicator()))
+              const PrepInlineSkeleton()
             else if (_error != null && _requests.isEmpty)
               Card(
                   child: Padding(

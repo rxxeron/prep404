@@ -6,6 +6,7 @@ import '../../../../core/repositories/billing_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/prep_skeleton.dart';
 import 'subscription_screen.dart';
 
 /// Server-Driven Upgrade Screen powered by `prep404-billing-service (:4047)` via API Gateway.
@@ -163,7 +164,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const PrepPageSkeleton()
           : visiblePlans.isEmpty
               ? Center(
                   child: Padding(
