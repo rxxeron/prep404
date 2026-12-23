@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/dhaka_time.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import 'live_model_test_screen.dart';
 
-/// Catalog of Live & Scheduled Model Tests with Vibrant 3D Subject Cards (Elite-Level Polish)
+/// The exams the server lists as open now or opening soon.
 class ModelTestCatalogScreen extends StatefulWidget {
   final String candidateName;
   final String candidateCollege;
@@ -27,10 +30,39 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   String _selectedTypeFilter =
       'all'; // 'all', 'model_test', 'uni_exam', 'section_exam'
 
+  /// Redraws the list when the next exam opens or closes.
+  Timer? _nextChange;
+
   @override
   void initState() {
     super.initState();
     _loadExams();
+  }
+
+  @override
+  void dispose() {
+    _nextChange?.cancel();
+    super.dispose();
+  }
+
+  void _watchSchedule() {
+    _nextChange?.cancel();
+    final now = DateTime.now();
+    final changes = [
+      for (final exam in _exams)
+        for (final key in const ['opens_at', 'closes_at'])
+          DateTime.tryParse(exam[key]?.toString() ?? ''),
+    ].whereType<DateTime>().where((t) => t.isAfter(now)).toList()
+      ..sort();
+    if (changes.isEmpty) return;
+    // At most an hour at a time: browsers cut very long timers short.
+    final wait = changes.first.difference(now) + const Duration(seconds: 1);
+    const hour = Duration(hours: 1);
+    _nextChange = Timer(wait < hour ? wait : hour, () {
+      if (!mounted) return;
+      setState(() {});
+      _watchSchedule();
+    });
   }
 
   Future<void> _loadExams() async {
@@ -42,6 +74,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
           _exams = list;
           _isLoading = false;
         });
+        _watchSchedule();
       }
     } catch (_) {
       if (mounted) {
@@ -50,14 +83,47 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
     }
   }
 
+  static bool _hasClosed(Map<String, dynamic> exam) {
+    final closes = DateTime.tryParse(exam['closes_at']?.toString() ?? '');
+    return closes != null && !closes.isAfter(DateTime.now());
+  }
+
+  static bool _isOpen(Map<String, dynamic> exam) {
+    final opens = DateTime.tryParse(exam['opens_at']?.toString() ?? '');
+    return opens == null
+        ? exam['state'] == 'live'
+        : !opens.isAfter(DateTime.now());
+  }
+
+  /// Opening an exam uses the attempt and starts its clock, so ask first.
+  Future<void> _confirmLaunch(Map<String, dynamic> exam) async {
+    final start = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Start this exam now?'),
+        content: const Text(
+            'The clock starts as soon as it opens and keeps running if you leave.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Not yet')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Start exam')),
+        ],
+      ),
+    );
+    if (start == true && mounted) _launchExam(exam);
+  }
+
   void _launchExam(Map<String, dynamic> exam) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => LiveModelTestScreen(
           title: exam['title'] as String? ?? 'Model Test',
-          slug: exam['slug'] as String? ?? 'daily-nsu-test-24',
+          slug: (exam['slug'] ?? exam['id']).toString(),
           durationMinutes: (exam['durationMinutes'] as num?)?.toInt() ?? 30,
-          negativeMark: (exam['negativeMarking'] as num?)?.toDouble() ?? 0.25,
+          negativeMark: (exam['negativeMark'] as num?)?.toDouble() ?? 0,
           candidateName: widget.candidateName,
           candidateCollege: widget.candidateCollege,
           onExit: () => Navigator.of(context).pop(),
@@ -69,12 +135,14 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // The list is of live and scheduled exams, so one that closes leaves it.
     final filtered = _exams.where((e) {
+      if (_hasClosed(e)) return false;
       final matchesUni = _selectedFilter == 'All' ||
-          (e['track'] ?? '').toString().toUpperCase() ==
+          (e['institution_code'] ?? '').toString().toUpperCase() ==
               _selectedFilter.toUpperCase();
       final matchesType = _selectedTypeFilter == 'all' ||
-          (e['examType'] ?? 'model_test').toString() == _selectedTypeFilter;
+          (e['category_slug'] ?? '').toString() == _selectedTypeFilter;
       return matchesUni && matchesType;
     }).toList();
 
@@ -105,19 +173,6 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Vibrant 3D Track Cards Grid (Inspired by Prep404's Question Bank Grid)
-                  Text(
-                    'Private University Tracks',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTrackCardsGrid(context),
-                  const SizedBox(height: 20),
-
                   // 2. Filter Tabs: All, BRACU, NSU, IUB
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -138,7 +193,9 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '${filtered.length} Exams Available',
+                          filtered.length == 1
+                              ? '1 exam'
+                              : '${filtered.length} exams',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -244,15 +301,35 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // 3. Exam Cards List
+                  if (filtered.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: Center(
+                        child: Text(
+                          'No exams are open or coming up in the next 7 days for this choice.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: colors.textSecondary),
+                        ),
+                      ),
+                    ),
+
+                  // Exam cards
                   ...filtered.map((exam) {
-                    final isLive = exam['isLiveNow'] == true;
-                    final track = exam['track'] ?? 'General';
+                    final isLive = _isOpen(exam);
+                    final opens = DhakaTime.label(exam['opens_at']);
+                    final institution =
+                        (exam['institution_code'] ?? '').toString();
                     final title = exam['title'] ?? 'Model Test';
-                    final totalQuestions = exam['totalQuestions'] ?? 100;
-                    final durationMinutes = exam['durationMinutes'] ?? 60;
-                    final negMark = exam['negativeMarking'] ?? 0.25;
-                    final activeCandidates = exam['activeCandidates'] ?? 1200;
+                    final negative = exam['negativeMark'] as num? ?? 0;
+                    final facts = [
+                      if (exam['questionCount'] != null)
+                        '${exam['questionCount']} questions',
+                      if (exam['durationMinutes'] != null)
+                        '${exam['durationMinutes']} min',
+                      negative > 0
+                          ? '-$negative per wrong answer'
+                          : 'No negative marks',
+                    ].join(' • ');
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 14),
@@ -286,7 +363,9 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                             .withValues(alpha: 0.5)),
                                   ),
                                   child: Text(
-                                    '$track Track',
+                                    institution.isEmpty
+                                        ? 'All universities'
+                                        : institution,
                                     style: TextStyle(
                                       color: colors.accentPurple,
                                       fontWeight: FontWeight.bold,
@@ -324,7 +403,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                   )
                                 else
                                   Text(
-                                    '${(activeCandidates as num).toInt().toString()} Registered',
+                                    'Upcoming',
                                     style: TextStyle(
                                         color: colors.textSecondary,
                                         fontSize: 11),
@@ -341,7 +420,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '$totalQuestions Questions • $durationMinutes Mins • -$negMark Neg Mark',
+                              facts,
                               style: TextStyle(
                                   color: colors.textSecondary, fontSize: 12),
                             ),
@@ -366,14 +445,18 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                   ),
                                   elevation: isLive ? 2 : 0,
                                 ),
-                                onPressed: () => _launchExam(exam),
+                                onPressed: isLive
+                                    ? () => _confirmLaunch(exam)
+                                    : null,
                                 icon: Icon(
-                                    isLive ? Icons.play_arrow : Icons.lock_open,
+                                    isLive ? Icons.play_arrow : Icons.schedule,
                                     size: 18),
                                 label: Text(
                                   isLive
-                                      ? 'Start Live Model Test'
-                                      : 'Practice Past Exam',
+                                      ? 'Start exam'
+                                      : opens == null
+                                          ? 'Not open yet'
+                                          : 'Opens $opens',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13),
@@ -388,182 +471,6 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                 ],
               ),
             ),
-    );
-  }
-
-  Widget _buildTrackCardsGrid(BuildContext context) {
-    final tracks = [
-      {
-        'title': 'Engineering & CSE',
-        'sub': 'NSU, BRACU, AUST',
-        'count': '48',
-        'gradient': [
-          const Color(0xFF542747),
-          const Color(0xFF7A3667)
-        ], // Deep Plum
-        'icon': Icons.computer_rounded,
-      },
-      {
-        'title': 'Business & BBA',
-        'sub': 'IBA, NSU, IUB',
-        'count': '36',
-        'gradient': [
-          const Color(0xFFEA580C),
-          const Color(0xFFFF7A36)
-        ], // Vibrant Tangerine
-        'icon': Icons.trending_up_rounded,
-      },
-      {
-        'title': 'Pharmacy & Bio Sciences',
-        'sub': 'NSU, BRAC, UIU',
-        'count': '28',
-        'gradient': [
-          const Color(0xFF542747),
-          const Color(0xFF7A3667)
-        ], // Deep Plum
-        'icon': Icons.local_pharmacy_rounded,
-      },
-      {
-        'title': 'Architecture & Design',
-        'sub': 'BRACU, AUST, AIUB',
-        'count': '22',
-        'gradient': [
-          const Color(0xFFB45309),
-          const Color(0xFFFFD166)
-        ], // Sunshine Gold
-        'icon': Icons.architecture_rounded,
-      },
-    ];
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 1.25,
-      ),
-      itemCount: tracks.length,
-      itemBuilder: (context, index) {
-        final t = tracks[index];
-        final gradient = t['gradient'] as List<Color>;
-
-        return InkWell(
-          onTap: () {
-            if (_exams.isNotEmpty) {
-              _launchExam(_exams.first);
-            }
-          },
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: gradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: gradient.last.withValues(alpha: 0.35),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.sensors, color: Colors.white, size: 10),
-                          SizedBox(width: 4),
-                          Text(
-                            'LIVE',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(t['icon'] as IconData,
-                        color: Colors.white.withValues(alpha: 0.8), size: 20),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t['title'] as String,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t['sub'] as String,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.edit, color: Colors.white, size: 10),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${t['count']} Tests',
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.arrow_forward_rounded,
-                        color: Colors.white, size: 14),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

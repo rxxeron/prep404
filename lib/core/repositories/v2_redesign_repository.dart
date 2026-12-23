@@ -223,15 +223,19 @@ class ProgressSnapshot {
 class V2RedesignRepository {
   final ResilientApiClient _client;
   final CacheService _cache;
+  final String? Function() _accessToken;
 
   V2RedesignRepository({
     ResilientApiClient? client,
     CacheService? cache,
+    String? Function()? accessToken,
   })  : _client = client ?? ResilientApiClient(),
-        _cache = cache ?? CacheService();
+        _cache = cache ?? CacheService(),
+        _accessToken =
+            accessToken ?? (() => SupabaseService().currentAccessToken);
 
   Map<String, String> _headers() {
-    final token = SupabaseService().currentAccessToken;
+    final token = _accessToken();
     return {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
@@ -410,10 +414,13 @@ class V2RedesignRepository {
   /// Hydrates card stems/answers/explanations from `/api/v2/questions/review-cards`
   /// when `/api/v2/me/review/due` only returns FSRS scheduling metadata.
   Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async {
+    // One learner for the whole load: if another signs in meanwhile, the
+    // cleanup below must not reach their cards.
+    final headers = _headers();
     try {
       final res = await _client.getWithFallback(
         '/api/v2/me/review/due?limit=$limit',
-        headers: _headers(),
+        headers: headers,
       );
       if (res != null && res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -434,7 +441,7 @@ class V2RedesignRepository {
             final idsParam = missingIds.map(Uri.encodeQueryComponent).join(',');
             final qRes = await _client.getWithFallback(
               '/api/v2/questions/review-cards?ids=$idsParam',
-              headers: _headers(),
+              headers: headers,
             );
             // Without the question text there is nothing to review: a failure.
             if (qRes == null || qRes.statusCode != 200) return null;
@@ -447,7 +454,7 @@ class V2RedesignRepository {
               } else if (m['status'] == 'gone') {
                 // Withdrawn question: drop its card so it stops counting as due.
                 unawaited(_client.deleteWithFallback('/api/v2/me/review/$qid',
-                    headers: _headers()));
+                    headers: headers));
               }
             }
           }

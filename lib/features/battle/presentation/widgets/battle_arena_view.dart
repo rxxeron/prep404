@@ -639,7 +639,9 @@ class _BattleArenaViewState extends State<BattleArenaView> {
             Icon(Icons.error_outline, size: 56, color: colors.dangerRed),
             const SizedBox(height: 16),
             Text(
-              'Duel Encountered an Issue',
+              state.errorMessage == BattleController.nobodyFound
+                  ? 'No opponent found'
+                  : 'Duel Encountered an Issue',
               style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,

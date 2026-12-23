@@ -500,10 +500,9 @@ final appRouterProvider =
                 onSignOut: () => notifier.authNotifier.signOut(),
                 onCompleted: (profile) {
                   notifier.profileNotifier.setProfile(profile);
-                  // A first-time learner is moved on by the redirect.
-                  if (editProfile != null && context.canPop()) {
-                    context.pop(profile);
-                  }
+                  // A first-time learner is moved on by the redirect. When
+                  // editing, the screen closes itself: closing it here too
+                  // would also close the page underneath.
                 },
               );
             },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../../core/models/user_profile.dart';
+import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/services/analytics_service.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
@@ -15,11 +16,13 @@ import 'redesign_utility_screens.dart';
 class RedesignProfileSettingsScreen extends StatefulWidget {
   final UserProfile? profile;
   final VoidCallback? onSignOut;
+  final V2RedesignRepository? repository;
 
   const RedesignProfileSettingsScreen({
     super.key,
     this.profile,
     this.onSignOut,
+    this.repository,
   });
 
   @override
@@ -214,7 +217,13 @@ class _RedesignProfileSettingsScreenState
               isDestructive: true,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const RedesignDeleteAccountScreen(),
+                  builder: (_) => RedesignDeleteAccountScreen(
+                    repository: widget.repository,
+                    onDeleted: () {
+                      Navigator.of(context).pop();
+                      widget.onSignOut?.call();
+                    },
+                  ),
                 ),
               ),
             ),
