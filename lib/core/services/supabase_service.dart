@@ -6,6 +6,7 @@ import '../config/app_config.dart';
 import '../models/attempt_result.dart';
 import '../models/user_profile.dart';
 import '../network/resilient_api_client.dart';
+import '../network/session_renewal.dart';
 import '../repositories/app_bootstrap_repository.dart';
 
 /// Supabase Authentication & Gateway Bridge Service for Prep404.
@@ -63,6 +64,11 @@ class SupabaseService {
       );
       _client = Supabase.instance.client;
       _isInitialized = true;
+      SessionRenewal.instance = SessionRenewal(
+        current: () => currentAccessToken,
+        refresh: () async =>
+            (await client.auth.refreshSession()).session?.accessToken,
+      );
     } finally {
       if (!_isInitialized) {
         _initFuture = null;
