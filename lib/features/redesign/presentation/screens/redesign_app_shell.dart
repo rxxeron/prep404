@@ -290,7 +290,10 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                     onOpen: _open,
                   ),
                   back: false),
-              page(ReviewScreen(repository: widget.repository)),
+              page(ReviewScreen(
+                repository: widget.repository,
+                isInFront: inFront && _branch == 0 && _tab == 2,
+              )),
               page(ProgressScreen(
                 repository: widget.repository,
                 insights: widget.insights,

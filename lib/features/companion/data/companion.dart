@@ -32,6 +32,12 @@ class PandaDay {
     return (25 + streakPart + goalPart + (due == 0 ? 10 : 0)).round();
   }
 
+  /// A panda that is always in high spirits, for the moments that celebrate.
+  const PandaDay.celebrating({this.streak = 0})
+      : doneMinutes = 1,
+        goalMinutes = 1,
+        due = 0;
+
   PandaMood get mood => energy >= 80
       ? PandaMood.glowing
       : energy >= 40
@@ -56,6 +62,67 @@ class PandaDay {
 
   @override
   int get hashCode => Object.hash(streak, doneMinutes, goalMinutes, due);
+}
+
+/// Something to ask of the live panda. Each new one is done once, as soon as
+/// the panda is ready.
+class PandaAct {
+  final List<Map<String, Object?>> messages;
+
+  PandaAct._(this.messages);
+
+  /// The content on the server decides what the panda does for [event].
+  PandaAct.react(String event)
+      : this._([
+          {'type': 'react', 'event': event}
+        ]);
+
+  /// A named move, or an outfit put on with a happy wiggle. With [turn] it
+  /// spins right round, to show what is on its back.
+  PandaAct.show({String? move, String? outfit, bool turn = false})
+      : this._([
+          {'type': 'wear', 'id': outfit ?? ''},
+          if (move != null)
+            {'type': 'play', 'id': move}
+          else
+            {'type': 'react', 'event': turn ? 'answer_three' : 'new_look'},
+        ]);
+
+  /// Looks towards a point: -1 to 1, from left to right and bottom to top.
+  PandaAct.look(double x, double y)
+      : this._([
+          {'type': 'look', 'x': x, 'y': y}
+        ]);
+}
+
+/// What a study streak teaches the panda, the same as its content on the
+/// server.
+class PandaReward {
+  final int days;
+  final String en;
+  final String bn;
+  final String? move;
+  final String? outfit;
+  final bool onBack;
+
+  const PandaReward._(this.days, this.en, this.bn,
+      {this.move, this.outfit, this.onBack = false});
+
+  static const List<PandaReward> all = [
+    PandaReward._(3, 'School bag', 'স্কুল ব্যাগ',
+        outfit: 'bag_school', onBack: true),
+    PandaReward._(7, 'Side flip', 'সাইড ফ্লিপ', move: 'sideflip'),
+    PandaReward._(14, 'Backflip', 'ব্যাকফ্লিপ', move: 'backflip'),
+    PandaReward._(30, 'Graduation cap', 'গ্র্যাজুয়েশন ক্যাপ',
+        outfit: 'cap_graduate'),
+    PandaReward._(60, 'Golden scarf', 'সোনালি স্কার্ফ', outfit: 'scarf_gold'),
+  ];
+
+  /// The newest one a learner with this best streak has earned.
+  static PandaReward? newest(int bestStreak) =>
+      all.where((r) => r.days <= bestStreak).lastOrNull;
+
+  PandaAct get act => PandaAct.show(move: move, outfit: outfit, turn: onBack);
 }
 
 /// The Prep404 panda: where its files live and whether it is shown.
@@ -97,8 +164,8 @@ class Companion {
   static Future<void> recheck() => AppBootstrapRepository()
       .fetchBootstrap(maxAge: const Duration(minutes: 15));
 
-  /// A phone that could not draw the live panda smoothly gets the still one for
-  /// a week, then tries again.
+  /// A device that could not draw the live panda smoothly gets the still one for
+  /// a day, then tries again: it may only have been busy.
   static bool get preferStill {
     final until = CacheService().read<int>(_stillUntilKey) ?? 0;
     return DateTime.now().millisecondsSinceEpoch < until;
@@ -106,8 +173,16 @@ class Companion {
 
   static void rememberSlow() => CacheService().write(
         _stillUntilKey,
-        DateTime.now().add(const Duration(days: 7)).millisecondsSinceEpoch,
+        DateTime.now().add(const Duration(days: 1)).millisecondsSinceEpoch,
       );
+
+  /// True the first time it is asked for this [thing]; [value] is then kept.
+  static bool firstTime(String thing, Object value) {
+    final key = 'companion_seen_$thing';
+    if (CacheService().read<String>(key) == '$value') return false;
+    CacheService().write(key, '$value');
+    return true;
+  }
 
   static String stillUrl(PandaMood mood) => '$baseUrl/still/${mood.name}.webp';
 

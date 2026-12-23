@@ -158,8 +158,12 @@ The main landing screen serves as the daily operational base for candidates:
 - **The Panda Companion** (`lib/features/companion/`): A 3D panda that lives in the "Your next step" card on Home, standing on the start button, and looks over the answer sheet after each practice answer.
   - **Mood**: Energy from 0 to 100, worked out on the device from `/api/v2/me/today` (streak, minutes studied, reviews due). Effort fills it, never marks. Low energy means sleepy, never ill or upset.
   - **Practice**: Smiles after a right answer; only its eyes show after a wrong one. It appears only when there is free space above the sheet, so it never covers a question or an answer. It is not shown while a question is being answered, in live exams or model tests, in Ask Bhaiya, or on payment pages.
+  - **Session result**: Stands beside the score after every finished session, whatever the score. The session that meets the daily goal gets a flip or a cheer, once a day.
+  - **Reviews finished**: Waves on the "You're all caught up" page. It loads only when that page is first opened.
+  - **Streaks**: Replaces the flame on the streak page. The best streak earns a school bag (3 days), side flip (7), backflip (14), graduation cap (30) and golden scarf (60). A new one is shown once, then when the panda is tapped. The list is `PandaReward` in the app and `get` in the content pack; keep them the same.
+  - **Tour**: Up to four steps on Home (start button, daily goal, Practice, streak) for a new learner, once, with Skip always there. Anyone can open it from Settings, "Take the tour". The public app-config key `panda.tour` replaces it without a release: `{"id": "…", "everyone": false, "steps": [{"target": "start|goal|practice|streak", "en": "…", "bn": "…"}]}`. A new `id` shows it once more; empty `steps` turns it off.
   - **Where its files live**: `https://panda.prep404.app` (3D model, content packs, pictures and clips). They are not in this repository. Home embeds `companion.html` from there in a web view (Android, iOS) or a frame (web); override with `--dart-define=PANDA_BASE_URL`.
-  - **Fallbacks**: A still picture shows until the live panda is ready, and stays if the device is too slow (remembered for 7 days), offline, or set to reduce motion. With no picture either, the card looks as it did before.
+  - **Fallbacks**: A still picture shows until the live panda is ready, and stays if the device is too slow (remembered for a day), offline, or set to reduce motion. With no picture either, the card looks as it did before.
   - **Off switches**: "Show the panda" in Settings for one learner; the public app-config key `feature.panda` = `false` for everyone, without a release.
 
 ---

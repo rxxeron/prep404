@@ -17,11 +17,27 @@ class LivePanda extends StatefulWidget {
   final bool active;
   final double width;
 
+  /// Done once when the panda is ready, and again for each new one.
+  final PandaAct? act;
+
+  /// Used instead of the panda's own reaction to a touch.
+  final VoidCallback? onTap;
+
+  /// Told when the live panda can be tapped, and when only a picture is left.
+  final ValueChanged<bool>? onLive;
+
+  /// Shown when neither the live panda nor its picture can be loaded.
+  final Widget instead;
+
   const LivePanda({
     super.key,
     required this.day,
     this.active = true,
     this.width = 140,
+    this.act,
+    this.onTap,
+    this.onLive,
+    this.instead = const SizedBox.shrink(),
   });
 
   double get height => width * 15 / 14;
@@ -60,6 +76,9 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
       _giveUp?.cancel();
       _send = null;
       _ready = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onLive?.call(false);
+      });
     }
   }
 
@@ -76,6 +95,13 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (!_ready) return;
     if (old.day != widget.day) _send?.call(widget.day.toMessage());
     if (old.active != widget.active) _sendActive();
+    if (!identical(old.act, widget.act)) _sendAct();
+  }
+
+  void _sendAct() {
+    for (final message in widget.act?.messages ?? const []) {
+      _send?.call(message);
+    }
   }
 
   void _sendActive() => _send?.call({'type': 'pause', 'on': !widget.active});
@@ -94,17 +120,22 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
         _giveUp?.cancel();
         _send?.call(widget.day.toMessage());
         _sendActive();
+        _sendAct();
         setState(() => _ready = true);
+        widget.onLive?.call(true);
       case 'slow':
         Companion.rememberSlow();
         setState(() => _failed = true);
+        widget.onLive?.call(false);
       case 'failed':
         setState(() => _failed = true);
+        widget.onLive?.call(false);
     }
   }
 
   void _tap(TapUpDetails details) {
     if (!_ready || _failed) return;
+    if (widget.onTap != null) return widget.onTap!();
     _send?.call({
       'type': 'tap',
       'x': details.localPosition.dx / widget.width,
@@ -120,17 +151,21 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (_missing.contains(picture) && !(live && _ready)) {
       // Keep the frame loading, without holding an empty space open.
       return live
-          ? SizedBox(width: 0, height: 0, child: _frame())
-          : const SizedBox.shrink();
+          ? Stack(children: [
+              widget.instead,
+              SizedBox(width: 0, height: 0, child: _frame()),
+            ])
+          : widget.instead;
     }
     return Semantics(
       image: true,
       label: switch (mood) {
         PandaMood.sleepy =>
           context.tr('Your panda, a bit sleepy', 'তোমার পান্ডা, একটু ঘুম ঘুম'),
-        PandaMood.happy => context.tr('Your panda, happy', 'তোমার পান্ডা, খুশি'),
-        PandaMood.glowing => context.tr(
-            'Your panda, full of energy', 'তোমার পান্ডা, দারুণ চনমনে'),
+        PandaMood.happy =>
+          context.tr('Your panda, happy', 'তোমার পান্ডা, খুশি'),
+        PandaMood.glowing =>
+          context.tr('Your panda, full of energy', 'তোমার পান্ডা, দারুণ চনমনে'),
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

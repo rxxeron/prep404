@@ -214,6 +214,13 @@ class AppBootstrapRepository {
     return !(config is Map && config['feature.panda'] == false);
   }
 
+  /// The panda's tour from the public app-config key `panda.tour`, if set.
+  Object? get pandaTour {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final config = snap['config'];
+    return config is Map ? config['panda.tour'] : null;
+  }
+
   DashboardLayoutConfig get dashboardLayout {
     final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
     final raw = snap['dashboardLayout'];

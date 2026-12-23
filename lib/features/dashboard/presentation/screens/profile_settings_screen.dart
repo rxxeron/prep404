@@ -25,6 +25,7 @@ import '../../../../core/services/api_client.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/panda_tour.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/app_language_menu_button.dart';
 import '../../../onboarding/presentation/screens/onboarding_flow_screen.dart';
@@ -978,6 +979,20 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                   () => Companion.setShown(!Companion.shown)),
                             ),
                             _buildDivider(colors),
+                            if (Companion.shown) ...[
+                              _buildMenuItem(
+                                colors: colors,
+                                iconContainerColor: const Color(0xFFFFF3E6),
+                                iconColor: const Color(0xFF542747),
+                                icon: Icons.tour_rounded,
+                                title: context.tr('Take the tour', 'ঘুরে দেখো'),
+                                onTap: () {
+                                  PandaTour.asked.value = true;
+                                  context.go(AppRoutes.dashboardHome);
+                                },
+                              ),
+                              _buildDivider(colors),
+                            ],
                         ]),
                 ),
                 _buildMenuItem(
