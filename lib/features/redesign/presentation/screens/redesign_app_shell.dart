@@ -25,9 +25,10 @@ import 'progress_screen.dart';
 import 'review_screen.dart';
 import 'today_screen.dart';
 
-/// The signed-in app: Home · Plan · Universities · Live · History · Ranks, with
-/// Bhaiya one tap away. Practice, Review and Progress are blocks on Home, and
-/// in the sidebar on a wide screen.
+/// The signed-in app: Home · Practice · Plan · Universities · Live · History,
+/// with Bhaiya one tap away. Review and Progress are blocks on Home, Rankings
+/// opens from Practice and Progress, and a wide screen has them all in the
+/// sidebar.
 class RedesignAppShell extends ConsumerStatefulWidget {
   final int initialTab;
 
@@ -58,6 +59,14 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
     AppRoutes.dashboardLive,
     AppRoutes.dashboardHistory,
     AppRoutes.dashboardRanks,
+  ];
+
+  /// The pages behind the phone bar after Home and Practice, in its order.
+  static const _barRoutes = [
+    AppRoutes.dashboardPlan,
+    AppRoutes.dashboardBank,
+    AppRoutes.dashboardLive,
+    AppRoutes.dashboardHistory,
   ];
 
   static final _planBranch = _branchRoutes.indexOf(AppRoutes.dashboardPlan);
@@ -209,9 +218,9 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
     if (_branch == _planBranch) _planOpened = true;
 
     Widget contentFor(bool desktop) {
-      Widget page(Widget child) => Column(
+      Widget page(Widget child, {bool back = true}) => Column(
             children: [
-              if (!desktop) _BackHome(onBack: () => _selectTab(0)),
+              if (!desktop && back) _BackHome(onBack: () => _selectTab(0)),
               Expanded(child: child),
             ],
           );
@@ -270,12 +279,15 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                         ),
                       ],
               ),
-              page(RedesignPracticeTopicsScreen(
-                insights: widget.insights,
-                onStartTopic: _startTopic,
-                onStartCustomPractice: _startSession,
-                onOpen: _open,
-              )),
+              // Practice has its own place in the phone bar.
+              page(
+                  RedesignPracticeTopicsScreen(
+                    insights: widget.insights,
+                    onStartTopic: _startTopic,
+                    onStartCustomPractice: _startSession,
+                    onOpen: _open,
+                  ),
+                  back: false),
               page(ReviewScreen(repository: widget.repository)),
               page(ProgressScreen(
                 repository: widget.repository,
@@ -378,9 +390,15 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
             bottomNavigationBar: desktop
                 ? null
                 : RedesignBottomNav(
-                    selectedIndex: _branch,
+                    // Review and Progress are part of Home; Rankings has no tab.
+                    selectedIndex: _branch == 0
+                        ? (_tab == 1 ? 1 : 0)
+                        : switch (_barRoutes.indexOf(_branchRoutes[_branch])) {
+                            -1 => -1,
+                            final i => i + 2,
+                          },
                     onItemSelected: (i) =>
-                        i == 0 ? _selectTab(0) : _open(_branchRoutes[i]),
+                        i < 2 ? _selectTab(i) : _open(_barRoutes[i - 2]),
                   ),
           );
         },

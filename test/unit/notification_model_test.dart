@@ -32,9 +32,9 @@ void main() {
     expect(AppNotification.fromJson({...fromApi, 'kind': 'goal_reminder'}).eventType, contains('streak'));
   });
 
-  test('a result opens a real screen instead of /attempts/<id>', () {
+  test('a result opens its own attempt in exam history', () {
     final n = AppNotification.fromJson(fromApi);
-    expect(n.targetRoute, '/exams/history');
+    expect(n.targetRoute, '/exams/history?attempt=0b7c');
     expect(n.actionType, 'deep_link');
   });
 }

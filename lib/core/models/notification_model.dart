@@ -93,11 +93,14 @@ class AppNotification {
   }
 
   /// Server target routes that have no screen of that name in the app.
-  /// `/attempts/<id>` (a graded result) opens exam history, where the attempt is listed;
+  /// `/attempts/<id>` (a graded result) opens exam history, which then opens that attempt;
   /// `/today` opens Home, which is the Today screen. Other routes are passed through unchanged.
   static String? mapServerRoute(String? route) {
     if (route == null || route.isEmpty) return null;
-    if (route.startsWith('/attempts/')) return '/exams/history';
+    if (route.startsWith('/attempts/')) {
+      final id = Uri.parse(route).pathSegments.last;
+      return '/exams/history?attempt=${Uri.encodeQueryComponent(id)}';
+    }
     if (route == '/today') return '/dashboard/home';
     return route;
   }

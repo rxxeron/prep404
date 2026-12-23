@@ -399,6 +399,54 @@ void main() {
     await _leave(tester);
   });
 
+  testWidgets('a "result ready" message opens its own attempt', (tester) async {
+    _server = (req) => req.url.path.endsWith('/submissions')
+        ? _json({
+            'items': [
+              for (final id in ['other', _attempt])
+                {
+                  'attemptId': id,
+                  'title': 'Exam $id',
+                  'score': 1,
+                  'maxScore': 5,
+                  'correct': 1,
+                  'wrong': 0,
+                  'skipped': 4,
+                  'ranked': true,
+                  'gradedAt': '2026-12-21T10:00:00.000Z',
+                },
+            ],
+          })
+        : _json({}, 404);
+    await _open(
+        tester,
+        Scaffold(
+            body: ExamHistoryScreen(
+                openAttemptId: _attempt, onPracticeMistakes: () {})));
+    await _settle(tester);
+    expect(
+        tester
+            .widget<ExamScriptReviewScreen>(find.byType(ExamScriptReviewScreen))
+            .item
+            .id,
+        _attempt);
+    await _leave(tester);
+  });
+
+  testWidgets('a "result ready" message says when its attempt is missing',
+      (tester) async {
+    _server = (_) => _json({'items': []});
+    await _open(
+        tester,
+        Scaffold(
+            body: ExamHistoryScreen(
+                openAttemptId: 'not-listed', onPracticeMistakes: () {})));
+    await _settle(tester);
+    expect(find.textContaining('Couldn’t find that result'), findsOneWidget);
+    expect(find.byType(ExamScriptReviewScreen), findsNothing);
+    await _leave(tester);
+  });
+
   testWidgets('a locked script says when its answers open', (tester) async {
     final opens = DateTime(2030, 12, 21, 22);
     _server = (req) => req.url.path == '/api/v2/attempts/$_attempt'
