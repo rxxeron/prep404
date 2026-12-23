@@ -6,13 +6,16 @@ import '../../../../core/models/user_profile.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/repositories/exam_repository.dart';
+import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/bangla_search.dart';
 import '../../../../core/widgets/university_logo.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/prep_staggered_list.dart';
+import '../../../../core/widgets/redesign_components.dart';
 import '../../../exam/presentation/screens/model_test_catalog_screen.dart';
 import '../../../printable_omr/services/printable_omr_launcher.dart';
+import '../../../redesign/presentation/widgets/subject_chapters.dart';
 import 'university_detail_question_bank_screen.dart';
 import 'subject_chapter_directory_screen.dart';
 
@@ -21,12 +24,14 @@ class QuestionBankScreen extends StatefulWidget {
   final UserProfile? profile;
   final void Function(String filter)? onSelectTrack;
   final bool isEnglish;
+  final LearningInsightsRepository? insights;
 
   const QuestionBankScreen({
     super.key,
     this.profile,
     this.onSelectTrack,
     this.isEnglish = true,
+    this.insights,
   });
 
   @override
@@ -42,13 +47,17 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   bool _isLoading = true;
 
   List<Map<String, dynamic>> _institutionCards = [];
-  List<Map<String, dynamic>> _subjectCards = [];
+
+  /// null while loading, or when loading failed ([_subjectsFailed]).
+  List<Map<String, dynamic>>? _subjectCards;
+  bool _subjectsFailed = false;
   List<Map<String, dynamic>> _modelTestCards = [];
 
   @override
   void initState() {
     super.initState();
     _loadDirectoryFromDb();
+    _loadSubjects();
   }
 
   @override
@@ -57,13 +66,65 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     super.dispose();
   }
 
+  static const _gradients = [
+    [Color(0xFF542747), Color(0xFFFF7A36)],
+    [Color(0xFF7A3667), Color(0xFFFFD166)],
+    [Color(0xFFFF7A36), Color(0xFF542747)],
+    [Color(0xFFFFD166), Color(0xFF542747)],
+    [Color(0xFF542747), Color(0xFF7A3667)],
+    [Color(0xFFFF7A36), Color(0xFFFFD166)],
+    [Color(0xFF7A3667), Color(0xFFFF7A36)],
+    [Color(0xFF542747), Color(0xFFFFD166)],
+  ];
+
+  /// The subjects of the question bank with their real chapters and topics.
+  Future<void> _loadSubjects() async {
+    if (_subjectsFailed) setState(() => _subjectsFailed = false);
+    final topics = await (widget.insights ?? LearningInsightsRepository())
+        .fetchCurriculum();
+    if (!mounted) return;
+    if (topics == null) {
+      setState(() => _subjectsFailed = true);
+      return;
+    }
+    setState(() => _subjectCards = [
+          for (final (i, MapEntry(key: code, value: list))
+              in topicsBySubject(topics).entries.indexed)
+            _subjectCard(
+                context, code, list, _gradients[i % _gradients.length]),
+        ]);
+  }
+
+  static Map<String, dynamic> _subjectCard(BuildContext context, String code,
+      List<CurriculumTopic> topics, List<Color> gradient) {
+    final questions = topics.fold(0, (n, t) => n + t.questions);
+    return {
+      'title': topics.first.subjectName,
+      'badge': code.toUpperCase(),
+      'slug': code,
+      'subtitle': chaptersAndTopics(context, topics),
+      'calendarText': 'Practise a chapter or a topic',
+      'count': '$questions ${questions == 1 ? 'question' : 'questions'}',
+      'gradient': gradient,
+      'watermarkIcon': subjectIcon(code),
+      // A chapter or topic finds its subject.
+      'inside': [
+        for (final t in topics) ...[
+          t.name,
+          t.nameBn,
+          t.chapterName,
+          t.chapterNameBn,
+        ],
+      ].toSet().join(' '),
+    };
+  }
+
   Future<void> _loadDirectoryFromDb() async {
     setState(() => _isLoading = true);
     try {
       final meta = await ExamRepository().fetchDirectoryMetadata();
       final unis = meta['universities'] as List? ?? [];
       final examRows = meta['exams'] as List? ?? [];
-      final subjects = meta['academic_subjects'] as List? ?? [];
 
       final trackToExamCount = <String, int>{};
       final trackToModelCount = <String, int>{};
@@ -93,22 +154,12 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
 
       // Build Institution Cards
       final instList = <Map<String, dynamic>>[];
-      final gradients = [
-        [const Color(0xFF542747), const Color(0xFFFF7A36)],
-        [const Color(0xFF7A3667), const Color(0xFFFFD166)],
-        [const Color(0xFFFF7A36), const Color(0xFF542747)],
-        [const Color(0xFFFFD166), const Color(0xFF542747)],
-        [const Color(0xFF542747), const Color(0xFF7A3667)],
-        [const Color(0xFFFF7A36), const Color(0xFFFFD166)],
-        [const Color(0xFF7A3667), const Color(0xFFFF7A36)],
-        [const Color(0xFF542747), const Color(0xFFFFD166)],
-      ];
 
       for (int i = 0; i < rawUnis.length; i++) {
         final u = rawUnis[i];
         final code = (u['code'] as String? ?? 'UNI').toUpperCase();
         final count = trackToExamCount[code] ?? 0;
-        final grad = gradients[i % gradients.length];
+        final grad = _gradients[i % _gradients.length];
 
         instList.add({
           'title': u['short_name'] ?? u['full_name'] ?? code,
@@ -131,7 +182,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         final u = rawUnis[i];
         final code = (u['code'] as String? ?? 'UNI').toUpperCase();
         final count = trackToModelCount[code] ?? 0;
-        final grad = gradients[(i + 2) % gradients.length];
+        final grad = _gradients[(i + 2) % _gradients.length];
 
         modelList.add({
           'title': code,
@@ -148,43 +199,10 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         });
       }
 
-      // Build Subject Cards
-      final subList = <Map<String, dynamic>>[];
-      final subjectIcons = {
-        'english': Icons.spellcheck_rounded,
-        'general_mathematics': Icons.calculate_rounded,
-        'higher_mathematics': Icons.functions_rounded,
-        'physics': Icons.bolt_rounded,
-        'chemistry': Icons.science_rounded,
-        'biology': Icons.biotech_rounded,
-        'drawing': Icons.architecture_rounded,
-      };
-
-      for (int i = 0; i < subjects.length; i++) {
-        final s = subjects[i];
-        final slug = (s['slug'] as String? ?? '').toLowerCase();
-        final grad = gradients[(i + 4) % gradients.length];
-        final icon = subjectIcons[slug] ?? Icons.menu_book_rounded;
-
-        subList.add({
-          'title': s['name'] ?? 'Subject',
-          'badge': slug.toUpperCase(),
-          'slug': slug,
-          'subtitle': 'Admission Prep Questions & Solutions',
-          'hasLive': true,
-          'calendarText': 'Topic-wise Practice Drills',
-          'count': 'Chapter-wise',
-          'subjectId': s['id'],
-          'gradient': grad,
-          'watermarkIcon': icon,
-        });
-      }
-
       if (mounted) {
         setState(() {
           _institutionCards = instList;
           _modelTestCards = modelList;
-          _subjectCards = subList;
           _isLoading = false;
         });
       }
@@ -202,7 +220,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       case 0:
         return _institutionCards;
       case 1:
-        return _subjectCards;
+        return _subjectCards ?? const [];
       case 2:
       default:
         return _modelTestCards;
@@ -214,6 +232,8 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     final colors = context.colors;
 
     final activeCards = _getActiveCards();
+    final loading =
+        _selectedFilterPill == 1 ? _subjectCards == null : _isLoading;
     final query = _searchQuery.trim();
     final filteredCards = query.isEmpty
         ? activeCards
@@ -221,6 +241,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             .where((c) => matchesSearch(query, [
                   c['title'] as String,
                   c['subtitle'] as String,
+                  c['inside'] as String? ?? '',
                   banglaNames((c['filterKey'] ?? c['slug'] ?? '') as String),
                 ]))
             .toList();
@@ -261,7 +282,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                         setState(() => _searchQuery = val),
                                     decoration: InputDecoration(
                                       hintText: _selectedFilterPill == 1
-                                          ? 'Search subjects (Physics, Math, English...)'
+                                          ? 'Search a subject, chapter or topic'
                                           : (_selectedFilterPill == 2
                                               ? 'Search full model tests...'
                                               : 'Search universities (BUET, DU, BRACU...)'),
@@ -350,6 +371,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                           ),
                         ),
                         ),
+                        if (!loading)
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
@@ -463,7 +485,13 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                       ),
 
                     // 3. 2-Column Grid of 3D Glossy Cards (Dynamically Loaded from Database)
-                    if (_isLoading)
+                    if (_selectedFilterPill == 1 && _subjectsFailed)
+                      RedesignRetry(
+                        title: 'Couldn’t load the subjects',
+                        message: 'Check your connection and try again.',
+                        onRetry: _loadSubjects,
+                      )
+                    else if (loading)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 20),
                         child: PrepInlineSkeleton(count: 3),
@@ -629,27 +657,23 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             );
           }
         } else if (_selectedFilterPill == 1) {
-          final subSlug = (card['slug'] ?? card['badge'] ?? title)
-              .toString()
-              .toLowerCase();
+          final code = card['slug'] as String;
+          // Looking for a chapter: the subject opens with it already found.
+          final query = _searchQuery.trim();
+          final inside = query.isNotEmpty &&
+              !matchesSearch(query, [title, banglaNames(code)]);
           if (GoRouter.maybeOf(context) != null) {
-            context.push(
-              AppRoutes.subjectChapters,
-              extra: {
-                'title': title,
-                'slug': subSlug,
-                'icon': watermarkIcon,
-                'color': gradient.first,
-              },
-            );
+            context.push(Uri(path: AppRoutes.subjectChapters, queryParameters: {
+              'subject': code,
+              if (inside) 'q': query,
+            }).toString());
           } else {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => SubjectChapterDirectoryScreen(
-                  subjectTitle: title,
-                  subjectSlug: subSlug,
-                  icon: watermarkIcon,
-                  themeColor: gradient.first,
+                  subjectCode: code,
+                  initialQuery: inside ? query : '',
+                  insights: widget.insights,
                 ),
               ),
             );
@@ -869,12 +893,17 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                         const Icon(Icons.edit_rounded,
                             size: 11, color: Color(0xFF542747)),
                         const SizedBox(width: 4),
-                        Text(
-                          count,
-                          style: const TextStyle(
-                            color: Color(0xFF542747),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
+                        // Long figures at a large text size are cut, not spilled.
+                        Flexible(
+                          child: Text(
+                            count,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF542747),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
