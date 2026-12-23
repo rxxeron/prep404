@@ -235,8 +235,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
         const SizedBox(height: 8),
         Text(_error ?? '', textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary, height: 1.4)),
         const SizedBox(height: 4),
-        Text(_t('Check your connection and try again, or email support@prep404.com if you need confirmation.',
-                'ইন্টারনেট দেখে আবার চেষ্টা করো, অথবা নিশ্চিত হতে support@prep404.com-এ ইমেইল করো।'),
+        Text(_t('Check your connection and try again, or email support@prep404.app if you need confirmation.',
+                'ইন্টারনেট দেখে আবার চেষ্টা করো, অথবা নিশ্চিত হতে support@prep404.app-এ ইমেইল করো।'),
             textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
         const SizedBox(height: 24),
         FilledButton(

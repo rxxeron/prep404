@@ -270,8 +270,8 @@ class AppStrings {
   String get accountBlockedTitle =>
       _text('Your account is blocked', 'তোমার অ্যাকাউন্ট বন্ধ করা হয়েছে');
   String get accountBlockedBody => _text(
-      'You cannot use Prep404 with this account right now. Your answers and scores are kept. If you think this is a mistake, email support@prep404.com.',
-      'এই অ্যাকাউন্ট দিয়ে এখন Prep404 ব্যবহার করা যাবে না। তোমার উত্তর ও স্কোর সংরক্ষিত আছে। এটি ভুল মনে হলে support@prep404.com-এ ইমেইল করো।');
+      'You cannot use Prep404 with this account right now. Your answers and scores are kept. If you think this is a mistake, email support@prep404.app.',
+      'এই অ্যাকাউন্ট দিয়ে এখন Prep404 ব্যবহার করা যাবে না। তোমার উত্তর ও স্কোর সংরক্ষিত আছে। এটি ভুল মনে হলে support@prep404.app-এ ইমেইল করো।');
   String get accountBlockedCheckAgain => _text('Check again', 'আবার দেখো');
   String get signOutBackToLogin =>
       _text('Sign Out / Back to Login', 'সাইন আউট / লগইনে ফিরে যান');
