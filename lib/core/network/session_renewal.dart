@@ -6,16 +6,21 @@ import 'package:http/http.dart' as http;
 /// Gets a token the server accepts after it refused one.
 /// Many requests are refused at once when a sign-in runs out, so they share one renewal.
 class SessionRenewal {
-  SessionRenewal({required this.current, required this.refresh});
+  SessionRenewal({required this.current, required this.refresh, this.now = DateTime.now});
 
   /// Set when sign-in is ready.
   static SessionRenewal? instance;
 
   final String? Function() current;
   final Future<String?> Function() refresh;
+  final DateTime Function() now;
 
   Future<String?>? _running;
   DateTime? _renewedAt, _failedAt;
+
+  /// How far this phone's clock is ahead of the server's, known from the last
+  /// renewal. On a phone that is ahead, a brand-new sign-in would look run out.
+  Duration _ahead = Duration.zero;
 
   static const _scheme = 'Bearer ';
 
@@ -24,9 +29,13 @@ class SessionRenewal {
   /// Without a connection only the first requests wait.
   static Future<String?> before(String? authorization) async {
     final renewal = instance;
-    if (renewal == null || !_ranOut(authorization) || _justNow(renewal._failedAt)) return authorization;
+    if (renewal == null || !renewal._ranOut(authorization)) return authorization;
+    // it may have been renewed meanwhile, also after a try that seemed to fail
+    final session = _session(authorization!.substring(_scheme.length)), newest = renewal.current();
+    if (session != null && _session(newest) == session && !renewal._ranOut('$_scheme$newest')) return '$_scheme$newest';
+    if (renewal._justNow(renewal._failedAt)) return authorization;
     final renewed = await after(401, authorization).timeout(const Duration(seconds: 2), onTimeout: () {
-      renewal._failedAt = DateTime.now();
+      renewal._failedAt = renewal.now();
       return null;
     });
     return renewed ?? authorization;
@@ -40,8 +49,12 @@ class SessionRenewal {
     return token == null ? null : '$_scheme$token';
   }
 
-  static bool _justNow(DateTime? time) =>
-      time != null && DateTime.now().difference(time) < const Duration(seconds: 30);
+  /// False for a time that lies ahead: the phone's clock was set back since.
+  bool _justNow(DateTime? time) {
+    if (time == null) return false;
+    final ago = now().difference(time);
+    return !ago.isNegative && ago < const Duration(seconds: 30);
+  }
 
   static Map? _claims(String? token) {
     try {
@@ -52,10 +65,10 @@ class SessionRenewal {
     }
   }
 
-  static bool _ranOut(String? authorization) {
+  bool _ranOut(String? authorization) {
     if (authorization == null || !authorization.startsWith(_scheme)) return false;
     final end = _claims(authorization.substring(_scheme.length))?['exp'];
-    return end is num && end * 1000 <= DateTime.now().millisecondsSinceEpoch;
+    return end is num && end * 1000 <= now().subtract(_ahead).millisecondsSinceEpoch;
   }
 
   /// The account and session a token belongs to, or null when it can't be
@@ -76,9 +89,9 @@ class SessionRenewal {
   }
 
   Future<String?> _newer(String refused) async {
-    final now = current();
-    if (now == null || now.isEmpty) return null;
-    if (now != refused) return now;
+    final token = current();
+    if (token == null || token.isEmpty) return null;
+    if (token != refused) return token;
     // a brand-new token was refused too: renewing again would not help
     if (_justNow(_renewedAt)) return null;
     return _running ??= _renew().whenComplete(() => _running = null);
@@ -87,11 +100,13 @@ class SessionRenewal {
   Future<String?> _renew() async {
     try {
       final token = await refresh().timeout(const Duration(seconds: 8));
-      _renewedAt = DateTime.now();
+      final arrived = _renewedAt = now();
       _failedAt = null;
+      final issued = _claims(token)?['iat'];
+      if (issued is num) _ahead = arrived.difference(DateTime.fromMillisecondsSinceEpoch((issued * 1000).toInt()));
       return token;
     } catch (_) {
-      _failedAt = DateTime.now();
+      _failedAt = now();
       return null;
     }
   }

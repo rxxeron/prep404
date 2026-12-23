@@ -11,11 +11,13 @@ import 'package:prep404/core/network/session_renewal.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/battle/presentation/controllers/battle_controller.dart';
 
-String signIn(String account, String name, {String? session = 's1', Duration? endsIn}) {
+String signIn(String account, String name, {String? session = 's1', Duration? endsIn, DateTime? issued}) {
+  final ends = endsIn == null ? null : (issued ?? DateTime.now()).add(endsIn);
   final claims = {
     'sub': account,
     if (session != null) 'session_id': session,
-    if (endsIn != null) 'exp': DateTime.now().add(endsIn).millisecondsSinceEpoch ~/ 1000,
+    if (issued != null) 'iat': issued.millisecondsSinceEpoch ~/ 1000,
+    if (ends != null) 'exp': ends.millisecondsSinceEpoch ~/ 1000,
   };
   return 'h.${base64Url.encode(utf8.encode(jsonEncode(claims))).replaceAll('=', '')}.$name';
 }
@@ -192,6 +194,62 @@ void main() {
         }
       }, () => noConnection);
       expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    });
+
+    test('renewed by the app itself after a failed try is used at once', () async {
+      renewed = null;
+      await online((api) => api.getWithFallback('/api/v2/me', headers: headers));
+      token = newToken; // stored a moment later
+      sent.clear();
+      final res = await online((api) => api.getWithFallback('/api/v2/me', headers: headers));
+      expect(res?.statusCode, 200);
+      expect(sent, ['GET Bearer new']);
+    });
+  });
+
+  group('a phone with a wrong clock', () {
+    // the phone's time; the server's is two hours behind it
+    late DateTime phone;
+    const ahead = Duration(hours: 2), lasts = Duration(hours: 1);
+    var fails = false;
+    Future<int> requests(int n) async {
+      await http.runWithClient(() async {
+        for (var i = 0; i < n; i++) {
+          await RenewingClient.once(
+              (client) => client.get(Uri.parse('https://api.test/$i'), headers: {'Authorization': 'Bearer $token'}));
+        }
+      }, () => MockClient((_) async => http.Response('{}', 200)));
+      return renewals;
+    }
+
+    setUp(() {
+      fails = false;
+      phone = DateTime.now().add(ahead);
+      token = signIn('learner', 'old', issued: phone.subtract(ahead), endsIn: lasts);
+      SessionRenewal.instance = SessionRenewal(
+        now: () => phone,
+        current: () => token,
+        refresh: () async {
+          renewals++;
+          if (fails) throw Exception('offline');
+          return token = signIn('learner', 'new $renewals', issued: phone.subtract(ahead), endsIn: lasts);
+        },
+      );
+    });
+
+    test('renews once, and again only when the sign-in has really run out', () async {
+      expect(await requests(2), 1);
+      phone = phone.add(const Duration(minutes: 50));
+      expect(await requests(2), 1);
+      phone = phone.add(const Duration(minutes: 11));
+      expect(await requests(2), 2);
+    });
+
+    test('tries again after a failed renewal when the clock is set back', () async {
+      fails = true;
+      expect(await requests(3), 1);
+      phone = phone.subtract(const Duration(minutes: 5));
+      expect(await requests(3), 2);
     });
   });
 
