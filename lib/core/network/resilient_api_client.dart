@@ -40,6 +40,13 @@ class ResilientApiClient {
         'Accept': 'application/json',
       };
 
+  /// Headers for a request without a body. The server refuses an empty body
+  /// that is announced as JSON, so the content type has to go.
+  static Map<String, String> withoutBody(Map<String, String> headers) => {
+        for (final h in headers.entries)
+          if (h.key.toLowerCase() != 'content-type') h.key: h.value,
+      };
+
   /// Executes GET request across all candidate API hosts until first success
   Future<http.Response?> getWithFallback(
     String endpointPath, {
@@ -168,7 +175,7 @@ class ResilientApiClient {
           if (headers != null) ...headers,
         };
         final res = await _client
-            .delete(uri, headers: mergedHeaders)
+            .delete(uri, headers: withoutBody(mergedHeaders))
             .timeout(timeout);
         _noteRefusal(res);
         if (res.statusCode >= 200 && res.statusCode < 500) {

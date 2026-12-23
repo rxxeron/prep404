@@ -238,22 +238,28 @@ class ExamRepository {
     if (answers is! List) return const {};
     return {
       for (final (i, q) in questions.indexed)
-        if (i < answers.length &&
-            q.options.any((o) => o.id == answers[i].toString()))
-          q.id: answers[i].toString(),
+        if (i < answers.length && answers[i] != 0)
+          // An option whose id is the number wins, so it is written last.
+          for (final exact in const [false, true])
+            for (final o in q.options)
+              if ((o.id == '${answers[i]}') == exact &&
+                  _answerNumber(q, o.id) == answers[i])
+                q.id: o.id,
     };
+  }
+
+  /// The number the server stores for an option. Saving and resuming both use
+  /// it, so an answer always comes back as the option that was picked.
+  static int _answerNumber(Question q, String? optionId) {
+    if (optionId == null || optionId.isEmpty) return 0;
+    final parsed = int.tryParse(optionId);
+    if (parsed != null && parsed >= 0 && parsed <= 6) return parsed;
+    return q.options.indexWhere((o) => o.id == optionId) + 1;
   }
 
   static List<int> _orderedAnswers(
           List<Question> questions, Map<String, String> answers) =>
-      questions.map((q) {
-        final picked = answers[q.id];
-        if (picked == null || picked.isEmpty) return 0;
-        final parsed = int.tryParse(picked);
-        if (parsed != null && parsed >= 0 && parsed <= 6) return parsed;
-        final idx = q.options.indexWhere((o) => o.id == picked);
-        return idx >= 0 ? idx + 1 : 0;
-      }).toList();
+      [for (final q in questions) _answerNumber(q, answers[q.id])];
 
   static List<int> _orderedMs(
           List<Question> questions, Map<String, Map<String, int>>? timing) =>
@@ -313,6 +319,18 @@ class ExamRepository {
     return error.contains(' ') ? error : fallback;
   }
 
+  /// When an exam that has not started yet opens, or null if it isn't listed.
+  Future<String?> _opensAt(String slug) async {
+    final exams = await fetchLiveExams(limit: 200);
+    for (final e in exams) {
+      if (e['slug'] != slug && e['id'] != slug) continue;
+      final at = DateTime.tryParse(e['opens_at']?.toString() ?? '');
+      if (at == null || !at.isAfter(DateTime.now())) return null;
+      return DhakaTime.label(e['opens_at']);
+    }
+    return null;
+  }
+
   /// Start a backend-owned attempt. This request is deliberately not retried
   /// through host fallbacks because starting a session writes telemetry rows.
   Future<StartedExamSession> startDynamicExamSession(String slug) async {
@@ -335,6 +353,10 @@ class ExamRepository {
       if (data?['error'] == 'attempt_limit') {
         markAttemptUsed(slug);
         throw const ExamAttemptUsedException();
+      }
+      if (data?['error'] == 'exam_not_open') {
+        final opens = await _opensAt(slug);
+        if (opens != null) throw StateError('This exam opens on $opens.');
       }
       throw StateError(_examError(
           data, 'This exam could not be started. Please try again.'));

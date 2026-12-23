@@ -56,7 +56,7 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(sent, 'privacy_concerns');
-    expect(find.text('Your Prep404 account has been deleted.'), findsOneWidget);
+    expect(find.text('Your account is scheduled for deletion and you are signed out.'), findsOneWidget);
     expect(find.text('Before you go'), findsNothing);
   });
 
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(calls, 2);
-    expect(find.text('Your Prep404 account has been deleted.'), findsOneWidget);
+    expect(find.text('Your account is scheduled for deletion and you are signed out.'), findsOneWidget);
   });
 
   testWidgets('Keep my account closes without deleting', (tester) async {

@@ -53,7 +53,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
 
   Future<void> _delete() async {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final doneText = _t('Your Prep404 account has been deleted.', 'তোমার Prep404 অ্যাকাউন্ট মুছে ফেলা হয়েছে।');
+    final doneText = _t('Your account is scheduled for deletion and you are signed out.',
+        'তোমার অ্যাকাউন্ট মুছে ফেলার জন্য নির্ধারিত হয়েছে এবং তুমি সাইন আউট হয়েছ।');
     setState(() {
       _step = _Step.deleting;
       _error = null;

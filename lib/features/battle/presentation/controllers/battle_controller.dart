@@ -376,6 +376,7 @@ class BattleController extends ChangeNotifier {
 
   WebSocketChannel? _wsChannel;
   StreamSubscription? _wsSubscription;
+  Timer? _searchTimer;
   Timer? _roundTimer;
   int _session = 0;
   bool _isDisposed = false;
@@ -568,6 +569,10 @@ class BattleController extends ChangeNotifier {
         _ => 'Something went wrong with this battle. Please try again.',
       };
 
+  static const searchLimit = Duration(seconds: 60);
+  static const nobodyFound =
+      'Nobody else is looking for a battle right now. Try again later, or make a room and share its code with a friend.';
+
   static const _connectionMessage =
       'We could not reach the battle server. Check your connection and try again.';
 
@@ -642,6 +647,9 @@ class BattleController extends ChangeNotifier {
     );
     notifyListeners();
     unawaited(_openAndSend({'type': 'QUEUE', ..._format}));
+    _searchTimer = Timer(searchLimit, () {
+      if (_state.status == BattleStatus.waitingInQueue) _fail(nobodyFound);
+    });
   }
 
   void createPrivateRoom({String candidateName = 'You', int maxPlayers = 2}) {
@@ -884,6 +892,7 @@ class BattleController extends ChangeNotifier {
 
   void _closeWebSocket() {
     _session++;
+    _searchTimer?.cancel();
     _roundTimer?.cancel();
     _wsSubscription?.cancel();
     _wsSubscription = null;
