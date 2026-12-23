@@ -229,6 +229,24 @@ void main() {
             await _leave(tester);
           }, () => MockClient((req) async => _server(req))));
 
+  testWidgets('an exam that closes while the catalog is open leaves the list',
+      (tester) => http.runWithClient(() async {
+            final ending = listed(
+                'ending', 'Ending paper', const Duration(days: -2, seconds: 4));
+            _server = (_) => _json({
+                  'exams': [ending]
+                });
+            await _open(tester, const ModelTestCatalogScreen());
+            expect(find.text('Start exam'), findsOneWidget);
+            await tester.runAsync(
+                () => Future<void>.delayed(const Duration(seconds: 4)));
+            await _settle(tester, 6);
+            expect(find.text('Ending paper'), findsNothing);
+            expect(find.text('Upcoming'), findsNothing);
+            expect(find.textContaining('No exams are open'), findsOneWidget);
+            await _leave(tester);
+          }, () => MockClient((req) async => _server(req))));
+
   testWidgets('leaving an exam tells the truth about saved answers',
       (tester) async {
     await _open(tester,

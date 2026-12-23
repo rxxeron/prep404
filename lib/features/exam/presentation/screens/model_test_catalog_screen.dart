@@ -83,12 +83,16 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
     }
   }
 
+  static bool _hasClosed(Map<String, dynamic> exam) {
+    final closes = DateTime.tryParse(exam['closes_at']?.toString() ?? '');
+    return closes != null && !closes.isAfter(DateTime.now());
+  }
+
   static bool _isOpen(Map<String, dynamic> exam) {
     final opens = DateTime.tryParse(exam['opens_at']?.toString() ?? '');
-    final closes = DateTime.tryParse(exam['closes_at']?.toString() ?? '');
-    final now = DateTime.now();
-    if (closes != null && !closes.isAfter(now)) return false;
-    return opens == null ? exam['state'] == 'live' : !opens.isAfter(now);
+    return opens == null
+        ? exam['state'] == 'live'
+        : !opens.isAfter(DateTime.now());
   }
 
   /// Opening an exam uses the attempt and starts its clock, so ask first.
@@ -131,7 +135,9 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // The list is of live and scheduled exams, so one that closes leaves it.
     final filtered = _exams.where((e) {
+      if (_hasClosed(e)) return false;
       final matchesUni = _selectedFilter == 'All' ||
           (e['institution_code'] ?? '').toString().toUpperCase() ==
               _selectedFilter.toUpperCase();
