@@ -47,6 +47,23 @@ class _QuietSink implements WebSocketSink {
 
 void main() {
   group('Battle PvP Flow Tests', () {
+    testWidgets('a search that finds nobody ends and says so', (tester) async {
+      final controller = waitingController();
+      controller.joinQueue();
+      await tester.pump(const Duration(seconds: 59));
+      expect(controller.state.status, BattleStatus.waitingInQueue);
+      await tester.pump(const Duration(seconds: 2));
+      expect(controller.state.status, BattleStatus.error);
+      expect(controller.state.errorMessage, BattleController.nobodyFound);
+
+      // A cancelled search leaves no timer behind that could end the next one.
+      controller.joinQueue();
+      controller.cancelMatchmaking();
+      await tester.pump(const Duration(seconds: 61));
+      expect(controller.state.status, BattleStatus.idle);
+      controller.dispose();
+    });
+
     test('BattleController starts matchmaking and progresses correctly', () async {
       final controller = BattleController();
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:prep404/core/models/university_target.dart';
 import 'package:prep404/core/models/user_profile.dart';
 import 'package:prep404/core/providers/app_providers.dart';
@@ -12,6 +13,7 @@ import 'package:prep404/features/dashboard/presentation/screens/learner_support_
 import 'package:prep404/features/dashboard/presentation/screens/main_dashboard_screen.dart';
 import 'package:prep404/features/dashboard/presentation/widgets/profile_dialogs.dart';
 import 'package:prep404/features/exam/presentation/screens/model_test_catalog_screen.dart';
+import 'package:prep404/features/onboarding/presentation/screens/onboarding_flow_screen.dart';
 import 'package:prep404/features/practice/presentation/widgets/dynamic_practice_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,6 +98,28 @@ void main() {
       expect(find.byType(LearnerSupportScreen), findsOneWidget);
       expect(find.text('Learner support'), findsOneWidget);
       expect(find.text('How can we help?'), findsOneWidget);
+    });
+
+    testWidgets('saving edited targets closes only the setup screen',
+        (WidgetTester tester) async {
+      await tester
+          .pumpWidget(createTestApp(initialLocation: AppRoutes.aboutUs));
+      await tester.pumpAndSettle();
+      tester
+          .element(find.byType(AboutUsScreen))
+          .push(AppRoutes.onboarding, extra: testProfile);
+      await tester.pumpAndSettle();
+      final setup =
+          tester.widget<OnboardingFlowScreen>(find.byType(OnboardingFlowScreen));
+      setup.onCompleted(testProfile);
+      await tester.pumpAndSettle();
+      // The screen closes itself after this, so the route must still be there.
+      expect(find.byType(OnboardingFlowScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(OnboardingFlowScreen)))
+          .pop(testProfile);
+      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingFlowScreen), findsNothing);
+      expect(find.byType(AboutUsScreen), findsOneWidget);
     });
 
     testWidgets('navigates to /exams/catalog directly via GoRouter',
