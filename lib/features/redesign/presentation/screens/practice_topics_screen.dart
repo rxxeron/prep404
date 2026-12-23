@@ -43,6 +43,11 @@ List<MoreDestination> moreDestinations(BuildContext context) => [
         icon: Icons.sports_kabaddi_rounded,
         route: AppRoutes.battle,
       ),
+      (
+        label: context.tr('My classes', 'আমার ক্লাস'),
+        icon: Icons.groups_rounded,
+        route: AppRoutes.myClasses,
+      ),
     ];
 
 /// L01 Practice · subjects, then the topics that have questions.

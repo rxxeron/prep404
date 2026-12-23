@@ -19,9 +19,13 @@ class ExamHistoryScreen extends StatefulWidget {
   final VoidCallback onPracticeMistakes;
   final bool isEnglish;
 
+  /// The attempt to open once the list is here (from a "result ready" message).
+  final String? openAttemptId;
+
   const ExamHistoryScreen({
     super.key,
     this.userId,
+    this.openAttemptId,
     required this.onPracticeMistakes,
     this.isEnglish = true,
   });
@@ -45,6 +49,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
   List<ExamHistoryItem> _historyList = [];
   bool _isLoading = true;
   int _latestLoad = 0;
+  late String? _attemptToOpen = widget.openAttemptId;
   AnalyticsScope _selectedScope = AnalyticsScope.overall;
   String _selectedUniversityFilter = 'ALL';
 
@@ -274,6 +279,12 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
         _skippedCount = skippedCount;
         _isLoading = false;
       });
+      final wanted = _attemptToOpen;
+      final attempt = items.where((i) => i.id == wanted).firstOrNull;
+      if (wanted != null && attempt != null) {
+        _attemptToOpen = null;
+        _openScriptDetail(attempt);
+      }
     }
   }
 

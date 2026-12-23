@@ -37,6 +37,7 @@ import '../../features/exam/presentation/screens/leaderboard_screen.dart';
 import '../../features/exam/presentation/screens/live_model_test_screen.dart';
 import '../../features/exam/presentation/screens/model_test_catalog_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_flow_screen.dart';
+import '../../features/classes/presentation/screens/my_classes_screen.dart';
 import '../../features/practice_map/presentation/screens/admission_hiking_roadmap_screen.dart';
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
 import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
@@ -66,6 +67,7 @@ class AppRoutes {
   static const String upgrade = '/profile/upgrade';
   static const String subscription = '/profile/subscription';
   static const String reportedQuestions = '/profile/reported-questions';
+  static const String myClasses = '/profile/classes';
 
   // Exams
   static const String dailyExam = '/exams/daily';
@@ -695,6 +697,11 @@ final appRouterProvider =
                 builder: (context, state) => const ReportedQuestionsScreen(),
               ),
               GoRoute(
+                path: 'classes',
+                name: 'myClasses',
+                builder: (context, state) => const MyClassesScreen(),
+              ),
+              GoRoute(
                 path: 'logout',
                 name: 'logoutDialog',
                 pageBuilder: (context, state) => CustomTransitionPage<void>(
@@ -817,6 +824,7 @@ final appRouterProvider =
               final profile = notifier.userProfile;
               return ExamHistoryScreen(
                 userId: profile?.id,
+                openAttemptId: state.uri.queryParameters['attempt'],
                 onPracticeMistakes: () => context.go(AppRoutes.hikingRoadmap),
               );
             },
