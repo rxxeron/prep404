@@ -16,7 +16,8 @@ class QuestionText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cleaned = LatexSanitizer.normalizeGlyphs(text);
+    final cleaned =
+        LatexSanitizer.typesetPlainPowers(LatexSanitizer.normalizeGlyphs(text));
     return LatexSanitizer.needsRichRender(cleaned)
         ? PrepMarkdownMathView(data: cleaned, baseStyle: style)
         : Text(cleaned, style: style);

@@ -119,7 +119,7 @@ void main() {
             repository: V2RedesignRepository(client: api),
             insights: LearningInsightsRepository(client: api),
             plans: PlanRepository(client: api),
-            onOpenStartTest: () => opened.add('start test'),
+            onOpenStartTest: () async => opened.add('start test'),
             onStartNextStep: (s) async => opened.add('next ${s.topicId}'),
             onStartTopic: (t) => opened.add('topic ${t.name}'),
             onOpenReview: () => opened.add('review'),
@@ -165,6 +165,49 @@ void main() {
     expect(find.text('5 more topics come after these.'), findsOneWidget);
     await tester.tap(find.text('Moved up from 2 to 1.'));
     expect(opened, ['topic Chemical bonds']);
+  });
+
+  testWidgets('a test paused half way is shown as half done', (tester) async {
+    Map<String, dynamic> test(int answered, {bool open = true}) => {
+          'test': {
+            'testId': 't1',
+            'questions': 16,
+            'answered': answered,
+            if (open)
+              'question': {
+                'position': answered + 1,
+                'subjectCode': 'physics',
+                'stem': 'Next?',
+                'options': [
+                  {'pos': 1, 'body': 'First'}
+                ],
+              },
+          }
+        };
+    final api = learnerApi();
+    var plan = <String, dynamic>{
+      'plan': {
+        'blueprintCode': 'bracu-cse-eng',
+        'name': 'BRACU Engineering',
+        'target': 0.7,
+        'subjects': [],
+        'milestones': [],
+        'later': 0,
+      }
+    };
+    api.routes['GET /api/v2/me/plan'] = (_) => (200, plan);
+    api.routes['GET /api/v2/start-test'] = (_) => (200, test(16, open: false));
+    final opened = await pump(tester, api);
+    final again = find.text('Take the starting test again');
+    expect(again, findsOneWidget);
+    // Eight questions later the learner pauses and is back on this page.
+    api.routes['GET /api/v2/start-test'] = (_) => (200, test(8));
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(opened, ['start test']);
+    expect(find.text('Go on with the starting test: 8 of 16 done'),
+        findsOneWidget);
+    expect(again, findsNothing);
   });
 
   testWidgets('each step opens what it names', (tester) async {

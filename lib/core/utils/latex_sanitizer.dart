@@ -24,10 +24,32 @@ class LatexSanitizer {
     r'^Question\s+Number:\s*\d+\s*Question\s+Stem\s+with\s+LaTeX\s+Math\s+Expressions:\s*',
     caseSensitive: false,
   );
-  static final RegExp _quantumL = RegExp(r'\uF06C(?=\s*=\s*[0-3](?:\s*,|\s*$))');
+  static final RegExp _quantumL =
+      RegExp(r'\uF06C(?=\s*=\s*[0-3](?:\s*,|\s*$))');
 
   /// Returns true if [raw] contains Markdown bold or any LaTeX math signal.
   static bool needsRichRender(String raw) => _hasMathSignal.hasMatch(raw);
+
+  /// A power typed as plain text: "x^7", "10^-3", "(a+b)^2", "x^{n}".
+  static final RegExp _plainPower = RegExp(
+    r'(?<!\^)(?<!\^[A-Za-z0-9])(\d+|[A-Za-z]+|[)\]])\^'
+    r'(?:\{([+\-−]?[A-Za-z0-9]+)\}|\(([+\-−]?[A-Za-z0-9]+)\)|([+\-−]?\d+))'
+    r'(?!\d|\.\d|\^|/\d)',
+  );
+
+  /// Many questions have no formula marks at all, only "x^7 + 1/5 x^2". The
+  /// powers are typeset and the rest stays as it is. "x^1/2" is left alone:
+  /// nobody can tell what was meant.
+  static String typesetPlainPowers(String raw) {
+    if (!raw.contains('^') || needsRichRender(raw)) return raw;
+    return raw.replaceAllMapped(_plainPower, (m) {
+      final base = m.group(1)!;
+      final power =
+          (m.group(2) ?? m.group(3) ?? m.group(4)!).replaceAll('−', '-');
+      final unit = base.length > 1 && !RegExp(r'\d').hasMatch(base);
+      return '\$${unit ? '\\mathrm{$base}' : base}^{$power}\$';
+    });
+  }
 
   /// Normalizes legacy Symbol-font PUA glyphs (common in NCTB PDF OCR) and
   /// strips leaked OCR prompt prefixes on both plain-text and rich-math paths.
