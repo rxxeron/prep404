@@ -1255,7 +1255,7 @@ class ExamRepository {
             }),
           )
           .timeout(const Duration(seconds: 4));
-      return res.statusCode == 200;
+      return res.statusCode >= 200 && res.statusCode < 300;
     } catch (e) {
       AppLogger.warn('Failed to record notification tap event', e);
       return false;

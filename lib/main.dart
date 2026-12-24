@@ -299,9 +299,9 @@ class _RootFlowControllerState extends ConsumerState<RootFlowController> {
       }
     }
 
-    ref.read(appLanguageProvider.notifier).restore();
-
+    // The learner may be on another page by now, and then this one is gone.
     if (!mounted) return;
+    ref.read(appLanguageProvider.notifier).restore();
 
     _restoreSession();
     _syncWithRiverpod();
