@@ -32,27 +32,53 @@ class LatexSanitizer {
 
   /// A power typed as plain text: "x^7", "10^-3", "(a+b)^2", "x^{n}".
   static final RegExp _plainPower = RegExp(
-    r'(?<!\^)(?<!\^[A-Za-z0-9])(\d+|[A-Za-z]+|[)\]])\^'
+    r'(\d+|[A-Za-z]+|[)\]])\^'
     r'(?:\{([+\-−]?[A-Za-z0-9]+)\}|\(([+\-−]?[A-Za-z0-9]+)\)|([+\-−]?\d+))'
     r'(?!\d|\.\d|\^|/\d)',
   );
+  static final RegExp _digits = RegExp(r'^\d');
+  static final RegExp _openPower = RegExp(r'\^[+\-−]?[({]?[A-Za-z0-9]*$');
+  static final RegExp _openLetterPower = RegExp(r'\^[+\-−]?[({]?[A-Za-z]*$');
+  static final RegExp _openBracketPower = RegExp(r'\^\([+\-−]?[A-Za-z0-9]*$');
 
-  /// Many questions have no formula marks at all, only "x^7 + 1/5 x^2". The
-  /// powers are typeset and the rest stays as it is. "x^1/2" is left alone:
-  /// nobody can tell what was meant.
-  static String typesetPlainPowers(String raw) {
-    if (!raw.contains('^') || needsRichRender(raw)) return raw;
-    return raw.replaceAllMapped(_plainPower, (m) {
+  /// Many questions have no formula marks at all, only "x^7 + 1/5 x^2". Cuts
+  /// such a text into its powers, as TeX, and the plain text around them. What
+  /// nobody can read for sure ("x^1/2", "2^3^2") stays plain.
+  static List<({String text, bool isTex})> plainPowers(String raw) {
+    if (!raw.contains('^') || needsRichRender(raw)) {
+      return [(text: raw, isTex: false)];
+    }
+    final parts = <({String text, bool isTex})>[];
+    var from = 0;
+    for (final m in _plainPower.allMatches(raw)) {
       final base = m.group(1)!;
+      final before = raw.substring(0, m.start);
+      final digits = _digits.hasMatch(base);
+      final letters = !digits && base != ')' && base != ']';
+      // The base is itself the end of a power: a chain.
+      final open = digits
+          ? _openPower
+          : letters
+              ? _openLetterPower
+              : _openBracketPower;
+      if (open.hasMatch(before)) continue;
       final power =
           (m.group(2) ?? m.group(3) ?? m.group(4)!).replaceAll('−', '-');
       // Units stand upright: "cm^3", and the s of "m/s^2".
-      final unit = base.length > 1 && !RegExp(r'\d').hasMatch(base) ||
-          (base == 's' || base == 'm') &&
-              m.start > 0 &&
-              raw[m.start - 1] == '/';
-      return '\$${unit ? '\\mathrm{$base}' : base}^{$power}\$';
-    });
+      final unit = letters &&
+          (base.length > 1 ||
+              (base == 's' || base == 'm') && before.endsWith('/'));
+      if (m.start > from) {
+        parts.add((text: raw.substring(from, m.start), isTex: false));
+      }
+      parts.add(
+          (text: '${unit ? '\\mathrm{$base}' : base}^{$power}', isTex: true));
+      from = m.end;
+    }
+    if (from < raw.length) {
+      parts.add((text: raw.substring(from), isTex: false));
+    }
+    return parts;
   }
 
   /// Normalizes legacy Symbol-font PUA glyphs (common in NCTB PDF OCR) and

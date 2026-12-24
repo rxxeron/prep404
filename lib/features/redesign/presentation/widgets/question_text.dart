@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 
 import '../../../../core/utils/latex_sanitizer.dart';
 import '../../../ai_mentor/presentation/widgets/prep_markdown_math_view.dart';
@@ -16,10 +17,27 @@ class QuestionText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cleaned =
-        LatexSanitizer.typesetPlainPowers(LatexSanitizer.normalizeGlyphs(text));
-    return LatexSanitizer.needsRichRender(cleaned)
-        ? PrepMarkdownMathView(data: cleaned, baseStyle: style)
-        : Text(cleaned, style: style);
+    final cleaned = LatexSanitizer.normalizeGlyphs(text);
+    if (LatexSanitizer.needsRichRender(cleaned)) {
+      return PrepMarkdownMathView(data: cleaned, baseStyle: style);
+    }
+    final parts = LatexSanitizer.plainPowers(cleaned);
+    if (!parts.any((p) => p.isTex)) return Text(cleaned, style: style);
+    return Text.rich(
+      TextSpan(children: [
+        for (final p in parts)
+          p.isTex
+              ? WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: Math.tex(p.text,
+                      mathStyle: MathStyle.text, textStyle: style),
+                )
+              : TextSpan(text: p.text),
+      ]),
+      style: style,
+      // Read aloud as it was written.
+      semanticsLabel: cleaned,
+    );
   }
 }

@@ -91,10 +91,16 @@ void main() {
         r'Pick $2, 10$ now');
   });
 
+  String typeset(String s) => [
+        for (final p in LatexSanitizer.plainPowers(s))
+          p.isTex ? '\$${p.text}\$' : p.text
+      ].join();
+
   test('powers typed as plain text are typeset, the rest stays', () {
-    String typeset(String s) => LatexSanitizer.typesetPlainPowers(s);
     expect(typeset('x^7 + 1/5 x^2'), r'$x^{7}$ + 1/5 $x^{2}$');
     expect(typeset('3x^2y'), r'3$x^{2}$y');
+    expect(typeset('(x^2)^3 y^4z^5'),
+        r'($x^{2}$$)^{3}$ $y^{4}$$z^{5}$');
     expect(typeset('(a+b)^2'), r'(a+b$)^{2}$');
     expect(typeset('6.02 x 10^−23 cm^3'),
         r'6.02 x $10^{-23}$ $\mathrm{cm}^{3}$');
@@ -107,11 +113,13 @@ void main() {
       'x^1/2',
       '2^3.5',
       '2^3^2',
+      '2^123^2',
+      'x^(2)^3',
       r'$x^2$ and y^2',
       'No power, just a caret ^ here',
       'It costs 5 taka',
     ]) {
-      expect(LatexSanitizer.typesetPlainPowers(s), s);
+      expect(typeset(s), s);
     }
   });
 
@@ -123,5 +131,15 @@ void main() {
     expect(find.textContaining('^'), findsNothing);
     expect(find.byType(Math), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a minus or a number at the start stays what it is',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: QuestionText('- x^2 + 2', style: TextStyle(fontSize: 16)))));
+    expect(find.textContaining('- ', findRichText: true), findsOneWidget);
+    expect(find.textContaining('•', findRichText: true), findsNothing);
+    expect(find.bySemanticsLabel('- x^2 + 2'), findsOneWidget);
   });
 }
