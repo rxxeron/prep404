@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import '../models/locked_questions.dart';
 import '../network/resilient_api_client.dart';
 import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
@@ -262,9 +263,9 @@ class V2RedesignRepository {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) {
           var parsed = TodaySnapshot.fromJson(decoded);
-          // Reconcile due review count when /api/v2/me/review/due returns cards
-          // whose question text is withheld/gone by /api/v2/questions/review-cards.
-          if (parsed.review.due > 0) {
+          // An older server also counts cards of an exam that is still open.
+          // One that says how many are locked has left them out already.
+          if (parsed.review.due > 0 && !decoded.containsKey('locked')) {
             final reconciled = await _reconcileRenderableReviewCount(
               limit: parsed.review.due.clamp(1, 50),
             );
@@ -413,7 +414,12 @@ class V2RedesignRepository {
   /// instead of confusing an error with "all caught up".
   /// Hydrates card stems/answers/explanations from `/api/v2/questions/review-cards`
   /// when `/api/v2/me/review/due` only returns FSRS scheduling metadata.
-  Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async {
+  Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async =>
+      (await fetchDueReviews(limit: limit))?.cards;
+
+  /// The same, with the cards that wait for an exam to close counted apart.
+  Future<({List<DueReviewCard> cards, LockedQuestions locked})?>
+      fetchDueReviews({int limit = 20}) async {
     // One learner for the whole load: if another signs in meanwhile, the
     // cleanup below must not reach their cards.
     final headers = _headers();
@@ -463,7 +469,7 @@ class V2RedesignRepository {
             final qid = c['questionId']?.toString() ?? '';
             return missingIds.contains(qid) && !contentById.containsKey(qid);
           });
-          return rawCards.map((c) {
+          final cards = rawCards.map((c) {
             final qid = c['questionId']?.toString() ?? '';
             final hydrated = contentById[qid];
             if (hydrated != null) {
@@ -495,14 +501,14 @@ class V2RedesignRepository {
             }
             return DueReviewCard.fromJson(c);
           }).toList();
+          return (
+            cards: cards,
+            locked: LockedQuestions.fromJson(decoded['locked']),
+          );
         }
       }
     } catch (_) {}
     return null;
-  }
-
-  Future<List<DueReviewCard>> fetchDueReviews({int limit = 20}) async {
-    return (await fetchDueReviewsResult(limit: limit)) ?? const [];
   }
 
   Future<bool> submitReviewRating({

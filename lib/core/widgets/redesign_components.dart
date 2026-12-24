@@ -149,7 +149,7 @@ class _RedesignButtonState extends State<RedesignButton> {
   }
 }
 
-enum RedesignBannerTone { success, warning, offline }
+enum RedesignBannerTone { success, warning, offline, locked }
 
 /// Redesign Banner (Figma 58:307 / 58:311 / 58:316).
 class RedesignBanner extends StatelessWidget {
@@ -180,6 +180,11 @@ class RedesignBanner extends StatelessWidget {
           c.neutralTrack,
           c.textSecondary,
           Icons.wifi_off_rounded,
+        ),
+      RedesignBannerTone.locked => (
+          c.infoContainer,
+          c.infoText,
+          Icons.lock_clock_outlined,
         ),
     };
 
