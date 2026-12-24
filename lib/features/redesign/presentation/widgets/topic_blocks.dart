@@ -9,7 +9,12 @@ import '../../../../core/widgets/redesign_components.dart';
 /// coloured by how well the learner knows each topic, with optional
 /// 1-tap chapter practice and multi-topic custom practice builder.
 class TopicBlocks extends StatefulWidget {
+  /// The topics on screen: a search may have left some out.
   final List<CurriculumTopic> topics;
+
+  /// Every topic that can be picked, so a pick survives a search. Defaults to
+  /// [topics].
+  final List<CurriculumTopic>? pickable;
 
   /// null while unknown: a topic is never called "new" on a failed request.
   final Map<int, TopicPractice>? practice;
@@ -18,20 +23,20 @@ class TopicBlocks extends StatefulWidget {
   final void Function(List<CurriculumTopic> selectedTopics, int questionCount)?
       onStartCustomPractice;
 
+  /// Opens ready to pick topics. Leaving that mode is then up to the page.
+  final VoidCallback? onExitCustom;
+
   const TopicBlocks({
     super.key,
     required this.topics,
+    this.pickable,
     required this.practice,
     required this.wide,
     this.onStartTopic,
     this.onStartCustomPractice,
+    this.onExitCustom,
   });
 
-  @override
-  State<TopicBlocks> createState() => _TopicBlocksState();
-}
-
-class _TopicBlocksState extends State<TopicBlocks> {
   static const _subjectOrder = [
     'physics',
     'chemistry',
@@ -43,13 +48,24 @@ class _TopicBlocksState extends State<TopicBlocks> {
     'bangla',
   ];
 
+  /// Where a subject stands in every list of subjects.
+  static int subjectRank(String code) {
+    final i = _subjectOrder.indexOf(code);
+    return i < 0 ? _subjectOrder.length : i;
+  }
+
+  @override
+  State<TopicBlocks> createState() => _TopicBlocksState();
+}
+
+class _TopicBlocksState extends State<TopicBlocks> {
   static const _maxCustomTopics = 20;
   static const _questionCounts = [10, 20, 30, 50];
 
   String? _subject;
   int? _selectedPaper; // null = all papers, 1 = 1st Paper, 2 = 2nd Paper
   final Set<String> _collapsedChapters = <String>{};
-  bool _customMode = false;
+  late bool _customMode = widget.onExitCustom != null;
   final Set<int> _selectedTopicIds = <int>{};
   int _questionCount = 20;
 
@@ -82,7 +98,7 @@ class _TopicBlocksState extends State<TopicBlocks> {
     final callback = widget.onStartCustomPractice;
     if (callback == null || _selectedTopicIds.isEmpty) return;
     final selected = [
-      for (final t in widget.topics)
+      for (final t in widget.pickable ?? widget.topics)
         if (_selectedTopicIds.contains(t.id)) t,
     ];
     if (selected.isEmpty) return;
@@ -94,16 +110,15 @@ class _TopicBlocksState extends State<TopicBlocks> {
     final c = RedesignColors.of(context);
     final isBangla = AppStrings.of(context).isBangla;
 
-    int rank(String code) {
-      final i = _subjectOrder.indexOf(code);
-      return i < 0 ? _subjectOrder.length : i;
-    }
-
     final subjects = {
       for (final t in widget.topics) t.subjectCode: t.subjectName
     }.entries.toList()
-      ..sort((a, b) => rank(a.key).compareTo(rank(b.key)));
-    final subject = _subject ?? subjects.firstOrNull?.key;
+      ..sort((a, b) => TopicBlocks.subjectRank(a.key)
+          .compareTo(TopicBlocks.subjectRank(b.key)));
+    // A search can take the chosen subject out of the list.
+    final subject = subjects.any((s) => s.key == _subject)
+        ? _subject
+        : subjects.firstOrNull?.key;
 
     final subjectTopics = [
       for (final t in widget.topics)
@@ -144,7 +159,9 @@ class _TopicBlocksState extends State<TopicBlocks> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Subject row: wraps on desktop, scrolls on phone.
-        if (widget.wide)
+        if (chips.length < 2)
+          const SizedBox.shrink()
+        else if (widget.wide)
           Wrap(
             spacing: RedesignSpacing.s8,
             runSpacing: RedesignSpacing.s8,
@@ -159,7 +176,7 @@ class _TopicBlocksState extends State<TopicBlocks> {
 
         // HSC Paper selector + Custom Practice Builder toggle.
         if (papers.length > 1 || widget.onStartCustomPractice != null) ...[
-          const SizedBox(height: RedesignSpacing.s12),
+          if (chips.length > 1) const SizedBox(height: RedesignSpacing.s12),
           Wrap(
             spacing: RedesignSpacing.s8,
             runSpacing: RedesignSpacing.s8,
@@ -192,10 +209,11 @@ class _TopicBlocksState extends State<TopicBlocks> {
                       : Icons.tune_rounded,
                   selected: _customMode,
                   compact: true,
-                  onTap: () => setState(() {
-                    _customMode = !_customMode;
-                    if (!_customMode) _selectedTopicIds.clear();
-                  }),
+                  onTap: widget.onExitCustom ??
+                      () => setState(() {
+                            _customMode = !_customMode;
+                            if (!_customMode) _selectedTopicIds.clear();
+                          }),
                 ),
             ],
           ),
@@ -238,8 +256,8 @@ class _TopicBlocksState extends State<TopicBlocks> {
                 child: Text(
                   count == 0
                       ? context.tr(
-                          'Pick chapters or topics (up to $_maxCustomTopics) across any subject',
-                          'যেকোনো বিষয় থেকে সর্বোচ্চ $_maxCustomTopicsটি অধ্যায় বা টপিক বাছাই করো',
+                          'Pick chapters or topics (up to $_maxCustomTopics)',
+                          'সর্বোচ্চ $_maxCustomTopicsটি অধ্যায় বা টপিক বাছাই করো',
                         )
                       : context.tr(
                           '$count of $_maxCustomTopics topics selected',

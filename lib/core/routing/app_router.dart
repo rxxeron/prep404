@@ -895,16 +895,11 @@ final appRouterProvider =
               GoRoute(
                 path: 'chapters',
                 name: 'subjectChapters',
-                builder: (context, state) {
-                  final extra = state.extra as Map<String, dynamic>? ?? {};
-                  return SubjectChapterDirectoryScreen(
-                    subjectTitle: extra['title'] as String? ?? 'Subject',
-                    subjectSlug: extra['slug'] as String? ?? 'subject',
-                    icon: extra['icon'] as IconData? ?? Icons.menu_book_rounded,
-                    themeColor:
-                        extra['color'] as Color? ?? const Color(0xFF059669),
-                  );
-                },
+                // In the address, so the page survives a reload.
+                builder: (context, state) => SubjectChapterDirectoryScreen(
+                  subjectCode: state.uri.queryParameters['subject'] ?? '',
+                  initialQuery: state.uri.queryParameters['q'] ?? '',
+                ),
               ),
               GoRoute(
                 path: 'university',
