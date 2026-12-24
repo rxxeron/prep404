@@ -251,6 +251,23 @@ class V2RedesignRepository {
 
   String? _currentAccountId() => SupabaseService().currentUser?.id;
 
+  /// The panda's running events and what the learner was given; null when it
+  /// cannot be reached, or when somebody else signed in meanwhile.
+  Future<Map<String, dynamic>?> fetchPanda() async {
+    final accountId = _currentAccountId();
+    try {
+      final res = await _client.getWithFallback('/api/v2/me/panda',
+          headers: _headers());
+      if (res?.statusCode != 200 || _currentAccountId() != accountId) {
+        return null;
+      }
+      final decoded = jsonDecode(utf8.decode(res!.bodyBytes));
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<TodaySnapshot> fetchToday() async {
     final accountId = _currentAccountId();
     final cacheKey = accountId != null && accountId.isNotEmpty

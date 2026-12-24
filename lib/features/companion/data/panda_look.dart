@@ -87,6 +87,20 @@ class PandaLook {
     return days;
   }
 
+  /// What events and gifts gave the learner, as last heard from the server, so
+  /// it is there without a connection too.
+  static Set<String> get owned {
+    try {
+      return Set<String>.from(
+          jsonDecode(CacheService().read<String>(_key('owned')) ?? '') as List);
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static void keepOwned(Set<String> ids) =>
+      CacheService().write(_key('owned'), jsonEncode(ids.toList()));
+
   static PandaLook _read(String owner) {
     try {
       final raw =
@@ -105,6 +119,7 @@ class PandaLook {
     if (stored) {
       CacheService().remove(_key('look'));
       CacheService().remove(_key('best'));
+      CacheService().remove(_key('owned'));
     }
     _readFor = null;
   }
