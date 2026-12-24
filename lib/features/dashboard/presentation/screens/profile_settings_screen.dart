@@ -5,6 +5,7 @@ import '../../../../core/utils/readable_width.dart';
 import '../../../../core/services/analytics_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/routing/app_router.dart';
@@ -399,6 +400,28 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     }
   }
 
+  /// A row that opens a page of prep404.app. On the web it is a real link,
+  /// which no browser blocks; on a phone the address shows if nothing opens it.
+  Widget _sitePageRow(String title, String page,
+          Widget Function(VoidCallback onTap) row) =>
+      kIsWeb
+          ? Link(
+              uri: Uri.https('prep404.app', page),
+              target: LinkTarget.blank,
+              builder: (_, follow) => row(() => follow?.call()),
+            )
+          : row(() => _openSitePage(title, page));
+
+  Future<void> _openSitePage(String title, String page) async {
+    final url = Uri.https('prep404.app', page);
+    var opened = false;
+    try {
+      opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (opened || !mounted) return;
+    _showOptionDetails(title, context.colors, 'You can read it at $url');
+  }
+
   void _showComingSoonSnackBar(BuildContext context, String title) {
     final colors = context.colors;
     final message = switch (title) {
@@ -415,9 +438,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       'Prep404 Blog' => 'The Prep404 blog is not connected in this app build.',
       'About Us' =>
         'Prep404 helps students prepare for university admission with question practice, mock tests, and a personalized study plan.',
-      'Terms of Service' ||
-      'Privacy Policy' =>
-        'The published $title document is not configured in this app build.',
       'Facebook Link' ||
       'Google Link' ||
       'Apple Link' =>
@@ -1107,24 +1127,30 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   },
                 ),
                 _buildDivider(colors),
-                _buildMenuItem(
-                  colors: colors,
-                  iconContainerColor: const Color(0xFFFFF3E6),
-                  iconColor: const Color(0xFF542747),
-                  icon: Icons.description_outlined,
-                  title: 'Terms of Service',
-                  onTap: () =>
-                      _showComingSoonSnackBar(context, 'Terms of Service'),
+                _sitePageRow(
+                  'Terms of Service',
+                  '/terms/',
+                  (onTap) => _buildMenuItem(
+                    colors: colors,
+                    iconContainerColor: const Color(0xFFFFF3E6),
+                    iconColor: const Color(0xFF542747),
+                    icon: Icons.description_outlined,
+                    title: 'Terms of Service',
+                    onTap: onTap,
+                  ),
                 ),
                 _buildDivider(colors),
-                _buildMenuItem(
-                  colors: colors,
-                  iconContainerColor: const Color(0xFFFFF3E6),
-                  iconColor: const Color(0xFF542747),
-                  icon: Icons.shield_outlined,
-                  title: 'Privacy Policy',
-                  onTap: () =>
-                      _showComingSoonSnackBar(context, 'Privacy Policy'),
+                _sitePageRow(
+                  'Privacy Policy',
+                  '/privacy/',
+                  (onTap) => _buildMenuItem(
+                    colors: colors,
+                    iconContainerColor: const Color(0xFFFFF3E6),
+                    iconColor: const Color(0xFF542747),
+                    icon: Icons.shield_outlined,
+                    title: 'Privacy Policy',
+                    onTap: onTap,
+                  ),
                 ),
                 _buildDivider(colors),
                 _buildMenuItem(

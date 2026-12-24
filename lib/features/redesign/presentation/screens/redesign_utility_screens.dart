@@ -56,7 +56,7 @@ class _RedesignDeleteAccountScreenState
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Your account is scheduled for deletion.')),
+            content: Text('Your account is deleted.')),
       );
       // Leaving the screen stops a second request.
       if (widget.onDeleted != null) {
@@ -107,7 +107,7 @@ class _RedesignDeleteAccountScreenState
                       const SizedBox(width: RedesignSpacing.s12),
                       Expanded(
                         child: Text(
-                          'Your account will be scheduled for deletion immediately once you confirm.',
+                          'Your account is deleted as soon as you confirm. It can’t be restored.',
                           style: RedesignTypography.bodyRegular(c.errorText),
                         ),
                       ),
@@ -121,7 +121,7 @@ class _RedesignDeleteAccountScreenState
                 ),
                 const SizedBox(height: RedesignSpacing.s8),
                 Text(
-                  'Your profile, study streaks, mistake review history, and active session tokens will be permanently removed. Payment receipts required by law are anonymized.',
+                  'Your profile, sign-in, practice history, mistakes, streaks and chats are removed for good. Exam results stay without your name, and payment records stay for the accounts.',
                   style: RedesignTypography.bodyRegular(c.textSecondary),
                 ),
                 const SizedBox(height: RedesignSpacing.s24),
