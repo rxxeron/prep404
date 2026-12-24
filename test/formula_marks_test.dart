@@ -20,6 +20,12 @@ void main() {
         r'$x = \frac{1}{2}$ হলে $y = \sqrt{3}$ হবে');
   });
 
+  test('two letters are a product when a formula runs into them', () {
+    expect(read(r's = \frac{1}{2}at^{2} হলে'), r'$s = \frac{1}{2}at^{2}$ হলে');
+    expect(read(r'v = \sqrt{2}as'), r'$v = \sqrt{2}as$');
+    expect(read(r'Look at \frac{1}{2} of it'), r'Look at $\frac{1}{2}$ of it');
+  });
+
   test('what has its marks stays as it is', () {
     for (final s in [
       r'If $x = \frac{1}{2}$ then $y$ is',
@@ -41,6 +47,14 @@ void main() {
     expect(read('IP < K_sp'), r'$IP < K_{\text{sp}}$');
     expect(read('10.26 kJ mol^{-1}'),
         r'$10.26 \,\mathrm{kJ} \,\mathrm{mol}^{-1}$');
+  });
+
+  test('units and powers of ten stand in one formula', () {
+    expect(read('বেগ কত ms^{-1}?'), r'বেগ কত $\mathrm{ms}^{-1}$?');
+    expect(read('11.2 × 10^3'), r'$11.2 \times  10^{3}$');
+    expect(read('6.02 x 10^23 টি'), r'$6.02 \times  10^{23}$ টি');
+    // Not a power of ten: x stays a letter.
+    expect(read('2x^{2} = 8'), r'$2x^{2} = 8$');
   });
 
   test('powers in round brackets and integrals with limits', () {

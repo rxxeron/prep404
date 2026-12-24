@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/latex_sanitizer.dart';
+import '../../../../core/widgets/inline_formula.dart';
 import '../../../../core/widgets/translated_question.dart';
 import 'question_report_button.dart';
 
@@ -304,7 +304,9 @@ class KaTeXQuestionView extends StatelessWidget {
                 } else {
                   borderColor = colors.primary;
                   bgColor = colors.primaryLight;
-                  textColor = colors.primary;
+                  // The bright orange is too pale for words on this ground.
+                  textColor =
+                      context.isDark ? colors.primary : const Color(0xFFB23C08);
                 }
               }
 
@@ -375,10 +377,12 @@ class KaTeXQuestionView extends StatelessWidget {
                                   alignment: Alignment.center,
                                   child: Text(
                                     option.id,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w900,
-                                      color: Colors.white,
+                                      color: context.isDark
+                                          ? colors.background
+                                          : Colors.white,
                                     ),
                                   ),
                                 )
@@ -636,23 +640,13 @@ class MathTextSpan extends StatelessWidget {
       final rawTex =
           (m.group(1) ?? m.group(2) ?? m.group(3) ?? m.group(4) ?? '').trim();
       if (rawTex.isNotEmpty) {
-        final tex = LatexSanitizer.sanitizeTexExpression(rawTex);
         final isDisplay = m.group(1) != null || m.group(4) != null;
         spans.add(
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Math.tex(
-                tex,
-                textStyle: TextStyle(fontSize: fontSize, color: color),
-                mathStyle: isDisplay ? MathStyle.display : MathStyle.text,
-                onErrorFallback: (_) => Text(
-                  LatexSanitizer.readableMathFallback(rawTex),
-                  style: baseStyle,
-                ),
-              ),
-            ),
+            child: InlineFormula(rawTex,
+                style: baseStyle,
+                alone: isDisplay || m.group(0) == line.trim()),
           ),
         );
       }

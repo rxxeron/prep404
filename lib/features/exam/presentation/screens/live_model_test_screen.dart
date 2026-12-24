@@ -857,12 +857,15 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
             builder: (context, remainingSeconds, child) =>
                 ExamTimerPill(remainingSeconds: remainingSeconds),
           ),
-          IconButton(
-            icon: Icon(Icons.grid_view_rounded, color: colors.primary),
-            onPressed: () => showQuestionNavigator(context,
-                questions: _navigation, onOpen: _openQuestion),
-            tooltip: 'All questions',
-          ),
+          if (_showOmrSheet || !QuestionsWithNavigator.hasRoom(context))
+            IconButton(
+              icon: Icon(Icons.grid_view_rounded, color: colors.primary),
+              onPressed: () => showQuestionNavigator(context,
+                  questions: _navigation, onOpen: _openQuestion),
+              tooltip: 'All questions',
+            )
+          else
+            const SizedBox(width: 12),
           const SizedBox(width: 4),
         ],
         bottom: _submissionError == null

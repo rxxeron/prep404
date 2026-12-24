@@ -17,7 +17,9 @@ class FormulaMarks {
   static final RegExp _command =
       RegExp(r'\\[A-Za-z]|[\^_]\{|[∫∑∏][₀-₉₋]*\s*[_^]|[\w)\]₀-₉]\^\('
           r'|(?<![A-Za-z_])(?:(?:[A-Z][a-z]?\d*)+|[a-z])_\d|[)\]]_\d'
-          r'|(?<![A-Za-z_])[A-Za-z]_[A-Za-z](?:[a-z]{1,3})?(?![A-Za-z_])');
+          r'|(?<![A-Za-z_])[A-Za-z]_[A-Za-z](?:[a-z]{1,3})?(?![A-Za-z_])'
+          // "11.2 × 10^3"
+          r'|\d\s*[×xX*]\s*10\s*\^');
   static final RegExp _marked = RegExp(
       r'\$\$[\s\S]+?\$\$|(?<!\\)\$[^$\n]+?(?<!\\)\$|\\\(.+?\\\)|\\\[[\s\S]+?\\\]');
   static final RegExp _program = RegExp(
@@ -53,6 +55,9 @@ class FormulaMarks {
     var text = _tags(source.replaceAll(RegExp(r'```(?:latex|tex)?'), ' '));
     if (!_command.hasMatch(text)) return text;
     text = _drawings(LatexSanitizer.apart(text))
+        // "6.02 x 10^23"
+        .replaceAllMapped(RegExp(r'(?<=\d)(\s*)[xX*](\s*)(?=10\s*\^)'),
+            (m) => '${m.group(1)}×${m.group(2)}')
         .replaceAll(r'\textbackslash', r'\backslash ')
         // "\\[4pt]" that lost a bracket on the way.
         .replaceAll(RegExp(r'\\\$\d+pt\]'), r'\\')
@@ -1060,12 +1065,18 @@ class FormulaMarks {
         'NJKVWCFTAHLM'.contains(word) ||
         'msgl'.contains(word) &&
             !(out.isNotEmpty && RegExp(r'^\d').hasMatch(out.last.raw));
-    if ((afterNumber || perUnit || _afterUnit(out)) &&
+    // "ms^{-1}" is a speed also without a number in front of it.
+    final inverse = word.length > 1 &&
+        RegExp(r'\^\{?\s*[-−]').matchAsPrefix(s, m.end) != null;
+    final follows = before == _Kind.space &&
+        out.length > 1 &&
+        const {_Kind.neutral, _Kind.strong, _Kind.close}
+            .contains(out[out.length - 2].kind);
+    if ((afterNumber || perUnit || inverse || _afterUnit(out)) &&
         !RegExp(r'[(_\d]').hasMatch(next) &&
         unit &&
         _units.contains(low)) {
-      add(_Kind.neutral, word,
-          '${before == _Kind.space ? r'\,' : ''}\\mathrm{$word}');
+      add(_Kind.neutral, word, '${follows ? r'\,' : ''}\\mathrm{$word}');
       return m.end;
     }
     if (_molecule.matchAsPrefix(s, i) case final m?) {
@@ -1109,7 +1120,12 @@ class FormulaMarks {
     } else if (word == 'cosec') {
       add(_Kind.neutral, word, r'\operatorname{cosec} ');
     } else if (word.length == 1 ||
-        word.length == 2 && !_small.contains(low) ||
+        word.length == 2 &&
+            (!_small.contains(low) ||
+                // "\\frac{1}{2}at^{2}" is no "at".
+                RegExp('[_^]').hasMatch(next) ||
+                before == _Kind.strong ||
+                before == _Kind.neutral) ||
         _products.contains(low)) {
       add(_Kind.neutral, word);
     } else {

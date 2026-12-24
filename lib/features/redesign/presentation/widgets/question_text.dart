@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
 import '../../../../core/utils/latex_sanitizer.dart';
+import '../../../../core/widgets/inline_formula.dart';
 import '../../../ai_mentor/presentation/widgets/prep_markdown_math_view.dart';
 
 /// Question, option or explanation text. Formulas are typeset; plain text stays
@@ -31,7 +32,11 @@ class QuestionText extends StatelessWidget {
                   alignment: PlaceholderAlignment.baseline,
                   baseline: TextBaseline.alphabetic,
                   child: Math.tex(p.text,
-                      mathStyle: MathStyle.text, textStyle: style),
+                      mathStyle: MathStyle.text,
+                      textStyle: TextStyle(
+                          color: style.color,
+                          fontSize:
+                              (style.fontSize ?? 14) * InlineFormula.scale)),
                 )
               : TextSpan(text: p.text),
       ]),

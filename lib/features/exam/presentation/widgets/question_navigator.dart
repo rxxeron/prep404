@@ -236,6 +236,12 @@ Future<void> showQuestionNavigator(
 /// Questions with the list always beside them on a wide screen.
 class QuestionsWithNavigator extends StatelessWidget {
   static const double _from = 1000;
+
+  /// Whether the list has room beside the questions, so that no button is
+  /// needed to open it.
+  static bool hasRoom(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= _from;
+
   final List<NavQuestion> questions;
   final ValueChanged<int> onOpen;
 

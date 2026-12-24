@@ -544,7 +544,11 @@ class AppColors {
   Color get cream => const Color(0xFFFFF3E6);
   Color get tangerine => const Color(0xFFFF7A36);
   Color get accentSunshine => const Color(0xFFFFD166);
-  Color get accentAmber => const Color(0xFFFFD166);
+
+  /// Also used for words and thin lines, which the pale yellow of the dark
+  /// theme leaves unreadable on white.
+  Color get accentAmber =>
+      isDark ? const Color(0xFFFFD166) : const Color(0xFFB45309);
   Color get accentEmerald => const Color(0xFF10B981);
   Color get accentPurple => const Color(0xFF542747);
   Color get dangerRed => const Color(0xFFEF4444);

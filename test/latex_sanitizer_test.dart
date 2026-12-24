@@ -114,8 +114,7 @@ void main() {
     expect(typeset('3x^2y'), r'3$x^{2}$y');
     expect(typeset('(x^2)^3 y^4z^5'), r'($x^{2}$$)^{3}$ $y^{4}$$z^{5}$');
     expect(typeset('(a+b)^2'), r'(a+b$)^{2}$');
-    expect(
-        typeset('6.02 x 10^−23 cm^3'), r'6.02 x $10^{-23}$ $\mathrm{cm}^{3}$');
+    expect(typeset('10^−23 cm^3'), r'$10^{-23}$ $\mathrm{cm}^{3}$');
     expect(typeset('9.8 m/s^2'), r'9.8 m/$\mathrm{s}^{2}$');
     expect(typeset('e^x, 2^n, (1+x)^n; not a^b'),
         r'$e^{x}$, $2^{n}$, (1+x$)^{n}$; not a^b');
