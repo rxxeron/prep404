@@ -218,7 +218,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                           const SizedBox(width: 12),
                           Expanded(
                             child: _buildMetricTile(
-                              title: 'Weak Topics',
+                              title: 'Topics',
                               value: '${_weakTopics.length}',
                               icon: Icons.trending_down_outlined,
                               color: const Color(0xFF7C3AED),

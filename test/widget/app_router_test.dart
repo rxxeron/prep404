@@ -139,7 +139,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ModelTestCatalogScreen), findsOneWidget);
-      expect(find.text('Model Tests'), findsOneWidget);
+      expect(find.text('Exam Catalog'), findsOneWidget);
     });
 
     testWidgets('navigates to /dashboard/streak directly via GoRouter',

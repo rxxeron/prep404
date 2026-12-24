@@ -238,15 +238,20 @@ class DashboardUniversityCarousel extends StatelessWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              [uni.totalMarksInfo, uni.durationInfo]
-                                  .where((s) => s.isNotEmpty)
-                                  .join(' • '),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isSelected ? const Color(0xFFE2E8F0) : colors.textSecondary,
+                            Expanded(
+                              child: Text(
+                                [uni.totalMarksInfo, uni.durationInfo]
+                                    .where((s) => s.isNotEmpty)
+                                    .join(' • '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isSelected ? const Color(0xFFE2E8F0) : colors.textSecondary,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               'Details →',
                               style: TextStyle(

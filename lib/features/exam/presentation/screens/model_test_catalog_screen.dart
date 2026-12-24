@@ -153,7 +153,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
         backgroundColor: colors.surface,
         elevation: 0.5,
         title: Text(
-          'Model Tests',
+          'Exam Catalog',
           style: TextStyle(
               fontWeight: FontWeight.bold,
               color: colors.textPrimary,
