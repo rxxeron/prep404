@@ -115,7 +115,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       notificationId: n.id,
       campaignId: n.campaignId,
       userId: effectiveUid,
-      event: 'tap',
+      event: 'opened',
       actionId: actionIdToLog,
       appState: 'foreground',
     );

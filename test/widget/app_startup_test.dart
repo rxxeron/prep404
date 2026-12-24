@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/main.dart';
 
@@ -25,5 +26,19 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  });
+
+  // Sentry, 23 and 24 Dec: "Null check operator used on a null value".
+  testWidgets('a page left before startup is done causes no error',
+      (tester) async {
+    final initialization = Completer<void>();
+    await tester.pumpWidget(
+      Prep404App(initializeApp: () => initialization.future),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(const SizedBox.shrink());
+    initialization.complete();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 }
