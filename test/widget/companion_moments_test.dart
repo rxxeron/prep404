@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/repositories/app_bootstrap_repository.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/services/cache_service.dart';
@@ -122,7 +123,7 @@ void main() {
         'everyone': true,
         'steps': [
           {'target': 'streak', 'en': 'New!', 'bn': 'নতুন!'},
-          {'target': '', 'en': 'No target'},
+          {'target': 'strat', 'en': 'No such target'},
           {'target': 'goal', 'en': 'x' * 200},
           for (var i = 0; i < 9; i++) {'target': 'goal', 'en': 'Step $i'},
         ],
@@ -137,6 +138,12 @@ void main() {
         {
           'id': '1',
           'steps': [5]
+        },
+        {
+          'id': '1',
+          'steps': [
+            {'target': 'strat', 'en': 'No such target'}
+          ]
         }
       ]) {
         expect(PandaTourPlan.read(broken), isNull);
@@ -255,6 +262,31 @@ void main() {
       expect(find.byType(PandaTour), findsNothing);
     });
 
+    testWidgets('closes when the panda is turned off for everyone',
+        (tester) async {
+      await home(tester);
+      expect(find.byType(PandaTour), findsOneWidget);
+      config({'feature.panda': false});
+      AppBootstrapRepository.changes.value++;
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(find.byType(PandaTour), findsNothing);
+      expect(find.byType(TodayScreen), findsOneWidget);
+    });
+
+    testWidgets('a request from Settings is dropped when the panda is off',
+        (tester) async {
+      await home(tester, isNew: false);
+      PandaTour.asked.value = true;
+      Companion.setShown(false);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.byType(PandaTour), findsNothing);
+      expect(PandaTour.asked.value, isFalse);
+    });
+
     testWidgets('opens when it is asked for in Settings', (tester) async {
       await home(tester, isNew: false);
       PandaTour.asked.value = true;
@@ -263,6 +295,7 @@ void main() {
       }
       expect(find.byType(PandaTour), findsOneWidget);
       expect(PandaTour.asked.value, isFalse);
+      expect(PandaTourPlan.builtIn.take(newLearner: true), isFalse);
     });
   });
 }

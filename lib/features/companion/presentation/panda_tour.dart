@@ -90,6 +90,7 @@ class _PandaTourState extends State<PandaTour> {
   @override
   void initState() {
     super.initState();
+    Companion.changes.addListener(_pandaChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _show(0));
     // Home may still be moving into place, or change size when data arrives.
     _follow = Timer.periodic(const Duration(milliseconds: 200), (_) {
@@ -99,8 +100,13 @@ class _PandaTourState extends State<PandaTour> {
 
   @override
   void dispose() {
+    Companion.changes.removeListener(_pandaChanged);
     _follow?.cancel();
     super.dispose();
+  }
+
+  void _pandaChanged() {
+    if (!Companion.isOn) _close();
   }
 
   @override

@@ -107,6 +107,10 @@ class _TodayScreenState extends State<TodayScreen> {
       if (fresh.day.isNotEmpty) _loaded = fresh;
       _isLoading = false;
     });
+    // Met before the next session starts, so that one gets no goal flip.
+    if (!fresh.isOfflineFallback && fresh.goal.met) {
+      Companion.firstTime('goal', fresh.day);
+    }
     _offerTour();
     final topics = await names;
     if (mounted && topics != null) {
@@ -124,8 +128,10 @@ class _TodayScreenState extends State<TodayScreen> {
       if (!mounted || !widget.isInFront || _isStarting) return;
       if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
       final plan = PandaTourPlan.current;
-      if (PandaTour.asked.value || plan.take(newLearner: _isFirstDay)) {
-        PandaTour.asked.value = false;
+      final asked = PandaTour.asked.value && Companion.isOn;
+      if (asked) plan.markShown();
+      PandaTour.asked.value = false;
+      if (asked || plan.take(newLearner: _isFirstDay)) {
         PandaTour.open(context, plan);
       }
     });

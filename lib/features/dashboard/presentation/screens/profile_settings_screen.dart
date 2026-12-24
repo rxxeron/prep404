@@ -6,6 +6,7 @@ import '../../../../core/services/analytics_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import 'learner_support_screen.dart';
 import 'account_info_screen.dart';
@@ -979,7 +980,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                   () => Companion.setShown(!Companion.shown)),
                             ),
                             _buildDivider(colors),
-                            if (Companion.shown) ...[
+                            // The tour is about the new Home.
+                            if (Companion.shown &&
+                                !AppBootstrapRepository().useClassicLayout) ...[
                               _buildMenuItem(
                                 colors: colors,
                                 iconContainerColor: const Color(0xFFFFF3E6),

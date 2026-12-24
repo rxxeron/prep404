@@ -26,6 +26,9 @@ class PandaTourPlan {
 
   static const int maxSteps = 4;
 
+  /// What Home has marked for the tour.
+  static const Set<String> targets = {'start', 'goal', 'practice', 'streak'};
+
   static const PandaTourPlan builtIn = PandaTourPlan('1', [
     PandaTourStep(
         'start',
@@ -55,7 +58,7 @@ class PandaTourPlan {
     String words(Object? value) => value is String ? value.trim() : '';
     final good = [
       for (final s in steps.whereType<Map>())
-        if (words(s['target']).isNotEmpty &&
+        if (targets.contains(words(s['target'])) &&
             words(s['en']).isNotEmpty &&
             words(s['en']).length <= 140 &&
             words(s['bn']).length <= 140)
@@ -66,6 +69,9 @@ class PandaTourPlan {
     return PandaTourPlan('$id', good.take(maxSteps).toList(),
         everyone: raw['everyone'] == true);
   }
+
+  /// Shown because the learner asked, so it need not show by itself later.
+  void markShown() => Companion.firstTime('tour', id);
 
   /// Whether to show it now; asking also marks it as shown.
   bool take({required bool newLearner}) =>

@@ -98,10 +98,15 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (!identical(old.act, widget.act)) _sendAct();
   }
 
+  PandaAct? _done;
+
+  /// A new live frame gets the outfit back, but does not repeat the move.
   void _sendAct() {
+    final again = identical(_done, widget.act);
     for (final message in widget.act?.messages ?? const []) {
-      _send?.call(message);
+      if (!again || message['type'] == 'wear') _send?.call(message);
     }
+    _done = widget.act;
   }
 
   void _sendActive() => _send?.call({'type': 'pause', 'on': !widget.active});

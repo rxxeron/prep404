@@ -190,12 +190,13 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       if (!mounted) break;
       final today = await _repo.fetchToday();
       if (!mounted) break;
-      if (!today.isOfflineFallback && today.goal.met) {
+      if (today.isOfflineFallback) continue;
+      setState(() => _streak = today.streak.current);
+      if (today.goal.met) {
         setState(() {
           _goalMinutesMet = today.goal.dailyMinutes;
-          _streak = today.streak.current;
           // A flip for the session that met the goal, not for later ones.
-          if (Companion.firstTime('goal', today.day)) {
+          if (Companion.isOn && Companion.firstTime('goal', today.day)) {
             _pandaAct = PandaAct.react('goal_met');
           }
         });

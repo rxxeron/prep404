@@ -65,8 +65,17 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
   @override
   void initState() {
     super.initState();
+    Companion.changes.addListener(_pandaChanged);
     _loadStreakData();
   }
+
+  @override
+  void dispose() {
+    Companion.changes.removeListener(_pandaChanged);
+    super.dispose();
+  }
+
+  void _pandaChanged() => setState(() {});
 
   Future<void> _loadStreakData() async {
     final effectiveUid = widget.userId ?? SupabaseService().currentUser?.id;
@@ -405,7 +414,9 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
 
   void _showNewReward() {
     final newest = PandaReward.newest(_bestStreak);
-    if (newest != null && Companion.firstTime('reward', newest.days)) {
+    if (newest != null &&
+        Companion.isOn &&
+        Companion.firstTime('reward', newest.days)) {
       _pandaAct = newest.act;
     }
   }
