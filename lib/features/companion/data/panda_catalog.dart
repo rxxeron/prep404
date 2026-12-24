@@ -24,6 +24,9 @@ class PandaThing {
   /// Only from an event or as a gift: the server says who has it.
   final bool given;
 
+  /// The wall of a room, as 0xFFRRGGBB.
+  final int? wall;
+
   const PandaThing({
     required this.id,
     required this.kind,
@@ -32,6 +35,7 @@ class PandaThing {
     this.place = '',
     this.days = 0,
     this.given = false,
+    this.wall,
   });
 
   bool isEarned(int bestStreak, [Set<String> owned = const {}]) =>
@@ -87,6 +91,7 @@ class PandaCatalog {
           bn: bn is String && bn.isNotEmpty ? bn : en,
           days: by == 'streak' ? (days as num).toInt() : 0,
           given: given,
+          wall: _colour(v['wall']),
         ));
       }
     }
@@ -99,6 +104,11 @@ class PandaCatalog {
     things.sort((a, b) => a.days.compareTo(b.days));
     return PandaCatalog(things);
   }
+
+  static int? _colour(Object? hex) =>
+      hex is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)
+          ? 0xFF000000 | int.parse(hex.substring(1), radix: 16)
+          : null;
 
   static Future<PandaCatalog>? _fetched;
 
