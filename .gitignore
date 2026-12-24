@@ -164,3 +164,12 @@ pitch_video/*.webm
 unsloth_compiled_cache/
 supabase/.temp/
 .claude/worktrees/
+
+# Private notes, datasets and saved pages on the owner's computer. This repository is public.
+/Prep404_Datasets/
+/Cloudcamp Submission/
+/CLAUDE_HANDOFF.md
+/ANTIGRAVITY_HANDOFF.md
+/docs/V2_HANDOFF.md
+/docs/Prep404_Faculty_Complete_AI_and_Parsing_Dossier.md
+/remote_ai_service/config.yml
