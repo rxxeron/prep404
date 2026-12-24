@@ -16,7 +16,7 @@ import 'panda_frame.dart';
 import 'panda_frame_api.dart';
 import 'panda_still.dart';
 
-enum _Panel { home, decorate, moves }
+enum _Panel { home, decorate, rooms, moves }
 
 /// The panda's own screen: it can be stroked, poked and spun, and the learner
 /// chooses what it wears and where it lives.
@@ -54,6 +54,9 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   /// The live panda stopped; only its picture is left.
   bool _stopped = false;
   int _attempt = 0;
+
+  /// Which of the touches to try is shown.
+  int _tip = DateTime.now().day;
 
   /// How to earn the locked thing that was tapped last.
   String? _hint;
@@ -166,8 +169,9 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   }
 
   void _show(_Panel panel) {
-    // Leaving Decorate without saving puts the old look back.
-    if (_panel == _Panel.decorate && _look != PandaLook.saved.value) {
+    // Leaving Decorate or Rooms without saving puts the old look back.
+    if ((_panel == _Panel.decorate || _panel == _Panel.rooms) &&
+        _look != PandaLook.saved.value) {
       _wear(PandaLook.saved.value, happy: false);
     }
     setState(() {
@@ -218,11 +222,12 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
       const [];
 
   void _tryOn(PandaThing prize) {
-    _show(_Panel.decorate);
+    _show(prize.kind == PandaThingKind.room ? _Panel.rooms : _Panel.decorate);
+    _send?.call({'type': 'react', 'event': 'prize_won'});
     if (prize.kind == PandaThingKind.room) {
-      _wear(_look.inRoom(prize.id));
+      _wear(_look.inRoom(prize.id), happy: false);
     } else if (!_look.has(prize.id)) {
-      _wear(_look.toggle(prize.place, prize.id));
+      _wear(_look.toggle(prize.place, prize.id), happy: false);
     }
   }
 
@@ -243,6 +248,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
     final title = switch (_panel) {
       _Panel.home => context.tr('Your panda', 'তোমার পান্ডা'),
       _Panel.decorate => context.tr('Decorate', 'সাজাও'),
+      _Panel.rooms => context.tr('Rooms', 'ঘর'),
       _Panel.moves => context.tr('Moves', 'কসরত'),
     };
     return PopScope(
@@ -265,6 +271,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
               key: ValueKey(_attempt),
               mood: _day?.mood ?? PandaMood.happy,
               look: _look,
+              wall: _catalog?.find(_look.room)?.wall,
               onOpen: _onOpen,
               onReady: _onReady,
               onLost: () => setState(() {
@@ -294,17 +301,56 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
         _Panel.home => _homePanel(c),
         _Panel.decorate => _things(
             c,
-            [
-              ..._offered(PandaThingKind.outfit),
-              ..._offered(PandaThingKind.room),
-            ],
-            footer: RedesignButton(
-              label: context.tr('Save this look', 'এই সাজ সেভ করো'),
-              onPressed: _look == PandaLook.saved.value ? null : _save,
-            ),
+            [..._offered(PandaThingKind.outfit)],
+            footer: _saveButton(context.tr('Save this look', 'এই সাজ সেভ করো')),
+          ),
+        _Panel.rooms => _things(
+            c,
+            [..._offered(PandaThingKind.room)],
+            footer: _saveButton(context.tr('Move in here', 'এই ঘরে থাকবে')),
           ),
         _Panel.moves => _things(c, [..._offered(PandaThingKind.move)]),
       };
+
+  Widget _saveButton(String label) => RedesignButton(
+        label: label,
+        onPressed: _look == PandaLook.saved.value ? null : _save,
+      );
+
+  /// What the live panda does when it is touched. It is more fun to find out,
+  /// so only one is told at a time; a tap shows the next.
+  Widget _touchTip(RedesignColors c) {
+    final tips = [
+      context.tr(
+          'Press and hold it for a big hug.', 'চেপে ধরে রাখো, আদর পাবে।'),
+      context.tr('Tap it twice, quickly.', 'তাড়াতাড়ি দুবার ছুঁয়ে দাও।'),
+      context.tr('Flick up, and it jumps.', 'উপরের দিকে টান দাও, লাফ দেবে।'),
+      context.tr(
+          'Flick down, and it hides.', 'নিচের দিকে টান দাও, লুকিয়ে পড়বে।'),
+      context.tr('Spin it fast and see.', 'জোরে ঘুরিয়ে দেখো কী হয়।'),
+      context.tr('Stroke its head slowly.', 'আস্তে মাথায় হাত বুলিয়ে দাও।'),
+      context.tr('Poke it again and again.', 'বারবার খোঁচা দিয়ে দেখো।'),
+    ];
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => setState(() => _tip++),
+        borderRadius: BorderRadius.circular(RedesignRadii.md),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(children: [
+            Icon(Icons.touch_app_outlined, size: 20, color: c.textLink),
+            const SizedBox(width: RedesignSpacing.s8),
+            Expanded(
+              child: Text(tips[_tip % tips.length],
+                  style: RedesignTypography.bodyCaption(c.textSecondary)),
+            ),
+            Icon(Icons.refresh_rounded, size: 18, color: c.textMuted),
+          ]),
+        ),
+      ),
+    );
+  }
 
   Widget _homePanel(RedesignColors c) {
     final day = _day;
@@ -350,16 +396,42 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
           const SizedBox(width: RedesignSpacing.s12),
           Expanded(
             child: RedesignButton(
+              label: context.tr('Rooms', 'ঘর'),
+              onPressed: () => _show(_Panel.rooms),
+            ),
+          ),
+        ]),
+        // It explains why the buttons below it are off.
+        if (_stopped) ...[
+          const SizedBox(height: RedesignSpacing.s12),
+          _stoppedNote(c),
+        ],
+        const SizedBox(height: RedesignSpacing.s12),
+        Row(children: [
+          Expanded(
+            child: RedesignButton(
               label: context.tr('Moves', 'কসরত'),
               variant: RedesignButtonVariant.secondary,
               // A picture cannot show a move.
               onPressed: _live ? () => _show(_Panel.moves) : null,
             ),
           ),
+          if (_catalog?.find('munch') != null) ...[
+            const SizedBox(width: RedesignSpacing.s12),
+            Expanded(
+              child: RedesignButton(
+                label: context.tr('Give a treat', 'খাবার দাও'),
+                variant: RedesignButtonVariant.secondary,
+                onPressed: _live
+                    ? () => _send?.call({'type': 'react', 'event': 'treat'})
+                    : null,
+              ),
+            ),
+          ],
         ]),
-        if (_stopped) ...[
-          const SizedBox(height: RedesignSpacing.s16),
-          _stoppedNote(c),
+        if (_live && _catalog?.find('munch') != null) ...[
+          const SizedBox(height: RedesignSpacing.s8),
+          _touchTip(c),
         ],
         for (final e in _events)
           // Its picture and name come with the content; without them there is
@@ -675,6 +747,9 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
 class _PandaStage extends StatefulWidget {
   final PandaMood mood;
   final PandaLook look;
+
+  /// The wall of its room; the study room's until the content is here.
+  final int? wall;
   final void Function(PandaSend send) onOpen;
   final VoidCallback onReady;
   final VoidCallback onLost;
@@ -683,6 +758,7 @@ class _PandaStage extends StatefulWidget {
     super.key,
     required this.mood,
     required this.look,
+    this.wall,
     required this.onOpen,
     required this.onReady,
     required this.onLost,
@@ -752,7 +828,7 @@ class _PandaStageState extends State<_PandaStage> {
   Widget build(BuildContext context) {
     final live = !_failed && !_calm && pandaFrameSupported;
     return ColoredBox(
-      color: const Color(0xFFFBD9BD),
+      color: Color(widget.wall ?? 0xFFFBD9BD),
       child: Stack(fit: StackFit.expand, children: [
         if (!(live && _ready))
           Padding(
