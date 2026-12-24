@@ -215,18 +215,46 @@ void main() {
     expect(find.textContaining('Not quite'), findsNothing);
   });
 
-  testWidgets('a question can be skipped, the last one too', (tester) async {
+  testWidgets('questions are answered in any order, and blank ones are asked about',
+      (tester) async {
     final api = learnerApi();
     await open(tester, api);
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
-    expect(find.text('Question 2 of 2'), findsOneWidget);
+    // Both questions are on one page: the second one first.
+    await tester.scrollUntilVisible(find.text('right 2'), 200,
+        scrollable: find.byType(Scrollable).first);
     await check(tester, 'right 2');
-    // The answer shows, so there is nothing to skip.
-    expect(find.text('Skip').hitTestable(), findsNothing);
-    await tapAndPump(tester, 'See result');
+    // What to do next is never hidden under the bar.
+    expect(find.text('Next question').hitTestable(), findsOneWidget);
+    expect(find.text('1 of 2 answered'), findsOneWidget);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Finish with 1 left blank?'), findsOneWidget);
+    await tester.tap(find.text('Keep going'));
+    await tester.pumpAndSettle();
+    // The one that is left is above.
+    await tester.tap(find.text('Next question'));
+    await tester.pumpAndSettle();
+    expect(find.text('Question 1 of 2'), findsOneWidget);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    await tapAndPump(tester, 'Finish now');
     await tester.pump(const Duration(seconds: 3));
     expect(submitted(api), [0, 2]);
+  });
+
+  testWidgets('the list shows every question by subject and opens one',
+      (tester) async {
+    final api = learnerApi();
+    await open(tester, api);
+    await check(tester, 'wrong 1');
+    await tester.tap(find.text('1 of 2 answered'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong (1)'), findsOneWidget);
+    expect(find.text('Not yet (1)'), findsOneWidget);
+    await tester.tap(find.text('1 left'));
+    await tester.pumpAndSettle();
+    expect(find.text('All questions'), findsNothing);
+    expect(tester.getTopLeft(find.text('Question 2 of 2')).dy, lessThan(200));
   });
 
   testWidgets('a paper is left with its answers kept, and picked up again',
