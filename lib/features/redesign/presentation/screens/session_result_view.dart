@@ -4,6 +4,8 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
+import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/live_panda.dart';
 
 /// R05 Session result · next step first. Shows only what the server graded.
 class SessionResultView extends StatelessWidget {
@@ -14,6 +16,10 @@ class SessionResultView extends StatelessWidget {
 
   /// The daily goal in minutes when the server says today's is met.
   final int? goalMinutesMet;
+
+  /// The streak once it is known, and what the panda does about the goal.
+  final int streak;
+  final PandaAct? pandaAct;
   final ValueChanged<List<String>> onFix;
   final VoidCallback onBack;
 
@@ -24,6 +30,8 @@ class SessionResultView extends StatelessWidget {
     required this.topics,
     required this.elapsed,
     required this.goalMinutesMet,
+    this.streak = 0,
+    this.pandaAct,
     required this.onFix,
     required this.onBack,
   });
@@ -59,21 +67,10 @@ class SessionResultView extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(RedesignSpacing.s20),
             children: [
-              const SizedBox(height: RedesignSpacing.s16),
-              Text(
-                context.tr('SESSION DONE · ${title.toUpperCase()}',
-                    'সেশন শেষ · $title'),
-                style: RedesignTypography.labelOverline(c.textBrand),
-              ),
-              const SizedBox(height: RedesignSpacing.s8),
-              Text(
-                context.tr('$correct of $total correct',
-                    '$total টির মধ্যে $correct টি সঠিক'),
-                style: RedesignTypography.displayH2(c.textPrimary),
-              ),
+              _score(context, c, correct, total),
               if (goalMinutesMet != null) ...[
-                const SizedBox(height: RedesignSpacing.s16),
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(RedesignSpacing.s16),
                   decoration: BoxDecoration(
                     color: c.accentSunshine,
@@ -87,8 +84,8 @@ class SessionResultView extends StatelessWidget {
                         RedesignColors.light.textOnPrimary),
                   ),
                 ),
+                const SizedBox(height: RedesignSpacing.s16),
               ],
-              const SizedBox(height: RedesignSpacing.s16),
               Row(
                 children: [
                   _ResultTile(
@@ -174,6 +171,49 @@ class SessionResultView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// The score, with the panda beside it standing on what comes below. It
+  /// celebrates the effort, whatever the score.
+  Widget _score(
+      BuildContext context, RedesignColors c, int correct, int total) {
+    final words = Padding(
+      padding: const EdgeInsets.symmetric(vertical: RedesignSpacing.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('SESSION DONE · ${title.toUpperCase()}',
+                'সেশন শেষ · $title'),
+            style: RedesignTypography.labelOverline(c.textBrand),
+          ),
+          const SizedBox(height: RedesignSpacing.s8),
+          Text(
+            context.tr('$correct of $total correct',
+                '$total টির মধ্যে $correct টি সঠিক'),
+            style: RedesignTypography.displayH2(c.textPrimary),
+          ),
+        ],
+      ),
+    );
+    return ListenableBuilder(
+      listenable: Companion.changes,
+      builder: (context, _) => !Companion.isOn
+          ? words
+          : LayoutBuilder(
+              builder: (context, box) => Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: words),
+                  LivePanda(
+                    width: box.maxWidth < 310 ? 112 : 148,
+                    day: PandaDay.celebrating(streak: streak),
+                    act: pandaAct,
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }

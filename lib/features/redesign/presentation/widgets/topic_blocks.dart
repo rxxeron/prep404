@@ -9,7 +9,12 @@ import '../../../../core/widgets/redesign_components.dart';
 /// coloured by how well the learner knows each topic, with optional
 /// 1-tap chapter practice and multi-topic custom practice builder.
 class TopicBlocks extends StatefulWidget {
+  /// The topics on screen: a search may have left some out.
   final List<CurriculumTopic> topics;
+
+  /// Every topic that can be picked, so a pick survives a search. Defaults to
+  /// [topics].
+  final List<CurriculumTopic>? pickable;
 
   /// null while unknown: a topic is never called "new" on a failed request.
   final Map<int, TopicPractice>? practice;
@@ -24,6 +29,7 @@ class TopicBlocks extends StatefulWidget {
   const TopicBlocks({
     super.key,
     required this.topics,
+    this.pickable,
     required this.practice,
     required this.wide,
     this.onStartTopic,
@@ -92,7 +98,7 @@ class _TopicBlocksState extends State<TopicBlocks> {
     final callback = widget.onStartCustomPractice;
     if (callback == null || _selectedTopicIds.isEmpty) return;
     final selected = [
-      for (final t in widget.topics)
+      for (final t in widget.pickable ?? widget.topics)
         if (_selectedTopicIds.contains(t.id)) t,
     ];
     if (selected.isEmpty) return;

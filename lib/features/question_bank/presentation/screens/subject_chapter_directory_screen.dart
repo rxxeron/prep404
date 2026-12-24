@@ -37,6 +37,9 @@ class _SubjectChapterDirectoryScreenState
   Map<int, TopicPractice>? _practice;
   bool _loading = false;
 
+  /// Only the newest load may write: an older answer can arrive after it.
+  int _newest = 0;
+
   @override
   void initState() {
     super.initState();
@@ -52,12 +55,13 @@ class _SubjectChapterDirectoryScreenState
   }
 
   Future<void> _load({bool refresh = false}) async {
+    final mine = ++_newest;
     setState(() => _loading = true);
     final (topics, practice) = await (
       _insights.fetchCurriculum(refresh: refresh),
       _insights.fetchPracticeMap()
     ).wait;
-    if (!mounted) return;
+    if (!mounted || mine != _newest) return;
     setState(() {
       _loading = false;
       if (topics != null) {
@@ -67,6 +71,20 @@ class _SubjectChapterDirectoryScreenState
         _practice = {for (final p in practice) p.topicId: p};
       }
     });
+    // The chapters stay on screen, so the failure has to be said.
+    if (_topics != null && (topics == null || practice == null)) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(context.tr(
+              'Couldn’t refresh. You are seeing what was loaded before.',
+              'রিফ্রেশ করা গেল না। আগে লোড হওয়া তথ্য দেখছো।')),
+          action: SnackBarAction(
+            label: context.tr('Try again', 'আবার চেষ্টা করো'),
+            onPressed: () => _load(refresh: true),
+          ),
+        ));
+    }
   }
 
   @override

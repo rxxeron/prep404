@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../companion/data/companion.dart';
+import '../../../companion/data/panda_tour_plan.dart';
 import '../../../companion/presentation/live_panda.dart';
+import '../../../companion/presentation/panda_tour.dart';
 import '../../../dashboard/presentation/widgets/dashboard_home_sections.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/user_profile.dart';
@@ -80,12 +84,15 @@ class _TodayScreenState extends State<TodayScreen> {
     super.initState();
     if (widget.initialSnapshot != null) return;
     LearnerRefresh.revision.addListener(_refresh);
+    PandaTour.asked.addListener(_offerTour);
     _refresh();
   }
 
   @override
   void dispose() {
+    _tour?.cancel();
     LearnerRefresh.revision.removeListener(_refresh);
+    PandaTour.asked.removeListener(_offerTour);
     super.dispose();
   }
 
@@ -100,10 +107,40 @@ class _TodayScreenState extends State<TodayScreen> {
       if (fresh.day.isNotEmpty) _loaded = fresh;
       _isLoading = false;
     });
+    // Met before the next session starts, so that one gets no goal flip.
+    if (!fresh.isOfflineFallback && fresh.goal.met) {
+      Companion.firstTime('goal', fresh.day);
+    }
+    _offerTour();
     final topics = await names;
     if (mounted && topics != null) {
       setState(() => _topics = {for (final t in topics) t.id: t});
     }
+  }
+
+  Timer? _tour;
+
+  /// The panda shows a new learner around once, after Home has settled.
+  void _offerTour() {
+    if (_tour != null || _loaded == null) return;
+    _tour = Timer(const Duration(milliseconds: 1200), () {
+      _tour = null;
+      if (!mounted || !widget.isInFront || _isStarting) return;
+      if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
+      final plan = PandaTourPlan.current;
+      final asked = PandaTour.asked.value && Companion.isOn;
+      if (asked) plan.markShown();
+      PandaTour.asked.value = false;
+      if (asked || plan.take(newLearner: _isFirstDay)) {
+        PandaTour.open(context, plan);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(TodayScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.isInFront && !old.isInFront) _offerTour();
   }
 
   Future<void> _start() async {
@@ -165,32 +202,35 @@ class _TodayScreenState extends State<TodayScreen> {
   /// The streak, in the live app's sunshine pill.
   Widget _streakPill(RedesignColors c) {
     final days = _loaded?.streak.current ?? widget.profile?.studyStreakDays ?? 0;
-    return Tooltip(
-      message: context.tr(
-          'Study streak: $days ${days == 1 ? 'day' : 'days'}', 'স্ট্রিক: $days দিন'),
-      child: InkWell(
-        onTap: widget.onOpenStreak,
-        borderRadius: BorderRadius.circular(RedesignRadii.full),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: RedesignSpacing.s12),
-          decoration: BoxDecoration(
-            color: c.accentSunshine.withValues(alpha: 0.28),
-            borderRadius: BorderRadius.circular(RedesignRadii.full),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PrepRive(
-                assetPath: 'assets/animations/streak_flame.riv',
-                width: 18,
-                height: 18,
-                fallback: Icon(Icons.local_fire_department_rounded,
-                    size: 18, color: c.textBrand),
-              ),
-              const SizedBox(width: RedesignSpacing.s4),
-              Text('$days', style: RedesignTypography.labelButton(c.textBrand)),
-            ],
+    return PandaTourTarget(
+      name: 'streak',
+      child: Tooltip(
+        message: context.tr(
+            'Study streak: $days ${days == 1 ? 'day' : 'days'}', 'স্ট্রিক: $days দিন'),
+        child: InkWell(
+          onTap: widget.onOpenStreak,
+          borderRadius: BorderRadius.circular(RedesignRadii.full),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: RedesignSpacing.s12),
+            decoration: BoxDecoration(
+              color: c.accentSunshine.withValues(alpha: 0.28),
+              borderRadius: BorderRadius.circular(RedesignRadii.full),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrepRive(
+                  assetPath: 'assets/animations/streak_flame.riv',
+                  width: 18,
+                  height: 18,
+                  fallback: Icon(Icons.local_fire_department_rounded,
+                      size: 18, color: c.textBrand),
+                ),
+                const SizedBox(width: RedesignSpacing.s4),
+                Text('$days', style: RedesignTypography.labelButton(c.textBrand)),
+              ],
+            ),
           ),
         ),
       ),
@@ -220,13 +260,16 @@ class _TodayScreenState extends State<TodayScreen> {
         ink: c.textReview,
         onTap: widget.onOpenReview,
       ),
-      RedesignBlock(
-        icon: Icons.menu_book_outlined,
-        title: context.tr('Practice', 'অনুশীলন'),
-        caption: context.tr('Pick any topic', 'যেকোনো টপিক বেছে নাও'),
-        color: c.warningContainer,
-        ink: c.warningText,
-        onTap: widget.onOpenPractice,
+      PandaTourTarget(
+        name: 'practice',
+        child: RedesignBlock(
+          icon: Icons.menu_book_outlined,
+          title: context.tr('Practice', 'অনুশীলন'),
+          caption: context.tr('Pick any topic', 'যেকোনো টপিক বেছে নাও'),
+          color: c.warningContainer,
+          ink: c.warningText,
+          onTap: widget.onOpenPractice,
+        ),
       ),
       RedesignBlock(
         icon: Icons.account_balance_outlined,
@@ -360,61 +403,67 @@ class _TodayScreenState extends State<TodayScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _nextStepWords(c, isFirstDay),
-          RedesignButton(
-            label: isFirstDay
-                ? context.tr('Start check-in', 'চেক-ইন শুরু করো')
-                : context.tr('Start session', 'সেশন শুরু করো'),
-            loadingLabel: context.tr('Opening…', 'খোলা হচ্ছে…'),
-            isLoading: _isStarting,
-            onPressed: _start,
+          PandaTourTarget(
+            name: 'start',
+            child: RedesignButton(
+              label: isFirstDay
+                  ? context.tr('Start check-in', 'চেক-ইন শুরু করো')
+                  : context.tr('Start session', 'সেশন শুরু করো'),
+              loadingLabel: context.tr('Opening…', 'খোলা হচ্ছে…'),
+              isLoading: _isStarting,
+              onPressed: _start,
+            ),
           ),
           const SizedBox(height: RedesignSpacing.s8),
-          InkWell(
-            onTap: widget.onOpenGoalPicker == null
-                ? null
-                : () => widget.onOpenGoalPicker!(goal),
-            borderRadius: BorderRadius.circular(RedesignRadii.md),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: RedesignSpacing.s8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.tr('Today’s goal', 'আজকের লক্ষ্য'),
-                          style: RedesignTypography.labelButton(c.textPrimary),
+          PandaTourTarget(
+            name: 'goal',
+            child: InkWell(
+              onTap: widget.onOpenGoalPicker == null
+                  ? null
+                  : () => widget.onOpenGoalPicker!(goal),
+              borderRadius: BorderRadius.circular(RedesignRadii.md),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: RedesignSpacing.s8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.tr('Today’s goal', 'আজকের লক্ষ্য'),
+                            style: RedesignTypography.labelButton(c.textPrimary),
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          textAlign: TextAlign.end,
-                          context.tr(
-                              '${goal.doneMinutes} of ${goal.dailyMinutes} min',
-                              '${goal.dailyMinutes} মিনিটের ${goal.doneMinutes}'),
-                          style: RedesignTypography.bodyRegular(c.textSecondary),
+                        Expanded(
+                          child: Text(
+                            textAlign: TextAlign.end,
+                            context.tr(
+                                '${goal.doneMinutes} of ${goal.dailyMinutes} min',
+                                '${goal.dailyMinutes} মিনিটের ${goal.doneMinutes}'),
+                            style: RedesignTypography.bodyRegular(c.textSecondary),
+                          ),
                         ),
-                      ),
-                      Icon(Icons.chevron_right_rounded,
-                          size: 20, color: c.textSecondary),
-                    ],
-                  ),
-                  const SizedBox(height: RedesignSpacing.s8),
-                  RedesignProgressBar(
-                    value: goal.dailyMinutes > 0
-                        ? goal.doneMinutes / goal.dailyMinutes
-                        : 0,
-                  ),
-                  if (goal.met) ...[
-                    const SizedBox(height: RedesignSpacing.s8),
-                    Text(
-                      context.tr('Today’s goal is done.',
-                          'আজকের লক্ষ্য পূরণ হয়েছে।'),
-                      style: RedesignTypography.bodyCaption(c.textSecondary),
+                        Icon(Icons.chevron_right_rounded,
+                            size: 20, color: c.textSecondary),
+                      ],
                     ),
+                    const SizedBox(height: RedesignSpacing.s8),
+                    RedesignProgressBar(
+                      value: goal.dailyMinutes > 0
+                          ? goal.doneMinutes / goal.dailyMinutes
+                          : 0,
+                    ),
+                    if (goal.met) ...[
+                      const SizedBox(height: RedesignSpacing.s8),
+                      Text(
+                        context.tr('Today’s goal is done.',
+                            'আজকের লক্ষ্য পূরণ হয়েছে।'),
+                        style: RedesignTypography.bodyCaption(c.textSecondary),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

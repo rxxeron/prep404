@@ -94,6 +94,25 @@ class SubjectBlocks extends StatelessWidget {
   }
 }
 
+/// Whether the search inside a subject finds this topic.
+bool topicMatches(CurriculumTopic t, String query) => matchesSearch(
+    query, [t.name, t.nameBn, t.chapterName, t.chapterNameBn]);
+
+/// What to look for inside a subject that was found with [query]: without the
+/// subject's own name, and nothing when no topic would be left.
+String searchInsideSubject(String query, List<String> subjectNames,
+    List<CurriculumTopic> topics) {
+  if (query.isEmpty || matchesSearch(query, subjectNames)) return '';
+  final rest = query
+      .split(RegExp(r'\s+'))
+      .where((word) => !matchesSearch(word, subjectNames))
+      .join(' ');
+  for (final q in [query, rest]) {
+    if (topics.any((t) => topicMatches(t, q))) return q;
+  }
+  return '';
+}
+
 /// The papers, chapters and topics of one subject, with a search over them.
 class SubjectChapters extends StatefulWidget {
   /// Of one subject only.
@@ -133,10 +152,7 @@ class _SubjectChaptersState extends State<SubjectChapters> {
     final query = _search.text.trim();
     final found = [
       for (final t in widget.topics)
-        if (query.isEmpty ||
-            matchesSearch(
-                query, [t.name, t.nameBn, t.chapterName, t.chapterNameBn]))
-          t,
+        if (query.isEmpty || topicMatches(t, query)) t,
     ];
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
@@ -184,6 +200,7 @@ class _SubjectChaptersState extends State<SubjectChapters> {
         else
           TopicBlocks(
             topics: found,
+            pickable: widget.topics,
             practice: widget.practice,
             wide: widget.wide,
             onStartTopic: (t) =>
