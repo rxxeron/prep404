@@ -155,7 +155,16 @@ The main landing screen serves as the daily operational base for candidates:
   - **Mistake Vault** (Crimson badge)
   - **Socratic AI Doubt Solver** (Emerald indicator)
 - **Subject Mastery & Syllabus Progress Tracker**: Visual progress bars showing chapter completion and retention strength across Physics, Chemistry, Mathematics, Biology, English, and General Knowledge.
-- **The Phoenix Companion Widget**: Dynamic mascot dialogues providing motivating, context-aware nudges based on recent performance.
+- **The Panda Companion** (`lib/features/companion/`): A 3D panda that lives in the "Your next step" card on Home, standing on the start button, and looks over the answer sheet after each practice answer.
+  - **Mood**: Energy from 0 to 100, worked out on the device from `/api/v2/me/today` (streak, minutes studied, reviews due). Effort fills it, never marks. Low energy means sleepy, never ill or upset.
+  - **Practice**: Smiles after a right answer; only its eyes show after a wrong one. It appears only when there is free space above the sheet, so it never covers a question or an answer. It is not shown while a question is being answered, in live exams or model tests, in Ask Bhaiya, or on payment pages.
+  - **Session result**: Stands beside the score after every finished session, whatever the score. The session that meets the daily goal gets a flip or a cheer, once a day.
+  - **Reviews finished**: Waves on the "You're all caught up" page. It loads only when that page is first opened.
+  - **Streaks**: Replaces the flame on the streak page. The best streak earns a school bag (3 days), side flip (7), backflip (14), graduation cap (30) and golden scarf (60). A new one is shown once, then when the panda is tapped. The list is `PandaReward` in the app and `get` in the content pack; keep them the same.
+  - **Tour**: Up to four steps on Home (start button, daily goal, Practice, streak) for a new learner, once, with Skip always there. Anyone can open it from Settings, "Take the tour". The public app-config key `panda.tour` replaces it without a release: `{"id": "…", "everyone": false, "steps": [{"target": "start|goal|practice|streak", "en": "…", "bn": "…"}]}`. A new `id` shows it once more; empty `steps` turns it off.
+  - **Where its files live**: `https://panda.prep404.app` (3D model, content packs, pictures and clips). They are not in this repository. Home embeds `companion.html` from there in a web view (Android, iOS) or a frame (web); override with `--dart-define=PANDA_BASE_URL`.
+  - **Fallbacks**: A still picture shows until the live panda is ready, and stays if the device is too slow (remembered for a day), offline, or set to reduce motion. With no picture either, the card looks as it did before.
+  - **Off switches**: "Show the panda" in Settings for one learner; the public app-config key `feature.panda` = `false` for everyone, without a release.
 
 ---
 
@@ -1093,6 +1102,7 @@ The default signed-in layout (`RedesignAppShell`) combines the original home pag
   - **Desktop sidebar height**: only the links scroll. Ask Bhaiya, the theme switch, the bell and the profile stay at the bottom, always in view. Below 520 px of height the whole sidebar scrolls.
 - **Blocks**: `RedesignBlock` tiles in a `RedesignBlockGrid` (two columns on a phone, up to four on wide screens, one when large text needs the width) replace list rows on Home, the question pattern, Practice and the plan. Topic tiles are coloured by mastery: green strong or mastered, amber learning, red weak, plain when new.
 - **Universities**: the question bank page, with every university as a block and the subject and model test filters.
+- **Practice**: opens on every subject of the question bank as a block (chapters, topics, answered so far). A subject opens its papers, chapters and topics with a search; back leads to the subjects. *Mix your own set* picks topics from several subjects. Universities > Subject-wise shows the same subjects, and each opens the same chapters on its own page (`/question-bank/chapters?subject=physics`).
 - **Adaptive plan** (`AdaptivePlanScreen`, `buildAdaptivePlan`): countdown to the nearest officially published exam date of the learner's targets (it says so when none is published), today's goal, and today's steps: due reviews, the server's next step, up to two weak topics and one new topic, with subjects of the target exams first. Below are the targets with their dates and the topic map. Data: `/api/v2/me/today`, `/api/v2/me/practice-map`, `/api/v2/curriculum/tree`. `/roadmap` leads here too; the classic layout keeps the old roadmap.
 - **Home**: streak pill, logo, theme, notifications and profile initial; greeting by name; target university cards; next step with the daily goal; blocks for due reviews, Practice, Universities and Progress; exam countdown; today's test with its countdown; question pattern; 1v1 battle. If the next step cannot load, only its card offers a retry.
 - **Shared content**: `DashboardHomeSections` draws the live content in both layouts, so server-controlled banners and section switches (`dashboardLayout`) apply to both.

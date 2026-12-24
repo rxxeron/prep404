@@ -6,6 +6,7 @@ import '../../../../core/services/analytics_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import 'learner_support_screen.dart';
 import 'account_info_screen.dart';
@@ -19,10 +20,13 @@ import 'subscription_screen.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/models/user_profile.dart';
+import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/api_client.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/panda_tour.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/app_language_menu_button.dart';
 import '../../../onboarding/presentation/screens/onboarding_flow_screen.dart';
@@ -37,6 +41,7 @@ class ProfileSettingsScreen extends StatefulWidget {
   final Future<void> Function(String reason)? onDeleteAccount;
   final bool? isEnglish;
   final ValueChanged<AppLanguage>? onLanguageChanged;
+  final V2RedesignRepository? repository;
 
   const ProfileSettingsScreen({
     super.key,
@@ -46,6 +51,7 @@ class ProfileSettingsScreen extends StatefulWidget {
     this.onDeleteAccount,
     this.isEnglish,
     this.onLanguageChanged,
+    this.repository,
   });
 
   @override
@@ -54,7 +60,9 @@ class ProfileSettingsScreen extends StatefulWidget {
 
 class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   late UserProfile _currentProfile;
-  bool _practiceRemindersEnabled = false;
+
+  /// Null until it is known: signing out forgets the choice on this device.
+  bool? _practiceRemindersEnabled;
   bool _analyticsConsentEnabled = true;
   bool _analyticsConsentLoading = false;
   bool _analyticsConsentAvailable = true;
@@ -68,10 +76,20 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     super.initState();
     _currentProfile = widget.profile;
     _practiceRemindersEnabled =
-        CacheService().read<bool>('practice_reminders_enabled') ?? false;
+        CacheService().read<bool>('practice_reminders_enabled');
+    if (_practiceRemindersEnabled == null) _loadReminderChoice();
     // Reflect the effective AnalyticsService state (not legacy cache).
     _analyticsConsentEnabled = AnalyticsService().enabled;
     _loadAnalyticsConsent();
+  }
+
+  Future<void> _loadReminderChoice() async {
+    final saved = await (widget.repository ?? V2RedesignRepository())
+        .fetchNotificationSettings();
+    if (saved == null || !mounted) return;
+    // On until the learner turns them off, as on the server.
+    setState(() => _practiceRemindersEnabled ??=
+        saved.switches['practiceReminders'] ?? true);
   }
 
   Future<void> _loadAnalyticsConsent() async {
@@ -208,7 +226,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     if (mounted) {
       setState(() {
         _practiceRemindersEnabled =
-            CacheService().read<bool>('practice_reminders_enabled') ?? true;
+            CacheService().read<bool>('practice_reminders_enabled') ??
+                _practiceRemindersEnabled;
       });
     }
   }
@@ -680,9 +699,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _practiceRemindersEnabled
-                                ? 'Practice reminders are turned on'
-                                : 'Turn on notifications so you never miss practice!',
+                            switch (_practiceRemindersEnabled) {
+                              true => 'Practice reminders are turned on',
+                              false =>
+                                'Turn on notifications so you never miss practice!',
+                              null => 'Practice reminders',
+                            },
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
@@ -693,9 +715,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            _practiceRemindersEnabled
-                                ? 'Your reminder preference is saved on this device'
-                                : 'Tap to manage your reminder preference',
+                            _practiceRemindersEnabled == false
+                                ? 'Tap to manage your reminder preference'
+                                : 'Tap to choose which reminders you get',
                             style: TextStyle(
                               fontSize: 11,
                               color: colors.primary,
@@ -936,6 +958,46 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   onTap: () => _openNotificationsSettings(colors),
                 ),
                 _buildDivider(colors),
+                ListenableBuilder(
+                  listenable: Companion.changes,
+                  builder: (context, _) => !Companion.allowed
+                      ? const SizedBox.shrink()
+                      : Column(children: [
+                            _buildMenuItem(
+                              colors: colors,
+                              iconContainerColor: const Color(0xFFFFF3E6),
+                              iconColor: const Color(0xFF542747),
+                              icon: Icons.pets_rounded,
+                              title: context.tr('Show the panda', 'পান্ডা দেখাও'),
+                              trailing: Switch.adaptive(
+                                key: const Key('panda_switch'),
+                                value: Companion.shown,
+                                activeTrackColor: colors.primary,
+                                onChanged: (on) =>
+                                    setState(() => Companion.setShown(on)),
+                              ),
+                              onTap: () => setState(
+                                  () => Companion.setShown(!Companion.shown)),
+                            ),
+                            _buildDivider(colors),
+                            // The tour is about the new Home.
+                            if (Companion.shown &&
+                                !AppBootstrapRepository().useClassicLayout) ...[
+                              _buildMenuItem(
+                                colors: colors,
+                                iconContainerColor: const Color(0xFFFFF3E6),
+                                iconColor: const Color(0xFF542747),
+                                icon: Icons.tour_rounded,
+                                title: context.tr('Take the tour', 'ঘুরে দেখো'),
+                                onTap: () {
+                                  PandaTour.asked.value = true;
+                                  context.go(AppRoutes.dashboardHome);
+                                },
+                              ),
+                              _buildDivider(colors),
+                            ],
+                        ]),
+                ),
                 _buildMenuItem(
                   colors: colors,
                   iconContainerColor: const Color(0xFFE0E7FF),

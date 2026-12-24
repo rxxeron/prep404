@@ -7,6 +7,7 @@ import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
+import '../widgets/subject_chapters.dart';
 import '../widgets/topic_blocks.dart';
 import 'practice_session_screen.dart';
 
@@ -54,16 +55,22 @@ List<MoreDestination> moreDestinations(BuildContext context) => [
 /// L01 Practice · subjects, then the topics that have questions.
 class RedesignPracticeTopicsScreen extends StatefulWidget {
   final LearningInsightsRepository? insights;
-  final ValueChanged<CurriculumTopic>? onStartTopic;
   final ValueChanged<PracticeRequest>? onStartCustomPractice;
 
   /// Opens another part of the app by route.
   final ValueChanged<String>? onOpen;
 
+  /// The subject that is open, [picking] while topics are picked from all of
+  /// them, or null for the list of subjects. Held by the app's frame, so that
+  /// "back" can lead to the list.
+  final ValueNotifier<String?>? subject;
+
+  static const picking = '*';
+
   const RedesignPracticeTopicsScreen({
     super.key,
+    this.subject,
     this.insights,
-    this.onStartTopic,
     this.onStartCustomPractice,
     this.onOpen,
   });
@@ -83,19 +90,25 @@ class _RedesignPracticeTopicsScreenState
   bool _loading = false;
 
   int _generation = 0;
+  late final _subject = widget.subject ?? ValueNotifier<String?>(null);
 
   @override
   void initState() {
     super.initState();
     LearnerRefresh.revision.addListener(_load);
+    _subject.addListener(_showSubject);
     _load();
   }
 
   @override
   void dispose() {
     LearnerRefresh.revision.removeListener(_load);
+    _subject.removeListener(_showSubject);
+    if (widget.subject == null) _subject.dispose();
     super.dispose();
   }
+
+  void _showSubject() => setState(() {});
 
   Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
@@ -118,102 +131,164 @@ class _RedesignPracticeTopicsScreenState
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
     final topics = _topics;
+    final subject = _subject.value;
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 680;
       return RefreshIndicator(
         onRefresh: () => _load(refresh: true),
         color: c.actionPrimary,
         child: ListView(
+          // Each list keeps its own place while the learner goes in and out.
+          key: PageStorageKey('practice-$subject'),
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
               wide ? 32 : 20, wide ? 24 : 16, wide ? 32 : 20, 96),
-          children: [
-            Text(context.tr('Practice', 'অনুশীলন'),
-                style: RedesignTypography.displayH2(c.textPrimary)),
-            const SizedBox(height: RedesignSpacing.s12),
-            if (topics == null)
-              _loading
-                  ? const PrepInlineSkeleton(count: 5)
-                  : RedesignRetry(
-                      title: context.tr('Couldn’t load the topics',
-                          'টপিকগুলো লোড করা গেল না'),
-                      message: context.tr(
-                          'Check your connection and try again.',
-                          'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
-                      action: context.tr('Try again', 'আবার চেষ্টা করো'),
-                      onRetry: _load,
-                    )
-            else
-              TopicBlocks(
-                topics: topics,
-                practice: _practice,
-                wide: wide,
-                onStartTopic: widget.onStartTopic,
-                onStartCustomPractice: widget.onStartCustomPractice == null
-                    ? null
-                    : (selected, count) {
-                        final bangla = AppStrings.of(context).isBangla;
-                        final request = _buildCustomRequest(
-                          context,
-                          selected,
-                          count,
-                          bangla: bangla,
-                        );
-                        widget.onStartCustomPractice!(request);
-                      },
-              ),
-            const SizedBox(height: RedesignSpacing.s24),
-            Text(context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
-                style: RedesignTypography.labelOverline(c.textBrand)),
-            const SizedBox(height: RedesignSpacing.s12),
-            RedesignBlockGrid(children: [
-              for (final m in moreDestinations(context))
-                RedesignBlock(
-                  icon: m.icon,
-                  title: m.label,
-                  onTap: () => widget.onOpen?.call(m.route),
-                ),
-            ]),
-          ],
+          children: topics != null && subject != null
+              ? _inside(context, c, topics, subject, wide)
+              : _subjects(context, c, topics),
         ),
       );
     });
   }
 
-  PracticeRequest _buildCustomRequest(
-    BuildContext context,
-    List<CurriculumTopic> selected,
-    int questionCount, {
-    required bool bangla,
-  }) {
-    if (selected.length == 1) {
-      final t = selected.first;
-      return PracticeRequest.topic(
-        t.id,
-        '${t.subjectName} · ${t.label(bangla: bangla)}',
-        size: questionCount,
-      );
-    }
-    final ids = selected.map((t) => t.id).take(20).toList();
-    final uniqueChapters = selected
-        .map((t) => t.chapterLabel(bangla: bangla))
-        .where((name) => name.isNotEmpty)
-        .toSet();
-    final uniqueSubjects = selected.map((t) => t.subjectName).toSet();
-    final String title;
-    if (uniqueChapters.length == 1 && uniqueSubjects.length == 1) {
-      title = '${uniqueSubjects.first} · ${uniqueChapters.first}';
-    } else if (uniqueSubjects.length == 1) {
-      title = context.tr(
-        '${uniqueSubjects.first} · Custom (${ids.length} topics)',
-        '${uniqueSubjects.first} · কাস্টম (${ids.length} টপিক)',
-      );
-    } else {
-      title = context.tr(
-        'Custom Practice (${ids.length} topics)',
-        'কাস্টম অনুশীলন (${ids.length} টপিক)',
-      );
-    }
-    return PracticeRequest.mixed(ids, title, size: questionCount);
+  /// Every subject, then the other ways to practise.
+  List<Widget> _subjects(
+          BuildContext context, RedesignColors c, List<CurriculumTopic>? topics) =>
+      [
+        Text(context.tr('Practice', 'অনুশীলন'),
+            style: RedesignTypography.displayH2(c.textPrimary)),
+        const SizedBox(height: RedesignSpacing.s4),
+        Text(
+            context.tr('Choose a subject to see its chapters.',
+                'একটি বিষয় বেছে নাও, অধ্যায়গুলো দেখতে পাবে।'),
+            style: RedesignTypography.bodyRegular(c.textSecondary)),
+        const SizedBox(height: RedesignSpacing.s20),
+        if (topics == null)
+          _loading
+              ? const PrepInlineSkeleton(count: 5)
+              : RedesignRetry(
+                  title: context.tr(
+                      'Couldn’t load the topics', 'টপিকগুলো লোড করা গেল না'),
+                  message: context.tr('Check your connection and try again.',
+                      'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
+                  action: context.tr('Try again', 'আবার চেষ্টা করো'),
+                  onRetry: _load,
+                )
+        else
+          SubjectBlocks(
+            topics: topics,
+            practice: _practice,
+            onOpen: (code) => _subject.value = code,
+          ),
+        const SizedBox(height: RedesignSpacing.s32),
+        Text(context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
+            style: RedesignTypography.labelOverline(c.textBrand)),
+        const SizedBox(height: RedesignSpacing.s12),
+        RedesignBlockGrid(children: [
+          if (topics != null && widget.onStartCustomPractice != null)
+            RedesignBlock(
+              icon: Icons.tune_rounded,
+              title: context.tr('Mix your own set', 'নিজের মতো সেট বানাও'),
+              caption: context.tr('Topics from any subject',
+                  'যেকোনো বিষয়ের টপিক একসাথে'),
+              onTap: () =>
+                  _subject.value = RedesignPracticeTopicsScreen.picking,
+            ),
+          for (final m in moreDestinations(context))
+            RedesignBlock(
+              icon: m.icon,
+              title: m.label,
+              onTap: () => widget.onOpen?.call(m.route),
+            ),
+        ]),
+      ];
+
+  /// One subject's chapters, or the picker over all of them.
+  List<Widget> _inside(BuildContext context, RedesignColors c,
+      List<CurriculumTopic> all, String subject, bool wide) {
+    final picking = subject == RedesignPracticeTopicsScreen.picking;
+    final topics = picking
+        ? all
+        : topicsBySubject(all)[subject] ?? const <CurriculumTopic>[];
+    void start(PracticeRequest request) =>
+        widget.onStartCustomPractice?.call(request);
+    return [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => _subject.value = null,
+          style: TextButton.styleFrom(
+            foregroundColor: c.textBrand,
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.only(right: RedesignSpacing.s12),
+          ),
+          icon: const Icon(Icons.arrow_back_rounded, size: 20),
+          label: Text(context.tr('All subjects', 'সব বিষয়')),
+        ),
+      ),
+      const SizedBox(height: RedesignSpacing.s4),
+      Text(
+          picking
+              ? context.tr('Mix your own set', 'নিজের মতো সেট বানাও')
+              : topics.firstOrNull?.subjectName ?? '',
+          style: RedesignTypography.displayH2(c.textPrimary)),
+      if (!picking) ...[
+        const SizedBox(height: RedesignSpacing.s4),
+        Text(chaptersAndTopics(context, topics),
+            style: RedesignTypography.bodyRegular(c.textSecondary)),
+      ],
+      const SizedBox(height: RedesignSpacing.s20),
+      if (picking)
+        TopicBlocks(
+          topics: topics,
+          practice: _practice,
+          wide: wide,
+          onStartCustomPractice: (selected, count) =>
+              start(customPractice(context, selected, count)),
+          onExitCustom: () => _subject.value = null,
+        )
+      else
+        SubjectChapters(
+          topics: topics,
+          practice: _practice,
+          wide: wide,
+          onStart: start,
+        ),
+    ];
   }
+}
+
+/// A session over the topics a learner picked, or over a whole chapter.
+PracticeRequest customPractice(
+    BuildContext context, List<CurriculumTopic> selected, int questionCount) {
+  final bangla = AppStrings.of(context).isBangla;
+  if (selected.length == 1) {
+    final t = selected.first;
+    return PracticeRequest.topic(
+      t.id,
+      '${t.subjectName} · ${t.label(bangla: bangla)}',
+      size: questionCount,
+    );
+  }
+  final ids = selected.map((t) => t.id).take(20).toList();
+  final uniqueChapters = selected
+      .map((t) => t.chapterLabel(bangla: bangla))
+      .where((name) => name.isNotEmpty)
+      .toSet();
+  final uniqueSubjects = selected.map((t) => t.subjectName).toSet();
+  final String title;
+  if (uniqueChapters.length == 1 && uniqueSubjects.length == 1) {
+    title = '${uniqueSubjects.first} · ${uniqueChapters.first}';
+  } else if (uniqueSubjects.length == 1) {
+    title = context.tr(
+      '${uniqueSubjects.first} · Custom (${ids.length} topics)',
+      '${uniqueSubjects.first} · কাস্টম (${ids.length} টপিক)',
+    );
+  } else {
+    title = context.tr(
+      'Custom Practice (${ids.length} topics)',
+      'কাস্টম অনুশীলন (${ids.length} টপিক)',
+    );
+  }
+  return PracticeRequest.mixed(ids, title, size: questionCount);
 }

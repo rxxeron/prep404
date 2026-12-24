@@ -7,15 +7,16 @@ import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/routing/app_router.dart';
 import 'package:prep404/features/redesign/learner_refresh.dart';
 import 'package:prep404/features/redesign/presentation/screens/ask_bhaiya_redesign_screen.dart';
+import 'package:prep404/features/redesign/presentation/screens/practice_session_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_topics_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/profile_settings_redesign_screen.dart';
 
 import '../support/fake_v2_api.dart';
 
 void main() {
-  testWidgets('L01 PracticeTopicsScreen lists real topics and starts the tapped one',
+  testWidgets('L01 Practice shows every subject, then its chapters, and starts the tapped topic',
       (tester) async {
-    CurriculumTopic? started;
+    PracticeRequest? started;
     String? opened;
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1;
@@ -25,7 +26,7 @@ void main() {
         home: Scaffold(
           body: RedesignPracticeTopicsScreen(
             insights: LearningInsightsRepository(client: learnerApi()),
-            onStartTopic: (topic) => started = topic,
+            onStartCustomPractice: (request) => started = request,
             onOpen: (route) => opened = route,
           ),
         ),
@@ -33,20 +34,62 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Physics first.
+    // Nobody has to guess that there is more than Physics.
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('Chemistry'), findsOneWidget);
+    expect(find.text('12 answered · 75% right'), findsOneWidget);
+    expect(find.text('Not started yet'), findsOneWidget);
+    expect(find.text('Vectors'), findsNothing);
+
+    await tester.tap(find.text('Physics'));
+    await tester.pumpAndSettle();
     expect(find.text('Vectors'), findsOneWidget);
     expect(find.text('12 of 40 done · 75% right'), findsOneWidget);
     expect(find.text('0 of 25 · new'), findsOneWidget);
     expect(find.text('Chemical bonds'), findsNothing);
 
+    await tester.tap(find.text('All subjects'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Chemistry'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Vectors'), findsNothing);
     await tester.tap(find.text('Chemical bonds'));
-    expect(started?.id, 21);
+    expect(started?.body, {'mode': 'topic', 'topicId': 21, 'size': 10});
 
+    await tester.tap(find.text('All subjects'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Universities'));
     expect(opened, AppRoutes.dashboardBank);
+  });
+
+  testWidgets('L01 a set can mix topics of several subjects', (tester) async {
+    PracticeRequest? started;
+    tester.view.physicalSize = const Size(400, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RedesignPracticeTopicsScreen(
+          insights: LearningInsightsRepository(client: learnerApi()),
+          onStartCustomPractice: (request) => started = request,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mix your own set'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vectors'));
+    await tester.tap(find.text('Chemistry'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chemical bonds'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Start Practice'));
+    expect(started?.body['mode'], 'mixed');
+    expect(started?.body['topicIds'], unorderedEquals([11, 21]));
+
+    await tester.tap(find.text('Exit Custom Builder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a subject to see its chapters.'), findsOneWidget);
   });
 
   testWidgets('L01 topic bar shows the questions done, as its caption says',
@@ -57,6 +100,8 @@ void main() {
             insights: LearningInsightsRepository(client: learnerApi())),
       ),
     ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Physics'));
     await tester.pumpAndSettle();
     expect(find.textContaining('12 of 40 done'), findsOneWidget);
     expect(
@@ -86,6 +131,8 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Physics'));
+    await tester.pumpAndSettle();
 
     final slow = Completer<void>();
     api.holds[map] = [slow];
@@ -111,6 +158,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Physics'));
     await tester.pumpAndSettle();
     expect(find.text('40 questions'), findsOneWidget);
     expect(find.textContaining('new'), findsNothing);

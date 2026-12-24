@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/models/user_profile.dart';
 import 'package:prep404/core/models/university_target.dart';
+import 'package:prep404/core/repositories/v2_redesign_repository.dart';
+import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/dashboard/presentation/screens/profile_settings_screen.dart';
+
+import '../support/fake_v2_api.dart';
 
 void main() {
   group('ProfileSettingsScreen Widget Tests', () {
@@ -18,6 +22,31 @@ void main() {
         'nsu': ['seps_cse'],
       },
     );
+
+    // 23 Dec, live: logging out clears the switch on the phone, so everyone who signed in was told to turn on
+    // reminders that were already on. The account knows; until it answers, the line claims neither.
+    for (final (phone, account, first, then) in [
+      (null, true, 'Practice reminders', 'Practice reminders are turned on'),
+      (null, false, 'Practice reminders', 'Turn on notifications so you never miss practice!'),
+      (true, null, 'Practice reminders are turned on', 'Practice reminders are turned on'),
+      (false, null, 'Turn on notifications so you never miss practice!', 'Turn on notifications so you never miss practice!'),
+      (null, null, 'Practice reminders', 'Practice reminders'),
+    ]) {
+      testWidgets('the reminder line: phone holds $phone, account says $account', (tester) async {
+        final cache = CacheService();
+        if (phone != null) cache.write('practice_reminders_enabled', phone);
+        addTearDown(() => cache.remove('practice_reminders_enabled'));
+        final api = FakeV2Api({
+          if (account != null)
+            'GET /api/v2/me/notification-settings': (_) => (200, {'settings': {'practiceReminders': account, 'isSet': true}}),
+        });
+        await tester.pumpWidget(MaterialApp(
+            home: ProfileSettingsScreen(profile: testProfile, onLogOut: () {}, repository: V2RedesignRepository(client: api))));
+        expect(find.text(first), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text(then), findsOneWidget);
+      });
+    }
 
     testWidgets('renders all Prep404-style profile sections in English',
         (WidgetTester tester) async {
@@ -43,8 +72,7 @@ void main() {
 
       // Verify reminder banner and link account
       expect(
-          find.textContaining(
-              'Turn on notifications so you never miss practice!'),
+          find.text('Practice reminders'),
           findsOneWidget);
       expect(find.text('Linked Accounts'), findsOneWidget);
 
