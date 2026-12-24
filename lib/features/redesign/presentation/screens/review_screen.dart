@@ -10,6 +10,7 @@ import '../../../../core/widgets/redesign_components.dart';
 import '../../../companion/data/companion.dart';
 import '../../../companion/presentation/live_panda.dart';
 import '../../learner_refresh.dart';
+import '../widgets/passage_box.dart';
 import '../widgets/question_text.dart';
 
 /// R06 Review · plain-language ratings + L08 Review · all done.
@@ -197,6 +198,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 style: RedesignTypography.labelOverline(c.textReview),
               ),
               const SizedBox(height: RedesignSpacing.s12),
+              if (card.passage case final text?) PassageBox(text),
               QuestionText(
                 card.stem,
                 style: RedesignTypography.banglaTitle(c.textPrimary),

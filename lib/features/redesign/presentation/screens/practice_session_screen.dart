@@ -15,6 +15,7 @@ import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 import '../../../companion/data/companion.dart';
 import '../../../companion/presentation/panda_peek.dart';
 import '../../learner_refresh.dart';
+import '../widgets/passage_box.dart';
 import '../widgets/question_text.dart';
 import 'session_result_view.dart';
 
@@ -391,6 +392,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
                 tone: RedesignProgressTone.brand,
               ),
               const SizedBox(height: RedesignSpacing.s24),
+              if (item.passage case final text?) PassageBox(text),
               QuestionText(item.stem,
                   style: RedesignTypography.banglaTitle(c.textPrimary)),
               const SizedBox(height: RedesignSpacing.s20),

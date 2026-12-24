@@ -300,6 +300,9 @@ class PracticeItem {
   final String questionId;
   final int topicId;
   final String stem;
+
+  /// The text the question is about, when it has one.
+  final String? passage;
   final List<({int pos, String body})> options;
 
   const PracticeItem({
@@ -307,6 +310,7 @@ class PracticeItem {
     required this.questionId,
     required this.topicId,
     required this.stem,
+    this.passage,
     required this.options,
   });
 
@@ -315,6 +319,7 @@ class PracticeItem {
         questionId: j['questionId'] as String,
         topicId: (j['topicId'] as num?)?.toInt() ?? 0,
         stem: j['stem'] as String? ?? '',
+        passage: j['passage'] as String?,
         options: ((j['options'] as List?) ?? const [])
             .whereType<Map>()
             .map((o) => (

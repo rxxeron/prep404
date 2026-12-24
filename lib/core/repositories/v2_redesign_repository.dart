@@ -142,6 +142,9 @@ class TodaySnapshot {
 class DueReviewCard {
   final String questionId;
   final String stem;
+
+  /// The text the question is about, when it has one.
+  final String? passage;
   final String answerText;
   final String explanation;
   final String sourceLabel;
@@ -150,6 +153,7 @@ class DueReviewCard {
   const DueReviewCard({
     required this.questionId,
     required this.stem,
+    this.passage,
     required this.answerText,
     required this.explanation,
     required this.sourceLabel,
@@ -162,6 +166,7 @@ class DueReviewCard {
     return DueReviewCard(
       questionId: json['questionId']?.toString() ?? '',
       stem: json['stem']?.toString() ?? 'Review question',
+      passage: json['passage']?.toString(),
       answerText: json['answerText']?.toString() ?? '',
       explanation: json['explanation']?.toString() ?? '',
       sourceLabel: json['sourceLabel']?.toString() ?? 'FROM YOUR MISTAKES',
@@ -489,6 +494,7 @@ class V2RedesignRepository {
               return DueReviewCard.fromJson({
                 ...c,
                 'stem': hydrated['stem'] ?? c['stem'],
+                'passage': hydrated['passage'],
                 'answerText': answerText,
                 'explanation': hydrated['explanation'] ?? c['explanation'],
               });
