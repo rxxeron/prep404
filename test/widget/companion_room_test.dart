@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
@@ -10,6 +11,7 @@ import 'package:prep404/features/companion/data/panda_catalog.dart';
 import 'package:prep404/features/companion/data/panda_events.dart';
 import 'package:prep404/features/companion/data/panda_look.dart';
 import 'package:prep404/features/companion/presentation/panda_room_screen.dart';
+import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
 
 import '../support/fake_v2_api.dart';
 
@@ -329,5 +331,90 @@ void main() {
     await tap(tester, find.text('Decorate'));
     expect(find.text('Flower crown'), findsOneWidget);
     expect(find.text('Wearing'), findsOneWidget);
+  });
+
+  group('the line on Home', () {
+    PandaEvent event(String id, int daysLeft, {bool done = false}) =>
+        PandaEvent(id: id, en: id, bn: id, prize: 'p', daysLeft: daysLeft,
+            done: done, tasks: [PandaTask('questions', goal: 5, done: done ? 5 : 1)]);
+
+    test('a new prize comes first, then the event that ends first', () {
+      final events = [event('late', 9), event('soon', 2), event('won', 5, done: true)];
+      expect(PandaEvent.forHome(events, {})?.id, 'won');
+      expect(PandaEvent.forHome(events, {'won'})?.id, 'soon');
+      expect(PandaEvent.forHome([events.last], {'won'}), isNull);
+    });
+
+    Future<FakeV2Api> home(WidgetTester tester, Map<String, dynamic>? given,
+        {double width = 390,
+        String reason = 'plan',
+        int doneMinutes = 5,
+        VoidCallback? onOpen}) async {
+      tester.view.physicalSize = Size(width, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final api = learnerApi();
+      final day = today(reason: reason, doneMinutes: doneMinutes);
+      if (reason == 'getting_started') day['review'] = {'due': 0, 'minutes': 0};
+      api.routes['GET /api/v2/me/today'] = (_) => (200, day);
+      if (given != null) {
+        api.routes['GET /api/v2/me/panda'] = (_) => (200, given);
+      }
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: TodayScreen(
+                  repository: V2RedesignRepository(client: api),
+                  insights: LearningInsightsRepository(client: api),
+                  onOpenPanda: onOpen ?? () {}))));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      return api;
+    }
+
+    for (final width in [320.0, 1280.0]) {
+      testWidgets('says what is left and opens the room at $width',
+          (tester) async {
+        var opened = 0;
+        await home(tester, _given(done: 70),
+            width: width, onOpen: () => opened++);
+        expect(find.text('1 question to go'), findsOneWidget);
+        // Its arrow stands under the one of today's goal.
+        final arrows = find.byIcon(Icons.chevron_right_rounded);
+        expect(tester.getCenter(arrows.at(1)).dx,
+            tester.getCenter(arrows.at(0)).dx);
+        await tester.tap(find.text('Victory Day'));
+        expect(opened, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a won prize is told until the room was opened',
+        (tester) async {
+      await home(tester, _given(done: 71, won: true));
+      expect(find.text('You won a prize!'), findsOneWidget);
+      PandaLook.markSeen(['x']);
+      await tester.pump();
+      expect(find.text('Victory Day'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      PandaLook.debugForget();
+      await open(tester, given: _given(done: 71, won: true));
+      expect(PandaLook.seenEvents, {'x'});
+    });
+
+    testWidgets('is not there on a first day, without an event, or without the panda',
+        (tester) async {
+      await home(tester, _given(), reason: 'getting_started', doneMinutes: 0);
+      expect(find.text('Victory Day'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await home(tester, null);
+      expect(find.text('Start session'), findsOneWidget);
+      expect(find.text('Victory Day'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      Companion.setShown(false);
+      final api = await home(tester, _given());
+      expect(find.text('Victory Day'), findsNothing);
+      expect(api.of('GET', '/api/v2/me/panda'), isEmpty);
+    });
   });
 }

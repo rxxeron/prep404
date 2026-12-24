@@ -106,6 +106,10 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
     if (!mounted || json == null) return;
     final given = PandaGiven.read(json);
     PandaLook.keepOwned(given.owned);
+    PandaLook.markSeen([
+      for (final e in given.events)
+        if (e.done) e.id
+    ]);
     setState(() {
       _owned = given.owned;
       _events = given.events;

@@ -89,17 +89,31 @@ class PandaLook {
 
   /// What events and gifts gave the learner, as last heard from the server, so
   /// it is there without a connection too.
-  static Set<String> get owned {
+  static Set<String> get owned => _readIds('owned');
+
+  static void keepOwned(Set<String> ids) =>
+      CacheService().write(_key('owned'), jsonEncode(ids.toList()));
+
+  /// The events whose prize the learner has seen in the panda's room.
+  static Set<String> get seenEvents => _readIds('seen');
+  static final ValueNotifier<int> seenChanges = ValueNotifier(0);
+
+  static void markSeen(Iterable<String> events) {
+    final before = seenEvents;
+    final all = {...before, ...events};
+    if (all.length == before.length) return;
+    CacheService().write(_key('seen'), jsonEncode(all.toList()));
+    seenChanges.value++;
+  }
+
+  static Set<String> _readIds(String what) {
     try {
       return Set<String>.from(
-          jsonDecode(CacheService().read<String>(_key('owned')) ?? '') as List);
+          jsonDecode(CacheService().read<String>(_key(what)) ?? '') as List);
     } catch (_) {
       return const {};
     }
   }
-
-  static void keepOwned(Set<String> ids) =>
-      CacheService().write(_key('owned'), jsonEncode(ids.toList()));
 
   static PandaLook _read(String owner) {
     try {
@@ -120,6 +134,7 @@ class PandaLook {
       CacheService().remove(_key('look'));
       CacheService().remove(_key('best'));
       CacheService().remove(_key('owned'));
+      CacheService().remove(_key('seen'));
     }
     _readFor = null;
   }
