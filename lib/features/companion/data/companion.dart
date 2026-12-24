@@ -190,7 +190,9 @@ class Companion {
   /// A small picture of something it can wear, or of a room.
   static String thumbUrl(String id) => '$baseUrl/thumb/$id.webp';
 
-  static String stillUrl(PandaMood mood) => '$baseUrl/still/${mood.name}.webp';
+  /// The panda's picture, or a layer for it with [thing] on.
+  static String stillUrl(PandaMood mood, [String? thing]) =>
+      '$baseUrl/still/${mood.name}${thing == null ? '' : '/$thing'}.webp';
 
   // ---- short clips for practice
 

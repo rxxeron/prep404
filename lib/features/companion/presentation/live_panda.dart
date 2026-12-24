@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/localization/app_strings.dart';
 import '../data/companion.dart';
 import '../data/panda_look.dart';
+import 'panda_still.dart';
 import 'panda_frame.dart';
 import 'panda_frame_api.dart';
 
@@ -101,7 +102,10 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (!identical(old.act, widget.act)) _sendAct();
   }
 
-  void _dress() => _send?.call(PandaLook.saved.value.toMessage());
+  void _dress() {
+    _send?.call(PandaLook.saved.value.toMessage());
+    if (!_ready || _failed) setState(() {});
+  }
 
   PandaAct? _done;
 
@@ -170,6 +174,9 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     }
     return Semantics(
       image: true,
+      // For a keyboard or a screen reader too.
+      button: widget.onTap != null,
+      onTap: widget.onTap,
       label: switch (mood) {
         PandaMood.sleepy =>
           context.tr('Your panda, a bit sleepy', 'তোমার পান্ডা, একটু ঘুম ঘুম'),
@@ -189,18 +196,13 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
             fit: StackFit.expand,
             children: [
               if (!(live && _ready))
-                Image.network(
-                  picture,
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                  excludeFromSemantics: true,
-                  errorBuilder: (_, __, ___) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && !_missing.contains(picture)) {
-                        setState(() => _missing.add(picture));
-                      }
-                    });
-                    return const SizedBox.shrink();
+                PandaStill(
+                  mood: mood,
+                  look: PandaLook.saved.value,
+                  onMissing: () {
+                    if (mounted && !_missing.contains(picture)) {
+                      setState(() => _missing.add(picture));
+                    }
                   },
                 ),
               if (live) IgnorePointer(child: _frame()),

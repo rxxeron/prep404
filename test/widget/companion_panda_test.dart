@@ -1,14 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/app_bootstrap_repository.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/companion/data/companion.dart';
+import 'package:prep404/features/companion/data/panda_look.dart';
 import 'package:prep404/features/companion/presentation/live_panda.dart';
+import 'package:prep404/features/companion/presentation/panda_still.dart';
 import 'package:prep404/features/companion/presentation/panda_frame_api.dart';
 import 'package:prep404/features/companion/presentation/panda_peek.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_session_screen.dart';
@@ -35,6 +40,33 @@ TodaySnapshot _today({int done = 0, int streak = 4, int due = 8}) =>
         title: 'Units & Dimensions',
       ),
     );
+
+/// Answers every picture with [_dot]; tests have no network.
+class _Pictures extends Fake implements HttpClient {
+  @override
+  set autoUncompress(bool _) {}
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _Request();
+}
+
+class _Request extends Fake implements HttpClientRequest {
+  @override
+  Future<HttpClientResponse> close() async => _Response();
+}
+
+class _Response extends Fake implements HttpClientResponse {
+  @override
+  int get statusCode => 200;
+  @override
+  int get contentLength => _dot.length;
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+  @override
+  StreamSubscription<List<int>> listen(void Function(List<int>)? onData,
+          {Function? onError, void Function()? onDone, bool? cancelOnError}) =>
+      Stream<List<int>>.value(_dot).listen(onData, onDone: onDone);
+}
 
 void main() {
   void remote(Object? value) => CacheService().write(
@@ -75,12 +107,32 @@ void main() {
 
   test('only messages from the panda page are read', () {
     expect(readPandaMessage('{"panda":1,"type":"ready"}')?['type'], 'ready');
-    for (final junk in [null, 5, '', '{', '[]', '{"type":"ready"}', 'x' * 3000]) {
+    for (final junk in [
+      null,
+      5,
+      '',
+      '{',
+      '[]',
+      '{"type":"ready"}',
+      'x' * 3000
+    ]) {
       expect(readPandaMessage(junk), isNull);
     }
   });
 
   group('Home', () {
+    /// The setting has to be back before the test ends, also when it fails.
+    Future<void> withPictures(Future<void> Function() body) async {
+      debugNetworkImageHttpClientProvider = _Pictures.new;
+      try {
+        await body();
+      } finally {
+        debugNetworkImageHttpClientProvider = null;
+        imageCache.clear();
+        imageCache.clearLiveImages();
+      }
+    }
+
     Future<void> show(WidgetTester tester, {double width = 400}) async {
       tester.view.physicalSize = Size(width, 900);
       tester.view.devicePixelRatio = 1;
@@ -95,6 +147,50 @@ void main() {
       expect(find.byType(LivePanda), findsOneWidget);
       expect(find.text('Units & Dimensions'), findsOneWidget);
       expect(find.text('Start session'), findsOneWidget);
+    });
+
+    testWidgets('the picture wears the saved look, and follows a new one',
+        (tester) async {
+      await withPictures(() async {
+        addTearDown(PandaLook.debugForget);
+        List<String> urls() => [
+              for (final i in tester.widgetList<Image>(find.descendant(
+                  of: find.byType(PandaStill), matching: find.byType(Image))))
+                (i.image as NetworkImage).url.split('/still/').last
+            ];
+        PandaLook.adopt(const PandaLook(items: {'head': 'cap', 'back': 'bag'}));
+        await show(tester);
+        final mood = urls().first;
+        expect(urls(), [
+          mood,
+          for (final id in ['bag', 'cap']) mood.replaceAll('.webp', '/$id.webp')
+        ]);
+        PandaLook.adopt(const PandaLook(items: {'hand': 'balloon'}));
+        await tester.pump();
+        // Instead of the panda with its pencil, not on top of it.
+        expect(urls().first, mood.replaceAll('.webp', '/balloon.webp'));
+      });
+    });
+
+    testWidgets('a screen reader can open the panda', (tester) async {
+      await withPictures(() async {
+        final handle = tester.ensureSemantics();
+        var opened = 0;
+        await tester.pumpWidget(MaterialApp(
+            home: Scaffold(
+                body: TodayScreen(
+                    initialSnapshot: _today(), onOpenPanda: () => opened++))));
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+        final node = tester.getSemantics(find.byType(LivePanda));
+        node.owner!.performAction(node.id, SemanticsAction.tap);
+        expect(opened, 1);
+        expect(node.label, startsWith('Your panda'));
+        await tester.tap(find.byType(LivePanda));
+        expect(opened, 2);
+        handle.dispose();
+      });
     });
 
     testWidgets('fits a small phone', (tester) async {
