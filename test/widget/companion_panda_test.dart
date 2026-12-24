@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/app_bootstrap_repository.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
@@ -190,6 +191,46 @@ void main() {
         await tester.tap(find.byType(LivePanda));
         expect(opened, 2);
         handle.dispose();
+      });
+    });
+
+    testWidgets('Tab reaches the panda, and Enter and Space open it',
+        (tester) async {
+      await withPictures(() async {
+        var opened = 0;
+        await tester.pumpWidget(MaterialApp(
+            home: Scaffold(
+                body: LivePanda(
+                    width: 140,
+                    onTap: () => opened++,
+                    day: const PandaDay(
+                        streak: 1, doneMinutes: 0, goalMinutes: 20, due: 0)))));
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(opened, 0);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        expect(opened, 2);
+      });
+    });
+
+    testWidgets('a look with another picture brings a missing panda back',
+        (tester) async {
+      addTearDown(PandaLook.debugForget);
+      await show(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(PandaStill), findsNothing);
+      await withPictures(() async {
+        PandaLook.adopt(const PandaLook(items: {'hand': 'balloon'}));
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(PandaStill), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
       });
     });
 

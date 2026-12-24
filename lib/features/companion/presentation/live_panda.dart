@@ -161,7 +161,10 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final mood = widget.day.mood;
-    final picture = Companion.stillUrl(mood);
+    // The one that decides whether there is a panda to show: with something in
+    // its hand it is another picture.
+    final look = PandaLook.saved.value;
+    final picture = Companion.stillUrl(mood, look.items['hand']);
     final live = !_failed && !_calm && pandaFrameSupported;
     if (_missing.contains(picture) && !(live && _ready)) {
       // Keep the frame loading, without holding an empty space open.
@@ -172,9 +175,8 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
             ])
           : widget.instead;
     }
-    return Semantics(
+    final panda = Semantics(
       image: true,
-      // For a keyboard or a screen reader too.
       button: widget.onTap != null,
       onTap: widget.onTap,
       label: switch (mood) {
@@ -198,7 +200,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
               if (!(live && _ready))
                 PandaStill(
                   mood: mood,
-                  look: PandaLook.saved.value,
+                  look: look,
                   onMissing: () {
                     if (mounted && !_missing.contains(picture)) {
                       setState(() => _missing.add(picture));
@@ -211,6 +213,20 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
         ),
       ),
     );
+    final onTap = widget.onTap;
+    if (onTap == null) return panda;
+    // Tab reaches it, and Enter or Space opens it.
+    return MergeSemantics(
+        child: FocusableActionDetector(
+      mouseCursor: SystemMouseCursors.click,
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+          onTap();
+          return null;
+        }),
+      },
+      child: panda,
+    ));
   }
 
   final GlobalKey _frameKey = GlobalKey();
