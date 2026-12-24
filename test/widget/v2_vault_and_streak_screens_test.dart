@@ -128,7 +128,7 @@ void main() {
     expect(find.text('Analogy'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
     expect(find.text('3 to fix'), findsOneWidget);
-    expect(find.text('Practise These (3)'), findsOneWidget);
+    expect(find.text('Practise New Questions (3)'), findsOneWidget);
     expect(
         find.text('176 more questions are in an exam that is still open. '
             'The first comes here on 14 Jan, 8:06 PM.'),
@@ -137,7 +137,7 @@ void main() {
     // Every one is still held back by a running exam: say so.
     _allReserved = true;
     addTearDown(() => _allReserved = false);
-    await tester.tap(find.text('Practise These (3)'));
+    await tester.tap(find.text('Practise New Questions (3)'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('These questions open when the live exam closes.'),

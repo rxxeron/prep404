@@ -130,6 +130,7 @@ void main() {
     expect(starts(api).last.body, {
       'mode': 'vault',
       'questionIds': ['q1'],
+      'newQuestions': true,
     });
   });
 

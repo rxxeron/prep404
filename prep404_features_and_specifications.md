@@ -329,7 +329,7 @@ stateDiagram-v2
 - **User-Specific Mistake & Skipped Vault (`GET /api/v2/me/vault/summary`, `GET /api/v2/me/vault`)**:
   - The progress service adds a question when a graded exam or practice session has it wrong or skipped, and takes it out when the student gets it right in a later graded session. The app never writes to the vault itself.
   - **Weak Topics**: topics with open questions, with their wrong and skipped counts and an "N to fix" badge. Names come from `GET /api/v2/curriculum/tree`.
-  - **Practise These**: opens a graded practice session (`POST /api/v2/practice/sessions`, mode `vault`) with up to 15 of that topic's own missed questions. The vault reloads on return.
+  - **Practise New Questions**: opens a graded practice session (`POST /api/v2/practice/sessions`, mode `vault`, `newQuestions: true`) with a new question on the same topic for each of up to 15 missed ones: never a copy of a missed one, unseen first, then the same difficulty. A right answer clears the mistake it stands for; a wrong one keeps it open. A topic with nothing else to give returns the missed question itself. The vault reloads on return.
   - **Mistakes and Skipped lists**: question, right answer and explanation from `GET /api/v2/questions/review-cards`. Questions of an exam that is still open are left out of the counts, the lists, due reviews and the next step on Home, because nobody can practise them yet. A note says how many there are and when the first one comes back (`locked` in the server's answers). A failed load says so rather than showing an empty vault.
 - **FSRS Spaced Repetition Integration**: Memory stability bars indicating retention decay:
   - **Fresh / Mastered (90–100%)**: Emerald Green `#10B981`
