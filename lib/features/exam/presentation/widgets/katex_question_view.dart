@@ -4,6 +4,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/latex_sanitizer.dart';
+import '../../../../core/widgets/translated_question.dart';
 import 'question_report_button.dart';
 
 /// Renders complex math & science examination questions with native KaTeX.
@@ -17,6 +18,10 @@ class KaTeXQuestionView extends StatelessWidget {
   final Map<String, int>? peerOptionDistribution;
   final VoidCallback? onRequestHint;
 
+  /// Beside the number, and a line under it.
+  final Widget? headerAction;
+  final Widget? headerNote;
+
   const KaTeXQuestionView({
     super.key,
     required this.question,
@@ -27,6 +32,8 @@ class KaTeXQuestionView extends StatelessWidget {
     this.isOmrMode = false,
     this.peerOptionDistribution,
     this.onRequestHint,
+    this.headerAction,
+    this.headerNote,
   });
 
   @override
@@ -47,8 +54,13 @@ class KaTeXQuestionView extends StatelessWidget {
           children: [
             // Question Header with number badge and marks
             if (questionNumber != null) ...[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // The buttons go under the number when a phone is too narrow.
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -74,6 +86,7 @@ class KaTeXQuestionView extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (headerAction != null) headerAction!,
                       if (onRequestHint != null) ...[
                         InkWell(
                           onTap: onRequestHint,
@@ -130,8 +143,9 @@ class KaTeXQuestionView extends StatelessWidget {
                     ],
                   ),
                 ],
-              ),
+              )),
               const SizedBox(height: 14),
+              if (headerNote != null) headerNote!,
             ],
 
             // Reading Passage / Stimulus Context
@@ -651,4 +665,36 @@ class MathTextSpan extends StatelessWidget {
 
     return Text.rich(TextSpan(style: baseStyle, children: spans));
   }
+}
+
+/// The same question with a button to read it in the other language.
+class TranslatableQuestionView extends StatelessWidget {
+  final Question question;
+  final KaTeXQuestionView Function(
+      Question question, Widget? headerAction, Widget? headerNote) builder;
+
+  const TranslatableQuestionView(
+      {super.key, required this.question, required this.builder});
+
+  @override
+  Widget build(BuildContext context) => TranslatedQuestion(
+        stem: question.text,
+        options: [for (final o in question.options) o.text],
+        subject: question.subjectId,
+        builder: (context, text, button, note) => builder(
+          question.copyWith(
+            text: text.stem,
+            options: [
+              for (final (i, o) in question.options.indexed)
+                QuestionOption(
+                    id: o.id,
+                    text: text.options[i],
+                    hasMath: o.hasMath,
+                    isCorrect: o.isCorrect),
+            ],
+          ),
+          button,
+          note,
+        ),
+      );
 }

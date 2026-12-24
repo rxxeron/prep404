@@ -6,11 +6,13 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/repositories/translation_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/jump_list.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
+import '../../../../core/widgets/translated_question.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 import '../../../companion/data/companion.dart';
@@ -578,6 +580,18 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   }
 
   Widget _card(BuildContext context, RedesignColors c, int i) {
+    final item = _session!.items[i];
+    return TranslatedQuestion(
+      stem: item.stem,
+      options: [for (final o in item.options) o.body],
+      subject: _topics[item.topicId]?.subjectCode ?? '',
+      builder: (context, text, button, note) =>
+          _cardIn(context, c, i, text, button, note),
+    );
+  }
+
+  Widget _cardIn(BuildContext context, RedesignColors c, int i,
+      TranslatedText text, Widget? translate, Widget? note) {
     final items = _session!.items;
     final item = items[i];
     final at = item.position;
@@ -601,6 +615,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
                   style: RedesignTypography.bodyCaption(c.textMuted),
                 ),
               ),
+              if (translate != null) translate,
               if (verdict == null)
                 TextButton.icon(
                   onPressed: () => _openHints(item),
@@ -610,17 +625,19 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
             ],
           ),
           const SizedBox(height: RedesignSpacing.s8),
-          if (item.passage case final text?) PassageBox(text),
-          QuestionText(item.stem,
+          if (note != null) note,
+          if (item.passage case final passage?) PassageBox(passage),
+          QuestionText(text.stem,
               style: RedesignTypography.banglaTitle(c.textPrimary)),
           const SizedBox(height: RedesignSpacing.s16),
-          for (final o in item.options)
+          for (final (n, o) in item.options.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: RedesignSpacing.s12),
               child: RedesignOptionTile(
                 letter: _letter(item, o.pos),
-                option: o.body,
-                contentBuilder: (style) => QuestionText(o.body, style: style),
+                option: text.options[n],
+                contentBuilder: (style) =>
+                    QuestionText(text.options[n], style: style),
                 state: _optionState(item, o.pos),
                 onTap: verdict != null || _checking == at
                     ? null
@@ -631,7 +648,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
             key: _touched == at ? _under : null,
             child: verdict != null
                 ? _withPanda(
-                    item, verdict, _feedback(context, c, item, verdict))
+                    item, verdict, _feedback(context, c, item, verdict, text))
                 : _selected[at] == null
                     ? const SizedBox.shrink()
                     : _checkArea(context, item),
@@ -703,13 +720,13 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   }
 
   Widget _feedback(BuildContext context, RedesignColors c, PracticeItem item,
-      PracticeVerdict verdict) {
+      PracticeVerdict verdict, TranslatedText text) {
     final next =
         _lastChecked == item.position ? _nextLeft(item.position) : null;
     final right = verdict.correct;
-    final answer = item.options
-        .where((o) => o.pos == verdict.correctOption)
-        .map((o) => '${_letter(item, o.pos)}) ${o.body}')
+    final answer = item.options.indexed
+        .where((o) => o.$2.pos == verdict.correctOption)
+        .map((o) => '${_letter(item, o.$2.pos)}) ${text.options[o.$1]}')
         .firstOrNull;
     final (Color bg, Color fg, String headline) = switch (right) {
       true => (
