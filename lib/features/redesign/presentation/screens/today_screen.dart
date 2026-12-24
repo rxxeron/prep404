@@ -9,7 +9,7 @@ import '../../../companion/data/panda_events.dart';
 import '../../../companion/data/panda_look.dart';
 import '../../../companion/data/panda_sync.dart';
 import '../../../companion/data/panda_tour_plan.dart';
-import '../../../companion/presentation/live_panda.dart';
+import '../../../companion/presentation/panda_at_home.dart';
 import '../../../companion/presentation/panda_tour.dart';
 import '../../../dashboard/presentation/widgets/dashboard_home_sections.dart';
 import '../../../../core/localization/app_strings.dart';
@@ -167,8 +167,9 @@ class _TodayScreenState extends State<TodayScreen> {
 
   String _greetingText() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return context.tr('Good morning', 'সুপ্রভাত');
-    if (hour < 17) return context.tr('Good afternoon', 'শুভ অপরাহ্ণ');
+    // Somebody up after midnight has not started the morning yet.
+    if (hour >= 5 && hour < 12) return context.tr('Good morning', 'সুপ্রভাত');
+    if (hour >= 12 && hour < 17) return context.tr('Good afternoon', 'শুভ অপরাহ্ণ');
     return context.tr('Good evening', 'শুভ সন্ধ্যা');
   }
 
@@ -358,11 +359,9 @@ class _TodayScreenState extends State<TodayScreen> {
                   Expanded(child: words),
                   Transform.translate(
                     offset: const Offset(0, 1),
-                    child: LivePanda(
-                      width: box.maxWidth < 290 ? 108 : 140,
+                    child: PandaAtHome(
+                      width: box.maxWidth < 290 ? 122 : 158,
                       active: widget.isInFront,
-                      // Home comes first: it is there to start studying.
-                      startAfter: const Duration(seconds: 2),
                       onTap: widget.onOpenPanda,
                       day: PandaDay(
                         streak: _snapshot.streak.current,

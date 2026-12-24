@@ -11,7 +11,8 @@ class PandaStill extends StatelessWidget {
   /// pencil away, so that picture replaces the whole panda.
   static const _places = ['back', 'chest', 'scarf', 'ears', 'face', 'head'];
 
-  final PandaMood mood;
+  /// A mood, or `sleeping`.
+  final String pose;
   final PandaLook look;
 
   /// The panda itself could not be loaded.
@@ -20,7 +21,7 @@ class PandaStill extends StatelessWidget {
 
   const PandaStill({
     super.key,
-    required this.mood,
+    required this.pose,
     required this.look,
     this.onMissing,
     this.label,
@@ -29,7 +30,7 @@ class PandaStill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hand = look.items['hand'];
-    final plain = _image(Companion.stillUrl(mood), onMissing: onMissing);
+    final plain = _image(Companion.stillUrl(pose), onMissing: onMissing);
     return Semantics(
       image: label != null,
       label: label,
@@ -37,10 +38,10 @@ class PandaStill extends StatelessWidget {
         if (hand == null)
           plain
         else
-          _image(Companion.stillUrl(mood, hand), instead: plain),
+          _image(Companion.stillUrl(pose, hand), instead: plain),
         for (final place in _places)
           if (look.items[place] case final id?)
-            _image(Companion.stillUrl(mood, id)),
+            _image(Companion.stillUrl(pose, id)),
       ]),
     );
   }

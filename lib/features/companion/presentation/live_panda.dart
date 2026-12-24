@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/localization/app_strings.dart';
 import '../data/companion.dart';
 import '../data/panda_look.dart';
+import '../data/panda_time.dart';
 import 'panda_still.dart';
 import 'panda_frame.dart';
 import 'panda_frame_api.dart';
@@ -41,11 +42,19 @@ class LivePanda extends StatefulWidget {
     this.onLive,
     this.instead = const SizedBox.shrink(),
     this.startAfter = Duration.zero,
+    this.time,
+    this.onShown,
   });
 
   /// Building the panda is heavy work. A page that has to be usable at once
   /// shows the picture first and starts the live one this much later.
   final Duration startAfter;
+
+  /// Morning, afternoon or night; null where the hour does not matter.
+  final PandaTime? time;
+
+  /// Whether there is a panda to see; without one, what is around it can go.
+  final ValueChanged<bool>? onShown;
 
   double get height => width * 15 / 14;
 
@@ -112,6 +121,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (!_ready) return;
     if (old.day != widget.day) _send?.call(widget.day.toMessage());
     if (old.active != widget.active) _sendActive();
+    if (old.time != widget.time) _sendTime();
     if (!identical(old.act, widget.act)) _sendAct();
   }
 
@@ -120,6 +130,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (!_ready || _failed) setState(() {});
   }
 
+  bool _shown = true;
   PandaAct? _done;
 
   /// A new live frame gets the outfit back, but does not repeat the move.
@@ -129,6 +140,11 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
       if (!again || message['type'] == 'wear') _send?.call(message);
     }
     _done = widget.act;
+  }
+
+  void _sendTime() {
+    final time = widget.time;
+    if (time != null) _send?.call({'type': 'time', 'id': time.name});
   }
 
   void _sendActive() => _send?.call({'type': 'pause', 'on': !widget.active});
@@ -147,6 +163,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
         _giveUp?.cancel();
         _send?.call(widget.day.toMessage());
         _sendActive();
+        _sendTime();
         _dress();
         _sendAct();
         setState(() => _ready = true);
@@ -176,10 +193,20 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     final mood = widget.day.mood;
     // The one that decides whether there is a panda to show: with something in
     // its hand it is another picture.
-    final look = PandaLook.saved.value;
-    final picture = Companion.stillUrl(mood, look.items['hand']);
+    final look =
+        widget.time?.on(PandaLook.saved.value) ?? PandaLook.saved.value;
+    final asleep = widget.time?.asleep ?? false;
+    final pose = asleep ? 'sleeping' : mood.name;
+    final picture = Companion.stillUrl(pose, look.items['hand']);
     final live = _started && !_failed && !_calm && pandaFrameSupported;
-    if (_missing.contains(picture) && !(live && _ready)) {
+    final shown = !_missing.contains(picture) || (live && _ready);
+    if (_shown != shown) {
+      _shown = shown;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onShown?.call(shown);
+      });
+    }
+    if (!shown) {
       // Keep the frame loading, without holding an empty space open.
       return live
           ? Stack(children: [
@@ -193,6 +220,8 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
       button: widget.onTap != null,
       onTap: widget.onTap,
       label: switch (mood) {
+        _ when asleep =>
+          context.tr('Your panda, asleep', 'তোমার পান্ডা, ঘুমাচ্ছে'),
         PandaMood.sleepy =>
           context.tr('Your panda, a bit sleepy', 'তোমার পান্ডা, একটু ঘুম ঘুম'),
         PandaMood.happy =>
@@ -212,7 +241,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
             children: [
               if (!(live && _ready))
                 PandaStill(
-                  mood: mood,
+                  pose: pose,
                   look: look,
                   onMissing: () {
                     if (mounted && !_missing.contains(picture)) {

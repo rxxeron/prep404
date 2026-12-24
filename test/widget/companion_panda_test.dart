@@ -13,7 +13,9 @@ import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/features/companion/data/companion.dart';
 import 'package:prep404/features/companion/data/panda_look.dart';
+import 'package:prep404/features/companion/data/panda_time.dart';
 import 'package:prep404/features/companion/presentation/live_panda.dart';
+import 'package:prep404/features/companion/presentation/panda_at_home.dart';
 import 'package:prep404/features/companion/presentation/panda_still.dart';
 import 'package:prep404/features/companion/presentation/panda_frame_api.dart';
 import 'package:prep404/features/companion/presentation/panda_peek.dart';
@@ -79,6 +81,7 @@ void main() {
 
   setUp(() {
     remote(null);
+    PandaTime.debugNow = () => DateTime(2026, 12, 25, 14);
     Companion.setShown(true);
     Companion.debugSetClip('right', _dot);
     Companion.debugSetClip('wrong', _dot);
@@ -103,6 +106,48 @@ void main() {
           const PandaDay(streak: 0, doneMinutes: 5, goalMinutes: 0, due: 3)
               .energy,
           25);
+    });
+  });
+
+  group('morning, afternoon and night', () {
+    test('by the hour of the learner', () {
+      PandaTime at(int h, [int m = 0]) =>
+          PandaTime.at(DateTime(2026, 12, 25, h, m));
+      expect([at(4, 59), at(5), at(11, 59)],
+          [PandaTime.night, PandaTime.morning, PandaTime.morning]);
+      expect([
+        at(12),
+        at(17, 59),
+        at(18),
+        at(0)
+      ], [
+        PandaTime.afternoon,
+        PandaTime.afternoon,
+        PandaTime.night,
+        PandaTime.night
+      ]);
+    });
+
+    test('knows when the next one starts, also over midnight', () {
+      Duration from(int h, int m) {
+        PandaTime.debugNow = () => DateTime(2026, 12, 31, h, m);
+        return PandaTime.untilNext;
+      }
+
+      expect(from(3, 30), const Duration(hours: 1, minutes: 30));
+      expect(from(5, 0), const Duration(hours: 7));
+      expect(from(17, 59), const Duration(minutes: 1));
+      expect(from(22, 0), const Duration(hours: 7));
+    });
+
+    test('what the learner chose stays, only empty places are filled', () {
+      const mine = PandaLook(items: {'head': 'cap', 'face': 'glasses'});
+      expect(PandaTime.night.on(mine), mine);
+      expect(PandaTime.morning.on(mine).items,
+          {'hand': 'tea_cup', 'head': 'cap', 'face': 'glasses'});
+      expect(PandaTime.afternoon.on(mine), mine);
+      expect(
+          PandaTime.night.on(const PandaLook()).items, {'head': 'cap_night'});
     });
   });
 
@@ -173,6 +218,31 @@ void main() {
       });
     });
 
+    testWidgets('has its sky, and falls asleep at six while Home is open',
+        (tester) async {
+      await withPictures(() async {
+        var now = DateTime(2026, 12, 25, 17, 59, 30);
+        PandaTime.debugNow = () => now;
+        List<String> urls() => [
+              for (final i in tester.widgetList<Image>(find.descendant(
+                  of: find.byType(PandaAtHome), matching: find.byType(Image))))
+                (i.image as NetworkImage).url.split('.app/').last
+            ];
+        await show(tester);
+        expect(urls().first, 'sky/afternoon.webp');
+        expect(urls()[1], isNot(contains('sleeping')));
+        now = DateTime(2026, 12, 25, 18, 0, 1);
+        await tester.pump(const Duration(seconds: 32));
+        await tester.pump();
+        expect(urls(), [
+          'sky/night.webp',
+          'still/sleeping.webp',
+          'still/sleeping/cap_night.webp'
+        ]);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+
     testWidgets('a screen reader can open the panda', (tester) async {
       await withPictures(() async {
         final handle = tester.ensureSemantics();
@@ -237,7 +307,7 @@ void main() {
     testWidgets('fits a small phone', (tester) async {
       await show(tester, width: 320);
       expect(tester.takeException(), isNull);
-      expect(tester.widget<LivePanda>(find.byType(LivePanda)).width, 108);
+      expect(tester.widget<PandaAtHome>(find.byType(PandaAtHome)).width, 122);
     });
 
     testWidgets('gives its space back when no picture loads', (tester) async {
@@ -294,7 +364,7 @@ void main() {
     await show(8);
     expect(
       tester.widget<Image>(find.byType(Image)).image,
-      NetworkImage(Companion.stillUrl(PandaMood.happy)),
+      NetworkImage(Companion.stillUrl(PandaMood.happy.name)),
     );
   });
 
