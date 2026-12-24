@@ -9,6 +9,7 @@ import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
 import '../widgets/plan_levels.dart';
 import '../widgets/question_text.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// "Find your starting point": a short test for one exam that gets harder or
 /// easier with the answers. No negative marking, no rank, no pass or fail.
@@ -145,7 +146,10 @@ class _StartTestScreenState extends State<StartTestScreen> {
   String _subject(String code) => _subjects[code] ?? code;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'studyPlan', builder: _page);
+
+  Widget _page(BuildContext context) {
     final c = RedesignColors.of(context);
     final test = _test;
     final asking = test?.question != null;

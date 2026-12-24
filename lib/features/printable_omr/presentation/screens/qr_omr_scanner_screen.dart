@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/repositories/printable_omr_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'omr_pack_result_screen.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// Scans a Prep404 printable OMR QR code or accepts its short set code.
 class QrOmrScannerScreen extends StatefulWidget {
@@ -53,7 +54,10 @@ class _QrOmrScannerScreenState extends State<QrOmrScannerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'omrScanner', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
 
     return Scaffold(

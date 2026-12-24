@@ -8,6 +8,7 @@ import '../../../../core/widgets/redesign_components.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 import '../../../insights/presentation/screens/focused_practice_screen.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 class MistakeVaultScreen extends StatefulWidget {
   final String? userId;
@@ -125,7 +126,10 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'mistakeVault', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
 
     return Scaffold(

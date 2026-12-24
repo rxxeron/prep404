@@ -13,6 +13,7 @@ import '../widgets/national_leaderboard_view.dart';
 import '../widgets/past_exams_view.dart';
 import '../widgets/daily_exam_live_card.dart';
 import '../widgets/daily_exam_university_filter.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 class DailyExamArenaScreen extends StatefulWidget {
   final String? userId;
@@ -174,7 +175,10 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'exams', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
 
     return ValueListenableBuilder<String>(

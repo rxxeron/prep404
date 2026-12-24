@@ -9,6 +9,8 @@ import '../ai_words.dart';
 import '../widgets/prep_markdown_math_view.dart';
 import '../../../human_mentor/presentation/screens/ask_mentor_sheet.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/services/remote_config_service.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// Chat with Bhaiya, the AI study helper, in English, Bangla or Banglish. While
 /// there is no answer it says why: waiting in line, waking up or thinking.
@@ -104,7 +106,12 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
       await _openSession(widget.initialSessionId!);
     } else if (widget.initialPrompt != null && widget.initialPrompt!.isNotEmpty) {
       setState(() => _isLoadingHistory = false);
-      await _sendMessage(widget.initialPrompt!);
+      if (RemoteConfigService().isFeatureEnabled('aiBhaiya')) {
+        await _sendMessage(widget.initialPrompt!);
+      } else {
+        // Not sent behind the notice; it waits here until the tutor is back.
+        _inputController.text = widget.initialPrompt!;
+      }
     } else {
       setState(() => _isLoadingHistory = false);
     }
@@ -398,7 +405,10 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'aiBhaiya', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
 
     return Scaffold(
