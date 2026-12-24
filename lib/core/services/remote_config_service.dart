@@ -51,8 +51,24 @@ class RemoteConfigService extends ChangeNotifier {
   /// Defaults to `true` when unset or offline so cached features keep working.
   bool isFeatureEnabled(String featureKey) => _features[featureKey] ?? true;
 
-  Future<void> refresh() async {
-    if (_refreshing) return;
+  Future<void>? _running;
+  DateTime? _readAt;
+
+  /// Asks the server for the current switches. Several calls share one request.
+  Future<void> refresh() =>
+      _running ??= _read().whenComplete(() => _running = null);
+
+  /// The same, unless they were read in the last minute. Before the first
+  /// answer it only waits for a request that is already on its way.
+  Future<void> refreshIfOld() async {
+    final at = _readAt;
+    if (at == null) return _running;
+    if (DateTime.now().difference(at) > const Duration(minutes: 1)) {
+      await refresh();
+    }
+  }
+
+  Future<void> _read() async {
     _refreshing = true;
     notifyListeners();
     try {
@@ -78,6 +94,7 @@ class RemoteConfigService extends ChangeNotifier {
                 }
               }
               _loaded = true;
+              _readAt = DateTime.now();
               break;
             }
           }

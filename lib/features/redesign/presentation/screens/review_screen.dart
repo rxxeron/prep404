@@ -13,6 +13,7 @@ import '../../../companion/presentation/live_panda.dart';
 import '../../learner_refresh.dart';
 import '../widgets/passage_box.dart';
 import '../widgets/question_text.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// R06 Review · plain-language ratings + L08 Review · all done.
 class ReviewScreen extends StatefulWidget {
@@ -131,7 +132,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'mistakeVault', builder: _page);
+
+  Widget _page(BuildContext context) {
     final c = RedesignColors.of(context);
 
     if (_isLoading) {

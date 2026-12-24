@@ -7,6 +7,7 @@ import '../../../../core/utils/dhaka_time.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../widgets/exam_tiles.dart';
 import 'live_model_test_screen.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// The exams the server lists as open now or opening soon, and below them the
 /// papers and model tests that are over, to practise.
@@ -126,7 +127,10 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'exams', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
     // The list is of live and scheduled exams, so one that closes leaves it.
     bool matches(Map<String, dynamic> e) {

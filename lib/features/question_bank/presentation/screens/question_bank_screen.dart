@@ -18,6 +18,7 @@ import '../../../printable_omr/services/printable_omr_launcher.dart';
 import '../../../redesign/presentation/widgets/subject_chapters.dart';
 import 'university_detail_question_bank_screen.dart';
 import 'subject_chapter_directory_screen.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// Private University Question Bank & Model Test Directory (Prep404 UI Pattern)
 class QuestionBankScreen extends StatefulWidget {
@@ -229,7 +230,10 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'questionBank', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
 
     final activeCards = _getActiveCards();

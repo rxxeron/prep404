@@ -69,10 +69,46 @@ class PandaLook {
   }
 
   static void save(PandaLook look) {
+    saves++;
+    CacheService().write(_key('unsent'), true);
+    adopt(look);
+  }
+
+  /// Keeps a [look] that is in the account already.
+  static void adopt(PandaLook look) {
     final notifier = saved;
-    CacheService().write(
-        _key('look'), jsonEncode({'items': look.items, 'room': look.room}));
+    CacheService().write(_key('look'), jsonEncode(look.toJson()));
     notifier.value = look;
+  }
+
+  /// Grows with every look the learner saves here.
+  static int saves = 0;
+
+  /// The last look saved here is not in the account yet.
+  static bool get isUnsent =>
+      CacheService().read<bool>(_key('unsent')) ?? false;
+  static void markSent() => CacheService().remove(_key('unsent'));
+
+  static String get owner => _owner;
+  static bool get hasAccount =>
+      debugHasAccount ?? SupabaseService().currentUser != null;
+
+  @visibleForTesting
+  static bool? debugHasAccount;
+
+  Map<String, Object?> toJson() => {'items': items, 'room': room};
+
+  /// null when it is not a look.
+  static PandaLook? fromJson(Object? json) {
+    try {
+      final map = json as Map;
+      return PandaLook(
+        items: Map<String, String>.from(map['items'] as Map),
+        room: map['room'] as String,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The best streak seen on this device, so nothing earned is ever locked
@@ -117,12 +153,9 @@ class PandaLook {
 
   static PandaLook _read(String owner) {
     try {
-      final raw =
-          jsonDecode(CacheService().read<String>(_key('look', owner)) ?? '');
-      return PandaLook(
-        items: Map<String, String>.from(raw['items'] as Map),
-        room: raw['room'] as String,
-      );
+      return fromJson(jsonDecode(
+              CacheService().read<String>(_key('look', owner)) ?? '')) ??
+          const PandaLook();
     } catch (_) {
       return const PandaLook();
     }
@@ -135,6 +168,7 @@ class PandaLook {
       CacheService().remove(_key('best'));
       CacheService().remove(_key('owned'));
       CacheService().remove(_key('seen'));
+      CacheService().remove(_key('unsent'));
     }
     _readFor = null;
   }
