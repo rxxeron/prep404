@@ -361,6 +361,8 @@ class _TodayScreenState extends State<TodayScreen> {
                     child: LivePanda(
                       width: box.maxWidth < 290 ? 108 : 140,
                       active: widget.isInFront,
+                      // Home comes first: it is there to start studying.
+                      startAfter: const Duration(seconds: 2),
                       onTap: widget.onOpenPanda,
                       day: PandaDay(
                         streak: _snapshot.streak.current,

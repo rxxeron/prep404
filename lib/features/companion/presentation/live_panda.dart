@@ -40,7 +40,12 @@ class LivePanda extends StatefulWidget {
     this.onTap,
     this.onLive,
     this.instead = const SizedBox.shrink(),
+    this.startAfter = Duration.zero,
   });
+
+  /// Building the panda is heavy work. A page that has to be usable at once
+  /// shows the picture first and starts the live one this much later.
+  final Duration startAfter;
 
   double get height => width * 15 / 14;
 
@@ -54,6 +59,8 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   bool _ready = false;
   bool _failed = Companion.preferStill;
   bool _calm = false;
+  late bool _started = widget.startAfter == Duration.zero;
+  Timer? _start;
 
   /// Pictures that could not be loaded.
   final Set<String> _missing = {};
@@ -63,6 +70,11 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     PandaLook.saved.addListener(_dress);
+    if (!_started && pandaFrameSupported) {
+      _start = Timer(widget.startAfter, () {
+        if (mounted) setState(() => _started = true);
+      });
+    }
   }
 
   @override
@@ -89,6 +101,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     PandaLook.saved.removeListener(_dress);
+    _start?.cancel();
     _giveUp?.cancel();
     super.dispose();
   }
@@ -165,7 +178,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     // its hand it is another picture.
     final look = PandaLook.saved.value;
     final picture = Companion.stillUrl(mood, look.items['hand']);
-    final live = !_failed && !_calm && pandaFrameSupported;
+    final live = _started && !_failed && !_calm && pandaFrameSupported;
     if (_missing.contains(picture) && !(live && _ready)) {
       // Keep the frame loading, without holding an empty space open.
       return live
