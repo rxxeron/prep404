@@ -167,6 +167,20 @@ void main() {
         other('For a wavefront the phase of all points is '
             '[তরঙ্গমুখের জন্য সকল বিন্দুর দশা]'),
         isNull);
+    // A term in brackets is no translation, however long it is.
+    expect(
+        other('সরল ছন্দিত স্পন্দন (Simple Harmonic Motion or SHM) এর শর্ত কী?'),
+        'en');
+    // In both languages, but the options are not.
+    expect(
+        other(
+            'Which statement about force is correct? '
+            '[বল সম্পর্কে নিচের কোন বক্তব্যটি সঠিক?]',
+            [
+              'It changes the momentum of an object.',
+              'It is a scalar quantity.'
+            ]),
+        'bn');
     // Nothing but a formula and one word.
     expect(other(r'$\int x\,dx$ = কত?', [r'$x$', r'$x^2$']), isNull);
     // The words may all be in the options.

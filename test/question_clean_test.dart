@@ -23,6 +23,10 @@ void main() {
         'What is the antonym of "sluggish"?'
       ),
       ('বলের মান কত হবে? Ans: D', 'বলের মান কত হবে?'),
+      (
+        'Antonym of "sluggish" is- Ans c][11-12]',
+        'Antonym of "sluggish" is-[11-12]'
+      ),
       ('ক) Aberration খ) Deviation উত্তর: ঘ', 'ক) Aberration খ) Deviation'),
       ('কোনটি কাজ? | উত্তরঃ (d) গোলাকার।', 'কোনটি কাজ?'),
       (
@@ -48,6 +52,9 @@ void main() {
       ('young Explanation: C এখানে under age', 'young'),
       ('a ninety-day #### Correct Answer: D - "a ninety-day"', 'a ninety-day'),
       ('8টি উত্তর: গ মানবদেহে প্রতি পায়ে', '8টি'),
+      ('ভর সংখ্যা ভিন্ন সঠিক উত্তর : ক.', 'ভর সংখ্যা ভিন্ন'),
+      ('[accepted] #### Explanation: it is', '[accepted]'),
+      ('whose --- ### Grammar Review', 'whose'),
     ]) {
       expect(QuestionClean.option(text), clean);
     }
@@ -62,6 +69,8 @@ void main() {
       'কোনটি দ্বারা ব্যাখ্যা করা যায় না?',
       'What is the molarity of the solution?',
       'The answer is blowing in the wind.',
+      'Calculate the speed. [Answer in SI units]',
+      'কম্পাসের কাঁটা কোন দিকে থাকে? [উত্তর মেরু]',
     ]) {
       expect(QuestionClean.stem(s), s);
     }
@@ -70,6 +79,7 @@ void main() {
       'সমাধান প্রক্রিয়া',
       'solve',
       'I didn’t know the answer',
+      'x = 1\n### increment\nx += 1\nprint(x)',
       // The whole option: then there is nothing better to show.
       'Ans: D',
     ]) {

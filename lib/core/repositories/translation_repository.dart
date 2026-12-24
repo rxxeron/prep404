@@ -27,8 +27,9 @@ enum TranslationProblem {
 class TranslationRepository extends ChangeNotifier {
   static TranslationRepository instance = TranslationRepository();
 
-  /// How often to ask whether it is ready: 75 times 4 seconds is five minutes.
-  static const _tries = 75;
+  /// For how long to ask whether it is ready.
+  static const _patience = Duration(minutes: 5);
+  static const _pause = Duration(seconds: 4);
 
   final ResilientApiClient _client;
   final Map<String, TranslatedText> _kept = {};
@@ -103,7 +104,8 @@ class TranslationRepository extends ChangeNotifier {
     });
     var started = false;
     var lost = 0;
-    for (var i = 0; i < _tries; i++) {
+    final watch = Stopwatch()..start();
+    for (var i = 0; _pause * i < _patience && watch.elapsed < _patience; i++) {
       final token = SupabaseService().currentAccessToken;
       http.Response? res;
       try {
@@ -137,7 +139,7 @@ class TranslationRepository extends ChangeNotifier {
         default:
           return TranslationProblem.unavailable;
       }
-      await Future<void>.delayed(const Duration(seconds: 4));
+      await Future<void>.delayed(_pause);
     }
     return TranslationProblem.unavailable;
   }

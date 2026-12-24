@@ -26,17 +26,23 @@ class QuestionLanguage {
           if (!_sign.hasMatch(w.group(0)!)) _bangla.hasMatch(w.group(0)!)
       ];
 
-  static bool _isBoth(List<bool> words) {
+  /// A term in brackets, however long, is no sentence.
+  static final RegExp _sentence = RegExp(
+      r'\b(?:is|are|was|were|be|do|does|did|can|will|has|have|what|which|how|who|whose|where|when|why|find|calculate|determine|if|then)\b',
+      caseSensitive: false);
+
+  /// Whether a text says the same in both languages.
+  static bool _isBoth(String text, List<bool> words) {
     final bangla = words.where((b) => b).length;
     final english = words.length - bangla;
     final less = bangla < english ? bangla : english;
-    return less >= 4 && less * 3 >= words.length;
+    return less >= 4 && less * 3 >= words.length && _sentence.hasMatch(text);
   }
 
   static bool isBangla(String text) {
     if (!_bangla.hasMatch(text)) return false;
     final all = _words(text);
-    if (_isBoth(all)) return all.first;
+    if (_isBoth(text, all)) return all.first;
     // What the sentence itself is written in, without its titles and terms.
     final outside = _words(text.replaceAll(_aside, ' '));
     final words = outside.length < 2 ? all : outside;
@@ -48,11 +54,16 @@ class QuestionLanguage {
   /// হলো …]"), or it has hardly any words.
   static String? other(String stem, List<String> options) {
     final words = _words(stem);
-    if (_isBoth(words)) return null;
+    final below = [for (final o in options) ..._words(o)];
+    if (_isBoth(stem, words)) {
+      // The options may still be in one language only. "Both a & b" is not
+      // worth a translation.
+      if (below.length < 8 || below.toSet().length > 1) return null;
+      return below.first ? 'en' : 'bn';
+    }
     final bangla =
         words.isEmpty ? options.any(_bangla.hasMatch) : isBangla(stem);
-    final all = [...words, for (final o in options) ..._words(o)];
-    if (all.where((b) => b == bangla).length < 2) return null;
+    if ([...words, ...below].where((b) => b == bangla).length < 2) return null;
     return bangla ? 'en' : 'bn';
   }
 }

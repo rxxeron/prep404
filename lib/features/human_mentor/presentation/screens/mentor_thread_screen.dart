@@ -5,7 +5,7 @@ import '../../../../core/repositories/human_mentor_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/latex_sanitizer.dart';
 import '../../../../core/widgets/person_avatar.dart';
-import '../../../ai_mentor/presentation/widgets/prep_markdown_math_view.dart';
+import '../../../exam/presentation/widgets/katex_question_view.dart';
 import 'mentor_requests_screen.dart';
 import '../../../../core/widgets/page_width.dart';
 
@@ -282,7 +282,13 @@ class _MessageText extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = TextStyle(color: context.colors.textPrimary, height: 1.4);
     return LatexSanitizer.needsRichRender(body)
-        ? PrepMarkdownMathView(data: body, baseStyle: style)
+        // Not the markdown view: a person's "- x" is a minus, not a list.
+        ? SelectionArea(
+            child: MathTextSpan(
+                text: body,
+                fontSize: 14,
+                color: context.colors.textPrimary,
+                height: 1.4))
         : SelectableText(body, style: style);
   }
 }

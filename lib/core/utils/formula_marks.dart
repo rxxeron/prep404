@@ -21,7 +21,10 @@ class FormulaMarks {
           // "11.2 × 10^3"
           r'|\d\s*[×xX*]\s*10\s*\^');
   static final RegExp _marked = RegExp(
-      r'\$\$[\s\S]+?\$\$|(?<!\\)\$[^$\n]+?(?<!\\)\$|\\\(.+?\\\)|\\\[[\s\S]+?\\\]');
+      r'\$\$[\s\S]+?\$\$|(?<!\\)\$[^$\n]+?(?<!\\)\$|\\\(.+?\\\)|\\\[[\s\S]+?\\\]'
+      // Code: `a_1`, or a block of it. LaTeX in there is a formula after all.
+      r'|```(?![^`]*\\[A-Za-z]{2})[^`]+```'
+      r'|(?<![\w`])`(?![^`\n]*\\[A-Za-z]{2})[^`\n]+`(?![\w`])');
   static final RegExp _program = RegExp(
       r'printf|scanf|\bcout\b|\bcin\b|#include|\bmain\s*\('
       r'|\b(?:int|float|char|double)\s+[a-z_]\w*\s*[;=,\[]|`[^`\n]*(?:<[a-z/]|\\n)[^`\n]*`');
@@ -52,7 +55,10 @@ class FormulaMarks {
         _nameOnly.hasMatch(source)) {
       return source;
     }
-    var text = _tags(source.replaceAll(RegExp(r'```(?:latex|tex)?'), ' '));
+    var text = _tags(source
+        .replaceAllMapped(
+            RegExp(r'```\w*([^`]*\\[A-Za-z]{2}[^`]*)```'), (m) => m.group(1)!)
+        .replaceAll(RegExp(r'```(?:latex|tex)'), ' '));
     if (!_command.hasMatch(text)) return text;
     text = _drawings(LatexSanitizer.apart(text))
         // "6.02 x 10^23"
@@ -138,7 +144,8 @@ class FormulaMarks {
       final a = _words(out.substring(m.end, first - 1));
       final b = _words(out.substring(k + 1, second - 1));
       if (!_bangla.hasMatch(a) && !_bangla.hasMatch(b)) continue;
-      String side(String s) => RegExp(r'[\s+\-×]').hasMatch(s) ? '($s)' : s;
+      String side(String s) =>
+          RegExp(r'[\s+\-−×÷*/·=]').hasMatch(s) ? '($s)' : s;
       out = '${out.substring(0, m.start)}${side(a)} / ${side(b)}'
           '${out.substring(second)}';
       from = m.start;
@@ -200,7 +207,11 @@ class FormulaMarks {
             if (!says.any(_bangla.hasMatch)) continue;
             formula(tex.substring(from, m.start));
             final what = says.where((s) => s.isNotEmpty).join(', ');
-            out.write(m.group(1) == 'left' ? ' ←($what)— ' : ' —($what)→ ');
+            out.write(switch (m.group(1)) {
+              'left' => ' ←($what)— ',
+              'right' => ' —($what)→ ',
+              _ => ' ←($what)→ ',
+            });
             from = end;
           }
           formula(tex.substring(from));
@@ -452,18 +463,50 @@ class FormulaMarks {
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
   }
 
+  static final RegExp _sheet = RegExp(
+      r'\\begin\{(tabularx?)\}(?:\s*\{[^{}]*\}){0,2}([\s\S]*?)\\end\{\1\}');
+
+  /// A printed table: one line for each row.
+  static String _sheets(String text) {
+    if (!text.contains(r'\begin{tabular')) return text;
+    String rows(String s) => s.replaceAllMapped(_sheet, (m) {
+          final lines = m
+              .group(2)!
+              .replaceAll(
+                  RegExp(
+                      r'\\(?:hline|centering|toprule|midrule|bottomrule)(?![A-Za-z])|\\cline\s*\{[^{}]*\}'),
+                  ' ')
+              .split(RegExp(r'\\\\(?:\s*\[[^\]]*\])?'))
+              .where((r) => r.trim().isNotEmpty)
+              .map((r) => r
+                  .split(RegExp(r'(?<!\\)&'))
+                  .map((c) => c.trim())
+                  .join('  |  '));
+          return '\n${lines.join('\n')}\n';
+        });
+    // Between marks it is no formula either.
+    return outside(
+        text.replaceAllMapped(
+            _marked,
+            (m) => !m.group(0)!.contains(r'\begin{tabular')
+                ? m.group(0)!
+                : rows(m.group(0)!.replaceAll(
+                    RegExp(r'^(?:\$\$?|\\\(|\\\[)|(?:\$\$?|\\\)|\\\])$'), ''))),
+        rows);
+  }
+
   /// Pictures can't be shown from their code.
-  static String _drawings(String text) => text
+  static String _drawings(String text) => _sheets(text)
       .replaceAllMapped(
           RegExp(r'\\multicolumn\s*\{[^{}]*\}\s*\{[^{}]*\}\s*\{([^{}]*)\}?'),
           (m) => m.group(1)!)
       .replaceAll(
           RegExp(
-              r'\\begin\{(tikzpicture|circuitikz|figure|axis|table|tabularx|tabular)\}[\s\S]*?\\end\{\1\}'),
+              r'\\begin\{(tikzpicture|circuitikz|figure|axis)\}[\s\S]*?\\end\{\1\}'),
           ' ')
       .replaceAll(
           RegExp(
-              r'\\(?:begin|end)\{(?:itemize|enumerate|document|center|flushleft)\}'
+              r'\\(?:begin|end)\{(?:itemize|enumerate|document|center|flushleft|table)\}(?:\[[a-zA-Z!]*\])?'
               r'|\\(?:includegraphics|documentclass|usepackage|geometry|caption|label)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}'),
           ' ');
 
@@ -807,6 +850,9 @@ class FormulaMarks {
         i++;
       } else if (_operators[c] case final tex?) {
         add(_Kind.sign, c, tex);
+        i++;
+      } else if (c == '|' && i > 1 && s.startsWith('  |  ', i - 2)) {
+        add(_Kind.words, c); // between two cells of a table
         i++;
       } else if ('+-*/=<>|!'.contains(c)) {
         add(_Kind.sign, c);

@@ -117,11 +117,14 @@ void main() {
   testWidgets('a formula in a message is drawn, not shown as code',
       (tester) async {
     final t = thread('claimed');
-    ((t['messages'] as List)[1] as Map)['body'] = r'Use $v = u + at$ here';
+    ((t['messages'] as List)[1] as Map)['body'] = r'- $v = u + at$ here';
     server = (_) => json(t);
     await open(tester, const MentorThreadScreen(requestId: 'r1'));
     expect(find.byType(Math), findsOneWidget);
     expect(find.textContaining(r'$'), findsNothing);
+    // The minus stays a minus, and the text can still be copied.
+    expect(find.textContaining('- '), findsOneWidget);
+    expect(find.byType(SelectionArea), findsOneWidget);
   });
 
   testWidgets('the list of sessions shows the mentor and university',

@@ -5,26 +5,28 @@
 class QuestionClean {
   QuestionClean._();
 
-  static const _word = r'\**(?:Ans(?:wers?)?|উত্তর)';
+  static const _word = r'\**(?:(?:সঠিক|correct)\s+)?(?:Ans(?:wers?)?|উত্তর)';
   static const _letter = r'\(?(?:[a-eA-E]|[ক-ঙ])(?![A-Za-z\u0980-\u09FF])\)?';
   static const _sign = r'\s*[:.ঃ=]+\**';
+
+  static const _heading =
+      r'(?:correct|options?|answers?|explanation|step|comprehensive|gramma(?:r|tical)|solution|solve|page|derivation|rules?|analytical|tags|ব্যাখ্যা|সমাধান|উত্তর)(?![A-Za-z])';
 
   static RegExp _re(String s) => RegExp(s, caseSensitive: false, dotAll: true);
 
   /// What each of them is replaced with: '' or the bracket it takes along.
   static final List<(RegExp, String)> _marks = [
     // "[Ans]: c)"
-    (_re('\\[\\s*$_word\\s*\\](?:$_sign)?\\s*(?:$_letter)?'), ''),
+    (_re('\\[\\s*$_word\\s*\\]$_sign\\s*(?:$_letter)?'), ''),
     // "[Ctg.B'22] | Ans: b]"
     (_re('\\]\\s*\\|+\\s*$_word$_sign[^\\[\\]|]{0,14}\\]'), ']'),
     // "[JU'22 | Ans: b]"
     (_re('\\s*\\|+\\s*$_word$_sign[^\\[\\]|]{0,14}\\]'), ']'),
-    // "[Ans: b]", "(উত্তর: খ)"
-    (
-      _re('\\[\\s*$_word(?![A-Za-z\\u0980-\\u0982\\u0984-\\u09FF])[^\\[\\]]{0,30}\\]'),
-      ''
-    ),
+    // "[Ans: b]", "[Ans b]", "(উত্তর: খ)", but not "[Answer in SI units]"
+    (_re('\\[\\s*$_word(?:$_sign[^\\[\\]]{0,30}|\\s+$_letter\\s*)\\]'), ''),
     (_re('\\(\\s*$_word$_sign[^()]{0,14}\\)'), ''),
+    // "… is- Ans c][11-12]"
+    (_re('[\\s,;।\\[(]+$_word\\s*[:.ঃ=]*\\**\\s*$_letter\\s*\\]'), ''),
     // "… | উত্তরঃ (d) গোলাকার।", "… নির্ণয় কর। উত্তর: 5"
     (_re('(?:\\s*\\|+|(?<=[।?]))\\s*$_word\\s*[:ঃ].*\$'), ''),
     // "## Solve …"
@@ -41,12 +43,13 @@ class QuestionClean {
 
   /// Behind an option nothing else belongs to it.
   static final List<(RegExp, String)> _behind = [
-    (_re('[\\s,;।.|*\\]]+#{3,}.*\$'), ''),
+    (_re('[\\s,;।.|*]+#{3,}[\\s*]*$_heading.*\$'), ''),
     (
-      _re('[\\s,;।.|#*\\]]+(?:ব্যাখ্যা|সমাধান|explanation|solution|solve)\\s*[:ঃ].*\$'),
+      _re('[\\s,;।.|#*]+(?:ব্যাখ্যা|সমাধান|explanation|solution|solve)\\s*[:ঃ].*\$'),
       ''
     ),
     (_re('[\\s,;।\\[(]+$_word$_sign\\s*$_letter.*\$'), ''),
+    (_re(r'\s+-{3,}\s*$'), ''),
   ];
 
   static String _without(String text, List<(RegExp, String)> what) {

@@ -77,6 +77,8 @@ void main() {
       'roll_no',
       '<br>',
       'HTML এ <b> ট্যাগের কাজ কী?',
+      'Use `a_1` as a name.',
+      'Run this:\n```\nx_1 = 2^3\n```\nWhat does it print?',
     ]) {
       expect(read(s), s);
     }
@@ -99,6 +101,17 @@ void main() {
         read(r'A \(\xrightarrow{শুষ্ক ইথার}\) B'), contains('—(শুষ্ক ইথার)→'));
     expect(read(r'\(\underline{বাংলা}\) শব্দটি'), '**বাংলা** শব্দটি');
     expect(read(r'$(১১১১০)_২$'), r'$(11110)_2$');
+    expect(read(r'$\frac{\text{দূরত্ব}}{a/b}$'), contains('/ (a/b)'));
+    expect(read(r'$A \xleftrightarrow{\text{তাপ}} B$'), contains('←(তাপ)→'));
+  });
+
+  test('a printed table keeps its cells', () {
+    expect(read(r'$\begin{tabular}{cc}1 & 2 \\ 3 & 4\end{tabular}$').trim(),
+        '1  |  2\n3  |  4');
+    expect(
+        read(r'\begin{table}[h] \begin{tabular}{|c|c|} \hline x & \frac{1}{2} \\ \hline \end{tabular} \end{table}')
+            .trim(),
+        r'x  |  $\frac{1}{2}$');
   });
 
   test('page markup', () {
