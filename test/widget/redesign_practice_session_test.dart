@@ -14,7 +14,8 @@ const _firstItem = 'PUT /api/v2/practice/sessions/s1/items/1';
 const _submit = 'POST /api/v2/practice/sessions/s1/submit';
 
 void main() {
-  Future<void> open(WidgetTester tester, FakeV2Api api) async {
+  Future<void> open(WidgetTester tester, FakeV2Api api,
+      {PracticeRequest? request}) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -23,7 +24,7 @@ void main() {
         builder: (context) => TextButton(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => PracticeSessionScreen(
-              request: PracticeRequest.topic(11, 'Vectors'),
+              request: request ?? PracticeRequest.topic(11, 'Vectors'),
               insights: LearningInsightsRepository(client: api),
               repository: V2RedesignRepository(client: api),
             ),
@@ -211,6 +212,69 @@ void main() {
     expect(find.textContaining('Saved. This question is in an exam'),
         findsOneWidget);
     expect(find.textContaining('Not quite'), findsNothing);
+  });
+
+  testWidgets('a question can be skipped, the last one too', (tester) async {
+    final api = learnerApi();
+    await open(tester, api);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+    await check(tester, 'right 2');
+    // The answer shows, so there is nothing to skip.
+    expect(find.text('Skip').hitTestable(), findsNothing);
+    await tapAndPump(tester, 'See result');
+    await tester.pump(const Duration(seconds: 3));
+    expect(submitted(api), [0, 2]);
+  });
+
+  testWidgets('a paper is left with its answers kept, and picked up again',
+      (tester) async {
+    final api = learnerApi();
+    final paper = PracticeRequest.paper('exam-1', 'BRACU Fall 2024');
+    await open(tester, api, request: paper);
+    expect(starts(api).single.body, {'mode': 'paper', 'examId': 'exam-1'});
+    await check(tester, 'wrong 1');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Leave this paper?'), findsOneWidget);
+    await tester.tap(find.text('Leave for now'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PracticeSessionScreen), findsNothing);
+    expect(api.of('POST', '/api/v2/practice/sessions/s1/submit'), isEmpty);
+
+    api.routes[_start] = (_) => (
+          200,
+          {
+            ...practiceSession('s1'),
+            'answered': [
+              {
+                'position': 1,
+                'questionId': 'q1',
+                'chosen': 1,
+                'correct': false,
+                'correctOption': 2,
+              }
+            ],
+          }
+        );
+    await open(tester, api, request: paper);
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+    await check(tester, 'right 2');
+    await tapAndPump(tester, 'See result');
+    await tester.pump(const Duration(seconds: 3));
+    expect(submitted(api), [1, 2]);
+  });
+
+  testWidgets('a paper whose questions are in an open exam says so',
+      (tester) async {
+    final api = learnerApi();
+    api.routes[_start] = (_) => (409, {'error': 'no_questions'});
+    await open(tester, api,
+        request: PracticeRequest.paper('exam-1', 'BRACU Fall 2024'));
+    expect(find.textContaining('in an exam that is still open'),
+        findsOneWidget);
+    expect(find.textContaining('another topic'), findsNothing);
   });
 
   testWidgets('an empty topic says so', (tester) async {

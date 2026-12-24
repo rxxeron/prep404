@@ -136,14 +136,20 @@ class CacheService {
     _prefs?.clear();
   }
 
+  /// Keys of what each learner chose for the panda; the learner is in the key.
+  static const String pandaPrefix = 'panda_of_';
+
   /// Clear learner/session data while retaining device-level display choices.
   void clearAccountData() {
-    const retainedKeys = {'app_language', 'theme_mode'};
+    bool retained(String key) =>
+        key == 'app_language' ||
+        key == 'theme_mode' ||
+        key.startsWith(pandaPrefix);
     _cachedProfile = null;
-    _memoryStore.removeWhere((key, _) => !retainedKeys.contains(key));
+    _memoryStore.removeWhere((key, _) => !retained(key));
     final keys = _prefs?.getKeys() ?? const <String>{};
     for (final key in keys) {
-      if (!retainedKeys.contains(key)) _prefs?.remove(key);
+      if (!retained(key)) _prefs?.remove(key);
     }
   }
 

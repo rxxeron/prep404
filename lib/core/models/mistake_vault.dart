@@ -1,3 +1,4 @@
+import 'locked_questions.dart';
 import 'question.dart';
 
 /// `/api/v2/me/vault/summary` under the names the vault screens read. The
@@ -20,6 +21,7 @@ Map<String, dynamic> vaultSummaryFromV2(
       .toList();
   return {
     'success': true,
+    'locked': LockedQuestions.fromJson(summary['locked']),
     'totalMistakes': open.fold<int>(0, (sum, t) => sum + n(t, 'wrong')),
     'totalSkipped': open.fold<int>(0, (sum, t) => sum + n(t, 'skipped')),
     'weakTopics': [

@@ -35,6 +35,7 @@ class TodayScreen extends StatefulWidget {
   final VoidCallback? onOpenUniversities;
   final VoidCallback? onEditTargets;
   final VoidCallback? onOpenStreak;
+  final VoidCallback? onOpenPanda;
 
   /// Buttons beside the logo (theme, notifications, profile).
   final List<Widget> actions;
@@ -58,6 +59,7 @@ class TodayScreen extends StatefulWidget {
     this.onOpenUniversities,
     this.onEditTargets,
     this.onOpenStreak,
+    this.onOpenPanda,
     this.actions = const [],
     this.isInFront = true,
   });
@@ -346,6 +348,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     child: LivePanda(
                       width: box.maxWidth < 290 ? 108 : 140,
                       active: widget.isInFront,
+                      onTap: widget.onOpenPanda,
                       day: PandaDay(
                         streak: _snapshot.streak.current,
                         doneMinutes: _snapshot.goal.doneMinutes,

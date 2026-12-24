@@ -350,6 +350,9 @@ class PracticeSession {
   final int? skipped;
   final List<PracticeReview> review;
 
+  /// Answers checked earlier, when a paper that was left is picked up again.
+  final List<PracticeVerdict> answered;
+
   const PracticeSession({
     required this.id,
     required this.items,
@@ -357,6 +360,7 @@ class PracticeSession {
     this.wrong,
     this.skipped,
     this.review = const [],
+    this.answered = const [],
   });
 
   factory PracticeSession.fromJson(Map<String, dynamic> j) => PracticeSession(
@@ -376,6 +380,10 @@ class PracticeSession {
                   correctOption: (r['correctOption'] as num?)?.toInt(),
                   explanation: r['explanation'] as String?,
                 ))
+            .toList(),
+        answered: ((j['answered'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((m) => PracticeVerdict.fromJson(Map<String, dynamic>.from(m)))
             .toList(),
       );
 }

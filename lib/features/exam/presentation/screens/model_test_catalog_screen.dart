@@ -5,9 +5,11 @@ import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dhaka_time.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../widgets/exam_tiles.dart';
 import 'live_model_test_screen.dart';
 
-/// The exams the server lists as open now or opening soon.
+/// The exams the server lists as open now or opening soon, and below them the
+/// papers and model tests that are over, to practise.
 class ModelTestCatalogScreen extends StatefulWidget {
   final String candidateName;
   final String candidateCollege;
@@ -25,6 +27,7 @@ class ModelTestCatalogScreen extends StatefulWidget {
 class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   final ExamRepository _repository = ExamRepository();
   List<Map<String, dynamic>> _exams = [];
+  List<Map<String, dynamic>> _closed = [];
   bool _isLoading = true;
   String _selectedFilter = 'All';
   String _selectedTypeFilter =
@@ -68,10 +71,17 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   Future<void> _loadExams() async {
     setState(() => _isLoading = true);
     try {
-      final list = await _repository.fetchLiveExams(limit: 200);
+      final (list, closed) = await (
+        _repository.fetchLiveExams(limit: 200),
+        _repository.fetchClosedExams(),
+      ).wait;
       if (mounted) {
         setState(() {
           _exams = list;
+          _closed = [
+            for (final e in closed ?? const <Map<String, dynamic>>[])
+              if (e['category_slug'] != 'daily_live') e
+          ];
           _isLoading = false;
         });
         _watchSchedule();
@@ -95,25 +105,8 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
         : !opens.isAfter(DateTime.now());
   }
 
-  /// Opening an exam uses the attempt and starts its clock, so ask first.
   Future<void> _confirmLaunch(Map<String, dynamic> exam) async {
-    final start = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Start this exam now?'),
-        content: const Text(
-            'The clock starts as soon as it opens and keeps running if you leave.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Not yet')),
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Start exam')),
-        ],
-      ),
-    );
-    if (start == true && mounted) _launchExam(exam);
+    if (await confirmExamStart(context) && mounted) _launchExam(exam);
   }
 
   void _launchExam(Map<String, dynamic> exam) {
@@ -136,15 +129,18 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     // The list is of live and scheduled exams, so one that closes leaves it.
-    final filtered = _exams.where((e) {
-      if (_hasClosed(e)) return false;
+    bool matches(Map<String, dynamic> e) {
       final matchesUni = _selectedFilter == 'All' ||
           (e['institution_code'] ?? '').toString().toUpperCase() ==
               _selectedFilter.toUpperCase();
       final matchesType = _selectedTypeFilter == 'all' ||
           (e['category_slug'] ?? '').toString() == _selectedTypeFilter;
       return matchesUni && matchesType;
-    }).toList();
+    }
+
+    final filtered =
+        _exams.where((e) => !_hasClosed(e) && matches(e)).toList();
+    final closed = _closed.where(matches).toList();
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -175,16 +171,18 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                 children: [
                   // 2. Filter Tabs: All, BRACU, NSU, IUB
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Live & Scheduled Exams',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: colors.textPrimary,
+                      Expanded(
+                        child: Text(
+                          'Live & Scheduled Exams',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: colors.textPrimary,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 12),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
@@ -468,6 +466,29 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                       ),
                     );
                   }),
+
+                  if (closed.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      'To practise (${closed.length})',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'These are over. Practise them as often as you like. Your ranking stays the same.',
+                      style: TextStyle(
+                          fontSize: 13,
+                          height: 1.4,
+                          color: colors.textSecondary),
+                    ),
+                    const SizedBox(height: 14),
+                    for (final exam in closed)
+                      ClosedExamTile(key: ValueKey(exam['id']), exam: exam),
+                  ],
                 ],
               ),
             ),

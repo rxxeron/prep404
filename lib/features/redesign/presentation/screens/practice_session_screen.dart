@@ -35,6 +35,12 @@ class PracticeRequest {
   /// Exact questions, for fixing mistakes.
   PracticeRequest.questions(List<String> questionIds, String title)
       : this._(title, {'mode': 'vault', 'questionIds': questionIds});
+
+  /// The whole paper of an exam that is over.
+  PracticeRequest.paper(String examId, String title)
+      : this._(title, {'mode': 'paper', 'examId': examId});
+
+  bool get isPaper => body['mode'] == 'paper';
 }
 
 enum _Stage {
@@ -109,7 +115,18 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       } else {
         _stage = session == null ? _Stage.openFailed : _Stage.answering;
       }
+      for (final v in session?.answered ?? const <PracticeVerdict>[]) {
+        _verdicts[v.position] = v;
+      }
+      // On with the question after the last one that was answered.
+      _index = (session?.items ?? const <PracticeItem>[])
+              .lastIndexWhere((i) => _verdicts.containsKey(i.position)) +
+          1;
     });
+    if (_stage == _Stage.answering && _index >= session!.items.length) {
+      await _submit();
+      return;
+    }
     if (_stage == _Stage.answering) {
       _clock.start();
       if (Companion.isOn) {
@@ -213,19 +230,31 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       Navigator.of(context).pop();
       return;
     }
+    final paper = widget.request.isPaper;
     final finish = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ctx.tr('End this session?', 'সেশন শেষ করবে?')),
-        content: Text(ctx.tr(
-          'The answers you checked will count. The rest are marked as skipped.',
-          'যেগুলোর উত্তর দেখেছ সেগুলো গণনা হবে। বাকিগুলো বাদ দেওয়া হিসেবে থাকবে।',
-        )),
+        title: Text(paper
+            ? ctx.tr('Leave this paper?', 'প্রশ্নপত্রটি রেখে যাবে?')
+            : ctx.tr('End this session?', 'সেশন শেষ করবে?')),
+        content: Text(paper
+            ? ctx.tr(
+                'Your answers are kept. Open this paper again to go on from here. If you end it now, the rest are marked as skipped.',
+                'তোমার উত্তরগুলো জমা থাকবে। প্রশ্নপত্রটি আবার খুললে এখান থেকেই শুরু হবে। এখন শেষ করলে বাকিগুলো বাদ দেওয়া হিসেবে থাকবে।')
+            : ctx.tr(
+                'The answers you checked will count. The rest are marked as skipped.',
+                'যেগুলোর উত্তর দেখেছ সেগুলো গণনা হবে। বাকিগুলো বাদ দেওয়া হিসেবে থাকবে।',
+              )),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => Navigator.of(ctx).pop(),
             child: Text(ctx.tr('Keep going', 'চালিয়ে যাই')),
           ),
+          if (paper)
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(ctx.tr('Leave for now', 'পরে করব')),
+            ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(ctx.tr('End session', 'শেষ করি')),
@@ -233,7 +262,9 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
         ],
       ),
     );
-    if (finish == true && mounted) await _submit();
+    if (!mounted) return;
+    if (finish == true) await _submit();
+    if (finish == false && mounted) Navigator.of(context).pop();
   }
 
   void _askBhaiya() {
@@ -302,9 +333,13 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
           icon: Icons.inbox_outlined,
           title: context.tr('No questions to practise right now',
               'এখন অনুশীলনের প্রশ্ন নেই'),
-          message: context.tr(
-              'There may be none here yet, or they may be locked while a model test that uses them is open. Pick another topic for now.',
-              'এখানে হয়তো এখনো প্রশ্ন নেই, অথবা চলমান কোনো মডেল টেস্টে থাকায় সেগুলো বন্ধ আছে। আপাতত অন্য একটি টপিক বেছে নাও।'),
+          message: widget.request.isPaper
+              ? context.tr(
+                  'The questions of this paper are in an exam that is still open. You can practise it when that exam closes.',
+                  'এই প্রশ্নপত্রের প্রশ্নগুলো একটি চলমান পরীক্ষায় আছে। সেই পরীক্ষা শেষ হলে অনুশীলন করতে পারবে।')
+              : context.tr(
+                  'There may be none here yet, or they may be locked while a model test that uses them is open. Pick another topic for now.',
+                  'এখানে হয়তো এখনো প্রশ্ন নেই, অথবা চলমান কোনো মডেল টেস্টে থাকায় সেগুলো বন্ধ আছে। আপাতত অন্য একটি টপিক বেছে নাও।'),
           action: context.tr('Go back', 'ফিরে যাও'),
           onRetry: () => Navigator.of(context).pop(),
         ),
@@ -381,12 +416,28 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
             key: ValueKey(item.position),
             padding: const EdgeInsets.all(RedesignSpacing.s20),
             children: [
-              Text(
-                context.tr('Question ${_index + 1} of $count',
-                    'প্রশ্ন ${_index + 1} / $count'),
-                style: RedesignTypography.bodyCaption(c.textMuted),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr('Question ${_index + 1} of $count',
+                          'প্রশ্ন ${_index + 1} / $count'),
+                      style: RedesignTypography.bodyCaption(c.textMuted),
+                    ),
+                  ),
+                  // Keeps its place, so nothing jumps when the answer shows.
+                  Visibility(
+                    visible: verdict == null,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: TextButton(
+                      onPressed: _checking ? null : _next,
+                      child: Text(context.tr('Skip', 'বাদ দাও')),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: RedesignSpacing.s8),
               RedesignProgressBar(
                 value: (_index + 1) / count,
                 tone: RedesignProgressTone.brand,
@@ -430,7 +481,6 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       questionStem: item.stem,
       options: item.options.map((o) => o.body).toList(),
       topic: widget.request.title,
-      repository: widget.repository,
     );
   }
 
