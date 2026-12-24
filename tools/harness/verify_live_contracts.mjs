@@ -5,8 +5,8 @@
  * Verifies:
  *   1. Gateway /health and CORS preflight headers across all Prep404 origins
  *   2. All 5 live web portals (app, landing, pay, admin, db)
- *   3. All 16 public v2 API endpoints + exact JSON contract shapes expected by Flutter
- *   4. All 16 auth-gated v2 endpoints return 401 without token (never 404/502)
+ *   3. All 15 public v2 API endpoints + exact JSON contract shapes expected by Flutter
+ *   4. All 21 auth-gated v2 endpoints return 401 without token (never 404/502)
  *      or 200 + schema check when PREP404_TEST_JWT / --token is provided
  *   5. Static drift guard: no runtime /api/v1/ URLs or banned Supabase Postgres calls in lib/
  *
@@ -126,10 +126,8 @@ const publicContracts = [
   ['/api/v2/billing/cohorts', (b) => assert(Array.isArray(b?.cohorts), 'missing cohorts[]')],
   ['/api/v2/exams/feed', (b) => assert(Array.isArray(b?.exams), 'missing exams[]')],
   ['/api/v2/exams/feed?view=past', (b) => assert(Array.isArray(b?.exams), 'missing past exams[]')],
-  ['/api/v2/leaderboard/overall', (b) => assert(Array.isArray(b?.entries), 'missing entries[]')],
   ['/api/v2/curriculum/subjects', (b) => assert(Array.isArray(b?.subjects), 'missing subjects[]')],
   ['/api/v2/curriculum/tree', (b) => assert(Array.isArray(b?.tree), 'missing tree[]')],
-  ['/api/v2/books', (b) => assert(Array.isArray(b?.books), 'missing books[]')],
   ['/api/v2/battle/formats', (b) => assert(Array.isArray(b?.institutions) && b.institutions.length > 0, 'empty battle formats')],
   ['/api/v2/ai/fleet/status', (b) => assert(typeof b?.available === 'boolean', 'missing boolean available')],
 ];
@@ -148,6 +146,10 @@ const authEndpoints = [
   '/api/v2/me',
   '/api/v2/me/progress',
   '/api/v2/me/today',
+  '/api/v2/me/plan',
+  '/api/v2/start-test',
+  '/api/v2/start-test/options',
+  '/api/v2/leaderboard/overall', // learners' names: signed-in only since 24 Dec
   '/api/v2/me/practice-map',
   '/api/v2/me/review/due',
   '/api/v2/me/league',
@@ -175,6 +177,14 @@ for (const ep of authEndpoints) {
     return '401 guarded';
   });
 }
+
+// 4b. For content staff only: a visitor gets 401, a learner 403
+await check('auth-v2', 'GET /api/v2/books', async () => {
+  const { status } = await fetchJson('/api/v2/books', { headers: TEST_JWT ? { Authorization: `Bearer ${TEST_JWT}` } : {} });
+  const expected = TEST_JWT ? 403 : 401; // the test sign-in is a learner's
+  assert(status === expected, `expected ${expected}, got ${status}`);
+  return `${status} guarded`;
+});
 
 // 5. Static Drift Guard in Flutter lib/
 if (!SKIP_STATIC && fs.existsSync(path.resolve('lib'))) {
