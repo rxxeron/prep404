@@ -107,6 +107,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       'count': '$questions ${questions == 1 ? 'question' : 'questions'}',
       'gradient': gradient,
       'watermarkIcon': subjectIcon(code),
+      'topics': topics,
       // A chapter or topic finds its subject.
       'inside': [
         for (final t in topics) ...[
@@ -659,20 +660,21 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         } else if (_selectedFilterPill == 1) {
           final code = card['slug'] as String;
           // Looking for a chapter: the subject opens with it already found.
-          final query = _searchQuery.trim();
-          final inside = query.isNotEmpty &&
-              !matchesSearch(query, [title, banglaNames(code)]);
+          final inside = searchInsideSubject(
+              _searchQuery.trim(),
+              [title, banglaNames(code)],
+              card['topics'] as List<CurriculumTopic>);
           if (GoRouter.maybeOf(context) != null) {
             context.push(Uri(path: AppRoutes.subjectChapters, queryParameters: {
               'subject': code,
-              if (inside) 'q': query,
+              if (inside.isNotEmpty) 'q': inside,
             }).toString());
           } else {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => SubjectChapterDirectoryScreen(
                   subjectCode: code,
-                  initialQuery: inside ? query : '',
+                  initialQuery: inside,
                   insights: widget.insights,
                 ),
               ),

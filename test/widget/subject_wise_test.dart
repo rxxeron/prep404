@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/features/question_bank/presentation/screens/question_bank_screen.dart';
 import 'package:prep404/features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
+import 'package:prep404/features/redesign/learner_refresh.dart';
+import 'package:prep404/features/redesign/presentation/widgets/subject_chapters.dart';
 
 import '../support/fake_v2_api.dart';
 
@@ -54,7 +58,7 @@ final _tree = {
 
 FakeV2Api _api() => FakeV2Api({
       'GET /api/v2/curriculum/tree': (_) => (200, _tree),
-      'GET /api/v2/me/practice-map': (_) => (200, {'topics': []}),
+      'GET /api/v2/me/practice-map': (_) => (200, {'nodes': []}),
     });
 
 /// The page keeps small animations running, so it never settles by itself.
@@ -156,5 +160,81 @@ void main() {
     api.routes['GET /api/v2/curriculum/tree'] = (_) => (200, _tree);
     await _tap(tester, 'Try again');
     expect(find.text('Physics'), findsOneWidget);
+  });
+
+  testWidgets('a search with the subject in it opens on the chapter',
+      (tester) async {
+    await _open(
+        tester,
+        QuestionBankScreen(
+            insights: LearningInsightsRepository(client: _api())));
+    await _tap(tester, 'Subject-wise');
+    await tester.enterText(find.byType(TextField), 'Physics Vectors');
+    await _wait(tester);
+    await _tap(tester, 'Physics');
+    expect(find.text('Vectors'), findsWidgets);
+    expect(find.text('Dot Product'), findsOneWidget);
+    expect(find.text('Physical World and Measurement'), findsNothing);
+  });
+
+  testWidgets('picked topics are all practised, whatever is searched later',
+      (tester) async {
+    final api = _api();
+    await _open(
+        tester,
+        SubjectChapterDirectoryScreen(
+            subjectCode: 'physics',
+            insights: LearningInsightsRepository(client: api)));
+    await _tap(tester, 'Custom Practice');
+    await _tap(tester, 'Units & Dimensions');
+    await _tap(tester, 'Error Analysis');
+    await tester.enterText(find.byType(TextField), 'Error');
+    await _wait(tester);
+    expect(find.text('2 of 20 topics selected'), findsOneWidget);
+    await _tap(tester, 'Start Practice (20 Qs)');
+    expect(
+        (api.of('POST', '/api/v2/practice/sessions').last.body
+            as Map)['topicIds'],
+        [1, 2]);
+  });
+
+  testWidgets('a failed refresh keeps the chapters and says so',
+      (tester) async {
+    final api = _api();
+    await _open(
+        tester,
+        SubjectChapterDirectoryScreen(
+            subjectCode: 'physics',
+            insights: LearningInsightsRepository(client: api)));
+    api.routes.clear();
+    await tester.fling(find.text('Vectors'), const Offset(0, 500), 1500);
+    await _wait(tester);
+    expect(find.text('Vectors'), findsOneWidget);
+    expect(find.textContaining('Couldn’t refresh'), findsOneWidget);
+  });
+
+  testWidgets('an older answer never replaces a newer one', (tester) async {
+    final api = _api();
+    Map<String, Object?> seen(int n) => {
+          'nodes': [
+            {'topicId': 3, 'seen': n, 'correct': n, 'mastery': 1.0}
+          ]
+        };
+    api.routes['GET /api/v2/me/practice-map'] = (_) => (200, seen(1));
+    final slow = Completer<void>();
+    api.holds['GET /api/v2/me/practice-map'] = [slow];
+    await _open(
+        tester,
+        SubjectChapterDirectoryScreen(
+            subjectCode: 'physics',
+            insights: LearningInsightsRepository(client: api)));
+    api.routes['GET /api/v2/me/practice-map'] = (_) => (200, seen(9));
+    LearnerRefresh.revision.value++;
+    await _wait(tester);
+    SubjectChapters page() => tester.widget(find.byType(SubjectChapters));
+    expect(page().practice![3]!.seen, 9);
+    slow.complete();
+    await _wait(tester);
+    expect(page().practice![3]!.seen, 9);
   });
 }
