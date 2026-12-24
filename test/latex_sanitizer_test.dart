@@ -5,7 +5,9 @@ import 'package:prep404/core/utils/latex_sanitizer.dart';
 import 'package:prep404/features/redesign/presentation/widgets/question_text.dart';
 
 void main() {
-  test('LatexSanitizer splits Bangla text out of inline math so KaTeX does not fail', () {
+  test(
+      'LatexSanitizer splits Bangla text out of inline math so KaTeX does not fail',
+      () {
     const input = r'$ \text{এমন একটি } a \in \mathbb{R}^+ \text{ যা হলো?} $';
     final out = LatexSanitizer.preprocessDocument(input);
     expect(out, contains('এমন একটি'));
@@ -14,7 +16,8 @@ void main() {
   });
 
   test('LatexSanitizer repairs missing opening dollar before raw LaTeX', () {
-    const input = r'\lim_{{x\to 0}}\frac{x(\cos x + \cos 2x)}{\sin x}$ এর মান কত?';
+    const input =
+        r'\lim_{{x\to 0}}\frac{x(\cos x + \cos 2x)}{\sin x}$ এর মান কত?';
     final out = LatexSanitizer.preprocessDocument(input);
     expect(out.startsWith(r'$\lim_'), isTrue);
     expect(out, contains('এর মান কত?'));
@@ -35,8 +38,11 @@ void main() {
         r'He paid \$2, then \$3 more.');
   });
 
-  test('LatexSanitizer preserves number-leading LaTeX with Bangla inside delimiters', () {
-    const input = r'$32 ft s^{-1}আদিবেগে ভূমির সাথে30^\circ$ কোণে নিক্ষেপ করলে $16 ft$ হবে।';
+  test(
+      'LatexSanitizer preserves number-leading LaTeX with Bangla inside delimiters',
+      () {
+    const input =
+        r'$32 ft s^{-1}আদিবেগে ভূমির সাথে30^\circ$ কোণে নিক্ষেপ করলে $16 ft$ হবে।';
     final out = LatexSanitizer.preprocessDocument(input);
     expect(out, contains(r'$32 ft s^{-1}$'));
     expect(out, contains('আদিবেগে ভূমির সাথে'));
@@ -44,32 +50,39 @@ void main() {
     expect(out, contains(r'$16 ft$'));
   });
 
-  test('LatexSanitizer strips leaked OCR prompt prefix and normalizes PUA glyphs', () {
+  test(
+      'LatexSanitizer strips leaked OCR prompt prefix and normalizes PUA glyphs',
+      () {
     const input =
         'Question Number: 01 Question Stem with LaTeX Math Expressions: \uF06C=0, \uF06C = 500 nm';
     final out = LatexSanitizer.normalizeGlyphs(input);
     expect(out, equals('l=0, λ = 500 nm'));
   });
 
-  test('LatexSanitizer does not borrow closing dollar from a later math expression', () {
+  test(
+      'LatexSanitizer does not borrow closing dollar from a later math expression',
+      () {
     const input = r'It costs $5 then $x$ increases.';
     final out = LatexSanitizer.preprocessDocument(input);
     expect(out, contains(r'\$5'));
     expect(out, contains(r'$x$'));
   });
 
-  test('LatexSanitizer normalizes unsupported macros and double-braced subscripts', () {
+  test(
+      'LatexSanitizer normalizes unsupported macros and double-braced subscripts',
+      () {
     final tex = LatexSanitizer.sanitizeTexExpression(
       r'\\lim_{{x\to 0}} \ce{H2O} + 30\degree \implies y ^ { 2 }',
     );
     expect(tex, contains(r'\lim_{x\to 0}'));
-    expect(tex, contains(r'\mathrm{H2O}'));
-    expect(tex, contains(r'30^\circ'));
+    expect(tex, contains(r'\mathrm{H_{2}O}'));
+    expect(tex, contains(r'30^{\circ}'));
     expect(tex, contains(r'\Rightarrow'));
     expect(tex, contains('y^{2}'));
   });
 
-  testWidgets('QuestionText renders mixed Bangla + KaTeX without throwing', (tester) async {
+  testWidgets('QuestionText renders mixed Bangla + KaTeX without throwing',
+      (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -99,13 +112,13 @@ void main() {
   test('powers typed as plain text are typeset, the rest stays', () {
     expect(typeset('x^7 + 1/5 x^2'), r'$x^{7}$ + 1/5 $x^{2}$');
     expect(typeset('3x^2y'), r'3$x^{2}$y');
-    expect(typeset('(x^2)^3 y^4z^5'),
-        r'($x^{2}$$)^{3}$ $y^{4}$$z^{5}$');
+    expect(typeset('(x^2)^3 y^4z^5'), r'($x^{2}$$)^{3}$ $y^{4}$$z^{5}$');
     expect(typeset('(a+b)^2'), r'(a+b$)^{2}$');
-    expect(typeset('6.02 x 10^−23 cm^3'),
-        r'6.02 x $10^{-23}$ $\mathrm{cm}^{3}$');
+    expect(
+        typeset('6.02 x 10^−23 cm^3'), r'6.02 x $10^{-23}$ $\mathrm{cm}^{3}$');
     expect(typeset('9.8 m/s^2'), r'9.8 m/$\mathrm{s}^{2}$');
-    expect(typeset('e^{x} and 2^(n)'), r'$e^{x}$ and $2^{n}$');
+    expect(typeset('e^x, 2^n, (1+x)^n; not a^b'),
+        r'$e^{x}$, $2^{n}$, (1+x$)^{n}$; not a^b');
   });
 
   test('unclear powers, formulas and text without powers are left alone', () {
