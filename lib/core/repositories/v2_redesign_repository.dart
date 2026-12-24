@@ -268,6 +268,17 @@ class V2RedesignRepository {
     }
   }
 
+  /// Keeps the panda's look in the account.
+  Future<bool> savePandaLook(Map<String, Object?> look) async {
+    try {
+      final res = await _client.putWithFallback('/api/v2/me/panda/look',
+          headers: _headers(), body: jsonEncode(look));
+      return res?.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<TodaySnapshot> fetchToday() async {
     final accountId = _currentAccountId();
     final cacheKey = accountId != null && accountId.isNotEmpty
