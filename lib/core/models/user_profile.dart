@@ -108,6 +108,14 @@ class UserProfile {
   /// True if user completed onboarding
   bool get isOnboarded => targetSelections.isNotEmpty;
 
+  /// Codes of the target universities as the server knows them, in the order
+  /// they were picked.
+  List<String> get targetCodes => [
+        for (final id in targetSelections.keys)
+          for (final u in UniversityCatalog.universities)
+            if (u.id == id) u.code,
+      ];
+
   /// Returns total targeted programs count
   int get totalTargetedPrograms {
     return targetSelections.values.fold(0, (acc, list) => acc + list.length);
