@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_strings.dart';
-import '../../../../core/repositories/v2_redesign_repository.dart';
+import '../../../../core/repositories/ai_mentor_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../redesign/presentation/widgets/question_text.dart';
+import '../ai_words.dart';
 import '../screens/ai_mentor_chat_screen.dart';
 
 /// Compute-efficient progressive Socratic hint sheet ("Ask Bhaiya").
@@ -20,7 +21,6 @@ class BatchedHintSheet extends StatefulWidget {
   final List<String> options;
   final List<String> preloadedHints;
   final String? topic;
-  final V2RedesignRepository? repository;
 
   const BatchedHintSheet({
     super.key,
@@ -29,11 +29,7 @@ class BatchedHintSheet extends StatefulWidget {
     this.options = const [],
     this.preloadedHints = const [],
     this.topic,
-    this.repository,
   });
-
-  /// A learner in the middle of a question should not wait longer than this.
-  static const waitLimit = Duration(seconds: 20);
 
   /// Session-scoped cache so reopening hints for the same question costs 0 AI calls.
   static final Map<String, List<String>> _hintCache = {};
@@ -81,7 +77,6 @@ class BatchedHintSheet extends StatefulWidget {
     List<String> options = const [],
     List<String> preloadedHints = const [],
     String? topic,
-    V2RedesignRepository? repository,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -93,7 +88,6 @@ class BatchedHintSheet extends StatefulWidget {
         options: options,
         preloadedHints: preloadedHints,
         topic: topic,
-        repository: repository,
       ),
     );
   }
@@ -103,13 +97,11 @@ class BatchedHintSheet extends StatefulWidget {
 }
 
 class _BatchedHintSheetState extends State<BatchedHintSheet> {
-  late final V2RedesignRepository _repo =
-      widget.repository ?? V2RedesignRepository();
-
   List<String> _hints = const [];
   int _revealed = 1;
   bool _loading = false;
   bool _fromDatabase = false;
+  AiProgress _progress = const AiProgress('thinking');
   String? _error;
 
   @override
@@ -144,6 +136,7 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
     setState(() {
       _loading = true;
       _error = null;
+      _progress = const AiProgress('thinking');
     });
 
     try {
@@ -160,10 +153,19 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
           'HINT 3: (first concrete setup step without the final answer)\n\n'
           'Question:\n${widget.questionStem}$optLines';
 
-      final reply = await _repo
-          .askBhaiya(prompt, topic: widget.topic)
-          .timeout(BatchedHintSheet.waitLimit);
+      final reply = await AiMentorRepository().ask(
+        prompt,
+        contextType: 'question',
+        onProgress: (p) {
+          if (mounted) setState(() => _progress = p);
+        },
+      );
       final parsed = BatchedHintSheet.parseBatchedHints(reply);
+      // Kept also when the learner went on with the question: the hints are
+      // there when they open them again.
+      if (parsed.isNotEmpty) {
+        BatchedHintSheet._hintCache[widget.cacheKey] = parsed;
+      }
       if (!mounted) return;
       if (parsed.isEmpty) {
         setState(() {
@@ -175,20 +177,21 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
         });
         return;
       }
-      BatchedHintSheet._hintCache[widget.cacheKey] = parsed;
       setState(() {
         _hints = parsed;
         _revealed = 1;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = context.tr(
-          'No hint right now. Try again in a moment.',
-          'এখন হিন্ট পাওয়া গেল না। একটু পর আবার চেষ্টা করো।',
-        );
+        _error = e is AiNoReply && e.code != 'ai_unavailable'
+            ? e.words(context)
+            : context.tr(
+                'No hint right now. Try again in a moment.',
+                'এখন হিন্ট পাওয়া গেল না। একটু পর আবার চেষ্টা করো।',
+              );
       });
     }
   }
@@ -270,13 +273,10 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
                         ),
                         Text(
                           _fromDatabase
-                              ? context.tr(
-                                  'Verified progressive hints',
-                                  'যাচাইকৃত ধাপে ধাপে হিন্ট',
-                                )
+                              ? context.tr('One step at a time', 'এক ধাপ করে')
                               : context.tr(
-                                  '3 progressive hints generated in 1 batch',
-                                  'একবারে ৩টি ধাপে ধাপে হিন্ট তৈরি',
+                                  'One step at a time. Written by an AI, so it can be wrong.',
+                                  'এক ধাপ করে। AI লিখেছে, তাই ভুল হতে পারে।',
                                 ),
                           style: RedesignTypography.bodyCaption(c.textSecondary),
                         ),
@@ -298,12 +298,22 @@ class _BatchedHintSheetState extends State<BatchedHintSheet> {
                     children: [
                       CircularProgressIndicator(color: c.actionPrimary),
                       const SizedBox(height: 12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _progress.words(context),
+                          textAlign: TextAlign.center,
+                          style: RedesignTypography.bodyRegular(c.textSecondary),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
                       Text(
                         context.tr(
-                          'Bhaiya is preparing 3 progressive hints…',
-                          'ভাইয়া ৩টি ধাপে ধাপে হিন্ট তৈরি করছে…',
+                          'You can go on with the question. The hints will be here when you come back.',
+                          'তুমি প্রশ্নটা চালিয়ে যেতে পারো। ফিরে এলে হিন্ট এখানেই পাবে।',
                         ),
-                        style: RedesignTypography.bodyCaption(c.textSecondary),
+                        textAlign: TextAlign.center,
+                        style: RedesignTypography.bodyCaption(c.textMuted),
                       ),
                     ],
                   ),
