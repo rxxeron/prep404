@@ -21,6 +21,9 @@ class PandaThing {
   /// The best streak that earns it; 0 is for everyone.
   final int days;
 
+  /// Only from an event or as a gift: the server says who has it.
+  final bool given;
+
   const PandaThing({
     required this.id,
     required this.kind,
@@ -28,9 +31,11 @@ class PandaThing {
     required this.bn,
     this.place = '',
     this.days = 0,
+    this.given = false,
   });
 
-  bool isEarned(int bestStreak) => bestStreak >= days;
+  bool isEarned(int bestStreak, [Set<String> owned = const {}]) =>
+      owned.contains(id) || (!given && bestStreak >= days);
 }
 
 /// What the panda's content on the server offers. New things appear here
@@ -45,8 +50,14 @@ class PandaCatalog {
 
   Set<String> get ids => {for (final t in things) t.id};
 
-  /// Reads a content pack. Anything unknown or unfinished is left out, and so
-  /// is what comes from events and gifts, which cannot be earned yet.
+  PandaThing? find(String id) {
+    for (final t in things) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Reads a content pack. Anything unknown or unfinished is left out.
   static PandaCatalog read(Object? pack) {
     final things = <PandaThing>[];
     void add(Object? group, PandaThingKind kind) {
@@ -60,7 +71,10 @@ class PandaCatalog {
         if (get != null && get is! Map) continue;
         final by = get is Map ? get['by'] : 'free';
         final days = get is Map ? get['days'] : null;
-        if (by != 'free' && !(by == 'streak' && days is num)) continue;
+        final given = by == 'event' || by == 'gift';
+        if (by != 'free' && !given && !(by == 'streak' && days is num)) {
+          continue;
+        }
         final place = v['slot'];
         if (kind == PandaThingKind.outfit && place is! String) continue;
         final en = name['en'] as String;
@@ -72,6 +86,7 @@ class PandaCatalog {
           en: en,
           bn: bn is String && bn.isNotEmpty ? bn : en,
           days: by == 'streak' ? (days as num).toInt() : 0,
+          given: given,
         ));
       }
     }

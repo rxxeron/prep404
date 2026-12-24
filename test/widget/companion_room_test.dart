@@ -7,6 +7,7 @@ import 'package:prep404/core/services/cache_service.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/features/companion/data/companion.dart';
 import 'package:prep404/features/companion/data/panda_catalog.dart';
+import 'package:prep404/features/companion/data/panda_events.dart';
 import 'package:prep404/features/companion/data/panda_look.dart';
 import 'package:prep404/features/companion/presentation/panda_room_screen.dart';
 
@@ -56,6 +57,26 @@ const _pack = {
   },
 };
 
+Map<String, dynamic> _given({int done = 40, bool won = false}) => {
+      'day': '2026-12-24',
+      'owned': [
+        if (won) {'id': 'crown', 'from': 'event', 'eventId': 'x', 'at': ''},
+      ],
+      'events': [
+        {
+          'id': 'x',
+          'name': {'en': 'Victory Day', 'bn': 'বিজয় দিবস'},
+          'startsOn': '2026-12-14',
+          'endsOn': '2026-12-31',
+          'prize': 'crown',
+          'tasks': [
+            {'count': 'questions', 'goal': 71, 'done': done}
+          ],
+          'done': won,
+        },
+      ],
+    };
+
 void main() {
   setUp(() {
     PandaLook.debugForget();
@@ -65,11 +86,37 @@ void main() {
 
   test('reads what can be earned, and leaves the rest out', () {
     final catalog = PandaCatalog.read(_pack);
-    expect(catalog.ids, {'glasses', 'cap', 'room_study', 'room_night', 'dance'});
+    expect(catalog.ids, {
+      'glasses', 'cap', 'crown', 'hat', 'room_study', 'room_night', 'dance' //
+    });
+    final hat = catalog.find('hat')!;
+    expect([hat.isEarned(99), hat.isEarned(0, {'hat'})], [false, true]);
     expect(catalog.things.last.days, 30);
     for (final junk in [null, 'x', [], {}, {'items': 5}]) {
       expect(PandaCatalog.read(junk).things, isEmpty);
     }
+  });
+
+  test('an event this app cannot show completely is left out', () {
+    final json = _given();
+    final e = PandaGiven.read(json).events.single;
+    expect([e.daysLeft, e.tasks.single.done, e.done], [8, 40, false]);
+    for (final change in [
+      {'tasks': []},
+      {
+        'tasks': [
+          {'count': 'questions', 'goal': 5, 'done': 0},
+          {'count': 'duels', 'goal': 5, 'done': 0}
+        ]
+      },
+      {'endsOn': 'soon'},
+      {'name': null},
+      {'prize': null},
+    ]) {
+      final bad = {...(json['events'] as List).single as Map, ...change};
+      expect(PandaGiven.read({...json, 'events': [bad]}).events, isEmpty);
+    }
+    expect(PandaGiven.read(const {}).owned, isEmpty);
   });
 
   test('one thing in each place, and unknown things are dropped', () {
@@ -96,14 +143,22 @@ void main() {
   });
 
   Future<void> open(WidgetTester tester,
-      {int best = 1, Future<int>? bestLater, Size size = const Size(390, 844)}) async {
+      {int best = 1,
+      Future<int>? bestLater,
+      Map<String, dynamic>? given,
+      Size size = const Size(390, 844)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     PandaCatalog.debugSet(PandaCatalog.read(_pack));
     await tester.pumpWidget(MaterialApp(
       home: PandaRoomScreen(
-        repository: V2RedesignRepository(client: learnerApi()),
+        repository: V2RedesignRepository(
+            client: learnerApi()
+              ..routes.addAll({
+                if (given != null)
+                  'GET /api/v2/me/panda': (_) => (200, given),
+              })),
         bestStreak: () => bestLater ?? Future.value(best),
       ),
     ));
@@ -231,5 +286,48 @@ void main() {
     final moves = tester.widget<RedesignButton>(find.ancestor(
         of: find.text('Moves'), matching: find.byType(RedesignButton)));
     expect(moves.onPressed, isNull);
+  });
+
+  for (final size in const [Size(320, 640), Size(1280, 760)]) {
+    testWidgets('an event shows its task and its locked prize at $size',
+        (tester) async {
+      await open(tester, given: _given(), size: size);
+      await tester.scrollUntilVisible(find.text('40 of 71'), 80,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Victory Day'), findsOneWidget);
+      expect(find.text('Win: Flower crown'), findsOneWidget);
+      expect(find.text('8 days left'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(find.text('Decorate'), -80,
+          scrollable: find.byType(Scrollable).first);
+      await tap(tester, find.text('Decorate'));
+      // A gift nobody gave is not shown.
+      expect(find.text('Party hat'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Flower crown'), 80,
+          scrollable: find.byType(Scrollable).last);
+      await tap(tester, find.text('Flower crown'));
+      expect(find.text('Flower crown: finish Victory Day to win it.'),
+          findsOneWidget);
+      expect(find.text('Wearing'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a won prize can be tried on, and stays after the event',
+      (tester) async {
+    await open(tester,
+        given: _given(done: 71, won: true), size: const Size(1280, 760));
+    expect(find.text('You won: Flower crown'), findsOneWidget);
+    await tap(tester, find.text('Try it on'));
+    expect(find.text('Wearing'), findsOneWidget);
+    await tap(tester, find.text('Save this look'));
+    expect(PandaLook.saved.value.items, {'head': 'crown'});
+    // Later, without a connection and without the event.
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, size: const Size(1280, 760));
+    expect(find.text('Victory Day'), findsNothing);
+    await tap(tester, find.text('Decorate'));
+    expect(find.text('Flower crown'), findsOneWidget);
+    expect(find.text('Wearing'), findsOneWidget);
   });
 }

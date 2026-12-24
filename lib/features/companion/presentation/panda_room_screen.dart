@@ -9,6 +9,7 @@ import '../../../core/theme/redesign_tokens.dart';
 import '../../../core/widgets/redesign_components.dart';
 import '../data/companion.dart';
 import '../data/panda_catalog.dart';
+import '../data/panda_events.dart';
 import '../data/panda_look.dart';
 import 'panda_frame.dart';
 import 'panda_frame_api.dart';
@@ -40,6 +41,8 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   PandaCatalog? _catalog;
   bool _catalogFailed = false;
   int _best = PandaLook.bestStreak;
+  Set<String> _owned = PandaLook.owned;
+  List<PandaEvent> _events = const [];
   PandaLook _look = PandaLook.saved.value;
   String? _place;
   PandaSend? _send;
@@ -58,6 +61,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
     Companion.changes.addListener(_pandaChanged);
     unawaited(_loadDay());
     unawaited(_loadBest());
+    unawaited(_loadGiven());
     unawaited(_loadCatalog());
   }
 
@@ -94,6 +98,19 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
     try {
       _keepBest(await read());
     } catch (_) {}
+  }
+
+  Future<void> _loadGiven() async {
+    final json =
+        await (widget.repository ?? V2RedesignRepository()).fetchPanda();
+    if (!mounted || json == null) return;
+    final given = PandaGiven.read(json);
+    PandaLook.keepOwned(given.owned);
+    setState(() {
+      _owned = given.owned;
+      _events = given.events;
+      _hint = null;
+    });
   }
 
   static Future<int> _readBest() async {
@@ -164,9 +181,37 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
               'সেভ হয়েছে। তোমার পান্ডাকে দারুণ লাগছে!'))));
   }
 
-  void _tellHow(PandaThing thing) => setState(() => _hint = context.tr(
-      '${thing.en}: study ${thing.days} days in a row to earn it. Your best is $_best.',
-      '${thing.bn}: টানা ${thing.days} দিন পড়লে পাবে। তোমার সেরা $_best দিন।'));
+  void _tellHow(PandaThing thing) {
+    final event = _eventFor(thing.id);
+    setState(() => _hint = event != null
+        ? context.tr('${thing.en}: finish ${event.en} to win it.',
+            '${thing.bn}: ${event.bn} শেষ করলে পাবে।')
+        : context.tr(
+            '${thing.en}: study ${thing.days} days in a row to earn it. Your best is $_best.',
+            '${thing.bn}: টানা ${thing.days} দিন পড়লে পাবে। তোমার সেরা $_best দিন।'));
+  }
+
+  PandaEvent? _eventFor(String thing) {
+    for (final e in _events) {
+      if (e.prize == thing) return e;
+    }
+    return null;
+  }
+
+  /// Things of events that do not run now, and gifts, only show to who has them.
+  Iterable<PandaThing> _offered(PandaThingKind kind) =>
+      _catalog?.of(kind).where((t) =>
+          !t.given || _owned.contains(t.id) || _eventFor(t.id) != null) ??
+      const [];
+
+  void _tryOn(PandaThing prize) {
+    _show(_Panel.decorate);
+    if (prize.kind == PandaThingKind.room) {
+      _wear(_look.inRoom(prize.id));
+    } else if (!_look.has(prize.id)) {
+      _wear(_look.toggle(prize.place, prize.id));
+    }
+  }
 
   void _onOpen(PandaSend send) => _send = send;
 
@@ -236,15 +281,15 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
         _Panel.decorate => _things(
             c,
             [
-              ...?_catalog?.of(PandaThingKind.outfit),
-              ...?_catalog?.of(PandaThingKind.room),
+              ..._offered(PandaThingKind.outfit),
+              ..._offered(PandaThingKind.room),
             ],
             footer: RedesignButton(
               label: context.tr('Save this look', 'এই সাজ সেভ করো'),
               onPressed: _look == PandaLook.saved.value ? null : _save,
             ),
           ),
-        _Panel.moves => _things(c, [...?_catalog?.of(PandaThingKind.move)]),
+        _Panel.moves => _things(c, [..._offered(PandaThingKind.move)]),
       };
 
   Widget _homePanel(RedesignColors c) {
@@ -302,9 +347,106 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
           const SizedBox(height: RedesignSpacing.s16),
           _stoppedNote(c),
         ],
+        for (final e in _events)
+          // Its picture and name come with the content; without them there is
+          // nothing to win.
+          if (_catalog?.find(e.prize) case final prize?) ...[
+            const SizedBox(height: RedesignSpacing.s16),
+            _eventCard(c, e, prize),
+          ],
       ],
     );
   }
+
+  Widget _eventCard(RedesignColors c, PandaEvent e, PandaThing prize) {
+    final left = e.daysLeft <= 1
+        ? context.tr('Last day', 'আজই শেষ দিন')
+        : context.tr('${e.daysLeft} days left', 'আর ${e.daysLeft} দিন');
+    final won = _owned.contains(prize.id);
+    return Container(
+      padding: const EdgeInsets.all(RedesignSpacing.s16),
+      decoration: BoxDecoration(
+        color: c.surfaceCard,
+        borderRadius: BorderRadius.circular(RedesignRadii.md),
+        border: Border.all(color: won ? c.actionPrimary : c.borderDefault),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          SizedBox(width: 56, height: 56, child: _picture(c, prize)),
+          const SizedBox(width: RedesignSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.tr(e.en, e.bn),
+                    style: RedesignTypography.labelButton(c.textPrimary)),
+                Text(
+                  won
+                      ? context.tr('You won: ${prize.en}', 'জিতেছ: ${prize.bn}')
+                      : context.tr('Win: ${prize.en}', 'পুরস্কার: ${prize.bn}'),
+                  style: RedesignTypography.bodyCaption(c.textSecondary),
+                ),
+                if (!won)
+                  Text(left,
+                      style: RedesignTypography.bodyCaption(c.textMuted)),
+              ],
+            ),
+          ),
+        ]),
+        const SizedBox(height: RedesignSpacing.s12),
+        if (won)
+          prize.kind == PandaThingKind.move
+              ? Text(
+                  context.tr('Find it in Moves.', 'কসরতে গেলে পাবে।'),
+                  style: RedesignTypography.bodyCaption(c.textSecondary),
+                )
+              : RedesignButton(
+                  label: context.tr('Try it on', 'পরিয়ে দেখো'),
+                  variant: RedesignButtonVariant.secondary,
+                  onPressed: () => _tryOn(prize),
+                )
+        else
+          for (final (i, t) in e.tasks.indexed) ...[
+            if (i > 0) const SizedBox(height: RedesignSpacing.s8),
+            MergeSemantics(
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                    switch (t.count) {
+                      'questions' =>
+                        context.tr('Answer questions', 'প্রশ্নের উত্তর দাও'),
+                      'reviews' =>
+                        context.tr('Review cards', 'রিভিউ কার্ড দেখো'),
+                      _ => context.tr(
+                          'Days you meet your goal', 'লক্ষ্য পূরণের দিন'),
+                    },
+                    style: RedesignTypography.bodyCaption(c.textPrimary),
+                  ),
+                ),
+                const SizedBox(width: RedesignSpacing.s8),
+                Text(
+                    context.tr('${t.done} of ${t.goal}', '${t.done}/${t.goal}'),
+                    style: RedesignTypography.bodyCaption(c.textSecondary)),
+              ]),
+            ),
+            const SizedBox(height: 4),
+            RedesignProgressBar(value: t.done / t.goal),
+          ],
+      ]),
+    );
+  }
+
+  Widget _picture(RedesignColors c, PandaThing t) => Image.network(
+        Companion.thumbUrl(t.id),
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        errorBuilder: (_, __, ___) => Icon(
+            t.kind == PandaThingKind.room
+                ? Icons.home_outlined
+                : Icons.checkroom_rounded,
+            size: 40,
+            color: c.textMuted),
+      );
 
   /// Why only a picture is left, so Moves and touching do nothing.
   Widget _stoppedNote(RedesignColors c) {
@@ -434,10 +576,12 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   }
 
   Widget _tile(RedesignColors c, PandaThing t) {
-    final earned = t.isEarned(_best);
+    final earned = t.isEarned(_best, _owned);
     final on = t.kind != PandaThingKind.move && _look.has(t.id);
     final note = !earned
-        ? context.tr('${t.days}-day streak', '${t.days} দিনের স্ট্রিক')
+        ? t.given
+            ? context.tr('Event prize', 'ইভেন্টের পুরস্কার')
+            : context.tr('${t.days}-day streak', '${t.days} দিনের স্ট্রিক')
         : switch (t.kind) {
             PandaThingKind.move => context.tr('Tap to see', 'দেখতে ছুঁয়ে দাও'),
             PandaThingKind.room when on =>
@@ -477,17 +621,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
                   Expanded(
                     child: Opacity(
                       opacity: earned ? 1 : .4,
-                      child: Image.network(
-                        Companion.thumbUrl(t.id),
-                        fit: BoxFit.contain,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, __, ___) => Icon(
-                            t.kind == PandaThingKind.room
-                                ? Icons.home_outlined
-                                : Icons.checkroom_rounded,
-                            size: 40,
-                            color: c.textMuted),
-                      ),
+                      child: _picture(c, t),
                     ),
                   ),
                 Text(
