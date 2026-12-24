@@ -85,6 +85,7 @@ void main() {
     expect(await startNextStep(tester, api), {
       'mode': 'vault',
       'questionIds': ['q1'],
+      'newQuestions': true,
     });
     expect(api.of('GET', '/api/v2/me/vault').single.path,
         endsWith('?topicId=11'));
