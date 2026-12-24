@@ -202,7 +202,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 style: RedesignTypography.labelOverline(c.textReview),
               ),
               const SizedBox(height: RedesignSpacing.s12),
-              if (card.passage case final text?) PassageBox(text),
+              // Keyed by card: a text that was folded away stays folded only here.
+              if (card.passage case final text?)
+                PassageBox(text, key: ValueKey(card.questionId)),
               QuestionText(
                 card.stem,
                 style: RedesignTypography.banglaTitle(c.textPrimary),
