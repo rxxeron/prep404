@@ -80,7 +80,7 @@ class FcmService {
         final actionType = message.data['actionType'] ?? 'tap';
         ExamRepository().recordNotificationTapEvent(
           notificationId: notifId,
-          event: 'tap',
+          event: 'opened',
           actionId: actionType,
           appState: 'background',
         );
