@@ -7,6 +7,7 @@ import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../companion/data/companion.dart';
 import '../../../companion/data/panda_events.dart';
 import '../../../companion/data/panda_look.dart';
+import '../../../companion/data/panda_sync.dart';
 import '../../../companion/data/panda_tour_plan.dart';
 import '../../../companion/presentation/live_panda.dart';
 import '../../../companion/presentation/panda_tour.dart';
@@ -127,7 +128,7 @@ class _TodayScreenState extends State<TodayScreen> {
   /// Apart from the rest: Home never waits for the panda's events.
   Future<void> _loadEvents(int generation) async {
     if (!Companion.isOn) return;
-    final json = await _repo.fetchPanda();
+    final json = await PandaSync.fetch(_repo);
     if (!mounted || generation != _refreshGeneration || json == null) return;
     setState(() => _events = PandaGiven.read(json).events);
   }

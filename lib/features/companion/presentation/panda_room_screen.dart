@@ -11,6 +11,7 @@ import '../data/companion.dart';
 import '../data/panda_catalog.dart';
 import '../data/panda_events.dart';
 import '../data/panda_look.dart';
+import '../data/panda_sync.dart';
 import 'panda_frame.dart';
 import 'panda_frame_api.dart';
 
@@ -36,6 +37,7 @@ class PandaRoomScreen extends StatefulWidget {
 }
 
 class _PandaRoomScreenState extends State<PandaRoomScreen> {
+  late final _repo = widget.repository ?? V2RedesignRepository();
   _Panel _panel = _Panel.home;
   PandaDay? _day;
   PandaCatalog? _catalog;
@@ -80,8 +82,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   }
 
   Future<void> _loadDay() async {
-    final today =
-        await (widget.repository ?? V2RedesignRepository()).fetchToday();
+    final today = await _repo.fetchToday();
     if (!mounted || today.day.isEmpty) return;
     setState(() => _day = PandaDay(
           streak: today.streak.current,
@@ -101,9 +102,16 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   }
 
   Future<void> _loadGiven() async {
-    final json =
-        await (widget.repository ?? V2RedesignRepository()).fetchPanda();
-    if (!mounted || json == null) return;
+    final before = PandaLook.saved.value;
+    final json = await PandaSync.fetch(_repo);
+    if (!mounted) return;
+    // Chosen on another device; what is being tried on here stays.
+    if (_look == before && PandaLook.saved.value != before) {
+      final ids = _catalog?.ids;
+      final look = PandaLook.saved.value;
+      _wear(ids == null ? look : look.only(ids), happy: false);
+    }
+    if (json == null) return;
     final given = PandaGiven.read(json);
     PandaLook.keepOwned(given.owned);
     PandaLook.markSeen([
@@ -173,7 +181,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
       });
 
   void _save() {
-    PandaLook.save(_look);
+    unawaited(PandaSync.save(_repo, _look));
     setState(() {
       _panel = _Panel.home;
       _hint = null;
