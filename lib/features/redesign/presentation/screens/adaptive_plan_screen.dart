@@ -27,7 +27,9 @@ class AdaptivePlanScreen extends StatefulWidget {
   final V2RedesignRepository? repository;
   final LearningInsightsRepository? insights;
   final PlanRepository? plans;
-  final VoidCallback? onOpenStartTest;
+
+  /// Completes when the learner is back from the starting test.
+  final Future<void> Function()? onOpenStartTest;
   final Future<void> Function(TodayNextStep step)? onStartNextStep;
   final ValueChanged<CurriculumTopic>? onStartTopic;
   final VoidCallback? onOpenReview;
@@ -60,6 +62,9 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
 
   /// null while unknown, so that a lost connection never reads as "no plan".
   ({LearnerPlan? plan})? _plan;
+
+  /// A starting test that was paused half way.
+  StartTest? _open;
   List<CurriculumTopic>? _topics;
   Map<int, TopicPractice>? _practice;
   bool _loading = false;
@@ -82,11 +87,12 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
   Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
     setState(() => _loading = true);
-    final (today, topics, practice, plan) = await (
+    final (today, topics, practice, plan, last) = await (
       _repo.fetchToday(),
       _insights.fetchCurriculum(refresh: refresh),
       _insights.fetchPracticeMap(),
       _plans.fetchPlan(),
+      _plans.fetchTest(),
     ).wait;
     if (!mounted || generation != _generation) return;
     setState(() {
@@ -95,10 +101,19 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
       if (today.day.isNotEmpty) _today = today;
       _topics = topics ?? _topics;
       _plan = plan ?? _plan;
+      if (last != null) {
+        _open = last.test?.question == null ? null : last.test;
+      }
       if (practice != null) {
         _practice = {for (final p in practice) p.topicId: p};
       }
     });
+  }
+
+  Future<void> _openStartTest() async {
+    await widget.onOpenStartTest?.call();
+    // Paused half way, or finished: both change what is shown here.
+    if (mounted) await _load();
   }
 
   Future<void> _openCheck(LearnerPlan plan, PlanStage stage) =>
@@ -268,8 +283,8 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
                 'ফল দেখে পরের টপিক ঠিক হবে'),
             'last_mistakes' =>
               context.tr('From your last mistakes', 'তোমার শেষ ভুলগুলো থেকে'),
-            'plan' => context.tr('First in your milestones',
-                'তোমার মাইলস্টোনের প্রথমটি'),
+            'plan' => context.tr(
+                'First in your milestones', 'তোমার মাইলস্টোনের প্রথমটি'),
             'weak_topic' => context.tr(
                 'Your weakest topic so far', 'এখন পর্যন্ত তোমার দুর্বল টপিক'),
             _ => context.tr('Picked for you today', 'আজ তোমার জন্য বাছাই করা'),
@@ -323,22 +338,27 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
                 style: RedesignTypography.displayH3(c.textPrimary)),
             const SizedBox(height: RedesignSpacing.s8),
             Text(
-                context.tr(
-                    'A short test puts the topics where you can win most marks first. No negative marking, no rank.',
-                    'ছোট একটা টেস্ট দাও, যে টপিকে সবচেয়ে বেশি নম্বর বাড়বে সেগুলো আগে আসবে। নেগেটিভ মার্কিং নেই, র‍্যাঙ্কও নেই।'),
+                _open != null
+                    ? context.tr(
+                        '${_open!.answered} of ${_open!.questions} questions are done. Go on where you stopped, and your plan is ready after the last one.',
+                        '${_open!.questions}টির মধ্যে ${_open!.answered}টি প্রশ্ন শেষ। যেখানে থেমেছিলে সেখান থেকে চালিয়ে যাও, শেষ হলেই তোমার প্ল্যান তৈরি।')
+                    : context.tr(
+                        'A short test puts the topics where you can win most marks first. No negative marking, no rank.',
+                        'ছোট একটা টেস্ট দাও, যে টপিকে সবচেয়ে বেশি নম্বর বাড়বে সেগুলো আগে আসবে। নেগেটিভ মার্কিং নেই, র‍্যাঙ্কও নেই।'),
                 style: RedesignTypography.bodyRegular(c.textPrimary)),
             const SizedBox(height: RedesignSpacing.s16),
             RedesignButton(
-              label: context.tr('Take the starting test', 'স্টার্টিং টেস্ট দাও'),
+              label: _open == null
+                  ? context.tr('Take the starting test', 'স্টার্টিং টেস্ট দাও')
+                  : context.tr('Go on with the test', 'টেস্ট চালিয়ে যাও'),
               expand: false,
-              onPressed: widget.onOpenStartTest,
+              onPressed: _openStartTest,
             ),
           ],
         ),
       );
 
-  Widget _milestone(
-      RedesignColors c, PlanMilestone m, CurriculumTopic topic) {
+  Widget _milestone(RedesignColors c, PlanMilestone m, CurriculumTopic topic) {
     final bangla = AppStrings.of(context).isBangla;
     final first = m.place == 1;
     final (label, colors) = switch (m.state) {
@@ -515,8 +535,8 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
               heading(plan.stages.isEmpty
                   ? context.tr('MILESTONES FOR ${plan.name.toUpperCase()}',
                       '${plan.name} এর মাইলস্টোন')
-                  : context.tr('TOPICS TO WORK ON FIRST',
-                      'আগে যে টপিকে কাজ করবে')),
+                  : context.tr(
+                      'TOPICS TO WORK ON FIRST', 'আগে যে টপিকে কাজ করবে')),
               Text(
                   context.tr(
                       'The topics where you can win most marks come first. The order changes after every test.',
@@ -550,9 +570,14 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
-                  onPressed: widget.onOpenStartTest,
-                  child: Text(context.tr('Take the starting test again',
-                      'স্টার্টিং টেস্ট আবার দাও')),
+                  onPressed: _openStartTest,
+                  child: Text(switch (_open) {
+                    final open? => context.tr(
+                        'Go on with the starting test: ${open.answered} of ${open.questions} done',
+                        'স্টার্টিং টেস্ট চালিয়ে যাও: ${open.questions}টির মধ্যে ${open.answered}টি শেষ'),
+                    null => context.tr('Take the starting test again',
+                        'স্টার্টিং টেস্ট আবার দাও'),
+                  }),
                 ),
               ),
             ] else if (_plan != null && targets.isNotEmpty) ...[

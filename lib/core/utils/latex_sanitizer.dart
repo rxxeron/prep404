@@ -24,10 +24,62 @@ class LatexSanitizer {
     r'^Question\s+Number:\s*\d+\s*Question\s+Stem\s+with\s+LaTeX\s+Math\s+Expressions:\s*',
     caseSensitive: false,
   );
-  static final RegExp _quantumL = RegExp(r'\uF06C(?=\s*=\s*[0-3](?:\s*,|\s*$))');
+  static final RegExp _quantumL =
+      RegExp(r'\uF06C(?=\s*=\s*[0-3](?:\s*,|\s*$))');
 
   /// Returns true if [raw] contains Markdown bold or any LaTeX math signal.
   static bool needsRichRender(String raw) => _hasMathSignal.hasMatch(raw);
+
+  /// A power typed as plain text: "x^7", "10^-3", "(a+b)^2", "x^{n}".
+  static final RegExp _plainPower = RegExp(
+    r'(\d+|[A-Za-z]+|[)\]])\^'
+    r'(?:\{([+\-−]?[A-Za-z0-9]+)\}|\(([+\-−]?[A-Za-z0-9]+)\)|([+\-−]?\d+))'
+    r'(?!\d|\.\d|\^|/\d)',
+  );
+  static final RegExp _digits = RegExp(r'^\d');
+  static final RegExp _openPower = RegExp(r'\^[+\-−]?[({]?[A-Za-z0-9]*$');
+  static final RegExp _openLetterPower = RegExp(r'\^[+\-−]?[({]?[A-Za-z]*$');
+  static final RegExp _openBracketPower = RegExp(r'\^\([+\-−]?[A-Za-z0-9]*$');
+
+  /// Many questions have no formula marks at all, only "x^7 + 1/5 x^2". Cuts
+  /// such a text into its powers, as TeX, and the plain text around them. What
+  /// nobody can read for sure ("x^1/2", "2^3^2") stays plain.
+  static List<({String text, bool isTex})> plainPowers(String raw) {
+    if (!raw.contains('^') || needsRichRender(raw)) {
+      return [(text: raw, isTex: false)];
+    }
+    final parts = <({String text, bool isTex})>[];
+    var from = 0;
+    for (final m in _plainPower.allMatches(raw)) {
+      final base = m.group(1)!;
+      final before = raw.substring(0, m.start);
+      final digits = _digits.hasMatch(base);
+      final letters = !digits && base != ')' && base != ']';
+      // The base is itself the end of a power: a chain.
+      final open = digits
+          ? _openPower
+          : letters
+              ? _openLetterPower
+              : _openBracketPower;
+      if (open.hasMatch(before)) continue;
+      final power =
+          (m.group(2) ?? m.group(3) ?? m.group(4)!).replaceAll('−', '-');
+      // Units stand upright: "cm^3", and the s of "m/s^2".
+      final unit = letters &&
+          (base.length > 1 ||
+              (base == 's' || base == 'm') && before.endsWith('/'));
+      if (m.start > from) {
+        parts.add((text: raw.substring(from, m.start), isTex: false));
+      }
+      parts.add(
+          (text: '${unit ? '\\mathrm{$base}' : base}^{$power}', isTex: true));
+      from = m.end;
+    }
+    if (from < raw.length) {
+      parts.add((text: raw.substring(from), isTex: false));
+    }
+    return parts;
+  }
 
   /// Normalizes legacy Symbol-font PUA glyphs (common in NCTB PDF OCR) and
   /// strips leaked OCR prompt prefixes on both plain-text and rich-math paths.
