@@ -43,7 +43,8 @@ HINT 3: Substitute the given masses and velocities to solve for v.
     await tester.pumpAndSettle();
 
     expect(find.text('HINT 2 OF 2'), findsOneWidget);
-    expect(find.text('Combine kg and m/s^2 into the named SI unit.'), findsOneWidget);
+    expect(find.textContaining('Combine kg and', findRichText: true), findsWidgets);
+    expect(find.textContaining('^', findRichText: true), findsNothing);
     expect(find.text('Got it'), findsOneWidget);
   });
 }
