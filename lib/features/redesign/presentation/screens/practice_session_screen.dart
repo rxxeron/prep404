@@ -12,6 +12,8 @@ import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
+import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/panda_peek.dart';
 import '../../learner_refresh.dart';
 import '../widgets/question_text.dart';
 import 'session_result_view.dart';
@@ -87,6 +89,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   bool _checking = false;
   bool _checkFailed = false;
   int? _goalMinutesMet;
+  int _streak = 0;
+  PandaAct? _pandaAct;
 
   PracticeItem get _item => _session!.items[_index];
   PracticeVerdict? get _verdict => _verdicts[_item.position];
@@ -122,7 +126,15 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       await _submit();
       return;
     }
-    if (_stage == _Stage.answering) _clock.start();
+    if (_stage == _Stage.answering) {
+      _clock.start();
+      if (Companion.isOn) {
+        // Fetched now, so the panda can appear the moment an answer is marked.
+        final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+        Companion.clip(right: true, still: still);
+        Companion.clip(right: false, still: still);
+      }
+    }
     final topics = await names;
     if (mounted && topics != null) {
       setState(() => _topics = {for (final t in topics) t.id: t});
@@ -195,8 +207,16 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       if (!mounted) break;
       final today = await _repo.fetchToday();
       if (!mounted) break;
-      if (!today.isOfflineFallback && today.goal.met) {
-        setState(() => _goalMinutesMet = today.goal.dailyMinutes);
+      if (today.isOfflineFallback) continue;
+      setState(() => _streak = today.streak.current);
+      if (today.goal.met) {
+        setState(() {
+          _goalMinutesMet = today.goal.dailyMinutes;
+          // A flip for the session that met the goal, not for later ones.
+          if (Companion.isOn && Companion.firstTime('goal', today.day)) {
+            _pandaAct = PandaAct.react('goal_met');
+          }
+        });
         break;
       }
     }
@@ -338,6 +358,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
           topics: _topics,
           elapsed: Duration(milliseconds: _ms.values.fold(0, (a, b) => a + b)),
           goalMinutesMet: _goalMinutesMet,
+          streak: _streak,
+          pandaAct: _pandaAct,
           onFix: _fixMistakes,
           onBack: () => Navigator.of(context).pop(),
         ),
@@ -388,6 +410,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
     return Column(
       children: [
         Expanded(
+          key: _questionAreaKey,
           child: ListView(
             key: ValueKey(item.position),
             padding: const EdgeInsets.all(RedesignSpacing.s20),
@@ -424,6 +447,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
               const SizedBox(height: RedesignSpacing.s20),
               for (final o in item.options)
                 Padding(
+                  key: o == item.options.last ? _lastOptionKey : null,
                   padding: const EdgeInsets.only(bottom: RedesignSpacing.s12),
                   child: RedesignOptionTile(
                     letter: _letter(item, o.pos),
@@ -442,7 +466,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
         if (verdict == null)
           _checkBar(context)
         else
-          _feedbackSheet(context, c, item, verdict),
+          _withPanda(item, verdict, _feedbackSheet(context, c, item, verdict)),
       ],
     );
   }
@@ -507,6 +531,47 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  final GlobalKey _questionAreaKey = GlobalKey();
+  final GlobalKey _lastOptionKey = GlobalKey();
+
+  /// The question whose answer sheet has room for the panda above it.
+  int? _pandaAt;
+
+  /// Lets the panda look over the top of the answer sheet, but only where it
+  /// covers no answer.
+  Widget _withPanda(PracticeItem item, PracticeVerdict verdict, Widget sheet) {
+    final right = verdict.correct;
+    if (right == null || !Companion.isOn) return sheet;
+    // Measured again when the window or the text size changes.
+    MediaQuery.sizeOf(context);
+    MediaQuery.textScalerOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _verdict == null || _item.position != item.position) {
+        return;
+      }
+      final area = _questionAreaKey.currentContext?.findRenderObject();
+      final last = _lastOptionKey.currentContext?.findRenderObject();
+      if (area is! RenderBox || last is! RenderBox) return;
+      final areaEnd = area.localToGlobal(Offset(0, area.size.height)).dy;
+      final lastEnd = last.localToGlobal(Offset(0, last.size.height)).dy;
+      final fits = areaEnd - lastEnd >= PandaPeek.above(right);
+      final at = fits ? item.position : null;
+      if (at != _pandaAt) setState(() => _pandaAt = at);
+    });
+    if (_pandaAt != item.position) return sheet;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        sheet,
+        Positioned(
+          top: -PandaPeek.above(right),
+          right: RedesignSpacing.s16,
+          child: PandaPeek(key: ValueKey(item.position), right: right),
+        ),
+      ],
     );
   }
 
