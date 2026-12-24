@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:google_fonts/google_fonts.dart';
 import '../services/cache_service.dart';
 import 'prep404_palette.dart';
+import 'redesign_tokens.dart';
 
 export 'prep404_palette.dart';
 
@@ -43,6 +44,29 @@ class AppTheme {
 
   static final ValueNotifier<ThemeMode> themeModeNotifier =
       ValueNotifier<ThemeMode>(ThemeMode.light);
+
+  /// Loads the fonts every page uses, for at most [limit]. Drawn before they
+  /// are there, the first page is laid out again for each one that arrives, and
+  /// the browser fetches 2 MB of stand-in fonts as well.
+  static Future<void> loadFonts(
+      {Duration limit = const Duration(seconds: 2)}) async {
+    try {
+      // Asking for a style starts its font.
+      _textThemeFor(Brightness.light);
+      const c = Colors.black;
+      for (final style in [
+        RedesignTypography.displayH2,
+        RedesignTypography.labelOverline,
+        RedesignTypography.bodyRegular,
+        RedesignTypography.bodyCaption,
+      ]) {
+        style(c);
+      }
+      await GoogleFonts.pendingFonts().timeout(limit);
+    } catch (e) {
+      debugPrint('The app opens before its fonts are loaded: $e');
+    }
+  }
 
   /// Initialize theme mode from local storage cache
   static void init() {

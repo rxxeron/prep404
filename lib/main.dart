@@ -61,6 +61,8 @@ void main() async {
   // Flutter web otherwise hides this behind an off-screen "Enable
   // accessibility" button that keyboard users land on first.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
+  // They load while the rest starts. A phone keeps them after the first time.
+  final fonts = kIsWeb ? AppTheme.loadFonts() : Future<void>.value();
   await loadDotEnvSafely();
   await CacheService().init();
   AppTheme.init();
@@ -70,6 +72,7 @@ void main() async {
     debugPrint('Supabase initialization skipped at startup: $e');
   }
   TelemetryService().init();
+  await fonts;
   const compileSentryDsn = String.fromEnvironment('SENTRY_DSN');
   final envSentryDsn = dotenv.isInitialized ? (dotenv.env['SENTRY_DSN'] ?? '') : '';
   final sentryDsn = compileSentryDsn.isNotEmpty ? compileSentryDsn : envSentryDsn;
