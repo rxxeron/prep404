@@ -834,7 +834,7 @@ class _PandaStageState extends State<_PandaStage> {
           Padding(
             padding: const EdgeInsets.all(24),
             child: PandaStill(
-              mood: widget.mood,
+              pose: widget.mood.name,
               look: widget.look,
               label: context.tr('Your panda', 'তোমার পান্ডা'),
             ),

@@ -168,6 +168,15 @@ class AppBootstrapRepository {
 
   Map<String, dynamic>? _memorySnapshot;
   bool _hasCompleteBootstrap = false;
+
+  /// Settings that arrived stay for as long as the app runs, so one test would
+  /// decide for the next.
+  @visibleForTesting
+  void debugForget() {
+    _memorySnapshot = null;
+    _hasCompleteBootstrap = false;
+  }
+
   List<PrivateUniversity> _typedUniversities = [];
 
   List<PrivateUniversity> get cachedTypedUniversities {

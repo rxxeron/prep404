@@ -45,6 +45,8 @@ class _RedesignButtonState extends State<RedesignButton> {
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
     final enabled = widget.onPressed != null && !widget.isLoading;
+    // Switched off, not busy: busy ones keep their words readable.
+    final isOff = widget.onPressed == null && !widget.isLoading;
     final isPrimary = widget.variant == RedesignButtonVariant.primary;
     final isReview = widget.variant == RedesignButtonVariant.review;
     final isGhost = widget.variant == RedesignButtonVariant.ghost;
@@ -67,7 +69,7 @@ class _RedesignButtonState extends State<RedesignButton> {
         ? c.textOnPrimary
         : isReview
             ? c.textOnDark
-            : c.textBrand;
+            : c.textBrand.withValues(alpha: isOff ? 0.45 : 1);
 
     return Semantics(
       button: true,
@@ -109,7 +111,9 @@ class _RedesignButtonState extends State<RedesignButton> {
                   ? Border.all(color: c.borderFocus, width: 2)
                   : ((isPrimary || isReview || isGhost)
                       ? null
-                      : Border.all(color: c.borderStrong, width: 1)),
+                      : Border.all(
+                          color: isOff ? c.borderDefault : c.borderStrong,
+                          width: 1)),
             ),
           child: Row(
             mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
