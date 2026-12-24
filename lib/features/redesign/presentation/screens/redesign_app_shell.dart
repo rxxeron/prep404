@@ -98,11 +98,17 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
   @override
   void dispose() {
     _lifecycle.dispose();
+    _practiceSubject.dispose();
     super.dispose();
   }
 
+  /// The subject that is open on Practice.
+  final _practiceSubject = ValueNotifier<String?>(null);
+
   void _selectTab(int index) {
     LearnerRefresh.flush();
+    // Practice tapped again: back to the list of subjects.
+    if (index == 1 && _tab == 1 && _branch == 0) _practiceSubject.value = null;
     setState(() => _tab = index);
     if (_branch != 0) widget.navigationShell!.goBranch(0);
   }
@@ -216,6 +222,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
     final profile = ref.watch(userProfileProvider);
     final more = moreDestinations(context);
     if (_branch == _planBranch) _planOpened = true;
+    final inFront = ModalRoute.isCurrentOf(context) ?? true;
 
     Widget contentFor(bool desktop) {
       Widget page(Widget child, {bool back = true}) => Column(
@@ -248,6 +255,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                 onEditTargets: () =>
                     context.push(AppRoutes.onboarding, extra: profile),
                 onOpenStreak: () => context.push(AppRoutes.streakModal),
+                isInFront: inFront && _branch == 0 && _tab == 0,
                 actions: desktop
                     ? const []
                     : [
@@ -283,12 +291,15 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
               page(
                   RedesignPracticeTopicsScreen(
                     insights: widget.insights,
-                    onStartTopic: _startTopic,
+                    subject: _practiceSubject,
                     onStartCustomPractice: _startSession,
                     onOpen: _open,
                   ),
                   back: false),
-              page(ReviewScreen(repository: widget.repository)),
+              page(ReviewScreen(
+                repository: widget.repository,
+                isInFront: inFront && _branch == 0 && _tab == 2,
+              )),
               page(ProgressScreen(
                 repository: widget.repository,
                 insights: widget.insights,
@@ -327,7 +338,12 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
       // System back returns to Home before it leaves the app.
       canPop: _branch == 0 && _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _selectTab(0);
+        if (didPop) return;
+        if (_branch == 0 && _tab == 1 && _practiceSubject.value != null) {
+          _practiceSubject.value = null;
+        } else {
+          _selectTab(0);
+        }
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
