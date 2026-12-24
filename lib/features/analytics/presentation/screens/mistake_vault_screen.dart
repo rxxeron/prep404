@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../core/models/locked_questions.dart';
 import '../../../../core/models/mistake_vault.dart';
 import '../../../../core/repositories/exam_repository.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/redesign_components.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 import '../../../insights/presentation/screens/focused_practice_screen.dart';
@@ -27,6 +29,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
   List<Map<String, dynamic>> _weakTopics = [];
   VaultQuestions? _mistakes;
   VaultQuestions? _skipped;
+  LockedQuestions _locked = LockedQuestions.none;
 
   static const _practiceSize = 15;
   Object? _openingTopicId;
@@ -74,6 +77,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
     setState(() {
       _totalMistakes = summary['totalMistakes'] as int;
       _totalSkipped = summary['totalSkipped'] as int;
+      _locked = summary['locked'] as LockedQuestions;
       _weakTopics = (summary['weakTopics'] as List).cast<Map<String, dynamic>>();
       _mistakes = lists[0];
       _skipped = lists[1];
@@ -218,6 +222,18 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                         ],
                       ),
                     ),
+
+                    if (_locked.count > 0)
+                      Container(
+                        color: colors.surface,
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        child: RedesignBanner(
+                          tone: RedesignBannerTone.locked,
+                          message:
+                              '${_locked.count == 1 ? '1 more question is' : '${_locked.count} more questions are'} in an exam that is still open.'
+                              '${_locked.opens == null ? '' : ' The first comes here on ${_locked.opens}.'}',
+                        ),
+                      ),
 
                     // Navigation Tabs
                     Container(
@@ -604,24 +620,6 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
                       color: colors.textSecondary,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Verified Answer: (${q.correctOptionId})',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFDC2626),
-                      ),
                     ),
                   ),
                 ],

@@ -25,6 +25,7 @@ Map<String, dynamic> _reply(Uri uri) {
     case '/api/v2/me/vault/summary':
       return {
         'totals': {'open': 3, 'resolved': 0},
+        'locked': {'questions': 176, 'until': '2027-01-14T14:06:00.000Z'},
         'topics': [
           {'topic_id': 42, 'open': 3, 'wrong': 2, 'skipped': 1, 'resolved': 0},
         ],
@@ -128,6 +129,10 @@ void main() {
     expect(find.text('English'), findsOneWidget);
     expect(find.text('3 to fix'), findsOneWidget);
     expect(find.text('Practise These (3)'), findsOneWidget);
+    expect(
+        find.text('176 more questions are in an exam that is still open. '
+            'The first comes here on 14 Jan, 8:06 PM.'),
+        findsOneWidget);
 
     // Every one is still held back by a running exam: say so.
     _allReserved = true;
