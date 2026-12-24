@@ -181,7 +181,8 @@ for (const ep of authEndpoints) {
 // 4b. For content staff only: a visitor gets 401, a learner 403
 await check('auth-v2', 'GET /api/v2/books', async () => {
   const { status } = await fetchJson('/api/v2/books', { headers: TEST_JWT ? { Authorization: `Bearer ${TEST_JWT}` } : {} });
-  assert(TEST_JWT ? [200, 403].includes(status) : status === 401, `expected ${TEST_JWT ? '200 or 403' : '401'}, got ${status}`);
+  const expected = TEST_JWT ? 403 : 401; // the test sign-in is a learner's
+  assert(status === expected, `expected ${expected}, got ${status}`);
   return `${status} guarded`;
 });
 
