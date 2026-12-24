@@ -317,6 +317,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                   onStartTopic: _startTopic,
                   onOpenReview: () => _selectTab(2),
                   onOpenGoalPicker: _openGoalPicker,
+                  onOpenStartTest: () => context.push(AppRoutes.startTest),
                   onOpenUniversity: (u) => context.push(
                     AppRoutes.universityDetail,
                     extra: {

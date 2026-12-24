@@ -19,6 +19,7 @@ class LatexSanitizer {
   );
   static final RegExp _currencyDollar =
       RegExp(r'\$\d[\d,]*(?:\.\d+)?(?:\s|$|[.,;?!])');
+  static final RegExp _thousands = RegExp(r',\d');
   static final RegExp _leakedOcrPrefix = RegExp(
     r'^Question\s+Number:\s*\d+\s*Question\s+Stem\s+with\s+LaTeX\s+Math\s+Expressions:\s*',
     caseSensitive: false,
@@ -69,7 +70,9 @@ class LatexSanitizer {
     out = out.replaceAllMapped(_currencyDollar, (m) {
       final token = m.group(0)!;
       final restOfLine = out.substring(m.end).split('\n').first;
-      if (!token.contains(',') && _hasImmediateClosingMathDollar(restOfLine)) {
+      // "$2,000" is an amount; "$2, \frac{1}{6}$" is a list of numbers.
+      if (!_thousands.hasMatch(token) &&
+          _hasImmediateClosingMathDollar(restOfLine)) {
         return token;
       }
       return token.replaceFirst(r'$', r'\$');
@@ -99,7 +102,8 @@ class LatexSanitizer {
     final idx = restOfLine.indexOf(r'$');
     if (idx <= 0) return false;
     final prev = restOfLine[idx - 1];
-    if (prev == r'\' || prev.trim().isEmpty) return false;
+    // After a bracket a formula starts: "$2, or ($x$)" is a price first.
+    if (r'\([{'.contains(prev) || prev.trim().isEmpty) return false;
     if (idx + 1 < restOfLine.length &&
         RegExp(r'\d').hasMatch(restOfLine[idx + 1])) {
       return false;
