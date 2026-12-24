@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -18,7 +19,15 @@ class PandaFrame extends StatefulWidget {
   final void Function(PandaSend send) onOpen;
   final void Function(Map<String, dynamic> message) onMessage;
 
-  const PandaFrame({super.key, required this.onOpen, required this.onMessage});
+  /// The panda's own screen: with its room, and it feels touches itself.
+  final bool inRoom;
+
+  const PandaFrame({
+    super.key,
+    required this.onOpen,
+    required this.onMessage,
+    this.inRoom = false,
+  });
 
   @override
   State<PandaFrame> createState() => _PandaFrameState();
@@ -49,7 +58,7 @@ class _PandaFrameState extends State<PandaFrame> {
           }
         },
       ))
-      ..loadRequest(Uri.parse('${Companion.baseUrl}/companion.html'));
+      ..loadRequest(Uri.parse(Companion.pageUrl(inRoom: widget.inRoom)));
     widget.onOpen(_send);
   }
 
@@ -62,5 +71,11 @@ class _PandaFrameState extends State<PandaFrame> {
   }
 
   @override
-  Widget build(BuildContext context) => WebViewWidget(controller: _controller);
+  Widget build(BuildContext context) => WebViewWidget(
+        controller: _controller,
+        gestureRecognizers: {
+          if (widget.inRoom)
+            Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+        },
+      );
 }

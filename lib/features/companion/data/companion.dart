@@ -81,7 +81,7 @@ class PandaAct {
   /// spins right round, to show what is on its back.
   PandaAct.show({String? move, String? outfit, bool turn = false})
       : this._([
-          {'type': 'wear', 'id': outfit ?? ''},
+          if (outfit != null) {'type': 'wear', 'id': outfit},
           if (move != null)
             {'type': 'play', 'id': move}
           else
@@ -183,6 +183,12 @@ class Companion {
     CacheService().write(key, '$value');
     return true;
   }
+
+  static String pageUrl({bool inRoom = false}) =>
+      '$baseUrl/companion.html${inRoom ? '?room=1' : ''}';
+
+  /// A small picture of something it can wear, or of a room.
+  static String thumbUrl(String id) => '$baseUrl/thumb/$id.webp';
 
   static String stillUrl(PandaMood mood) => '$baseUrl/still/${mood.name}.webp';
 
