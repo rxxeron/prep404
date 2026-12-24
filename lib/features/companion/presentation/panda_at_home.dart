@@ -14,6 +14,7 @@ class PandaAtHome extends StatefulWidget {
   final PandaDay day;
   final bool active;
   final VoidCallback? onTap;
+  final PandaAct? act;
 
   const PandaAtHome({
     super.key,
@@ -21,6 +22,7 @@ class PandaAtHome extends StatefulWidget {
     required this.day,
     this.active = true,
     this.onTap,
+    this.act,
   });
 
   @override
@@ -91,6 +93,7 @@ class _PandaAtHomeState extends State<PandaAtHome> {
             day: widget.day,
             time: time,
             active: widget.active,
+            act: widget.act,
             onTap: widget.onTap,
             onShown: (shown) => setState(() => _shown = shown),
             // Home comes first: it is there to start studying.

@@ -17,6 +17,7 @@ import '../../../../core/widgets/translated_question.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 import '../../../companion/data/companion.dart';
+import '../../../companion/data/panda_moment.dart';
 import '../../../companion/presentation/panda_peek.dart';
 import '../../../exam/presentation/widgets/question_navigator.dart';
 import '../../learner_refresh.dart';
@@ -117,6 +118,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   int? _goalMinutesMet;
   int _streak = 0;
   PandaAct? _pandaAct;
+  PandaMoment? _pandaMoment;
 
   @override
   void initState() {
@@ -308,6 +310,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
 
   /// The day's minutes are counted a moment after the session is graded.
   Future<void> _loadGoal() async {
+    TodaySnapshot? day;
     for (final wait in const [400, 1600]) {
       await Future<void>.delayed(Duration(milliseconds: wait));
       // Other screens still need the new numbers when this one was closed.
@@ -315,6 +318,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       final today = await _repo.fetchToday();
       if (!mounted) break;
       if (today.isOfflineFallback) continue;
+      day = today;
       setState(() => _streak = today.streak.current);
       if (today.goal.met) {
         setState(() {
@@ -326,6 +330,19 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
         });
         break;
       }
+    }
+    if (mounted && Companion.isOn) {
+      final moment = PandaMoment.afterSession(
+        streak: _streak,
+        first: day != null &&
+            day.streak.activeToday &&
+            Companion.firstTime('streak', day.day),
+      );
+      setState(() {
+        _pandaMoment = moment;
+        // The flip for the day's goal comes before anything else.
+        _pandaAct ??= moment?.act;
+      });
     }
     LearnerRefresh.bump();
   }
@@ -466,6 +483,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
           goalMinutesMet: _goalMinutesMet,
           streak: _streak,
           pandaAct: _pandaAct,
+          pandaMoment: _pandaMoment,
           onFix: _fixMistakes,
           onBack: () => Navigator.of(context).pop(),
         ),

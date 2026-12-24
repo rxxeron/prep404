@@ -5,7 +5,9 @@ import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../../companion/data/companion.dart';
+import '../../../companion/data/panda_moment.dart';
 import '../../../companion/presentation/live_panda.dart';
+import '../../../companion/presentation/panda_says.dart';
 
 /// R05 Session result · next step first. Shows only what the server graded.
 class SessionResultView extends StatelessWidget {
@@ -20,6 +22,9 @@ class SessionResultView extends StatelessWidget {
   /// The streak once it is known, and what the panda does about the goal.
   final int streak;
   final PandaAct? pandaAct;
+
+  /// Something the panda has to say about the day.
+  final PandaMoment? pandaMoment;
   final ValueChanged<List<String>> onFix;
   final VoidCallback onBack;
 
@@ -32,6 +37,7 @@ class SessionResultView extends StatelessWidget {
     required this.goalMinutesMet,
     this.streak = 0,
     this.pandaAct,
+    this.pandaMoment,
     required this.onFix,
     required this.onBack,
   });
@@ -67,6 +73,7 @@ class SessionResultView extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(RedesignSpacing.s20),
             children: [
+              PandaSays(pandaMoment, onPage: true),
               _score(context, c, correct, total),
               if (goalMinutesMet != null) ...[
                 Container(
@@ -89,15 +96,15 @@ class SessionResultView extends StatelessWidget {
               Row(
                 children: [
                   _ResultTile(
-                    value:
-                        total == 0 ? '0%' : '${(correct / total * 100).round()}%',
+                    value: total == 0
+                        ? '0%'
+                        : '${(correct / total * 100).round()}%',
                     label: context.tr('Accuracy', 'নির্ভুলতা'),
                   ),
                   const SizedBox(width: RedesignSpacing.s12),
                   _ResultTile(value: time, label: context.tr('Time', 'সময়')),
                   const SizedBox(width: RedesignSpacing.s12),
-                  _ResultTile(
-                      value: '$n', label: context.tr('To fix', 'ভুল')),
+                  _ResultTile(value: '$n', label: context.tr('To fix', 'ভুল')),
                 ],
               ),
               if (n > 0) ...[
@@ -131,7 +138,9 @@ class SessionResultView extends StatelessWidget {
                               const SizedBox(width: RedesignSpacing.s12),
                               Expanded(
                                 child: Text(
-                                  e.value == 1 ? e.key : '${e.key} · ${e.value}',
+                                  e.value == 1
+                                      ? e.key
+                                      : '${e.key} · ${e.value}',
                                   style: RedesignTypography.banglaBody(
                                       c.textSecondary),
                                 ),
@@ -156,7 +165,8 @@ class SessionResultView extends StatelessWidget {
                       'Fix $n ${n == 1 ? 'mistake' : 'mistakes'} · $minutes min',
                       '$n টি ভুল ঠিক করো · $minutes মিনিট'),
                   variant: RedesignButtonVariant.review,
-                  onPressed: () => onFix([for (final i in missed) i.questionId]),
+                  onPressed: () =>
+                      onFix([for (final i in missed) i.questionId]),
                 ),
                 const SizedBox(height: RedesignSpacing.s12),
               ],
@@ -184,8 +194,8 @@ class SessionResultView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.tr('SESSION DONE · ${title.toUpperCase()}',
-                'সেশন শেষ · $title'),
+            context.tr(
+                'SESSION DONE · ${title.toUpperCase()}', 'সেশন শেষ · $title'),
             style: RedesignTypography.labelOverline(c.textBrand),
           ),
           const SizedBox(height: RedesignSpacing.s8),
