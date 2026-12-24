@@ -41,7 +41,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
   Future<Map<String, dynamic>?>? _dailyTestFuture;
   Future<Map<String, dynamic>> _standingsFuture =
       Future.value(<String, dynamic>{});
-  Future<List<Map<String, dynamic>>>? _pastExamsFuture;
+  Future<List<Map<String, dynamic>>?>? _pastExamsFuture;
   Future<List<Map<String, dynamic>>>? _overallLeaderboardFuture;
 
   Timer? _countdownTimer;
@@ -115,9 +115,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
     final code = key.toUpperCase();
     _dailyTestFuture = _fetchDailyTestFromBackend(code);
     _standingsFuture = _repository.fetchUniversityStandings(code);
-    _pastExamsFuture = _repository.fetchPastDailyTests(
-      universityCode: code,
-    );
+    _pastExamsFuture = _repository.fetchPastExamsFor(code);
     _overallLeaderboardFuture = _repository.fetchOverallLeaderboard();
     if (notify && mounted) {
       setState(() {});
@@ -311,7 +309,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
 
                 const SizedBox(height: 26),
 
-                // 3. Past Daily Drills & Missed Exams (Unranked Practice)
+                // 3. Exams that are over, to practise
                 _buildPastExamsSection(colors, activeUni),
 
                 const SizedBox(height: 24),
@@ -341,28 +339,14 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
     );
   }
 
-  // --- Past Daily Drills & Missed Exams (Unranked Practice) ---
+  // --- Exams that are over, to practise ---
   Widget _buildPastExamsSection(
       AppColors colors, UniversityRoadmapData activeUni) {
     return PastExamsView(
       pastExamsFuture: _pastExamsFuture,
       activeUni: activeUni,
       colors: colors,
-      onLaunchLiveTest: ({
-        required String title,
-        required String slug,
-        required int durationMinutes,
-        required double negativeMark,
-        bool isPracticeMode = false,
-      }) {
-        _launchLiveTest(
-          title: title,
-          slug: slug,
-          durationMinutes: durationMinutes,
-          negativeMark: negativeMark,
-          isPracticeMode: isPracticeMode,
-        );
-      },
+      onRetry: () => _fetchForActiveKey(_lastFetchedKey),
     );
   }
 }

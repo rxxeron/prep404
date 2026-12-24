@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prep404/core/models/locked_questions.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/theme/redesign_tokens.dart';
 import 'package:prep404/core/widgets/prep404_logo.dart';
@@ -203,8 +204,9 @@ void main() {
 
 class _FakeReviewRepo extends V2RedesignRepository {
   @override
-  Future<List<DueReviewCard>?> fetchDueReviewsResult({int limit = 20}) async =>
-      const [];
+  Future<({List<DueReviewCard> cards, LockedQuestions locked})?>
+      fetchDueReviews({int limit = 20}) async =>
+          (cards: const <DueReviewCard>[], locked: LockedQuestions.none);
 
   @override
   Future<bool> submitReviewRating({

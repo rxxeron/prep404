@@ -1,298 +1,159 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/services/university_roadmap_service.dart';
-import '../../../../core/widgets/prep_staggered_list.dart';
 import '../../../printable_omr/services/printable_omr_launcher.dart';
+import 'exam_tiles.dart';
 
-class PastExamsView extends StatelessWidget {
-  final Future<List<Map<String, dynamic>>>? pastExamsFuture;
+/// Exams that are over, to practise: the chosen university's papers and model
+/// tests, and the daily exams everybody shares.
+class PastExamsView extends StatefulWidget {
+  /// Null when they could not be loaded.
+  final Future<List<Map<String, dynamic>>?>? pastExamsFuture;
   final UniversityRoadmapData activeUni;
   final AppColors colors;
-  final void Function({
-    required String title,
-    required String slug,
-    required int durationMinutes,
-    required double negativeMark,
-    bool isPracticeMode,
-  }) onLaunchLiveTest;
+  final VoidCallback onRetry;
 
   const PastExamsView({
     super.key,
     required this.pastExamsFuture,
     required this.activeUni,
     required this.colors,
-    required this.onLaunchLiveTest,
+    required this.onRetry,
   });
 
   @override
+  State<PastExamsView> createState() => _PastExamsViewState();
+}
+
+class _PastExamsViewState extends State<PastExamsView> {
+  static const _firstShown = 5;
+
+  /// Headings whose whole list is open.
+  final _open = <String>{};
+
+  List<Widget> _group(String heading, List<Map<String, dynamic>> exams) {
+    if (exams.isEmpty) return const [];
+    final colors = widget.colors;
+    final all = _open.contains(heading) || exams.length <= _firstShown;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 20, bottom: 12),
+        child: Text(
+          '$heading (${exams.length})',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: colors.textSecondary,
+          ),
+        ),
+      ),
+      for (final exam in all ? exams : exams.take(_firstShown))
+        ClosedExamTile(
+          exam: exam,
+          // A daily exam has a different paper for everyone, so none to print.
+          extra: exam['category_slug'] == 'daily_live'
+              ? null
+              : IconButton(
+                  tooltip: 'Print with an answer sheet',
+                  icon: Icon(Icons.print_outlined, color: colors.textSecondary),
+                  onPressed: () => PrintableOmrLauncher.generateAndPrintPdf(
+                    context,
+                    examId: '${exam['id']}',
+                  ),
+                ),
+        ),
+      if (!all)
+        TextButton(
+          onPressed: () => setState(() => _open.add(heading)),
+          child: Text('Show all ${exams.length}'),
+        ),
+    ];
+  }
+
+  Widget _message(String text, {Widget? action}) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: widget.colors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: widget.colors.border),
+        ),
+        child: Column(children: [
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 13, height: 1.4, color: widget.colors.textSecondary),
+          ),
+          if (action != null) action,
+        ]),
+      );
+
+  @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: pastExamsFuture,
+    final colors = widget.colors;
+    return FutureBuilder<List<Map<String, dynamic>>?>(
+      future: widget.pastExamsFuture,
       builder: (context, snapshot) {
-        final pastExams = snapshot.data ?? [];
-        final isLoading = snapshot.connectionState == ConnectionState.waiting;
+        final exams = snapshot.data;
+        final daily = [
+          for (final e in exams ?? const <Map<String, dynamic>>[])
+            if (e['category_slug'] == 'daily_live') e
+        ];
+        final papers = [
+          for (final e in exams ?? const <Map<String, dynamic>>[])
+            if (e['category_slug'] != 'daily_live') e
+        ];
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Past Daily Drills & Missed Exams',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      'Missed a test? Practice anytime to sharpen skills (unranked).',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                InkWell(
-                  onTap: () => PrintableOmrLauncher.openQrScanner(context),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: colors.primary.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.qr_code_scanner_rounded,
-                            size: 14, color: colors.primary),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Scan OMR QR',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: colors.primary,
-                          ),
-                        ),
-                      ],
+                Expanded(
+                  child: Text(
+                    'Past exams',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
                     ),
                   ),
+                ),
+                TextButton.icon(
+                  onPressed: () => PrintableOmrLauncher.openQrScanner(context),
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                  label: const Text('Scan OMR QR'),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            if (isLoading)
-              Container(
-                height: 90,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.border),
-                ),
-                alignment: Alignment.center,
-                child: const CircularProgressIndicator(strokeWidth: 2),
+            Text(
+              'Practise any of them as often as you like. Your ranking stays the same.',
+              style: TextStyle(
+                  fontSize: 13, height: 1.4, color: colors.textSecondary),
+            ),
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child:
+                    Center(child: CircularProgressIndicator(strokeWidth: 2)),
               )
-            else if (pastExams.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.border),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'No past model tests archived yet for ${activeUni.shortCode}.',
-                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
-                ),
+            else if (exams == null)
+              _message(
+                'Couldn’t load the past exams. Check your connection and try again.',
+                action: TextButton(
+                    onPressed: widget.onRetry, child: const Text('Try again')),
               )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: pastExams.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final exam = pastExams[index];
-                  final id = exam['id']?.toString() ?? '';
-                  final title = exam['title']?.toString() ?? 'Daily Drill';
-                  final date = exam['date']?.toString() ?? '';
-                  final totalQ = exam['totalQuestions'] ?? 25;
-                  final duration = exam['durationMinutes'] ?? 30;
-                  final marks = exam['totalMarks'] ?? 50;
-                  final negMark =
-                      (exam['negativeMark'] as num?)?.toDouble() ?? 0.0;
-                  final hasAttempted = exam['hasAttempted'] == true;
-                  final userScore = exam['userScore'];
-
-                  return PrepStaggeredItem(
-                    index: index,
-                    slideOffset: 14,
-                    child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: colors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  if (hasAttempted)
-                                    Container(
-                                      margin: const EdgeInsets.only(right: 6),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: colors.accentEmerald
-                                            .withValues(alpha: 0.15),
-                                        borderRadius:
-                                            BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'Completed • ${userScore ?? 0}/$marks',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: colors.accentEmerald,
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    Container(
-                                      margin: const EdgeInsets.only(right: 6),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: colors.accentAmber
-                                            .withValues(alpha: 0.15),
-                                        borderRadius:
-                                            BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'Missed Test',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: colors.accentAmber,
-                                        ),
-                                      ),
-                                    ),
-                                  if (date.isNotEmpty)
-                                    Text(
-                                      date,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: colors.textSecondary,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                title,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '$totalQ Questions • $duration Mins • $marks Marks',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ElevatedButton(
-                              onPressed: () {
-                                onLaunchLiveTest(
-                                  title: title,
-                                  slug: id,
-                                  durationMinutes: duration,
-                                  negativeMark: negMark,
-                                  isPracticeMode: true,
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: colors.surface,
-                                foregroundColor: colors.primary,
-                                side: BorderSide(color: colors.primary),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: const Text(
-                                'Practice',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            InkWell(
-                              onTap: () => PrintableOmrLauncher.generateAndPrintPdf(
-                                context,
-                                examId: id,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 3),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.picture_as_pdf_rounded,
-                                        size: 13, color: colors.textSecondary),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'OMR PDF',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  );
-                },
-              ),
+            else if (exams.isEmpty)
+              _message(
+                  'No exam for ${widget.activeUni.shortCode} has closed yet. Each one shows up here to practise once it is over.')
+            else ...[
+              ..._group(
+                  '${widget.activeUni.shortCode} papers and model tests',
+                  papers),
+              ..._group('Daily exams of the last 30 days', daily),
+            ],
           ],
         );
       },

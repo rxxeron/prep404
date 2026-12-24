@@ -587,8 +587,13 @@ class ExamRepository {
     final cacheKey = 'uni_exam_breakdown_$cleanCode';
 
     try {
-      final res =
-          await _getWithFallback('/api/v2/exams/feed?institutionCode=$cleanCode');
+      final answers = await Future.wait([
+        _getWithFallback('/api/v2/exams/feed?institutionCode=$cleanCode'),
+        _getWithFallback(
+            '/api/v2/exams/feed?view=past&institutionCode=$cleanCode'),
+      ]);
+      final res = answers[0];
+      final closed = _closedExams(answers[1]);
       if (res != null && res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         final exams = (data['exams'] as List? ?? const [])
@@ -617,12 +622,18 @@ class ExamRepository {
                 .where((e) =>
                     !modelTests.contains(e) && !pastPapers.contains(e))
                 .toList();
+        // The closed ones can still be practised.
+        bool isPaper(Map<String, dynamic> e) =>
+            const {'uni_exam', 'past_paper'}.contains(e['category_slug']);
         final normalized = <String, dynamic>{
           ...data,
           'universityCode': cleanCode,
           'exams': exams,
-          'modelTests': modelTests,
-          'pastPapers': pastPapers,
+          'modelTests': [
+            ...modelTests,
+            ...?closed?.where((e) => e['category_slug'] == 'model_test'),
+          ],
+          'pastPapers': [...pastPapers, ...?closed?.where(isPaper)],
           'sectionExams': sectionExams,
           'totalCount': (data['totalCount'] as num?)?.toInt() ?? exams.length,
         };
@@ -644,6 +655,7 @@ class ExamRepository {
       'pastPapers': <Map<String, dynamic>>[],
       'sectionExams': <Map<String, dynamic>>[],
       'totalCount': 0,
+      'loaded': false,
     };
   }
 
@@ -669,10 +681,12 @@ class ExamRepository {
       await AppBootstrapRepository().fetchBootstrap();
       final unis = AppBootstrapRepository().rawUniversities;
       final subjects = AppBootstrapRepository().rawAcademicSubjects;
-      final liveExams = await fetchLiveExams(limit: 500);
-      final examRows = liveExams
-          .map(directoryExamRow)
-          .toList();
+      // The closed ones count too: they can be practised.
+      final (open, closed) = await (
+        fetchLiveExams(limit: 500),
+        fetchClosedExams(),
+      ).wait;
+      final examRows = [...open, ...?closed].map(directoryExamRow).toList();
 
       if (unis.isNotEmpty || subjects.isNotEmpty) {
         final allUnits = <Map<String, dynamic>>[];
@@ -956,32 +970,46 @@ class ExamRepository {
     }
   }
 
-  Future<List<Map<String, dynamic>>> fetchPastDailyTests({
-    required String universityCode,
+  /// Exams that are over, newest first, each with the learner's own result.
+  /// Null when they could not be loaded.
+  Future<List<Map<String, dynamic>>?> fetchClosedExams({
+    String? universityCode,
+    String? category,
   }) async {
-    final uri = Uri.parse('$baseUrl/api/v2/exams/feed')
-        .replace(queryParameters: {
-          if (universityCode.trim().isNotEmpty &&
-              universityCode.trim().toUpperCase() != 'ALL')
-            'institutionCode': universityCode.trim().toUpperCase(),
-          'view': 'past',
-        });
-    try {
-      final res = await http
-          .get(uri, headers: _appAuthHeaders)
-          .timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final rawList = data['exams'] ?? data['pastExams'];
-        if (rawList is List) {
-          return rawList
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-        }
-      }
-    } catch (_) {}
-    return [];
+    final code = universityCode?.trim().toUpperCase() ?? '';
+    final res = await _getWithFallback(
+        Uri(path: '/api/v2/exams/feed', queryParameters: {
+      'view': 'past',
+      if (code.isNotEmpty && code != 'ALL') 'institutionCode': code,
+      if (category != null) 'category': category,
+    }).toString());
+    return _closedExams(res);
+  }
+
+  /// Only the ones that are over: an answer without that state is not a list
+  /// of past exams.
+  List<Map<String, dynamic>>? _closedExams(http.Response? res) {
+    if (res == null || res.statusCode != 200) return null;
+    final list = _tryDecodeResponse(res.body)?['exams'];
+    if (list is! List) return null;
+    return [
+      for (final e in list.whereType<Map>())
+        if (e['state'] == 'closed') Map<String, dynamic>.from(e),
+    ];
+  }
+
+  /// What a learner of [universityCode] can practise: its papers and model
+  /// tests, then the daily exams everybody shares.
+  Future<List<Map<String, dynamic>>?> fetchPastExamsFor(
+      String universityCode) async {
+    final lists = await Future.wait([
+      fetchClosedExams(universityCode: universityCode),
+      fetchClosedExams(category: 'daily_live'),
+    ]);
+    if (lists.contains(null)) return null;
+    return {
+      for (final exam in [...lists[0]!, ...lists[1]!]) exam['id']: exam,
+    }.values.toList();
   }
 
   Future<List<Map<String, dynamic>>> fetchOverallLeaderboard() async {
