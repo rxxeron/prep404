@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../data/companion.dart';
+import '../data/panda_look.dart';
 import 'panda_frame.dart';
 import 'panda_frame_api.dart';
 
@@ -20,7 +21,7 @@ class LivePanda extends StatefulWidget {
   /// Done once when the panda is ready, and again for each new one.
   final PandaAct? act;
 
-  /// Used instead of the panda's own reaction to a touch.
+  /// Used instead of the panda's own reaction to a touch, also on the picture.
   final VoidCallback? onTap;
 
   /// Told when the live panda can be tapped, and when only a picture is left.
@@ -60,6 +61,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    PandaLook.saved.addListener(_dress);
   }
 
   @override
@@ -85,6 +87,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    PandaLook.saved.removeListener(_dress);
     _giveUp?.cancel();
     super.dispose();
   }
@@ -97,6 +100,8 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (old.active != widget.active) _sendActive();
     if (!identical(old.act, widget.act)) _sendAct();
   }
+
+  void _dress() => _send?.call(PandaLook.saved.value.toMessage());
 
   PandaAct? _done;
 
@@ -125,6 +130,7 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
         _giveUp?.cancel();
         _send?.call(widget.day.toMessage());
         _sendActive();
+        _dress();
         _sendAct();
         setState(() => _ready = true);
         widget.onLive?.call(true);
@@ -139,8 +145,8 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   }
 
   void _tap(TapUpDetails details) {
-    if (!_ready || _failed) return;
     if (widget.onTap != null) return widget.onTap!();
+    if (!_ready || _failed) return;
     _send?.call({
       'type': 'tap',
       'x': details.localPosition.dx / widget.width,
