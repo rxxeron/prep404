@@ -19,7 +19,7 @@ import '../../../../core/animations/prep_lottie.dart';
 import '../../../../core/services/telemetry_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
-import '../../../../core/widgets/prep404_primitives.dart';
+import '../../../../core/widgets/jump_list.dart';
 import '../../providers/exam_answers_provider.dart';
 import '../widgets/katex_question_view.dart';
 import '../widgets/exam_timer_pill.dart';
@@ -27,6 +27,7 @@ import '../widgets/exam_score_card.dart';
 import '../widgets/exam_dialogs.dart';
 import '../widgets/exam_bottom_action_bar.dart';
 import '../widgets/exam_mode_selection_view.dart';
+import '../widgets/question_navigator.dart';
 import '../widgets/software_omr_sheet_view.dart';
 import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 
@@ -67,7 +68,7 @@ class LiveModelTestScreen extends ConsumerStatefulWidget {
 class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   final ExamRepository _repository = ExamRepository();
   final String _submissionIdempotencyKey = const Uuid().v4();
-  final ScrollController _scrollController = ScrollController();
+  final JumpListController _list = JumpListController();
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -83,6 +84,11 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
   List<Question> _questions = [];
 
   ExamFilterType _filterType = ExamFilterType.all;
+
+  /// The questions of the filter, as they were when it was picked: one that is
+  /// answered must not vanish from under the learner's finger.
+  Set<String> _filtered = const {};
+  int _openAt = 0;
   late bool _isPractice;
 
   final Map<String, String> _userAnswers = {}; // questionId -> optionId
@@ -277,7 +283,6 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     _autosaver.close();
     _integrity.stop();
     _remainingSeconds.dispose();
-    _scrollController.dispose();
     final container = _container;
     final key = _submissionIdempotencyKey;
     if (container != null) {
@@ -356,137 +361,36 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     );
   }
 
-  void _openQuestionPalette() {
-    final colors = context.colors;
-    showPrep404BottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Question Navigator',
-                    style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close, color: colors.textSecondary),
-                    tooltip: 'Close question navigator',
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _buildPaletteLegend(colors.accentEmerald,
-                      'Answered (${_userAnswers.length})', colors),
-                  const SizedBox(width: 16),
-                  _buildPaletteLegend(
-                      colors.surfaceElevated,
-                      'Unanswered (${_questions.length - _userAnswers.length})',
-                      colors),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: List.generate(_questions.length, (index) {
-                      final q = _questions[index];
-                      final isAnswered = _userAnswers.containsKey(q.id);
-                      void openQuestion() {
-                        Navigator.pop(ctx);
-                        setState(() => _filterType = ExamFilterType.all);
-                        // Smooth scroll jump
-                        if (_scrollController.hasClients) {
-                          _scrollController.animateTo(
-                            index * 320.0,
-                            duration: const Duration(milliseconds: 350),
-                            curve: Curves.easeInOut,
-                          );
-                        }
-                      }
+  void _filter(ExamFilterType type) => setState(() {
+        _filterType = type;
+        _openAt = 0;
+        _filtered = {
+          for (final q in _questions)
+            if (_userAnswers.containsKey(q.id) ==
+                (type == ExamFilterType.answered))
+              q.id
+        };
+      });
 
-                      return Semantics(
-                        container: true,
-                        button: true,
-                        label: 'Question ${index + 1}',
-                        value: isAnswered ? 'Answered' : 'Not answered',
-                        onTap: openQuestion,
-                        child: ExcludeSemantics(
-                          child: InkWell(
-                            onTap: openQuestion,
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              width: 48,
-                              height: 48,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: isAnswered
-                                    ? colors.accentEmerald
-                                    : colors.surfaceElevated,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: isAnswered
-                                      ? colors.accentEmerald
-                                      : colors.border,
-                                ),
-                              ),
-                              child: Text(
-                                '${index + 1}',
-                                style: TextStyle(
-                                  color: isAnswered
-                                      ? Colors.white
-                                      : colors.textPrimary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  /// Opens one question among all of them.
+  void _openQuestion(int index) {
+    setState(() {
+      _filterType = ExamFilterType.all;
+      _showOmrSheet = false;
+      _openAt = index;
+    });
+    _list.jumpTo(index);
   }
 
-  Widget _buildPaletteLegend(Color color, String label, AppColors colors) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(label,
-            style: TextStyle(color: colors.textSecondary, fontSize: 13)),
-      ],
-    );
+  List<NavQuestion> get _navigation {
+    final marks = blankMarks([
+      for (final q in _questions)
+        _userAnswers.containsKey(q.id) ? QuestionMark.answered : null
+    ]);
+    return [
+      for (final (i, q) in _questions.indexed)
+        (subject: subjectLabel(q.subjectId), mark: marks[i]),
+    ];
   }
 
   /// The server did not take the submission: the learner can go on editing, so
@@ -903,11 +807,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
     // Filter questions based on candidate selection
     final displayQuestions = _filterType == ExamFilterType.all
         ? _questions
-        : (_filterType == ExamFilterType.answered
-            ? _questions.where((q) => _userAnswers.containsKey(q.id)).toList()
-            : _questions
-                .where((q) => !_userAnswers.containsKey(q.id))
-                .toList());
+        : _questions.where((q) => _filtered.contains(q.id)).toList();
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -959,8 +859,9 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
           ),
           IconButton(
             icon: Icon(Icons.grid_view_rounded, color: colors.primary),
-            onPressed: _openQuestionPalette,
-            tooltip: 'Question Navigator Grid',
+            onPressed: () => showQuestionNavigator(context,
+                questions: _navigation, onOpen: _openQuestion),
+            tooltip: 'All questions',
           ),
           const SizedBox(width: 4),
         ],
@@ -1008,29 +909,19 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
               onFingerThinkStart: _recordFingerThinkStart,
               onOptionSelected: _selectOption,
               onSubmit: _confirmSubmit,
-              onQuestionTap: (index) {
-                setState(() {
-                  _showOmrSheet = false;
-                  _filterType = ExamFilterType.all;
-                });
-                if (_scrollController.hasClients) {
-                  _scrollController.animateTo(
-                    index * 320.0,
-                    duration: const Duration(milliseconds: 350),
-                    curve: Curves.easeInOut,
-                  );
-                }
-              },
+              onQuestionTap: _openQuestion,
             )
-          : Column(
+          : QuestionsWithNavigator(
+              questions: _navigation,
+              onOpen: _openQuestion,
+              builder: (_) => Column(
               children: [
                 // Filter Chips Row (All, Answered, Unanswered)
                 ExamFilterBar(
                   totalCount: _questions.length,
                   answeredCount: _userAnswers.length,
                   currentFilter: _filterType,
-                  onFilterChanged: (filter) =>
-                      setState(() => _filterType = filter),
+                  onFilterChanged: _filter,
                 ),
                 // Continuous Scroll Question List
                 Expanded(
@@ -1044,12 +935,11 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                                 color: colors.textSecondary, fontSize: 15),
                           ),
                         )
-                      : ListView.separated(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.all(16),
+                      : JumpList(
+                          key: ValueKey(_filterType),
+                          controller: _list,
                           itemCount: displayQuestions.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 16),
+                          initialIndex: _openAt,
                           itemBuilder: (context, index) {
                             final q = displayQuestions[index];
                             final realQuestionNumber =
@@ -1089,7 +979,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                   onSubmit: _confirmSubmit,
                 ),
               ],
-            ),
+            )),
     );
   }
 }

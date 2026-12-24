@@ -140,7 +140,8 @@ class ExamBottomActionBar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
+            Expanded(
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -158,7 +159,8 @@ class ExamBottomActionBar extends StatelessWidget {
                   style: TextStyle(color: colors.textSecondary, fontSize: 12),
                 ),
               ],
-            ),
+            )),
+            const SizedBox(width: 12),
             ElevatedButton.icon(
               onPressed: onSubmit,
               icon: const Icon(Icons.check_circle_outline, size: 18),
