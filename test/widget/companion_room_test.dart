@@ -155,7 +155,12 @@ void main() {
     await tap(tester, find.text('Decorate'));
     expect(find.text('30-day streak'), findsOneWidget);
     await tap(tester, find.text('Graduation cap'));
-    expect(find.textContaining('study 30 days in a row'), findsOneWidget);
+    final how = find.textContaining('study 30 days in a row');
+    expect(how, findsOneWidget);
+    // Above the Save button, never on it.
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.getRect(how).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(RedesignButton)).top));
     expect(find.text('Wearing'), findsNothing);
   });
 
@@ -188,6 +193,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(PandaRoomScreen), findsNothing);
     expect(find.text('go'), findsOneWidget);
+  });
+
+  testWidgets('says why the panda keeps still with reduced motion',
+      (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await open(tester);
+    expect(find.textContaining('keeps still'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
   });
 
   testWidgets('moves need the live panda', (tester) async {

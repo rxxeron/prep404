@@ -45,6 +45,13 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   PandaSend? _send;
   bool _live = false;
 
+  /// The live panda stopped; only its picture is left.
+  bool _stopped = false;
+  int _attempt = 0;
+
+  /// How to earn the locked thing that was tapped last.
+  String? _hint;
+
   @override
   void initState() {
     super.initState();
@@ -115,7 +122,10 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   }
 
   void _wear(PandaLook look, {bool happy = true}) {
-    setState(() => _look = look);
+    setState(() {
+      _look = look;
+      _hint = null;
+    });
     _send?.call(look.toMessage());
     if (happy) _send?.call({'type': 'react', 'event': 'new_look'});
   }
@@ -125,12 +135,23 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
     if (_panel == _Panel.decorate && _look != PandaLook.saved.value) {
       _wear(PandaLook.saved.value, happy: false);
     }
-    setState(() => _panel = panel);
+    setState(() {
+      _panel = panel;
+      _hint = null;
+    });
   }
+
+  void _tryAgain() => setState(() {
+        _attempt++;
+        _stopped = false;
+      });
 
   void _save() {
     PandaLook.save(_look);
-    setState(() => _panel = _Panel.home);
+    setState(() {
+      _panel = _Panel.home;
+      _hint = null;
+    });
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -138,19 +159,19 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
               'সেভ হয়েছে। তোমার পান্ডাকে দারুণ লাগছে!'))));
   }
 
-  void _tellHow(PandaThing thing) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-        content: Text(context.tr(
-            '${thing.en}: study ${thing.days} days in a row to earn it. Your best is $_best.',
-            '${thing.bn}: টানা ${thing.days} দিন পড়লে পাবে। তোমার সেরা $_best দিন।'))));
+  void _tellHow(PandaThing thing) => setState(() => _hint = context.tr(
+      '${thing.en}: study ${thing.days} days in a row to earn it. Your best is $_best.',
+      '${thing.bn}: টানা ${thing.days} দিন পড়লে পাবে। তোমার সেরা $_best দিন।'));
 
   void _onOpen(PandaSend send) => _send = send;
 
   void _onReady() {
     if (_day != null) _send?.call(_day!.toMessage());
     _send?.call(_look.toMessage());
-    setState(() => _live = true);
+    setState(() {
+      _live = true;
+      _stopped = false;
+    });
   }
 
   @override
@@ -178,10 +199,14 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
           child: LayoutBuilder(builder: (context, box) {
             final wide = box.maxWidth >= 760;
             final stage = _PandaStage(
+              key: ValueKey(_attempt),
               mood: _day?.mood ?? PandaMood.happy,
               onOpen: _onOpen,
               onReady: _onReady,
-              onLost: () => setState(() => _live = false),
+              onLost: () => setState(() {
+                _live = false;
+                _stopped = true;
+              }),
             );
             final panel = _panelFor(c);
             if (wide) {
@@ -268,7 +293,44 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
             ),
           ),
         ]),
+        if (_stopped) ...[
+          const SizedBox(height: RedesignSpacing.s16),
+          _stoppedNote(c),
+        ],
       ],
+    );
+  }
+
+  /// Why only a picture is left, so Moves and touching do nothing.
+  Widget _stoppedNote(RedesignColors c) {
+    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            calm
+                ? context.tr(
+                    'Your panda keeps still while your device is set to reduce motion.',
+                    'ডিভাইসে কম নড়াচড়া চালু আছে, তাই পান্ডা এখন স্থির।')
+                : context.tr(
+                    'Your device was too busy to move the panda, so this is its picture.',
+                    'ডিভাইস ব্যস্ত ছিল, তাই এখন পান্ডার ছবি দেখাচ্ছে।'),
+            style: RedesignTypography.bodyCaption(c.textSecondary),
+          ),
+          if (!calm)
+            TextButton(
+              onPressed: _tryAgain,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(48, 48),
+                foregroundColor: c.textLink,
+              ),
+              child: Text(context.tr('Try again', 'আবার চেষ্টা করো')),
+            ),
+        ],
+      ),
     );
   }
 
@@ -344,6 +406,20 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
           itemBuilder: (_, i) => _tile(c, shown[i]),
         ),
       ),
+      if (isMoves && _stopped)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: _stoppedNote(c),
+        ),
+      if (_hint != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(_hint!,
+                style: RedesignTypography.bodyCaption(c.textPrimary)),
+          ),
+        ),
       if (footer != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -450,6 +526,7 @@ class _PandaStage extends StatefulWidget {
   final VoidCallback onLost;
 
   const _PandaStage({
+    super.key,
     required this.mood,
     required this.onOpen,
     required this.onReady,
@@ -463,7 +540,9 @@ class _PandaStage extends StatefulWidget {
 class _PandaStageState extends State<_PandaStage> {
   final GlobalKey _frameKey = GlobalKey();
   bool _ready = false;
-  bool _failed = Companion.preferStill;
+
+  /// Always tried here, also when Home shows the picture for today.
+  bool _failed = false;
   bool _calm = false;
   Timer? _giveUp;
 
@@ -507,10 +586,9 @@ class _PandaStageState extends State<_PandaStage> {
         _giveUp?.cancel();
         widget.onReady();
         setState(() => _ready = true);
-      case 'slow':
-        Companion.rememberSlow();
-        _lost();
-      case 'failed':
+      // A slow moment in this big picture says nothing about the small one on
+      // Home, so it is not remembered.
+      case 'slow' || 'failed':
         _lost();
     }
   }
