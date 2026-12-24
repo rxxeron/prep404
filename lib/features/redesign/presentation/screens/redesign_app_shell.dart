@@ -515,7 +515,7 @@ class _DesktopNavSidebar extends StatelessWidget {
           SizedBox(height: 6),
           Text(
             kIsWeb
-                ? 'Student Web App · app.prep404.app'
+                ? 'Student Web App'
                 : 'Student Workspace · Prep404',
             style: TextStyle(
               color: Color(0xFFC4B5C0),
