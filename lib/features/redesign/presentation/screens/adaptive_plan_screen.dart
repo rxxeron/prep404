@@ -13,7 +13,9 @@ import '../../../../core/widgets/redesign_components.dart';
 import '../../../../core/widgets/university_logo.dart';
 import '../../adaptive_plan.dart';
 import '../../learner_refresh.dart';
+import 'milestone_check_screen.dart';
 import '../widgets/plan_levels.dart';
+import '../widgets/plan_stages.dart';
 import '../widgets/topic_blocks.dart';
 
 /// The adaptive plan: countdown to the nearest announced exam, today's steps
@@ -97,6 +99,15 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
       }
     });
   }
+
+  Future<void> _openCheck(LearnerPlan plan, PlanStage stage) =>
+      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+        builder: (_) => MilestoneCheckScreen(
+            examCode: plan.examCode,
+            stage: stage,
+            repository: _plans,
+            insights: _insights),
+      ));
 
   Future<void> _start(PlanStep step) async {
     switch (step.kind) {
@@ -486,8 +497,22 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
             const SizedBox(height: RedesignSpacing.s16),
             _hero(c, exams.firstOrNull, today.goal),
             if (_plan case (plan: final plan?)) ...[
-              heading(context.tr('MILESTONES FOR ${plan.name.toUpperCase()}',
-                  '${plan.name} এর মাইলস্টোন')),
+              if (plan.stages.isNotEmpty) ...[
+                heading(context.tr('YOUR MILESTONES', 'তোমার মাইলস্টোন')),
+                PlanStages(
+                  stages: plan.stages,
+                  topicName: (id) => topics
+                      .where((t) => t.id == id)
+                      .firstOrNull
+                      ?.label(bangla: AppStrings.of(context).isBangla),
+                  onCheck: (s) => _openCheck(plan, s),
+                ),
+              ],
+              heading(plan.stages.isEmpty
+                  ? context.tr('MILESTONES FOR ${plan.name.toUpperCase()}',
+                      '${plan.name} এর মাইলস্টোন')
+                  : context.tr('TOPICS TO WORK ON FIRST',
+                      'আগে যে টপিকে কাজ করবে')),
               Text(
                   context.tr(
                       'The topics where you can win most marks come first. The order changes after every test.',
