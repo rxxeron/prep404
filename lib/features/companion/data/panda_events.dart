@@ -33,6 +33,22 @@ class PandaEvent {
     required this.done,
     required this.daysLeft,
   });
+
+  Iterable<PandaTask> get open => tasks.where((t) => t.done < t.goal);
+
+  /// The one event Home mentions: a prize the learner has not [seen] yet, else
+  /// the unfinished one that ends first.
+  static PandaEvent? forHome(List<PandaEvent> events, Set<String> seen) {
+    for (final e in events) {
+      if (e.done && !seen.contains(e.id)) return e;
+    }
+    PandaEvent? next;
+    for (final e in events) {
+      if (e.done || e.open.isEmpty) continue;
+      if (next == null || e.daysLeft < next.daysLeft) next = e;
+    }
+    return next;
+  }
 }
 
 /// What `GET /api/v2/me/panda` says: which events run, and what the learner

@@ -5,6 +5,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../companion/data/companion.dart';
+import '../../../companion/data/panda_events.dart';
+import '../../../companion/data/panda_look.dart';
 import '../../../companion/data/panda_tour_plan.dart';
 import '../../../companion/presentation/live_panda.dart';
 import '../../../companion/presentation/panda_tour.dart';
@@ -75,6 +77,7 @@ class _TodayScreenState extends State<TodayScreen> {
   /// null until something real (live or saved on this device) has loaded.
   late TodaySnapshot? _loaded = widget.initialSnapshot;
   Map<int, CurriculumTopic> _topics = const {};
+  List<PandaEvent> _events = const [];
   bool _isLoading = false;
   bool _isStarting = false;
   int _refreshGeneration = 0;
@@ -102,6 +105,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final generation = ++_refreshGeneration;
     setState(() => _isLoading = true);
     final names = _insights.fetchCurriculum();
+    unawaited(_loadEvents(generation));
     final fresh = await _repo.fetchToday();
     if (!mounted || generation != _refreshGeneration) return;
     setState(() {
@@ -118,6 +122,14 @@ class _TodayScreenState extends State<TodayScreen> {
     if (mounted && topics != null) {
       setState(() => _topics = {for (final t in topics) t.id: t});
     }
+  }
+
+  /// Apart from the rest: Home never waits for the panda's events.
+  Future<void> _loadEvents(int generation) async {
+    if (!Companion.isOn) return;
+    final json = await _repo.fetchPanda();
+    if (!mounted || generation != _refreshGeneration || json == null) return;
+    setState(() => _events = PandaGiven.read(json).events);
   }
 
   Timer? _tour;
@@ -363,6 +375,68 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
+  /// One line about the panda's event; it opens the panda's room.
+  Widget _eventNote(RedesignColors c) => ListenableBuilder(
+        listenable:
+            Listenable.merge([Companion.changes, PandaLook.seenChanges]),
+        builder: (context, _) {
+          final e = PandaEvent.forHome(_events, PandaLook.seenEvents);
+          if (e == null || !Companion.isOn || widget.onOpenPanda == null) {
+            return const SizedBox.shrink();
+          }
+          final open = e.open.toList();
+          final n = open.isEmpty ? 0 : open.first.goal - open.first.done;
+          final what = e.done
+              ? context.tr('You won a prize!', 'পুরস্কার জিতেছ!')
+              : open.length > 1
+                  ? context.tr(
+                      '${open.length} tasks to go', '${open.length}টি কাজ বাকি')
+                  : switch (open.first.count) {
+                      'questions' => context.tr(
+                          '$n ${n == 1 ? 'question' : 'questions'} to go',
+                          '$nটি প্রশ্ন বাকি'),
+                      'reviews' => context.tr(
+                          '$n ${n == 1 ? 'card' : 'cards'} to review',
+                          '$nটি কার্ড রিভিউ বাকি'),
+                      _ => context.tr(
+                          '$n goal ${n == 1 ? 'day' : 'days'} to go',
+                          'লক্ষ্য পূরণের $n দিন বাকি'),
+                    };
+          return Semantics(
+            button: true,
+            child: InkWell(
+              onTap: widget.onOpenPanda,
+              borderRadius: BorderRadius.circular(RedesignRadii.md),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(children: [
+                  Icon(
+                      e.done
+                          ? Icons.emoji_events_rounded
+                          : Icons.celebration_rounded,
+                      size: 20,
+                      color: c.textLink),
+                  const SizedBox(width: RedesignSpacing.s8),
+                  Expanded(
+                    child: Text(context.tr(e.en, e.bn),
+                        style: RedesignTypography.labelButton(c.textPrimary)),
+                  ),
+                  const SizedBox(width: RedesignSpacing.s8),
+                  Expanded(
+                    child: Text(what,
+                        textAlign: TextAlign.end,
+                        style: RedesignTypography.bodyRegular(
+                            e.done ? c.textLink : c.textSecondary)),
+                  ),
+                  Icon(Icons.chevron_right_rounded,
+                      size: 20, color: c.textSecondary),
+                ]),
+              ),
+            ),
+          );
+        },
+      );
+
   /// The next step with today's goal under it, then the blocks and the exam
   /// countdown. Side by side when there is room.
   Widget _nextStep(RedesignColors c, bool isWide) {
@@ -470,6 +544,8 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ),
           ),
+          // A first day has enough to look at.
+          if (!isFirstDay) _eventNote(c),
         ],
       ),
     ).animate().fadeIn(delay: 60.ms, duration: 280.ms).slideY(begin: 0.05, end: 0);
