@@ -107,7 +107,12 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   void _keepBest(int days) {
     if (!mounted) return;
     final best = PandaLook.keepBestStreak(days);
-    if (best != _best) setState(() => _best = best);
+    if (best == _best) return;
+    setState(() {
+      _best = best;
+      // It named the old best, and its thing may be earned now.
+      _hint = null;
+    });
   }
 
   Future<void> _loadCatalog() async {
@@ -406,7 +411,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
           itemBuilder: (_, i) => _tile(c, shown[i]),
         ),
       ),
-      if (isMoves && _stopped)
+      if (_stopped)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: _stoppedNote(c),
