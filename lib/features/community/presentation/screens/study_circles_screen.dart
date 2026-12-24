@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../battle/presentation/controllers/battle_controller.dart';
 import '../../../battle/presentation/widgets/battle_arena_view.dart';
+import '../../../../core/services/remote_config_service.dart';
 import '../../../../core/widgets/feature_gate.dart';
 
 String bandLabel(String band, bool bn) => switch (band) {
@@ -318,6 +319,8 @@ class _CircleBattleScreenState extends State<CircleBattleScreen> {
   void initState() {
     super.initState();
     _controller.addListener(_onChange);
+    // The notice takes the place of the arena: nobody is challenged behind it.
+    if (!RemoteConfigService().isFeatureEnabled('battles')) return;
     if (widget.joinRoomCode != null) {
       _controller.joinPrivateRoom(roomCode: widget.joinRoomCode!);
     } else {
@@ -358,7 +361,10 @@ class _CircleBattleScreenState extends State<CircleBattleScreen> {
     final bn = AppStrings.of(context).isBangla;
     return Scaffold(
       appBar: AppBar(title: Text(bn ? 'সার্কেল ব্যাটল' : 'Circle 1v1')),
-      body: BattleArenaView(controller: _controller),
+      body: FeatureGate(
+        feature: 'battles',
+        builder: (_) => BattleArenaView(controller: _controller),
+      ),
     );
   }
 }

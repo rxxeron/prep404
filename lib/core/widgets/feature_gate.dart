@@ -29,15 +29,46 @@ class FeatureGate extends StatefulWidget {
 
 class _FeatureGateState extends State<FeatureGate> {
   final _config = RemoteConfigService();
-  late bool _on = _config.isFeatureEnabled(widget.feature);
+  bool _on = true;
+  bool _visible = false;
+  bool _asking = false;
 
-  /// The switches were known when the page opened, or have arrived since.
-  late bool _known = _config.isLoaded;
+  /// The learner is on the page, and it was open by the latest switches. From
+  /// now on it stays open.
+  bool _entered = false;
 
   @override
   void initState() {
     super.initState();
+    _on = _config.isFeatureEnabled(widget.feature);
     _config.addListener(_update);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The pages behind the menu are built before anybody opens them.
+    final visible =
+        Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    if (visible == _visible) return;
+    _visible = visible;
+    _entered = false;
+    if (visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _enter());
+    }
+  }
+
+  /// Opens the page, or keeps it closed, by switches that are not old.
+  Future<void> _enter({bool again = false}) async {
+    if (!mounted) return;
+    if (again) setState(() => _asking = true);
+    await (again ? _config.refresh() : _config.refreshIfOld());
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      _on = _config.isFeatureEnabled(widget.feature);
+      _entered = _visible && _on && _config.isLoaded;
+    });
   }
 
   @override
@@ -47,10 +78,8 @@ class _FeatureGateState extends State<FeatureGate> {
   }
 
   void _update() {
-    final on = _config.isFeatureEnabled(widget.feature);
-    final next = _known ? _on || on : on;
-    _known = _known || _config.isLoaded;
-    if (next != _on && mounted) setState(() => _on = next);
+    final on = _entered || _config.isFeatureEnabled(widget.feature);
+    if (on != _on && mounted) setState(() => _on = on);
   }
 
   @override
@@ -91,9 +120,14 @@ class _FeatureGateState extends State<FeatureGate> {
                     textAlign: TextAlign.center,
                     style: RedesignTypography.bodyRegular(c.textSecondary),
                   ),
+                  const SizedBox(height: RedesignSpacing.s24),
+                  FilledButton(
+                    onPressed: _asking ? null : () => _enter(again: true),
+                    child: Text(context.tr('Try again', 'আবার চেষ্টা করো')),
+                  ),
                   if (leave != null) ...[
-                    const SizedBox(height: RedesignSpacing.s24),
-                    OutlinedButton(
+                    const SizedBox(height: RedesignSpacing.s8),
+                    TextButton(
                       onPressed: leave,
                       child: Text(context.tr('Go back', 'ফিরে যাও')),
                     ),

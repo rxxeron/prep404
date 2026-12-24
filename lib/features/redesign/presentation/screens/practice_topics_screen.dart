@@ -129,10 +129,7 @@ class _RedesignPracticeTopicsScreenState
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FeatureGate(feature: 'questionBank', builder: _page);
-
-  Widget _page(BuildContext context) {
+  Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
     final topics = _topics;
     final subject = _subject.value;
@@ -148,7 +145,16 @@ class _RedesignPracticeTopicsScreenState
           padding: EdgeInsets.fromLTRB(
               wide ? 32 : 20, wide ? 24 : 16, wide ? 32 : 20, 96),
           children: topics != null && subject != null
-              ? _inside(context, c, topics, subject, wide)
+              ? [
+                  FeatureGate(
+                    feature: 'questionBank',
+                    onLeave: () => _subject.value = null,
+                    builder: (context) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _inside(context, c, topics, subject, wide),
+                    ),
+                  ),
+                ]
               : _subjects(context, c, topics),
         ),
       );
@@ -167,23 +173,27 @@ class _RedesignPracticeTopicsScreenState
                 'একটি বিষয় বেছে নাও, অধ্যায়গুলো দেখতে পাবে।'),
             style: RedesignTypography.bodyRegular(c.textSecondary)),
         const SizedBox(height: RedesignSpacing.s20),
-        if (topics == null)
-          _loading
-              ? const PrepInlineSkeleton(count: 5)
-              : RedesignRetry(
-                  title: context.tr(
-                      'Couldn’t load the topics', 'টপিকগুলো লোড করা গেল না'),
-                  message: context.tr('Check your connection and try again.',
-                      'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
-                  action: context.tr('Try again', 'আবার চেষ্টা করো'),
-                  onRetry: _load,
-                )
-        else
-          SubjectBlocks(
-            topics: topics,
-            practice: _practice,
-            onOpen: (code) => _subject.value = code,
-          ),
+        // Only the subjects: the other ways below stay open.
+        FeatureGate(
+          feature: 'questionBank',
+          builder: (context) => topics == null
+              ? _loading
+                  ? const PrepInlineSkeleton(count: 5)
+                  : RedesignRetry(
+                      title: context.tr('Couldn’t load the topics',
+                          'টপিকগুলো লোড করা গেল না'),
+                      message: context.tr(
+                          'Check your connection and try again.',
+                          'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
+                      action: context.tr('Try again', 'আবার চেষ্টা করো'),
+                      onRetry: _load,
+                    )
+              : SubjectBlocks(
+                  topics: topics,
+                  practice: _practice,
+                  onOpen: (code) => _subject.value = code,
+                ),
+        ),
         const SizedBox(height: RedesignSpacing.s32),
         Text(context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
             style: RedesignTypography.labelOverline(c.textBrand)),

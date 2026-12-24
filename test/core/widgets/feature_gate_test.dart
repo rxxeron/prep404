@@ -38,6 +38,7 @@ void main() {
   testWidgets('somebody already on the page stays there', (tester) async {
     await switches(tester, '{"mistakeVault": true}');
     await tester.pumpWidget(page());
+    await tester.pump();
     await switches(tester, '{"mistakeVault": false}');
     expect(find.text('My mistakes'), findsOneWidget);
   });
@@ -67,5 +68,38 @@ void main() {
     await tester.tap(find.text('Go back'));
     await tester.pumpAndSettle();
     expect(find.text('Open'), findsOneWidget);
+  });
+
+  testWidgets('a page nobody has opened yet closes with its switch',
+      (tester) async {
+    Widget tabs(int index) => MaterialApp(
+          home: IndexedStack(index: index, children: [
+            const Text('Home'),
+            FeatureGate(
+                feature: 'mistakeVault',
+                builder: (_) => const Text('My mistakes')),
+          ]),
+        );
+    await switches(tester, '{"mistakeVault": true}');
+    await tester.pumpWidget(tabs(0));
+    await tester.pump();
+    await switches(tester, '{"mistakeVault": false}');
+    await tester.pumpWidget(tabs(1));
+    await tester.pump();
+    expect(off, findsOneWidget);
+  });
+
+  testWidgets('trying again asks the server', (tester) async {
+    await switches(tester, '{"mistakeVault": false}');
+    await tester.pumpWidget(page());
+    await tester.pump();
+    await tester.runAsync(() => http.runWithClient(() async {
+          await tester.tap(find.text('Try again'));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        },
+            () => MockClient((_) async => http.Response(
+                '{"config": {"features": {"mistakeVault": true}}}', 200))));
+    await tester.pump();
+    expect(find.text('My mistakes'), findsOneWidget);
   });
 }
