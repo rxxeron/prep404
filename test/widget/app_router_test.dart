@@ -153,6 +153,26 @@ void main() {
       expect(find.text('Keep Practicing'), findsOneWidget);
     });
 
+    testWidgets('the streak sheet is a sheet on a PC and fits a small phone',
+        (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final (size, width) in [
+        (const Size(1536, 800), 640.0),
+        (const Size(390, 800), 390.0),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+            createTestApp(initialLocation: AppRoutes.streakModal));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(tester.getSize(find.byType(StudyStreakModalContent)).width,
+            width);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
     testWidgets('navigates to /profile/logout directly via GoRouter',
         (WidgetTester tester) async {
       await tester.pumpWidget(

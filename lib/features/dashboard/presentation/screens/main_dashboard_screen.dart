@@ -642,7 +642,8 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
+              Flexible(
+                  child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -666,7 +667,7 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                     ),
                   ),
                 ],
-              ),
+              )),
             ],
           ),
           const SizedBox(height: 18),

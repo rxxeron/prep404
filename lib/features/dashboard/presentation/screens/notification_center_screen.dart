@@ -237,8 +237,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       body: PageWidth(child: Column(
         children: [
           // Filter Tabs
-          Container(
-            color: colors.surface,
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -255,8 +254,6 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               ),
             ),
           ),
-          const Divider(height: 1, thickness: 0.5),
-
           // Content List
           Expanded(
             child: RefreshIndicator(

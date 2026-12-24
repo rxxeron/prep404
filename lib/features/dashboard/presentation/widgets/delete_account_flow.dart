@@ -157,7 +157,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
       const SizedBox(height: 24),
       FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: _danger, minimumSize: const Size.fromHeight(52)),
+        style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
         onPressed: () => setState(() => _step = _Step.confirm),
         child: Text(_t('Continue', 'পরের ধাপ'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -205,7 +205,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       const SizedBox(height: 24),
       FilledButton(
         key: const Key('delete-confirm-button'),
-        style: FilledButton.styleFrom(backgroundColor: _danger, minimumSize: const Size.fromHeight(52)),
+        style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
         onPressed: ok ? _delete : null,
         child: Text(_t('Delete my account permanently', 'স্থায়ীভাবে অ্যাকাউন্ট মুছে ফেলো'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -243,7 +243,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
         const SizedBox(height: 24),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: _danger, minimumSize: const Size.fromHeight(52)),
+          style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
           onPressed: _delete,
           child: Text(_t('Try again', 'আবার চেষ্টা করো'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),

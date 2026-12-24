@@ -749,7 +749,6 @@ class _ReportedQuestionsScreenState
                   width: double.infinity,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  color: colors.surface,
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -778,8 +777,6 @@ class _ReportedQuestionsScreenState
                     ),
                   ),
                 ),
-                Divider(height: 1, color: colors.border),
-
                 // Reports List or Empty State
                 Expanded(
                   child: filtered.isEmpty
