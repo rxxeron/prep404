@@ -251,11 +251,16 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                             const SizedBox(height: 8),
 
                             // Render KaTeX Question Stem, Options, and Detailed Explanation
-                            KaTeXQuestionView(
+                            TranslatableQuestionView(
                               question: q,
-                              questionNumber: idx + 1,
-                              selectedOptionId: userAns,
-                              showExplanation: correctKey.isNotEmpty,
+                              builder: (q, action, note) => KaTeXQuestionView(
+                                question: q,
+                                questionNumber: idx + 1,
+                                selectedOptionId: userAns,
+                                showExplanation: correctKey.isNotEmpty,
+                                headerAction: action,
+                                headerNote: note,
+                              ),
                             ),
                           ],
                         ),

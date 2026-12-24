@@ -235,6 +235,7 @@ class Question {
   }
 
   Question copyWith({
+    String? text,
     String? correctOptionId,
     String? explanation,
     List<QuestionOption>? options,
@@ -244,7 +245,7 @@ class Question {
         id: id,
         subjectId: subjectId,
         topicId: topicId,
-        text: text,
+        text: text ?? this.text,
         passage: passage,
         contextSnippet: contextSnippet,
         hasMath: hasMath,

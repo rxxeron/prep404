@@ -945,8 +945,12 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                             final realQuestionNumber =
                                 _questions.indexOf(q) + 1;
 
-                            return KaTeXQuestionView(
-                              question: q,
+                            KaTeXQuestionView view(Question shown,
+                                    [Widget? action, Widget? note]) =>
+                                KaTeXQuestionView(
+                              question: shown,
+                              headerAction: action,
+                              headerNote: note,
                               questionNumber: realQuestionNumber,
                               isOmrMode: false,
                               selectedOptionId: _userAnswers[q.id],
@@ -968,6 +972,11 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                                             : _examTitle,
                                       ),
                             );
+                            // An exam that counts is read as it was written.
+                            return _isPractice
+                                ? TranslatableQuestionView(
+                                    question: q, builder: view)
+                                : view(q);
                           },
                         ),
                 ),
