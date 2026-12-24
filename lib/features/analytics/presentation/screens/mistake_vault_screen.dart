@@ -9,6 +9,7 @@ import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 import '../../../insights/presentation/screens/focused_practice_screen.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 class MistakeVaultScreen extends StatefulWidget {
   final String? userId;
@@ -159,7 +160,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
           ],
         ),
       ),
-      body: _isLoading
+      body: PageWidth(maxWidth: PageWidth.cards, child: _isLoading
           ? const PrepPageSkeleton()
           : _errorMessage != null
               ? Center(
@@ -274,7 +275,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                       ),
                     ),
                   ],
-                ),
+                )),
     );
   }
 

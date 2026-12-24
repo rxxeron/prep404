@@ -10,6 +10,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../companion/data/companion.dart';
 import '../../../companion/presentation/live_panda.dart';
 import '../widgets/streak_calendar.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Representation of a distinct continuous study streak run
 class StreakPeriod {
@@ -354,7 +355,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
           ),
         ],
       ),
-      body: _isLoading
+      body: PageWidth(maxWidth: PageWidth.cards, child: _isLoading
           ? const PrepPageSkeleton()
           : SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -397,7 +398,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                   const SizedBox(height: 20),
                 ],
               ),
-            ),
+            )),
     );
   }
 

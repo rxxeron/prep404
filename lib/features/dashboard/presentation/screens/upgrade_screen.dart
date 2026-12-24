@@ -9,6 +9,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import 'subscription_screen.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Server-Driven Upgrade Screen powered by `prep404-billing-service (:4047)` via API Gateway.
 /// Redirects learners to the external web checkout portal (`/pay`) and auto-refreshes on return.
@@ -167,7 +168,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
           ),
         ],
       ),
-      body: _isLoading
+      body: PageWidth(maxWidth: PageWidth.cards, child: _isLoading
           ? const PrepPageSkeleton()
           : visiblePlans.isEmpty
               ? Center(
@@ -288,7 +289,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
                           ),
                     ],
                   ),
-                ),
+                )),
     );
   }
 

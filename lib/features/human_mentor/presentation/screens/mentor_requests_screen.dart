@@ -7,6 +7,7 @@ import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import 'ask_mentor_sheet.dart';
 import 'mentor_thread_screen.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Shared status chip for mentor requests.
 class MentorStatusChip extends StatelessWidget {
@@ -92,7 +93,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
               label: Text(s.mentorAsk),
             )
           : null,
-      body: Column(
+      body: PageWidth(child: Column(
         children: [
           if (_error != null && items != null)
             Container(
@@ -207,7 +208,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

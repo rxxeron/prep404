@@ -5,6 +5,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import 'upgrade_screen.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Server-Driven Subscription & Billing History Screen powered by `prep404-billing-service (:4047)`
 /// via the API Gateway (`:4040`). Zero hardcoded local receipts.
@@ -216,7 +217,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           ),
         ],
       ),
-      body: _isLoading
+      body: PageWidth(child: _isLoading
           ? const PrepPageSkeleton()
           : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
@@ -409,7 +410,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     ),
                 ],
               ),
-            ),
+            )),
     );
   }
 }

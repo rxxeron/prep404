@@ -5,6 +5,7 @@ import '../../../../core/repositories/human_mentor_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/person_avatar.dart';
 import 'mentor_requests_screen.dart';
+import '../../../../core/widgets/page_width.dart';
 
 class MentorThreadScreen extends StatefulWidget {
   final String requestId;
@@ -123,7 +124,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
             Padding(padding: const EdgeInsets.only(right: 12), child: Center(child: MentorStatusChip(req.status))),
         ],
       ),
-      body: Column(children: [
+      body: PageWidth(child: Column(children: [
         if (req?.mentor != null) _MentorHeader(req!.mentor!),
         Expanded(
           child: RefreshIndicator(
@@ -237,7 +238,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
               ]),
             ),
           ),
-      ]),
+      ])),
     );
   }
 }

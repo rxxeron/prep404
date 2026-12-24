@@ -14,6 +14,7 @@ import '../widgets/past_exams_view.dart';
 import '../widgets/daily_exam_live_card.dart';
 import '../widgets/daily_exam_university_filter.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 class DailyExamArenaScreen extends StatefulWidget {
   final String? userId;
@@ -191,7 +192,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
 
         return Scaffold(
           backgroundColor: colors.background,
-          body: SingleChildScrollView(
+          body: PageWidth(maxWidth: PageWidth.cards, child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,7 +320,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
                 const SizedBox(height: 24),
               ],
             ),
-          ),
+          )),
         );
       },
     );

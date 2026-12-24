@@ -19,6 +19,7 @@ import '../../../redesign/presentation/widgets/subject_chapters.dart';
 import 'university_detail_question_bank_screen.dart';
 import 'subject_chapter_directory_screen.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Private University Question Bank & Model Test Directory (Prep404 UI Pattern)
 class QuestionBankScreen extends StatefulWidget {
@@ -253,7 +254,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
+      body: PageWidth(maxWidth: PageWidth.grid, child: SafeArea(
         child: Column(
           children: [
             Expanded(
@@ -566,7 +567,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

@@ -6,6 +6,7 @@ import '../widgets/daily_exam_university_filter.dart';
 import '../widgets/national_leaderboard_view.dart';
 import '../widgets/university_leaderboard_view.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Dedicated Leaderboard Tab — Live University & National Overall Standings
 class LeaderboardScreen extends StatefulWidget {
@@ -78,7 +79,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: RefreshIndicator(
+      body: PageWidth(maxWidth: PageWidth.cards, child: RefreshIndicator(
         onRefresh: _loadData,
         color: colors.primary,
         child: SingleChildScrollView(
@@ -182,7 +183,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 

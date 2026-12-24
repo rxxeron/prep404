@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Figma U02 — Delete account check (wired to DELETE /api/v2/me).
 class RedesignDeleteAccountScreen extends StatefulWidget {
@@ -88,7 +89,7 @@ class _RedesignDeleteAccountScreenState
             style: RedesignTypography.displayH3(c.textPrimary),
           ),
         ),
-        body: SafeArea(
+        body: PageWidth(child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(RedesignSpacing.s24),
             child: Column(
@@ -163,7 +164,7 @@ class _RedesignDeleteAccountScreenState
               ],
             ).animate().fadeIn(duration: 240.ms),
           ),
-        ),
+        )),
       ),
     );
   }

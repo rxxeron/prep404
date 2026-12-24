@@ -34,6 +34,7 @@ import '../../../../core/widgets/app_language_menu_button.dart';
 import '../../../onboarding/presentation/screens/onboarding_flow_screen.dart';
 import '../widgets/profile_menu_components.dart';
 import '../widgets/profile_dialogs.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Full Prep404-style User Profile & Account Settings Screen with Editable Admission Setup
 class ProfileSettingsScreen extends StatefulWidget {
@@ -523,7 +524,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: LayoutBuilder(
+      body: PageWidth(maxWidth: PageWidth.cards, child: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
         padding: EdgeInsets.symmetric(
             horizontal: readableGutter(box.maxWidth), vertical: 12),
@@ -1237,7 +1238,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             const SizedBox(height: 20),
           ],
         ),
-      )),
+      ))),
     );
   }
 

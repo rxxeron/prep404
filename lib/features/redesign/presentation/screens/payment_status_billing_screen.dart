@@ -7,6 +7,7 @@ import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
+import '../../../../core/widgets/page_width.dart';
 
 enum RedesignPaymentStatus { confirming, active, failed }
 
@@ -34,7 +35,7 @@ class RedesignPaymentStatusScreen extends StatelessWidget {
     final c = RedesignColors.of(context);
     return Scaffold(
       backgroundColor: c.bgPage,
-      body: SafeArea(
+      body: PageWidth(child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(RedesignSpacing.s24),
           child: Column(
@@ -53,7 +54,7 @@ class RedesignPaymentStatusScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -399,7 +400,7 @@ class _RedesignBillingHistoryScreenState
           style: RedesignTypography.displayH3(c.textPrimary),
         ),
       ),
-      body: SafeArea(
+      body: PageWidth(child: SafeArea(
         child: _loading
             ? const PrepPageSkeleton()
             : RefreshIndicator(
@@ -440,7 +441,7 @@ class _RedesignBillingHistoryScreenState
                   ],
                 ),
               ),
-      ),
+      )),
     );
   }
 

@@ -8,6 +8,7 @@ import '../../../../core/widgets/prep_skeleton.dart';
 import '../widgets/exam_tiles.dart';
 import 'live_model_test_screen.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// The exams the server lists as open now or opening soon, and below them the
 /// papers and model tests that are over, to practise.
@@ -166,7 +167,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
           ),
         ],
       ),
-      body: _isLoading
+      body: PageWidth(maxWidth: PageWidth.cards, child: _isLoading
           ? const PrepPageSkeleton(cardCount: 3)
           : SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -495,7 +496,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                   ],
                 ],
               ),
-            ),
+            )),
     );
   }
 }

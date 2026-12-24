@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Reasons accepted by auth-service `DELETE /api/v1/user/account`.
 const deleteAccountReasons = <(String, String, String)>[
@@ -104,7 +105,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               ),
             ),
           ),
-          body: SafeArea(
+          body: PageWidth(child: SafeArea(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               child: switch (_step) {
@@ -114,7 +115,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 _Step.failed => _failed(c),
               },
             ),
-          ),
+          )),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import '../../../../core/models/community_link.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Screen displaying official Prep404 social networks and community channels
 /// dynamically synchronized with the Supabase database.
@@ -185,7 +186,7 @@ class _CommunityLinksScreenState extends State<CommunityLinksScreen> {
           SizedBox(width: 8),
         ],
       ),
-      body: RefreshIndicator(
+      body: PageWidth(child: RefreshIndicator(
         onRefresh: _fetchLiveLinks,
         color: colors.primary,
         child: SingleChildScrollView(
@@ -404,7 +405,7 @@ class _CommunityLinksScreenState extends State<CommunityLinksScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

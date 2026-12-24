@@ -6,6 +6,7 @@ import '../../../../core/models/question.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'answers_locked_notice.dart';
 import 'katex_question_view.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Comprehensive Scorecard, University Cut-Off Benchmark & Socratic Review
 class ExamScoreCard extends StatefulWidget {
@@ -169,7 +170,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
           onPressed: widget.onExit,
         ),
       ),
-      body: Stack(
+      body: PageWidth(child: Stack(
         children: [
           SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -558,7 +559,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
