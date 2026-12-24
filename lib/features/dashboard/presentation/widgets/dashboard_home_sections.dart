@@ -199,7 +199,7 @@ class _DashboardHomeSectionsState extends State<DashboardHomeSections> {
                                         banner.badge,
                                         style: const TextStyle(
                                           color: Color(0xFFFFD166),
-                                          fontSize: 10,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w900,
                                           letterSpacing: 0.6,
                                         ),
@@ -208,7 +208,7 @@ class _DashboardHomeSectionsState extends State<DashboardHomeSections> {
                                       banner.title,
                                       style: const TextStyle(
                                         color: Colors.white,
-                                        fontSize: 14,
+                                        fontSize: 14.5,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -217,7 +217,7 @@ class _DashboardHomeSectionsState extends State<DashboardHomeSections> {
                                       banner.subtitle,
                                       style: const TextStyle(
                                         color: Color(0xFFFFF3E6),
-                                        fontSize: 11,
+                                        fontSize: 12,
                                       ),
                                     ),
                                   ],
@@ -307,7 +307,7 @@ class _DashboardHomeSectionsState extends State<DashboardHomeSections> {
                             'Live 1v1 Quiz Duel (PvP Battle)',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 14,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -315,7 +315,7 @@ class _DashboardHomeSectionsState extends State<DashboardHomeSections> {
                           Text(
                             '15s fast-paced rounds • Compete directly with candidates',
                             style: TextStyle(
-                                color: Color(0xFFFFF3E6), fontSize: 11),
+                                color: Color(0xFFFFF3E6), fontSize: 12),
                           ),
                         ],
                       ),

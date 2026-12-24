@@ -73,7 +73,7 @@ class RoadmapTopSelectorBar extends StatelessWidget {
                           Text(
                             journey.universityCode,
                             style: GoogleFonts.bricolageGrotesque(
-                              fontSize: 13,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                               color: colorCream,
                             ),
@@ -81,7 +81,7 @@ class RoadmapTopSelectorBar extends StatelessWidget {
                           Text(
                             formatTrackName(activeTrack),
                             style: GoogleFonts.bricolageGrotesque(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: colorTangerine,
                             ),
@@ -118,7 +118,7 @@ class RoadmapTopSelectorBar extends StatelessWidget {
                   Text(
                     '${journey.horizonDays}D Plan',
                     style: GoogleFonts.bricolageGrotesque(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: colorCream,
                     ),
@@ -232,7 +232,7 @@ class RoadmapGamifiedHudCard extends StatelessWidget {
                 Text(
                   '$completedCount/${allItems.length} Milestones ($progressPercent%)',
                   style: GoogleFonts.bricolageGrotesque(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: colorCream.withValues(alpha: 0.8),
                   ),
@@ -258,7 +258,7 @@ class RoadmapGamifiedHudCard extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.bricolageGrotesque(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
             color: colorCream,
           ),
@@ -339,7 +339,7 @@ class RoadmapPillarFilterBar extends StatelessWidget {
           child: Text(
             label,
             style: GoogleFonts.bricolageGrotesque(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: isSelected ? Colors.white : colorCream.withValues(alpha: 0.8),
             ),

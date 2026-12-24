@@ -72,7 +72,7 @@ class DailyExamUniversityFilter extends StatelessWidget {
                     Text(
                       r.shortCode,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: isSelected
                             ? FontWeight.w900
                             : FontWeight.bold,

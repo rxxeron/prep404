@@ -51,7 +51,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Private University Model Tests'), findsOneWidget);
+      expect(find.text('Model Tests'), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
       expect(find.text('BRACU'), findsOneWidget);
       expect(find.text('NSU'), findsOneWidget);

@@ -210,7 +210,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                   '$_unreadCount',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -226,7 +226,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               label: Text(
                 'Mark Read',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: colors.tangerine,
                 ),
@@ -298,7 +298,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             color: isSelected ? Colors.white : colors.textSecondary,
           ),
@@ -341,7 +341,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     ? 'You are all caught up! No unread notifications.'
                     : 'Important announcements and alerts will appear here.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                style: TextStyle(fontSize: 13.5, color: colors.textSecondary),
               ),
             ],
           ),
@@ -401,7 +401,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     child: Text(
                       n.eventType.replaceAll('_', ' ').toUpperCase(),
                       style: TextStyle(
-                        fontSize: 9.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.5,
                         color: eventColor,
@@ -411,7 +411,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                   const Spacer(),
                   Text(
                     _formatTimeAgo(n.createdAt),
-                    style: TextStyle(fontSize: 11, color: colors.textMuted),
+                    style: TextStyle(fontSize: 12, color: colors.textMuted),
                   ),
                   if (!n.isRead) ...[
                     const SizedBox(width: 8),
@@ -432,7 +432,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               Text(
                 n.title,
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 15,
                   fontWeight: n.isRead ? FontWeight.w600 : FontWeight.bold,
                   color: colors.textPrimary,
                 ),
@@ -443,7 +443,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               Text(
                 n.body,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   height: 1.4,
                   color: colors.textSecondary,
                 ),
@@ -494,7 +494,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       child: Text(
                         title,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.bold,
                           color: colors.tangerine,
                         ),
@@ -509,7 +509,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     Text(
                       'View Details →',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: colors.tangerine,
                       ),
@@ -525,7 +525,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     Text(
                       'Open Link',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: colors.tangerine,
                       ),

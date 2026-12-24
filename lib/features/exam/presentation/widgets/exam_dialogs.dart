@@ -34,7 +34,7 @@ class ExamSubmitConfirmDialog extends StatelessWidget {
         children: [
           Text(
             'Total Questions: $totalQuestions',
-            style: TextStyle(color: colors.textSecondary, fontSize: 14),
+            style: TextStyle(color: colors.textSecondary, fontSize: 14.5),
           ),
           const SizedBox(height: 6),
           Text(
@@ -42,7 +42,7 @@ class ExamSubmitConfirmDialog extends StatelessWidget {
             style: TextStyle(
               color: colors.accentEmerald,
               fontWeight: FontWeight.bold,
-              fontSize: 14,
+              fontSize: 14.5,
             ),
           ),
           const SizedBox(height: 6),
@@ -51,7 +51,7 @@ class ExamSubmitConfirmDialog extends StatelessWidget {
             style: TextStyle(
               color: colors.dangerRed,
               fontWeight: FontWeight.bold,
-              fontSize: 14,
+              fontSize: 14.5,
             ),
           ),
           const SizedBox(height: 14),
@@ -59,7 +59,7 @@ class ExamSubmitConfirmDialog extends StatelessWidget {
             unAnswered > 0
                 ? 'Warning: Unanswered questions will receive 0 marks. Submit now?'
                 : 'Great job! You have answered all questions. Ready to submit?',
-            style: TextStyle(color: colors.textSecondary, fontSize: 13),
+            style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
           ),
         ],
       ),

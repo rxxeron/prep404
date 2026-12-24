@@ -165,7 +165,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${mine ? s.mentorYou : m.authorName} · ${_time(m.createdAt)}',
                               style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: mine ? colors.textSecondary : colors.deepPlum)),
                           const SizedBox(height: 4),
@@ -198,14 +198,14 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
         if (_error != null && t != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(_error!, style: TextStyle(color: colors.dangerRed, fontSize: 12)),
+            child: Text(_error!, style: TextStyle(color: colors.dangerRed, fontSize: 13)),
           ),
         if (t != null && closed)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(s.mentorEnded,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                style: TextStyle(color: colors.textSecondary, fontSize: 13.5)),
           ),
         if (t != null)
           SafeArea(
@@ -263,7 +263,7 @@ class _MentorHeader extends StatelessWidget {
                     fontWeight: FontWeight.w700, color: colors.textPrimary)),
             if (mentor.university != null)
               Text(mentor.university!,
-                  style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 13.5)),
           ]),
         ),
       ]),
@@ -282,7 +282,7 @@ class _RatingRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(children: [
-        Text(s.mentorRatePrompt, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+        Text(s.mentorRatePrompt, style: TextStyle(color: colors.textSecondary, fontSize: 13.5)),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

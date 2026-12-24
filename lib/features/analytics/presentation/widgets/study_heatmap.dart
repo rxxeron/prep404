@@ -70,7 +70,7 @@ class StudyHeatmap extends StatelessWidget {
                 '$totalQuestionsSolved Solved',
                 style: TextStyle(
                   color: colors.textMuted,
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -120,7 +120,7 @@ class StudyHeatmap extends StatelessWidget {
             children: [
               Text(
                 'Less',
-                style: TextStyle(color: colors.textMuted, fontSize: 10),
+                style: TextStyle(color: colors.textMuted, fontSize: 12),
               ),
               const SizedBox(width: 6),
               ...[0, 10, 25, 50, 75].map((lvl) {
@@ -137,7 +137,7 @@ class StudyHeatmap extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'More',
-                style: TextStyle(color: colors.textMuted, fontSize: 10),
+                style: TextStyle(color: colors.textMuted, fontSize: 12),
               ),
             ],
           ),

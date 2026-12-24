@@ -151,10 +151,10 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       ]),
       const SizedBox(height: 12),
       Text(_t('Need a payment receipt? Open it from Profile → Plan & Subscription before you delete.', 'পেমেন্ট রসিদ দরকার? মুছে ফেলার আগে প্রোফাইল → Plan & Subscription থেকে দেখে নাও।'),
-          style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
+          style: TextStyle(color: c.textSecondary, fontSize: 13.5, height: 1.4)),
       const SizedBox(height: 8),
       Text(_t('Just need a break? You can sign out instead and come back any time.', 'শুধু বিরতি দরকার? সাইন আউট করো, যখন খুশি ফিরে এসো।'),
-          style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
+          style: TextStyle(color: c.textSecondary, fontSize: 13.5, height: 1.4)),
       const SizedBox(height: 24),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
@@ -240,7 +240,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
         const SizedBox(height: 4),
         Text(_t('Check your connection and try again, or email support@prep404.app if you need confirmation.',
                 'ইন্টারনেট দেখে আবার চেষ্টা করো, অথবা নিশ্চিত হতে support@prep404.app-এ ইমেইল করো।'),
-            textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
+            textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary, fontSize: 13.5, height: 1.4)),
         const SizedBox(height: 24),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),

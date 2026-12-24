@@ -114,7 +114,7 @@ class DailyExamLiveCard extends StatelessWidget {
                       '10:00 AM - 10:00 PM',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -146,7 +146,7 @@ class DailyExamLiveCard extends StatelessWidget {
                                   : (slotState == DailySlotState.upcoming
                                       ? const Color(0xFFFDE68A)
                                       : const Color(0xFFD1D5DB))),
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -169,7 +169,7 @@ class DailyExamLiveCard extends StatelessWidget {
                     ? '$totalQuestions Questions • $durationMins Mins • ${totalMarks.toStringAsFixed(0)} Marks • $negText'
                     : 'Today\'s test could not be loaded. Check your connection and try again.',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   color: Color(0xFFFFF3E6),
                   height: 1.3,
                 ),
@@ -198,7 +198,7 @@ class DailyExamLiveCard extends StatelessWidget {
                           'Completed Today: Score ${userSubmission['score']}/$totalMarks (Rank #${userSubmission['rank'] ?? 1})',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -218,13 +218,16 @@ class DailyExamLiveCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      enrolledText,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFFFFF3E6),
+                    Expanded(
+                      child: Text(
+                        enrolledText,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFFFF3E6),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
@@ -236,7 +239,7 @@ class DailyExamLiveCard extends StatelessWidget {
                         '⏱️ $remainingTime',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -273,7 +276,7 @@ class DailyExamLiveCard extends StatelessWidget {
                             icon: const Icon(Icons.refresh_rounded, size: 18),
                             label: const Text('Server Offline — Tap to Retry',
                                 style: TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 13)),
+                                    fontWeight: FontWeight.bold, fontSize: 13.5)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor:
                                   Colors.white.withValues(alpha: 0.25),
@@ -298,7 +301,7 @@ class DailyExamLiveCard extends StatelessWidget {
                                       : 'Today\'s Slot Closed (10 AM - 10 PM)',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 13),
+                                      fontSize: 13.5),
                                 ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor:
@@ -337,7 +340,7 @@ class DailyExamLiveCard extends StatelessWidget {
                                         'Completed Today • Practice Again (Unranked)',
                                         style: TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 13)),
+                                            fontSize: 13.5)),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor:
                                           Colors.white.withValues(alpha: 0.95),
@@ -373,7 +376,7 @@ class DailyExamLiveCard extends StatelessWidget {
                                     label: const Text('Start Exam',
                                         style: TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 14)),
+                                            fontSize: 14.5)),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.white,
                                       foregroundColor: const Color(0xFF542747),

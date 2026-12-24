@@ -455,7 +455,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                                       ? Colors.white
                                       : colors.textPrimary,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 14,
+                                  fontSize: 14.5,
                                 ),
                               ),
                             ),
@@ -484,7 +484,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
         ),
         const SizedBox(width: 6),
         Text(label,
-            style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+            style: TextStyle(color: colors.textSecondary, fontSize: 13)),
       ],
     );
   }
@@ -526,7 +526,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                   'History.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                      color: colors.textSecondary, fontSize: 14, height: 1.4),
+                      color: colors.textSecondary, fontSize: 14.5, height: 1.4),
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton.icon(
@@ -943,7 +943,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
             Text(
               widget.isPracticeMode ? 'Practice Mode • Unranked' : 'Live Exam',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 color:
                     widget.isPracticeMode ? colors.accentAmber : colors.primary,
                 fontWeight: FontWeight.w600,
@@ -982,7 +982,7 @@ class _LiveModelTestScreenState extends ConsumerState<LiveModelTestScreen> {
                           child: Text(
                             _submissionError!,
                             style: TextStyle(
-                                color: colors.textPrimary, fontSize: 12),
+                                color: colors.textPrimary, fontSize: 13),
                           ),
                         ),
                         TextButton(

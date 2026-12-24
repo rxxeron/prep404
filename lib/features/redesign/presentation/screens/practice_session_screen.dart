@@ -521,7 +521,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
                 label: Text(
                   context.tr('Hint', 'হিন্ট'),
                   style: RedesignTypography.labelButton(c.textBrand)
-                      .copyWith(fontSize: 13),
+                      .copyWith(fontSize: 13.5),
                 ),
               ),
               const SizedBox(width: RedesignSpacing.s12),

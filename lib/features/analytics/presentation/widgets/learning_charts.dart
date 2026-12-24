@@ -105,7 +105,7 @@ class _RadarPainter extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: labels[index],
-          style: TextStyle(color: labelColor, fontSize: 11),
+          style: TextStyle(color: labelColor, fontSize: 12),
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,

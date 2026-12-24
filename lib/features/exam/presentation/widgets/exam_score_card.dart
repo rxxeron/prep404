@@ -209,7 +209,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                           color: Color(0xFFD1FAE5),
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.2,
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -220,7 +220,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white70,
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -409,13 +409,13 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                                       style: TextStyle(
                                           color: colors.textPrimary,
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 13)),
+                                          fontSize: 13.5)),
                                   Text(
                                     '${subScore.toStringAsFixed(1)} / ${stat.total} ($subAccuracy%)',
                                     style: TextStyle(
                                         color: colors.primary,
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 12),
+                                        fontSize: 13),
                                   ),
                                 ],
                               ),
@@ -468,7 +468,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: colors.textPrimary,
-                                fontSize: 14),
+                                fontSize: 14.5),
                           ),
                         ],
                       ),
@@ -477,7 +477,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                         shareText,
                         style: TextStyle(
                             color: colors.textSecondary,
-                            fontSize: 12,
+                            fontSize: 13,
                             height: 1.4),
                       ),
                       const SizedBox(height: 12),
@@ -577,7 +577,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
             label,
             style: TextStyle(
                 color: colors.textSecondary,
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w500),
           ),
         ),
@@ -585,7 +585,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
           value,
           style: TextStyle(
             color: colors.textPrimary,
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -601,7 +601,7 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                 fontSize: 18, fontWeight: FontWeight.bold, color: color)),
         const SizedBox(height: 4),
         Text(label,
-            style: const TextStyle(fontSize: 11, color: Colors.white70)),
+            style: const TextStyle(fontSize: 12, color: Colors.white70)),
       ],
     );
   }

@@ -70,7 +70,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                       ),
                       Text(
                         bangla ? 'তোমার লেভেলের বন্ধু, সাপ্তাহিক লিডারবোর্ড, ১v১ চ্যালেঞ্জ' : 'Peers at your level, weekly leaderboard, 1v1 challenges',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        style: const TextStyle(color: Colors.white70, fontSize: 13),
                       ),
                     ],
                   ),
@@ -120,7 +120,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                       'Duel Arena',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontSize: 13.5,
                         color: isLobby ? Colors.white : colors.textSecondary,
                       ),
                     ),
@@ -153,7 +153,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                       'Match History${state.matchHistory.isNotEmpty ? " (${state.matchHistory.length})" : ""}',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontSize: 13.5,
                         color: !isLobby ? Colors.white : colors.textSecondary,
                       ),
                     ),
@@ -195,7 +195,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                   style: TextStyle(
                     color: Color(0xFFFF7A36),
                     fontWeight: FontWeight.w900,
-                    fontSize: 12,
+                    fontSize: 13,
                     letterSpacing: 0.8,
                   ),
                 ),
@@ -218,7 +218,7 @@ class BattleIdleLobbyView extends StatelessWidget {
           'Duel candidates targeting the exact same university and faculty. Questions are drawn dynamically from the official admission blueprint.',
           textAlign: TextAlign.center,
           style: TextStyle(
-              color: colors.textSecondary, fontSize: 13, height: 1.4),
+              color: colors.textSecondary, fontSize: 13.5, height: 1.4),
         ),
         const SizedBox(height: 24),
 
@@ -226,7 +226,7 @@ class BattleIdleLobbyView extends StatelessWidget {
         Text(
           'TARGET UNIVERSITY PREFERENCE',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w900,
             color: colors.textSecondary,
             letterSpacing: 1.0,
@@ -267,7 +267,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                           isSelected ? FontWeight.w900 : FontWeight.w600,
                       color:
                           isSelected ? Colors.white : colors.textPrimary,
-                      fontSize: 13,
+                      fontSize: 13.5,
                     ),
                   ),
                   selected: isSelected,
@@ -289,7 +289,7 @@ class BattleIdleLobbyView extends StatelessWidget {
         Text(
           'PROGRAM & FACULTY TRACK',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w900,
             color: colors.textSecondary,
             letterSpacing: 1.0,
@@ -345,7 +345,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                               fontWeight: isSelected
                                   ? FontWeight.bold
                                   : FontWeight.w500,
-                              fontSize: 13,
+                              fontSize: 13.5,
                               color: isSelected
                                   ? colors.textPrimary
                                   : colors.textSecondary,
@@ -369,7 +369,7 @@ class BattleIdleLobbyView extends StatelessWidget {
             ),
             child: Text(
               'No patterns loaded for selected university.',
-              style: TextStyle(color: colors.textSecondary, fontSize: 13),
+              style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
             ),
           ),
         const SizedBox(height: 20),
@@ -395,7 +395,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                     Text(
                       'SECTIONS COVERED IN THIS DUEL',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900,
                         color: colors.textPrimary,
                         letterSpacing: 0.8,
@@ -419,7 +419,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                       child: Text(
                         '• $sec (2-3 Qs)',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: colors.textPrimary,
                         ),
@@ -431,7 +431,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                 Text(
                   '10 rounds • 15 seconds per round',
                   style: TextStyle(
-                      fontSize: 11, color: colors.textSecondary),
+                      fontSize: 12, color: colors.textSecondary),
                 ),
               ],
             ),
@@ -558,7 +558,7 @@ class BattleIdleLobbyView extends StatelessWidget {
             Text(
               'PAST 1V1 DUELS',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w900,
                 color: colors.textSecondary,
                 letterSpacing: 1.0,
@@ -610,7 +610,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                   'Enter the duel arena to battle other candidates and record your competitive victories!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: colors.textSecondary,
                     height: 1.4,
                   ),
@@ -673,7 +673,7 @@ class BattleIdleLobbyView extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: FontWeight.bold,
               color: colors.textSecondary,
               letterSpacing: 0.5,
@@ -726,7 +726,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                       item.roomCode,
                       style: TextStyle(
                         fontFamily: 'monospace',
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -736,7 +736,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                   Text(
                     item.track,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: colors.textSecondary,
                     ),
@@ -758,7 +758,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                     Text(
                       outcomeText,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900,
                         color: badgeColor,
                       ),
@@ -780,7 +780,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                     Text(
                       'vs ${item.opponentName}',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -791,7 +791,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                     Text(
                       item.opponentCollege,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: colors.textSecondary,
                       ),
                       maxLines: 1,
@@ -820,7 +820,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                     Text(
                       'POINTS',
                       style: TextStyle(
-                        fontSize: 8,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: colors.textSecondary,
                       ),
@@ -836,7 +836,7 @@ class BattleIdleLobbyView extends StatelessWidget {
           Text(
             _formatDate(item.createdAt),
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               color: colors.textSecondary.withValues(alpha: 0.7),
             ),
           ),
@@ -915,7 +915,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                             Text(
                               'Select room capacity (2 to 8 players)',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: colors.textSecondary,
                               ),
                             ),
@@ -928,7 +928,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                   Text(
                     'ROOM CAPACITY (PLAYERS)',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900,
                       color: colors.textSecondary,
                       letterSpacing: 0.8,
@@ -947,7 +947,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
                             color: isSelected ? Colors.white : colors.textPrimary,
-                            fontSize: 12,
+                            fontSize: 13,
                           ),
                         ),
                         selected: isSelected,
@@ -977,7 +977,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                           child: Text(
                             'Share the 6-digit code with your friends. You start the battle when at least 2 players are in.',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: colors.textPrimary,
                               height: 1.35,
                             ),
@@ -998,7 +998,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                     icon: const Icon(Icons.flash_on, size: 18),
                     label: Text(
                       'Build Room ($selectedCapacity Players)',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF7A36),

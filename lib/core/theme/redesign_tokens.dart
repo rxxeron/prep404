@@ -198,24 +198,24 @@ class RedesignTypography {
       );
 
   static TextStyle labelOverline(Color color) => GoogleFonts.plusJakartaSans(
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w800,
-        height: 14 / 11,
+        height: 16 / 12,
         letterSpacing: 0.88,
         color: color,
       );
 
   static TextStyle bodyRegular(Color color) => GoogleFonts.dmSans(
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: FontWeight.w400,
-        height: 20 / 14,
+        height: 22 / 15,
         color: color,
       );
 
   static TextStyle bodyCaption(Color color) => GoogleFonts.dmSans(
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w500,
-        height: 16 / 12,
+        height: 18 / 13,
         color: color,
       );
 

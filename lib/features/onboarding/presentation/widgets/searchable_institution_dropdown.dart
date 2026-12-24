@@ -65,7 +65,7 @@ class _SearchableInstitutionDropdownState extends State<SearchableInstitutionDro
           widget.label,
           style: TextStyle(
             color: colors.textSecondary,
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -100,7 +100,7 @@ class _SearchableInstitutionDropdownState extends State<SearchableInstitutionDro
                               widget.selectedName,
                               style: TextStyle(
                                 color: colors.textPrimary,
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.bold,
                               ),
                               maxLines: 1,
@@ -112,7 +112,7 @@ class _SearchableInstitutionDropdownState extends State<SearchableInstitutionDro
                                   widget.board!,
                                   style: TextStyle(
                                     color: colors.primary,
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -121,7 +121,7 @@ class _SearchableInstitutionDropdownState extends State<SearchableInstitutionDro
                                 'EIIN: ${widget.selectedEiin}',
                                 style: TextStyle(
                                   color: colors.primary,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -130,7 +130,7 @@ class _SearchableInstitutionDropdownState extends State<SearchableInstitutionDro
                         )
                       : Text(
                           widget.hint,
-                          style: TextStyle(color: colors.textMuted, fontSize: 13),
+                          style: TextStyle(color: colors.textMuted, fontSize: 13.5),
                         ),
                 ),
                 const SizedBox(width: 8),
@@ -322,12 +322,12 @@ class _InstitutionSearchSheetState extends State<_InstitutionSearchSheet> {
               controller: _searchCtrl,
               autofocus: true,
               onChanged: _onQueryChanged,
-              style: TextStyle(color: colors.textPrimary, fontSize: 14),
+              style: TextStyle(color: colors.textPrimary, fontSize: 14.5),
               decoration: InputDecoration(
                 hintText: widget.searchHint ?? (widget.isHsc
                     ? 'Search college, madrasah name or EIIN...'
                     : 'Search school, madrasah name or EIIN...'),
-                hintStyle: TextStyle(color: colors.textMuted, fontSize: 13),
+                hintStyle: TextStyle(color: colors.textMuted, fontSize: 13.5),
                 prefixIcon: Icon(Icons.search, color: colors.primary, size: 20),
                 suffixIcon: _isLoading
                     ? const Padding(
@@ -386,7 +386,7 @@ class _InstitutionSearchSheetState extends State<_InstitutionSearchSheet> {
                           const SizedBox(height: 4),
                           Text(
                             'Try searching by English name or 6-digit EIIN code',
-                            style: TextStyle(color: colors.textMuted, fontSize: 12),
+                            style: TextStyle(color: colors.textMuted, fontSize: 13),
                           ),
                           const SizedBox(height: 16),
                           OutlinedButton.icon(
@@ -454,7 +454,7 @@ class _InstitutionSearchSheetState extends State<_InstitutionSearchSheet> {
                           child: Text(
                             badgeText,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: colors.primary,
                             ),
@@ -463,7 +463,7 @@ class _InstitutionSearchSheetState extends State<_InstitutionSearchSheet> {
                         title: Text(
                           cleanNameEn,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.bold,
                             color: colors.textPrimary,
                           ),
@@ -471,7 +471,7 @@ class _InstitutionSearchSheetState extends State<_InstitutionSearchSheet> {
                         subtitle: inst.district != null
                             ? Text(
                                 '${inst.district!} • $categoryBadge',
-                                style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                                style: TextStyle(fontSize: 12, color: colors.textSecondary),
                               )
                             : null,
                         trailing: Container(
@@ -483,7 +483,7 @@ class _InstitutionSearchSheetState extends State<_InstitutionSearchSheet> {
                           ),
                           child: Text(
                             categoryBadge,
-                            style: TextStyle(fontSize: 10, color: colors.textSecondary),
+                            style: TextStyle(fontSize: 12, color: colors.textSecondary),
                           ),
                         ),
                         onTap: () => widget.onSelected(inst),

@@ -65,7 +65,7 @@ class DashboardTodayTestCard extends StatelessWidget {
                       Text(
                         'No Live Test Scheduled for ${currentUni.shortCode}',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: colors.textPrimary,
                         ),
@@ -74,7 +74,7 @@ class DashboardTodayTestCard extends StatelessWidget {
                       Text(
                         'Check Daily Test Arena for past drills and practice tests.',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12.5,
                           color: colors.textSecondary,
                         ),
                       ),
@@ -188,10 +188,10 @@ class DashboardTodayTestCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               headerLabel,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: colors.isDark
                                     ? const Color(0xFFFCA5A5)
@@ -212,7 +212,7 @@ class DashboardTodayTestCard extends StatelessWidget {
                       child: Text(
                         '⏱️ $remainingTimeLeft',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: colors.textSecondary,
                         ),
@@ -232,7 +232,7 @@ class DashboardTodayTestCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '$totalQuestions Questions • $durationMins Mins • ${totalMarks.toStringAsFixed(0)} Marks • $negText',
-                  style: TextStyle(fontSize: 11, color: colors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -241,8 +241,8 @@ class DashboardTodayTestCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         enrolledText,
-                        style: TextStyle(fontSize: 11, color: colors.textSecondary),
-                        maxLines: 1,
+                        style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -264,7 +264,7 @@ class DashboardTodayTestCard extends StatelessWidget {
                         label: Text(
                           isUpcomingFutureDay ? 'Opens Soon' : 'Slot Closed',
                           style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 12),
+                              fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         style: ElevatedButton.styleFrom(
                           disabledBackgroundColor: colors.surfaceElevated,
@@ -294,7 +294,7 @@ class DashboardTodayTestCard extends StatelessWidget {
                         icon: const Icon(Icons.play_arrow_rounded, size: 16),
                         label: const Text(
                           'Start Exam',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: colors.tangerine,

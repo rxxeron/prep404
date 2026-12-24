@@ -334,7 +334,7 @@ class _AdmissionHikingRoadmapScreenState
                             'No milestones found for this filter.',
                             style: GoogleFonts.bricolageGrotesque(
                               color: colorCream.withValues(alpha: 0.6),
-                              fontSize: 14,
+                              fontSize: 14.5,
                             ),
                           ),
                         )
@@ -374,7 +374,7 @@ class _AdmissionHikingRoadmapScreenState
                   'A clear path to your admission goal',
                   style: GoogleFonts.bricolageGrotesque(
                     color: colorCream.withValues(alpha: 0.68),
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

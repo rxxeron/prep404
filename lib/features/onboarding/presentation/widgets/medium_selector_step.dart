@@ -53,7 +53,7 @@ class MediumSelectorStep extends StatelessWidget {
                             Text(
                               strings.chooseMediumSubtitle,
                               style: TextStyle(
-                                  fontSize: 13.5,
+                                  fontSize: 14,
                                   color: colors.textSecondary,
                                   height: 1.4),
                             ),
@@ -106,7 +106,7 @@ class MediumSelectorStep extends StatelessWidget {
                               Text(
                                 strings.nctbVersionTitle,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.bold,
                                   color: colors.textPrimary,
                                 ),
@@ -183,7 +183,7 @@ class MediumSelectorStep extends StatelessWidget {
                               Text(
                                 'Curriculum Examination Board',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.bold,
                                   color: colors.textPrimary,
                                 ),
@@ -243,7 +243,7 @@ class MediumSelectorStep extends StatelessWidget {
                               Text(
                                 strings.curriculumAlignmentTitle,
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.bold,
                                   color: colors.primary,
                                 ),
@@ -256,7 +256,7 @@ class MediumSelectorStep extends StatelessWidget {
                                         : strings.curriculumAlignmentEnglishVersionDesc)
                                     : strings.curriculumAlignmentGceDesc,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   color: colors.textSecondary,
                                   height: 1.45,
                                 ),
@@ -348,7 +348,7 @@ class MediumSelectorStep extends StatelessWidget {
                         child: Text(
                           badge,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: colors.primary,
                           ),
@@ -357,7 +357,7 @@ class MediumSelectorStep extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(subtitle, style: TextStyle(fontSize: 13, color: colors.textSecondary)),
+                  Text(subtitle, style: TextStyle(fontSize: 13.5, color: colors.textSecondary)),
                 ],
               ),
             ),
@@ -409,7 +409,7 @@ class MediumSelectorStep extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                       color: isSelected ? Colors.white : colors.textPrimary,
                     ),
@@ -425,7 +425,7 @@ class MediumSelectorStep extends StatelessWidget {
             Text(
               subtitle,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: isSelected ? Colors.white.withValues(alpha: 0.85) : colors.textSecondary,
               ),
             ),
@@ -467,7 +467,7 @@ class MediumSelectorStep extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.bold,
                     color: isSelected ? Colors.white : colors.textPrimary,
                   ),
@@ -481,7 +481,7 @@ class MediumSelectorStep extends StatelessWidget {
             Text(
               subtitle,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: isSelected ? Colors.white.withValues(alpha: 0.85) : colors.textSecondary,
               ),
             ),

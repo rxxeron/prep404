@@ -37,7 +37,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
               child: Text(
                 'YOUR TARGET UNIVERSITIES',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.5,
                   color: colors.textMuted,
@@ -56,7 +56,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                       child: Text(
                         'Edit Targets',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: colors.tangerine,
                         ),
@@ -70,7 +70,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                     child: Text(
                       'View Plan →',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: colors.tangerine,
                       ),
@@ -144,7 +144,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                                         uni.fullName,
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
-                                          fontSize: 13,
+                                          fontSize: 13.5,
                                           color: isSelected ? Colors.white : colors.textPrimary,
                                         ),
                                         overflow: TextOverflow.ellipsis,
@@ -152,7 +152,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                                       Text(
                                         '${uni.sections.length} Section Patterns',
                                         style: TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 12,
                                           color: isSelected
                                               ? const Color(0xFFFFF3E6)
                                               : colors.textSecondary,
@@ -176,7 +176,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                                 '✓',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -192,7 +192,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                               Text(
                                 'Admission Readiness',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   color: isSelected
                                       ? const Color(0xFFFFF3E6)
                                       : colors.textSecondary,
@@ -201,7 +201,7 @@ class DashboardUniversityCarousel extends StatelessWidget {
                               Text(
                                 '${uni.summitScore}%',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   color: isSelected ? colors.accentSunshine : const Color(0xFF059669),
                                 ),
@@ -243,14 +243,14 @@ class DashboardUniversityCarousel extends StatelessWidget {
                                   .where((s) => s.isNotEmpty)
                                   .join(' • '),
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: isSelected ? const Color(0xFFE2E8F0) : colors.textSecondary,
                               ),
                             ),
                             Text(
                               'Details →',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: isSelected ? Colors.white : colors.tangerine,
                               ),

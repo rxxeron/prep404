@@ -222,7 +222,7 @@ class _AppShellState extends State<AppShell>
                                                 : 'Admission Prep Workspace',
                                             style: TextStyle(
                                               color: Color(0xFFC4B5C0),
-                                              fontSize: 11,
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ],
@@ -286,7 +286,7 @@ class _AppShellState extends State<AppShell>
                                                             i
                                                         ? FontWeight.w700
                                                         : FontWeight.w500,
-                                                    fontSize: 13.5,
+                                                    fontSize: 14,
                                                   ),
                                                 ),
                                               ],
@@ -429,7 +429,7 @@ class _AppShellState extends State<AppShell>
                   label: const Text(
                     'Ask Bhaiya',
                     style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
           bottomNavigationBar: isDesktop

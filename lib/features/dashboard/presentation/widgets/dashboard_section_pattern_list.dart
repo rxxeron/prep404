@@ -31,7 +31,7 @@ class DashboardSectionPatternList extends StatelessWidget {
                   Text(
                     '${currentUni.shortCode} Question Pattern Sections',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                       color: colors.textPrimary,
                     ),
@@ -40,7 +40,7 @@ class DashboardSectionPatternList extends StatelessWidget {
                   ),
                   Text(
                     'Practice each section separately',
-                    style: TextStyle(fontSize: 10, color: colors.textSecondary),
+                    style: TextStyle(fontSize: 12, color: colors.textSecondary),
                   ),
                 ],
               ),
@@ -52,7 +52,7 @@ class DashboardSectionPatternList extends StatelessWidget {
                 child: Text(
                   'View Plan',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: colors.tangerine,
                   ),
@@ -92,7 +92,7 @@ class DashboardSectionPatternList extends StatelessWidget {
                             '${idx + 1}',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 12,
+                              fontSize: 13,
                               color: colors.textPrimary,
                             ),
                           ),
@@ -100,7 +100,7 @@ class DashboardSectionPatternList extends StatelessWidget {
                         Text(
                           '${sec.progress}%',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: colors.textPrimary,
                           ),
@@ -111,7 +111,7 @@ class DashboardSectionPatternList extends StatelessWidget {
                     Text(
                       sec.name,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -128,7 +128,7 @@ class DashboardSectionPatternList extends StatelessWidget {
                               .where((x) => x.trim().isNotEmpty)
                               .join(' • '),
                           style: TextStyle(
-                              fontSize: 11, color: colors.textSecondary),
+                              fontSize: 12, color: colors.textSecondary),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),

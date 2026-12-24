@@ -47,7 +47,7 @@ class BattleActiveDuelView extends StatelessWidget {
                   child: Text(
                     'SECTION: ${state.currentSection!.toUpperCase()} • ROUND ${state.currentQuestionIndex}/${state.totalQuestions}',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFFFF7A36),
                       letterSpacing: 0.5,
@@ -78,7 +78,7 @@ class BattleActiveDuelView extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: colors.textPrimary,
-                              fontSize: 13,
+                              fontSize: 13.5,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -95,7 +95,7 @@ class BattleActiveDuelView extends StatelessWidget {
                               'Answered ✓',
                               style: TextStyle(
                                 color: Color(0xFF10B981),
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -136,7 +136,7 @@ class BattleActiveDuelView extends StatelessWidget {
                               color: isWarning
                                   ? Colors.white70
                                   : colors.textSecondary,
-                              fontSize: 10,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -155,7 +155,7 @@ class BattleActiveDuelView extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: colors.textPrimary,
-                              fontSize: 13,
+                              fontSize: 13.5,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -172,7 +172,7 @@ class BattleActiveDuelView extends StatelessWidget {
                               'Answered ✓',
                               style: TextStyle(
                                 color: Color(0xFF10B981),
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
                             )
@@ -181,7 +181,7 @@ class BattleActiveDuelView extends StatelessWidget {
                               'Thinking...',
                               style: TextStyle(
                                 color: colors.textSecondary,
-                                fontSize: 11,
+                                fontSize: 12,
                               ),
                             ),
                         ],
@@ -211,7 +211,7 @@ class BattleActiveDuelView extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF10B981),
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
                       ),
                       Text(
@@ -219,7 +219,7 @@ class BattleActiveDuelView extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: colors.textPrimary,
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
                       ),
                     ],

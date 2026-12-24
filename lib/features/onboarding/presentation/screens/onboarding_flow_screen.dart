@@ -387,7 +387,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                         'Step ${_controller.currentStep + 1} of 3 · Personalized setup',
                         style: const TextStyle(
                           color: Color(0xFFC4B5C0),
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -610,7 +610,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 title,
                 maxLines: 1,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                   color: isActive
                       ? colors.primary
@@ -689,7 +689,7 @@ class _DesktopOnboardingStepItem extends StatelessWidget {
                     : Text(
                         '${index + 1}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: isActive
                               ? const Color(0xFFFF7A36)
@@ -707,7 +707,7 @@ class _DesktopOnboardingStepItem extends StatelessWidget {
                     title,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -717,7 +717,7 @@ class _DesktopOnboardingStepItem extends StatelessWidget {
                       color: isActive
                           ? Colors.white.withValues(alpha: 0.9)
                           : const Color(0xFFC4B5C0),
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],

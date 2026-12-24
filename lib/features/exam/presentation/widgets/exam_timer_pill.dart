@@ -44,7 +44,7 @@ class ExamTimerPill extends StatelessWidget {
             _formatTimer(remainingSeconds),
             style: Prep404Typography.metric(
               fontWeight: FontWeight.bold,
-              fontSize: 14,
+              fontSize: 14.5,
               color: primaryColor,
             ),
           ),

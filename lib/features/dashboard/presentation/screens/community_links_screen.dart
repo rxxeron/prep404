@@ -248,7 +248,7 @@ class _CommunityLinksScreenState extends State<CommunityLinksScreen> {
                       'Join thousands of admission aspirants across Bangladesh. Stay updated with circular deadlines, solve challenging questions together, and learn from top scorers.',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 13,
+                        fontSize: 13.5,
                         height: 1.45,
                       ),
                     ),
@@ -283,7 +283,7 @@ class _CommunityLinksScreenState extends State<CommunityLinksScreen> {
                     Text(
                       '${_links.length} Connected',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: colors.textSecondary,
                       ),
@@ -307,7 +307,7 @@ class _CommunityLinksScreenState extends State<CommunityLinksScreen> {
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: TextStyle(fontSize: 12, color: colors.textPrimary),
+                          style: TextStyle(fontSize: 13, color: colors.textPrimary),
                         ),
                       ),
                     ],
@@ -371,7 +371,7 @@ class _CommunityLinksScreenState extends State<CommunityLinksScreen> {
                                     Text(
                                       link.description,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         height: 1.35,
                                         color: colors.textSecondary,
                                       ),

@@ -170,7 +170,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 color: colors.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
@@ -181,7 +181,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
             child: Text(
               value.isNotEmpty ? value : '—',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
                 color: isHighlighted ? colors.primary : colors.textPrimary,
               ),
@@ -272,7 +272,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                       child: Text(
                         'Batch: ${_currentProfile.academicBatch.trim()}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: colors.primary,
                         ),
@@ -294,7 +294,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                 label: const Text('Edit Details'),
                 style: TextButton.styleFrom(
                   foregroundColor: colors.primary,
-                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),
                 onPressed: () => _openEditFlow(step: 1),
               ),
@@ -341,7 +341,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                 label: const Text('Edit'),
                 style: TextButton.styleFrom(
                   foregroundColor: colors.primary,
-                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),
                 onPressed: () => _openEditFlow(step: 1),
               ),
@@ -394,7 +394,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                 label: const Text('Change Targets'),
                 style: TextButton.styleFrom(
                   foregroundColor: colors.primary,
-                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 ),
                 onPressed: () => _openEditFlow(step: 2),
               ),
@@ -402,7 +402,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                 if (_currentProfile.targetSelections.isEmpty)
                   Text(
                     'No target universities selected yet.',
-                    style: TextStyle(color: colors.textSecondary, fontSize: 13),
+                    style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
                   )
                 else
                   ..._currentProfile.targetSelections.entries.map((entry) {
@@ -421,7 +421,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                             child: Text(
                               uniCode,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: colors.primary,
                               ),
@@ -432,7 +432,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                             child: Text(
                               '$count program${count > 1 ? 's' : ''} targeted',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 color: colors.textPrimary,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -481,14 +481,14 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                               Text(
                                 'Log Out',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.bold,
                                   color: colors.textPrimary,
                                 ),
                               ),
                               Text(
                                 'Sign out of your Prep404 candidate account',
-                                style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                                style: TextStyle(fontSize: 13, color: colors.textSecondary),
                               ),
                             ],
                           ),
@@ -529,14 +529,14 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                               Text(
                                 'Delete Account',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.bold,
                                   color: Color(0xFFDC2626),
                                 ),
                               ),
                               Text(
                                 'Permanently erase all profile data and exam progress',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF991B1B)),
+                                style: TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
                               ),
                             ],
                           ),

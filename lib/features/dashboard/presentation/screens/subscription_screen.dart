@@ -72,7 +72,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           'Cancelling will revert your account to the Free Starter Plan.',
           style: TextStyle(
             color: context.colors.textSecondary,
-            fontSize: 13,
+            fontSize: 13.5,
             height: 1.4,
           ),
         ),
@@ -178,13 +178,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+          Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 13)),
           Text(
             value,
             style: TextStyle(
               color: isStatus ? const Color(0xFF10B981) : colors.textPrimary,
               fontWeight: FontWeight.bold,
-              fontSize: 12,
+              fontSize: 13,
             ),
           ),
         ],
@@ -264,7 +264,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                               child: Text(
                                 _subscription.status.toUpperCase(),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: isPro
                                       ? const Color(0xFF10B981)
@@ -283,14 +283,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                               : _subscription.status == 'pending'
                                   ? 'Payment submitted via ${_subscription.paymentMethod} • Pending verification'
                                   : 'Free Tier • Upgrade anytime to unlock full exam & AI features',
-                          style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                          style: TextStyle(fontSize: 13.5, color: colors.textSecondary),
                         ),
                         if (_subscription.expiresAt != null) ...[
                           const SizedBox(height: 6),
                           Text(
                             'Valid until: ${_subscription.expiresAt!.split('T').first}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               color: colors.textSecondary,
                             ),
                           ),
@@ -347,7 +347,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   Text(
                     'PAYMENT & INVOICE HISTORY',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w900,
                       color: colors.textSecondary,
                       letterSpacing: 0.8,
@@ -364,7 +364,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       ),
                       child: Text(
                         'No payment transactions recorded on this account yet.',
-                        style: TextStyle(color: colors.textSecondary, fontSize: 13),
+                        style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
                       ),
                     )
                   else
@@ -386,21 +386,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                             '${trx.planName} • ৳${trx.amountBdt}',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 14,
+                              fontSize: 14.5,
                               color: colors.textPrimary,
                             ),
                           ),
                           subtitle: Text(
                             '${trx.invoiceNumber} • ${trx.paymentMethod} • ${trx.createdAt.split('T').first}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               color: colors.textSecondary,
                             ),
                           ),
                           trailing: Text(
                             trx.status.toUpperCase(),
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF10B981),
                             ),

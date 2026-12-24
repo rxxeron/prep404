@@ -52,14 +52,14 @@ class _ExamCard extends StatelessWidget {
         Text(
           facts,
           style:
-              TextStyle(fontSize: 13, height: 1.4, color: colors.textSecondary),
+              TextStyle(fontSize: 13.5, height: 1.4, color: colors.textSecondary),
         ),
         if (note != null) ...[
           const SizedBox(height: 6),
           Text(
             note!,
             style: TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w600, color: noteColor),
+                fontSize: 13.5, fontWeight: FontWeight.w600, color: noteColor),
           ),
         ],
       ],
@@ -142,7 +142,7 @@ class ClosedExamTile extends StatelessWidget {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           child: const Text('Practise',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
         ),
         if (extra != null) extra!,
       ],
@@ -178,7 +178,7 @@ class OpenExamTile extends StatelessWidget {
           ),
           child: Text(open ? 'Start exam' : 'Not open yet',
               style:
-                  const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
         ),
       ],
     );

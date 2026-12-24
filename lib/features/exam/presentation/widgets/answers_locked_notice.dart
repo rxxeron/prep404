@@ -33,7 +33,7 @@ class AnswersLockedNotice extends StatelessWidget {
               'Right answers and explanations open $when. '
               'You will find them in History.',
               style: TextStyle(
-                  color: colors.textPrimary, fontSize: 13, height: 1.4),
+                  color: colors.textPrimary, fontSize: 13.5, height: 1.4),
             ),
           ),
         ],

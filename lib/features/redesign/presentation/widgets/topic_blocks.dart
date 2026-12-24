@@ -318,7 +318,7 @@ class _TopicBlocksState extends State<TopicBlocks> {
                   ),
                   style: RedesignTypography.labelButton(
                     count > 0 ? c.textOnPrimary : c.textMuted,
-                  ).copyWith(fontSize: 13),
+                  ).copyWith(fontSize: 13.5),
                 ),
               ),
             ],

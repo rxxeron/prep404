@@ -265,7 +265,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
                         style: TextStyle(
                           color: colors.deepPlum,
                           fontWeight: FontWeight.w900,
-                          fontSize: 14,
+                          fontSize: 14.5,
                         ),
                       ),
                     ],
@@ -525,7 +525,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
               icon: const Icon(Icons.psychology_alt_rounded, size: 18),
               label: const Text(
                 'Ask Bhaiya',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ),
           );
@@ -661,7 +661,7 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                             : 'Practise today to keep it going'
                         : 'Practice 1 question daily to begin your streak!',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFFF59E0B),
                     ),
@@ -705,7 +705,7 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                         : 'No streak freeze: a missed day starts your streak again.',
                     style: const TextStyle(
                       color: Color(0xFF065F46),
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -730,7 +730,7 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
               icon: const Icon(Icons.insights_rounded, size: 17),
               label: const Text(
                 'View Calendar & Streak History ➔',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
               ),
               onPressed: () {
                 Navigator.of(context).pop();
@@ -762,7 +762,7 @@ class _StudyStreakModalContentState extends State<StudyStreakModalContent> {
                   widget.onKeepPracticing ?? () => Navigator.pop(context),
               child: const Text(
                 'Keep Practicing',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
               ),
             ),
           ),

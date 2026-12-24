@@ -136,7 +136,7 @@ class PrepBottomNavBar extends StatelessWidget {
                               textAlign: TextAlign.center,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 fontWeight:
                                     isSelected ? FontWeight.bold : FontWeight.w500,
                                 color: idx == 3

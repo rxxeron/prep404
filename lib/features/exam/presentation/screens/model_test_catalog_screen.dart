@@ -153,7 +153,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
         backgroundColor: colors.surface,
         elevation: 0.5,
         title: Text(
-          'Private University Model Tests',
+          'Model Tests',
           style: TextStyle(
               fontWeight: FontWeight.bold,
               color: colors.textPrimary,
@@ -200,7 +200,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                               ? '1 exam'
                               : '${filtered.length} exams',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: colors.dangerRed,
                           ),
@@ -236,7 +236,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                               fontWeight: isSelected
                                   ? FontWeight.bold
                                   : FontWeight.w500,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                             backgroundColor: colors.surfaceElevated,
                             shape: RoundedRectangleBorder(
@@ -293,7 +293,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                   fontWeight: isSelected
                                       ? FontWeight.bold
                                       : FontWeight.w500,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                 ),
                               ),
                             ),
@@ -372,7 +372,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                     style: TextStyle(
                                       color: colors.accentPurple,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 11,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ),
@@ -398,7 +398,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                           style: TextStyle(
                                             color: colors.dangerRed,
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                           ),
                                         ),
                                       ],
@@ -409,7 +409,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                     'Upcoming',
                                     style: TextStyle(
                                         color: colors.textSecondary,
-                                        fontSize: 11),
+                                        fontSize: 12),
                                   ),
                               ],
                             ),
@@ -425,7 +425,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                             Text(
                               facts,
                               style: TextStyle(
-                                  color: colors.textSecondary, fontSize: 12),
+                                  color: colors.textSecondary, fontSize: 13),
                             ),
                             const SizedBox(height: 14),
                             SizedBox(
@@ -462,7 +462,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                                           : 'Opens $opens',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 13),
+                                      fontSize: 13.5),
                                 ),
                               ),
                             ),
@@ -486,7 +486,7 @@ class _ModelTestCatalogScreenState extends State<ModelTestCatalogScreen> {
                     Text(
                       'These are over. Practise them as often as you like. Your ranking stays the same.',
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           height: 1.4,
                           color: colors.textSecondary),
                     ),

@@ -360,7 +360,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                     Text(
                       'Analytical Performance Reports & Submitted Question Scripts',
                       style:
-                          TextStyle(fontSize: 13, color: colors.textSecondary),
+                          TextStyle(fontSize: 13.5, color: colors.textSecondary),
                     ),
                     const SizedBox(height: 16),
 
@@ -378,9 +378,9 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                         ),
                         leading: Icon(Icons.insights_rounded, color: colors.tangerine),
                         title: const Text('Where you stand',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
                         subtitle: Text('Weak subjects and topics, and what to practise next',
-                            style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                            style: TextStyle(fontSize: 13, color: colors.textSecondary)),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => context.push(AppRoutes.insights),
                       ),
@@ -405,9 +405,9 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                         labelColor: Colors.white,
                         unselectedLabelColor: colors.textSecondary,
                         labelStyle: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 13),
+                            fontWeight: FontWeight.bold, fontSize: 13.5),
                         unselectedLabelStyle: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 13),
+                            fontWeight: FontWeight.w600, fontSize: 13.5),
                         dividerColor: Colors.transparent,
                         tabs: const [
                           Tab(
@@ -674,7 +674,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                     }),
                     selectedColor: colors.primary,
                     labelStyle: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: _selectedUniversityFilter == 'ALL'
                           ? Colors.white
@@ -700,7 +700,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                         }),
                         selectedColor: colors.primary,
                         labelStyle: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: isSel ? Colors.white : colors.textPrimary,
                         ),
@@ -815,14 +815,14 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                     Text(
                       'Answer Efficiency Distribution',
                       style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: colors.textPrimary),
                     ),
                     Text(
                       '$totalQuestions Questions',
                       style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12.5,
                           color: colors.textSecondary,
                           fontWeight: FontWeight.w600),
                     ),
@@ -892,7 +892,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                 Text(
                   '${dailyGroups.length} Active Days',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: colors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -902,7 +902,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
             const SizedBox(height: 4),
             Text(
               'Chronological day-by-day exam submissions, scores and question review shortcuts',
-              style: TextStyle(fontSize: 12, color: colors.textSecondary),
+              style: TextStyle(fontSize: 13, color: colors.textSecondary),
             ),
             const SizedBox(height: 12),
 
@@ -957,7 +957,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                 Text(
                                   dayLabel,
                                   style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: colors.textPrimary,
                                   ),
@@ -974,7 +974,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                               child: Text(
                                 '${items.length} Test${items.length > 1 ? 's' : ''} • Avg ${dayScoreAvg.toStringAsFixed(1)}%',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: colors.tangerine,
                                 ),
@@ -1020,7 +1020,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                     child: Text(
                                       uCode,
                                       style: TextStyle(
-                                        fontSize: 10.5,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         color: colors.primary,
                                       ),
@@ -1037,7 +1037,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontSize: 12.5,
+                                            fontSize: 13,
                                             fontWeight: FontWeight.w600,
                                             color: colors.textPrimary,
                                           ),
@@ -1046,7 +1046,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                         Text(
                                           '✅ ${item.correctCount}  ❌ ${item.wrongCount}  ⚪ ${item.skippedCount} • $itemAcc% Acc.',
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 12,
                                             color: colors.textSecondary,
                                           ),
                                         ),
@@ -1059,7 +1059,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                       Text(
                                         '${item.score.toStringAsFixed(1)} / ${item.totalMarks.toStringAsFixed(0)}',
                                         style: TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 13.5,
                                           fontWeight: FontWeight.w900,
                                           color: item.isPassed
                                               ? const Color(0xFF059669)
@@ -1071,7 +1071,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                           Text(
                                             'Script',
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: 12,
                                               fontWeight: FontWeight.bold,
                                               color: colors.tangerine,
                                             ),
@@ -1108,7 +1108,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                 Text(
                   '${universityGroups.length} Varsities Tracked',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: colors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1118,7 +1118,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
             const SizedBox(height: 4),
             Text(
               'Admission readiness, test volume, and cutoff margins per target university',
-              style: TextStyle(fontSize: 12, color: colors.textSecondary),
+              style: TextStyle(fontSize: 13, color: colors.textSecondary),
             ),
             const SizedBox(height: 12),
 
@@ -1187,7 +1187,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                     uCode,
                                     style: TextStyle(
                                       fontWeight: FontWeight.w900,
-                                      fontSize: 12,
+                                      fontSize: 13,
                                       color: colors.primary,
                                     ),
                                   ),
@@ -1200,7 +1200,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       color: colors.textPrimary,
                                     ),
                                   ),
@@ -1220,7 +1220,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                             child: Text(
                               '$statusLabel • ${avgScore.toStringAsFixed(0)}%',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: statusColor,
                               ),
@@ -1245,7 +1245,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           Text(
                             '${items.length} Exam${items.length > 1 ? 's' : ''} Taken  •  ✅ $uCorrect  ❌ $uWrong  ⚪ $uSkipped',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: colors.textSecondary,
                             ),
                           ),
@@ -1254,7 +1254,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                             child: Text(
                               'Fix Mistakes',
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
                                 color: colors.tangerine,
                               ),
@@ -1286,7 +1286,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                       Text(
                         'Question Banks & Practice Arena',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.bold,
                           color: colors.textPrimary,
                         ),
@@ -1297,7 +1297,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                   Text(
                     'Practice mode exams do not penalize your live ranking and provide untimed deep learning. Use the Mistake Vault to turn all incorrect question bank questions into mastered points.',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: colors.textSecondary,
                       height: 1.4,
                     ),
@@ -1308,7 +1308,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _openMistakeVault,
-                          icon: const Text('📕', style: TextStyle(fontSize: 14)),
+                          icon: const Text('📕', style: TextStyle(fontSize: 14.5)),
                           label: const Text('Open Mistake Vault'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFFE11D48),
@@ -1338,7 +1338,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
           const SizedBox(height: 4),
           Text(
             'Relative performance evaluated across all attempted model tests',
-            style: TextStyle(fontSize: 12, color: colors.textSecondary),
+            style: TextStyle(fontSize: 13, color: colors.textSecondary),
           ),
           const SizedBox(height: 12),
 
@@ -1379,7 +1379,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           sub.name,
                           style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                              fontSize: 13.5,
                               color: colors.textPrimary),
                         ),
                         Container(
@@ -1394,7 +1394,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           child: Text(
                             '$badgeLabel • ${(subAccuracy * 100).toStringAsFixed(0)}%',
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: badgeColor),
                           ),
@@ -1418,12 +1418,12 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                         Text(
                           '${sub.correct}/${sub.total} correct',
                           style: TextStyle(
-                              fontSize: 11, color: colors.textSecondary),
+                              fontSize: 12, color: colors.textSecondary),
                         ),
                         Text(
                           '${sub.wrong} mistakes • ${sub.skipped} skipped',
                           style:
-                              TextStyle(fontSize: 11, color: colors.textMuted),
+                              TextStyle(fontSize: 12, color: colors.textMuted),
                         ),
                       ],
                     ),
@@ -1486,7 +1486,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.bold,
                               color: colors.textPrimary,
                             ),
@@ -1495,7 +1495,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           Text(
                             item.date,
                             style: TextStyle(
-                                fontSize: 11, color: colors.textSecondary),
+                                fontSize: 12, color: colors.textSecondary),
                           ),
                         ],
                       ),
@@ -1512,7 +1512,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                       child: Text(
                         '${item.score.toStringAsFixed(1)} / ${item.totalMarks.toStringAsFixed(0)}',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w900,
                           color: item.isPassed
                               ? const Color(0xFF059669)
@@ -1536,7 +1536,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           Text(
                             '✅ ${item.correctCount}',
                             style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: Color(0xFF059669),
                                 fontWeight: FontWeight.bold),
                           ),
@@ -1544,7 +1544,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           Text(
                             '❌ ${item.wrongCount}',
                             style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: Color(0xFFDC2626),
                                 fontWeight: FontWeight.bold),
                           ),
@@ -1552,13 +1552,13 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           Text(
                             '⚪ ${item.skippedCount}',
                             style: TextStyle(
-                                fontSize: 11, color: colors.textSecondary),
+                                fontSize: 12, color: colors.textSecondary),
                           ),
                           const SizedBox(width: 12),
                           Text(
                             '•  $accuracy% Acc.',
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: colors.textMuted,
                                 fontWeight: FontWeight.w600),
                           ),
@@ -1569,7 +1569,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                           Text(
                             'View Script',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: colors.tangerine,
                             ),
@@ -1638,7 +1638,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
       }),
       selectedColor: colors.tangerine,
       labelStyle: TextStyle(
-        fontSize: 11.5,
+        fontSize: 12.5,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
         color: isSelected ? Colors.white : colors.textPrimary,
       ),
@@ -1663,7 +1663,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: colors.textSecondary),
+          style: TextStyle(fontSize: 13, color: colors.textSecondary),
         ),
       ),
     );

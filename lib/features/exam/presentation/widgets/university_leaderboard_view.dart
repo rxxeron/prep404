@@ -23,8 +23,8 @@ class UniversityLeaderboardView extends StatelessWidget {
         final testData = snapshot.data;
 
         final userRank = isLoaded
-            ? (testData!['userRank']?.toString() ?? 'Unranked (Take 1 test)')
-            : 'Unranked (Take 1 test)';
+            ? (testData!['userRank']?.toString() ?? 'Not ranked yet')
+            : 'Not ranked yet';
 
         final rawLeaderboard =
             isLoaded ? (testData!['leaderboard'] as List? ?? []) : [];
@@ -58,13 +58,14 @@ class UniversityLeaderboardView extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
+                Expanded(
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       '${activeUni.shortCode} Today\'s Live Leaderboard',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -72,12 +73,13 @@ class UniversityLeaderboardView extends StatelessWidget {
                     Text(
                       'Live participant scores for ${activeUni.shortCode}',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: colors.textSecondary,
                       ),
                     ),
                   ],
-                ),
+                )),
+                const SizedBox(width: 12),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -89,7 +91,7 @@ class UniversityLeaderboardView extends StatelessWidget {
                   child: Text(
                     userRank,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF542747),
                     ),
@@ -123,7 +125,7 @@ class UniversityLeaderboardView extends StatelessWidget {
                               ? 'Rankings not loaded yet'
                               : 'No Submissions Yet Today',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.bold,
                             color: colors.textPrimary,
                           ),
@@ -135,7 +137,7 @@ class UniversityLeaderboardView extends StatelessWidget {
                               : 'Be the first ${activeUni.shortCode} candidate to take today\'s exam and claim the #1 spot!',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 12, color: colors.textSecondary),
+                              fontSize: 13, color: colors.textSecondary),
                         ),
                       ],
                     ),
@@ -160,7 +162,7 @@ class UniversityLeaderboardView extends StatelessWidget {
                           title: Text(
                             item.name,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.bold,
                               color: colors.textPrimary,
                             ),
@@ -168,14 +170,14 @@ class UniversityLeaderboardView extends StatelessWidget {
                           subtitle: Text(
                             item.badge,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: colors.textSecondary,
                             ),
                           ),
                           trailing: Text(
                             item.score,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w900,
                               color: colors.textPrimary,
                             ),

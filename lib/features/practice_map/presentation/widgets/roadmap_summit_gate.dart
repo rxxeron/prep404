@@ -87,7 +87,7 @@ class RoadmapSummitGate extends StatelessWidget {
                     Text(
                       'VARSITY ADMISSION CONQUEST',
                       style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.8,
                         color: colorSunshine,
@@ -105,7 +105,7 @@ class RoadmapSummitGate extends StatelessWidget {
                     Text(
                       'Target: 85%+ Clearance Benchmark • ${journey.daysRemaining} Days Left',
                       style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: colorCream.withValues(alpha: 0.65),
                       ),
@@ -125,7 +125,7 @@ class RoadmapSummitGate extends StatelessWidget {
                 label: Text(
                   'Conquer Final Simulation Mock 🎯',
                   style: GoogleFonts.bricolageGrotesque(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

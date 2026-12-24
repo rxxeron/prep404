@@ -33,7 +33,7 @@ class StreakLastDays extends StatelessWidget {
               children: [
                 Text(ago == 0 ? 'Today' : _weekdays[day.weekday - 1],
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: colors.textSecondary)),
                 const SizedBox(height: 6),
@@ -103,7 +103,7 @@ class _StreakCalendarState extends State<StreakCalendar> {
                     Text(
                         '$studiedCount ${studiedCount == 1 ? 'day' : 'days'} studied',
                         style: TextStyle(
-                            fontSize: 12, color: colors.textSecondary)),
+                            fontSize: 13, color: colors.textSecondary)),
                   ],
                 ),
               ),
@@ -123,7 +123,7 @@ class _StreakCalendarState extends State<StreakCalendar> {
                   child: Center(
                     child: Text(d,
                         style: TextStyle(
-                            fontSize: 11, color: colors.textSecondary)),
+                            fontSize: 12, color: colors.textSecondary)),
                   ),
                 ),
             ],
@@ -183,7 +183,7 @@ class _DayDot extends StatelessWidget {
         ),
         child: Text('${day.day}',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight:
                   studied || isToday ? FontWeight.bold : FontWeight.normal,
               color: studied ? const Color(0xFF1F2937) : colors.textSecondary,

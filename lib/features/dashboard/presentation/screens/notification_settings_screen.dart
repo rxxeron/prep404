@@ -200,7 +200,7 @@ class _NotificationSettingsScreenState
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: colors.textPrimary,
                   ),
@@ -209,7 +209,7 @@ class _NotificationSettingsScreenState
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     height: 1.35,
                     color: colors.textSecondary,
                   ),

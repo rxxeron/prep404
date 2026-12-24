@@ -20,6 +20,9 @@ class _LearningInsightsScreenState extends State<LearningInsightsScreen> {
       widget.repository ?? LearningInsightsRepository();
   LearnerInsights? _insights;
   List<CurriculumSubject> _subjects = const [];
+
+  /// The server names only the topic; the subject comes from the curriculum.
+  Map<int, String> _topicSubjects = const {};
   final Map<int, String> _topicNames = {};
   bool _loading = true;
   bool _failed = false;
@@ -42,6 +45,10 @@ class _LearningInsightsScreenState extends State<LearningInsightsScreen> {
     // topics under 'general', whose code does not match a single subject).
     final names = await Future.wait(
         subjects.map((s) => _repo.fetchTopicNames(s.id)));
+    _topicSubjects = {
+      for (final (n, s) in subjects.indexed)
+        for (final id in names[n].keys) id: s.name,
+    };
     if (!mounted) return;
     setState(() {
       _insights = insights;
@@ -227,11 +234,11 @@ class _LearningInsightsScreenState extends State<LearningInsightsScreen> {
         backgroundColor: _colorFor(t.mastery).withValues(alpha: 0.15),
         child: Text('${t.mastery}',
             style: TextStyle(
-                color: _colorFor(t.mastery), fontWeight: FontWeight.bold, fontSize: 13)),
+                color: _colorFor(t.mastery), fontWeight: FontWeight.bold, fontSize: 13.5)),
       ),
       title: Text(_topicName(t.topicId)),
       subtitle: Text(
-          '${_subjectName(t.subjectCode)} · ${t.accuracy ?? 0}% of ${t.seen} correct'),
+          '${_topicSubjects[t.topicId] ?? _subjectName(t.subjectCode)} · ${t.accuracy ?? 0}% of ${t.seen} correct'),
       trailing: practise
           ? TextButton(
               onPressed: () => _practise(

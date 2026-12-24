@@ -31,7 +31,7 @@ class MentorStatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(label,
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors.textPrimary)),
     );
   }
 }
@@ -102,7 +102,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                 _error!,
-                style: TextStyle(color: colors.dangerRed, fontSize: 13),
+                style: TextStyle(color: colors.dangerRed, fontSize: 13.5),
               ),
             ),
           Expanded(
@@ -174,7 +174,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
                                       Text(r.lastMessage!,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: colors.textSecondary, fontSize: 13)),
+                                          style: TextStyle(color: colors.textSecondary, fontSize: 13.5)),
                                     ],
                                     if (r.mentorName != null) ...[
                                       const SizedBox(height: 4),
@@ -193,7 +193,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
                                               ].join(' · '),
                                               style: TextStyle(
                                                   color: colors.deepPlum,
-                                                  fontSize: 12,
+                                                  fontSize: 13,
                                                   fontWeight: FontWeight.w600)),
                                         ),
                                       ]),

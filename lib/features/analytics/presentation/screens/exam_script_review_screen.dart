@@ -122,7 +122,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
             ),
             Text(
               '${item.date} • Score: ${item.score.toStringAsFixed(1)}/${item.totalMarks.toStringAsFixed(0)}',
-              style: TextStyle(fontSize: 11, color: colors.textSecondary),
+              style: TextStyle(fontSize: 12, color: colors.textSecondary),
             ),
           ],
         ),
@@ -177,7 +177,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                         child: Text(
                           'No questions in this filter view.',
                           style: TextStyle(
-                              fontSize: 13, color: colors.textSecondary),
+                              fontSize: 13.5, color: colors.textSecondary),
                         ),
                       )
                 : ListView.builder(
@@ -210,7 +210,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                                   'Question #${idx + 1}',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     color: colors.textSecondary,
                                   ),
                                 ),
@@ -236,7 +236,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                                                 ? 'You selected ($userAns)'
                                                 : 'Skipped (0.0)'),
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                       color: isCorrect
                                           ? const Color(0xFF059669)
@@ -280,7 +280,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
       onSelected: (_) => setState(() => _filter = targetFilter),
       selectedColor: colors.tangerine,
       labelStyle: TextStyle(
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
         color: isSelected ? Colors.white : colors.textSecondary,
       ),
