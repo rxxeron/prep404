@@ -44,9 +44,14 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   final GlobalKey _stepsHostKey = GlobalKey();
   late final OnboardingController _controller;
 
+  /// Decided when the page opens. On the web the page is built again while the
+  /// profile saves, and by then the address no longer says it was an edit.
+  late final bool _isEditing;
+
   @override
   void initState() {
     super.initState();
+    _isEditing = widget.isEditing;
     _controller = OnboardingController(
       initialName: widget.initialName,
       initialPhone: widget.initialPhone,
@@ -145,7 +150,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             backgroundColor: colors.surface,
             elevation: 0.5,
             centerTitle: false,
-            leading: widget.isEditing
+            leading: _isEditing
                 ? IconButton(
                     icon: Icon(Icons.arrow_back, color: colors.textPrimary),
                     tooltip: 'Back',
@@ -158,7 +163,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    widget.isEditing
+                    _isEditing
                         ? strings.editAdmissionProfile
                         : strings.onboardingTitle,
                     overflow: TextOverflow.ellipsis,
@@ -178,7 +183,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   language: widget.language,
                   onChanged: widget.onLanguageChanged!,
                 ),
-              if (widget.onSignOut != null && !widget.isEditing)
+              if (widget.onSignOut != null && !_isEditing)
                 IconButton(
                   icon: Icon(Icons.logout_rounded,
                       color: colors.textSecondary, size: 20),
@@ -315,7 +320,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       )
                     : Text(
                         _controller.currentStep == 2
-                            ? (widget.isEditing
+                            ? (_isEditing
                                 ? 'Save Changes'
                                 : strings.startPrepBtn)
                             : strings.nextBtn,
@@ -359,7 +364,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       const Prep404Logo(height: 36, onDark: true),
                       const SizedBox(height: 20),
                       Text(
-                        widget.isEditing
+                        _isEditing
                             ? strings.editAdmissionProfile
                             : strings.onboardingTitle,
                         style: const TextStyle(
@@ -417,7 +422,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                           ],
                         ],
                       ),
-                      if (widget.isEditing) ...[
+                      if (_isEditing) ...[
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: () => Navigator.pop(context),
@@ -530,7 +535,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       final profile = await _controller.completeOnboarding();
       if (profile != null && mounted) {
         widget.onCompleted(profile);
-        if (widget.isEditing && Navigator.canPop(context)) {
+        if (_isEditing && Navigator.canPop(context)) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content:

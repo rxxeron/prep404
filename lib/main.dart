@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/utils/start_once.dart';
 import 'core/network/resilient_api_client.dart';
 import 'core/repositories/app_bootstrap_repository.dart';
 import 'core/services/supabase_service.dart';
@@ -73,13 +74,19 @@ void main() async {
   final envSentryDsn = dotenv.isInitialized ? (dotenv.env['SENTRY_DSN'] ?? '') : '';
   final sentryDsn = compileSentryDsn.isNotEmpty ? compileSentryDsn : envSentryDsn;
   if (sentryDsn.isNotEmpty) {
-    await SentryFlutter.init(
-      (options) {
-        options.dsn = sentryDsn;
-        options.tracesSampleRate = 0.2;
-        options.sendDefaultPii = false;
-      },
-      appRunner: () => runApp(const Prep404App()),
+    await startOnce(
+      (ready) => SentryFlutter.init(
+        (options) {
+          options.dsn = sentryDsn;
+          options.tracesSampleRate = 0.2;
+          options.sendDefaultPii = false;
+        },
+        appRunner: ready,
+      ),
+      () => runApp(const Prep404App()),
+      // On the web Sentry first loads a script from its CDN, without a time
+      // limit. A slow or blocked one must not keep the app from opening.
+      limit: kIsWeb ? const Duration(seconds: 2) : null,
     );
   } else {
     runApp(const Prep404App());

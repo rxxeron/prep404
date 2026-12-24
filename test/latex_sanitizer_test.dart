@@ -26,6 +26,14 @@ void main() {
     expect(out, contains(r'\$120'));
   });
 
+  test('LatexSanitizer keeps a list of numbers as one formula', () {
+    for (final list in [r'$2, -\frac{1}{6}$', r'$2, 10$', r'$12, 10$']) {
+      expect(LatexSanitizer.preprocessDocument(list), list);
+    }
+    expect(LatexSanitizer.preprocessDocument(r'He paid $2, then $3 more.'),
+        r'He paid \$2, then \$3 more.');
+  });
+
   test('LatexSanitizer preserves number-leading LaTeX with Bangla inside delimiters', () {
     const input = r'$32 ft s^{-1}আদিবেগে ভূমির সাথে30^\circ$ কোণে নিক্ষেপ করলে $16 ft$ হবে।';
     final out = LatexSanitizer.preprocessDocument(input);
@@ -73,5 +81,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  test('a price before a formula in brackets stays a price', () {
+    expect(LatexSanitizer.preprocessDocument(r'Price is $2, or ($x$).'),
+        r'Price is \$2, or ($x$).');
+    expect(LatexSanitizer.preprocessDocument(r'Pick $2, 10$ now'),
+        r'Pick $2, 10$ now');
   });
 }

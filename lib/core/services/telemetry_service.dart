@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'api_client.dart';
 import 'supabase_service.dart';
 
@@ -39,6 +40,9 @@ class TelemetryService {
         stackTrace: stack.toString(),
         event: 'unhandled_platform_crash',
       );
+      // Sentry catches these itself, except on the web when the app had to open
+      // before Sentry was ready (see startOnce in main.dart).
+      if (kIsWeb) unawaited(Sentry.captureException(error, stackTrace: stack));
       return true;
     };
   }

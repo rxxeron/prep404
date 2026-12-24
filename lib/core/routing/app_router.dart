@@ -40,7 +40,9 @@ import '../../features/onboarding/presentation/screens/onboarding_flow_screen.da
 import '../../features/classes/presentation/screens/my_classes_screen.dart';
 import '../../features/practice_map/presentation/screens/admission_hiking_roadmap_screen.dart';
 import '../../features/question_bank/presentation/screens/question_bank_screen.dart';
+import '../../features/redesign/learner_refresh.dart';
 import '../../features/redesign/presentation/screens/redesign_app_shell.dart';
+import '../../features/redesign/presentation/screens/start_test_screen.dart';
 import '../../features/question_bank/presentation/screens/subject_chapter_directory_screen.dart';
 import '../../features/question_bank/presentation/screens/university_detail_question_bank_screen.dart';
 /// Central Declarative Routes for Prep404
@@ -84,6 +86,9 @@ class AppRoutes {
   static const String questionBank = '/question-bank';
   static const String subjectChapters = '/question-bank/chapters';
   static const String universityDetail = '/question-bank/university';
+
+  /// "Find your starting point"; `?first=1` right after onboarding.
+  static const String startTest = '/start-test';
 
   // Modals & Dialogs
   static const String streakModal = '/dashboard/streak';
@@ -499,6 +504,12 @@ final appRouterProvider =
                 isEditing: editProfile != null,
                 onSignOut: () => notifier.authNotifier.signOut(),
                 onCompleted: (profile) {
+                  // The starting test comes right after onboarding, unless a
+                  // link brought the learner here for something else.
+                  if (editProfile == null) {
+                    notifier.rememberLocation(
+                        Uri.parse('${AppRoutes.startTest}?first=1'));
+                  }
                   notifier.profileNotifier.setProfile(profile);
                   // A first-time learner is moved on by the redirect. When
                   // editing, the screen closes itself: closing it here too
@@ -506,6 +517,27 @@ final appRouterProvider =
                 },
               );
             },
+          ),
+          GoRoute(
+            path: 'start-test',
+            name: 'startTest',
+            builder: (context, state) => StartTestScreen(
+              institutions: notifier.userProfile?.targetCodes ?? const [],
+              afterOnboarding: state.uri.queryParameters['first'] == '1',
+              onDone: (seePlan) {
+                if (seePlan) {
+                  // The plan is made a moment after the last answer.
+                  LearnerRefresh.bump();
+                  context.go(AppRoutes.dashboardPlan);
+                } else if (state.uri.queryParameters['first'] != '1' &&
+                    context.canPop()) {
+                  context.pop();
+                } else {
+                  // After onboarding only the entry splash is underneath.
+                  context.go(AppRoutes.dashboard);
+                }
+              },
+            ),
           ),
           GoRoute(
             path: 'dashboard',

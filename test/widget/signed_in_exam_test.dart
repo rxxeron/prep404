@@ -262,6 +262,34 @@ void main() {
     expect(find.textContaining('will not be saved'), findsOneWidget);
   });
 
+  testWidgets('a hint is offered in practice, never in an exam that counts',
+      (tester) async {
+    _server = (req) => req.url.path.endsWith('/attempts')
+        ? _json(_started(), 201)
+        : _json({}, 404);
+    await _open(tester, _exam('counts'));
+    expect(find.textContaining('paint is to brush', findRichText: true),
+        findsWidgets);
+    expect(find.text('Hint'), findsNothing);
+    await _leave(tester);
+    await _open(tester, _exam('practice', practice: true, questions: const [
+      Question(
+        id: 'p1',
+        subjectId: 'english',
+        topicId: '1',
+        text: 'paint is to brush as',
+        options: [
+          QuestionOption(id: '1', text: 'ink'),
+          QuestionOption(id: '2', text: 'cement'),
+        ],
+        correctOptionId: '',
+        explanation: '',
+      ),
+    ]));
+    expect(find.text('Hint'), findsOneWidget);
+    await _leave(tester);
+  });
+
   testWidgets('accepted answers are locked while marking takes long',
       (tester) async {
     var graded = false;
