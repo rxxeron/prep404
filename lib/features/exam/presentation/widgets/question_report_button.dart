@@ -19,7 +19,7 @@ class QuestionReportButton extends StatelessWidget {
         onPressed: () => _showReportDialog(context),
         icon: Icon(Icons.flag_outlined, size: 17, color: colors.textSecondary),
         label: Text('Report a problem',
-            style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+            style: TextStyle(color: colors.textSecondary, fontSize: 13)),
       ),
     );
   }
@@ -75,7 +75,7 @@ class QuestionReportButton extends StatelessWidget {
                   Text(error!,
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
-                          fontSize: 12)),
+                          fontSize: 13)),
                 ],
               ],
             ),

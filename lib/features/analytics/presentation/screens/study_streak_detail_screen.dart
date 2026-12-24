@@ -319,7 +319,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(
-          'Study Streak & Consistency',
+          'Study Streak',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
@@ -345,7 +345,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                 Text(
                   '$_streakFreezes ${_streakFreezes == 1 ? 'Freeze' : 'Freezes'}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF065F46),
                   ),
@@ -487,7 +487,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
             motivation,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Color(0xFFB45309),
               height: 1.35,
@@ -504,7 +504,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                       'পান্ডার নতুন: ${newest.bn}।'),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF542747),
                 height: 1.35,
@@ -522,7 +522,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               '$_totalQuestionsSolved Questions Practiced',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -560,7 +560,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         Text(
           'Streak Performance Metrics',
           style: TextStyle(
-            fontSize: 14.5,
+            fontSize: 15,
             fontWeight: FontWeight.bold,
             color: colors.textPrimary,
           ),
@@ -712,7 +712,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                     Text(
                       'Consistency Level & Index',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -733,7 +733,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                       Text(
                         levelTitle,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: levelColor,
                         ),
@@ -764,7 +764,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                     Text(
                       '$activeDaysThisWeek of $elapsedDaysInWeek Days Active This Week',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -787,7 +787,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
           const SizedBox(height: 10),
           Text(
             levelDesc,
-            style: TextStyle(fontSize: 11.5, color: colors.textSecondary, height: 1.3),
+            style: TextStyle(fontSize: 12.5, color: colors.textSecondary, height: 1.3),
           ),
         ],
       ),
@@ -818,7 +818,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: colors.textSecondary,
                 ),
@@ -838,7 +838,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: TextStyle(fontSize: 10.5, color: colors.textMuted),
+            style: TextStyle(fontSize: 12, color: colors.textMuted),
           ),
         ],
       ),
@@ -860,7 +860,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
           Text(
             'Last 7 days',
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: colors.textPrimary,
             ),
@@ -895,14 +895,14 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               Text(
                 'This Week\'s Study Activity',
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: colors.textPrimary,
                 ),
               ),
               Text(
                 'Mon – Sun',
-                style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
+                style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
               ),
             ],
           ),
@@ -952,7 +952,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                   Text(
                     weekDayLabels[index],
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
                       color: isToday ? colors.tangerine : colors.textSecondary,
                     ),
@@ -985,7 +985,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
             Text(
               '${_streakHistory.length} Cycles',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 color: colors.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
@@ -995,7 +995,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         const SizedBox(height: 4),
         Text(
           'Complete log of past and ongoing study streak durations and activity',
-          style: TextStyle(fontSize: 12, color: colors.textSecondary),
+          style: TextStyle(fontSize: 13, color: colors.textSecondary),
         ),
         const SizedBox(height: 12),
 
@@ -1012,7 +1012,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               child: Text(
                 'No recorded streak history yet. Solve a model test today to begin your timeline.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
             ),
           )
@@ -1090,7 +1090,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                     Text(
                       '${period.daysCount} Day${period.daysCount == 1 ? '' : 's'} Streak',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -1105,7 +1105,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                       child: Text(
                         statusLabel,
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: badgeColor,
                         ),
@@ -1116,21 +1116,21 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                 const SizedBox(height: 4),
                 Text(
                   '$startStr – $endStr',
-                  style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
+                  style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Text(
                       '📝 ${period.questionsSolved} questions solved',
-                      style: TextStyle(fontSize: 11, color: colors.textMuted),
+                      style: TextStyle(fontSize: 12, color: colors.textMuted),
                     ),
                     if (period.usedFreeze) ...[
                       const SizedBox(width: 10),
                       const Text(
                         '🛡️ Freeze Used',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: Color(0xFF059669),
                           fontWeight: FontWeight.bold,
                         ),
@@ -1172,14 +1172,14 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               Text(
                 'Streak Milestone Ladder',
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: colors.textPrimary,
                 ),
               ),
               Text(
                 'Consistency Badges',
-                style: TextStyle(fontSize: 11.5, color: colors.textSecondary),
+                style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
               ),
             ],
           ),
@@ -1229,7 +1229,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                             Text(
                               '${m['title']} ($targetDays Days)',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: isAchieved
                                     ? colors.textPrimary
@@ -1241,7 +1241,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                                   ? 'Unlocked ✅'
                                   : '$_currentStreak/$targetDays d',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: isAchieved
                                     ? const Color(0xFF059669)
@@ -1256,7 +1256,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                             context.tr('Your panda gets: ${reward.en}',
                                 'পান্ডা পাবে: ${reward.bn}'),
                             style: TextStyle(
-                                fontSize: 11.5, color: colors.textSecondary),
+                                fontSize: 12.5, color: colors.textSecondary),
                           ),
                         ],
                         const SizedBox(height: 4),
@@ -1301,7 +1301,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         icon: const Icon(Icons.bolt_rounded, size: 20),
         label: const Text(
           'Keep Streak Alive • Practice Now',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
         ),
         onPressed: () {
           Navigator.of(context).maybePop();

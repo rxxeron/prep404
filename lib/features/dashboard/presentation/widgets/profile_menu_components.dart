@@ -110,7 +110,7 @@ class ProfileMenuItem extends StatelessWidget {
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   color: colors.textPrimary,
                 ),
@@ -132,7 +132,7 @@ class ProfileMenuItem extends StatelessWidget {
                     child: Text(
                       trailingBadge!,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFFDC2626),
                       ),
@@ -196,7 +196,7 @@ class ProfileSetupRow extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: colors.textSecondary,
                   ),
@@ -207,7 +207,7 @@ class ProfileSetupRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.bold,
                     color: colors.textPrimary,
                   ),
@@ -230,7 +230,7 @@ class ProfileSetupRow extends StatelessWidget {
               child: Text(
                 'Edit',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: colors.primary,
                 ),

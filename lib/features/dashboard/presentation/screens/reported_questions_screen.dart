@@ -115,7 +115,7 @@ class _ReportedQuestionsScreenState
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? Colors.white : colors.textSecondary,
               ),
@@ -132,7 +132,7 @@ class _ReportedQuestionsScreenState
               child: Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: isSelected ? Colors.white : colors.textSecondary,
                 ),
@@ -192,7 +192,7 @@ class _ReportedQuestionsScreenState
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
               color: fg,
             ),
@@ -219,7 +219,7 @@ class _ReportedQuestionsScreenState
           Text(
             catName,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: Color(0xFFDC2626),
             ),
@@ -271,7 +271,7 @@ class _ReportedQuestionsScreenState
                   Text(
                     createdAt,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: colors.textSecondary,
                     ),
                   ),
@@ -298,7 +298,7 @@ class _ReportedQuestionsScreenState
                     [if (subject != null) subject, if (topic != null) topic]
                         .join(' • '),
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: colors.textSecondary,
                     ),
@@ -310,7 +310,7 @@ class _ReportedQuestionsScreenState
                 Text(
                   'Question Stem:',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: colors.textSecondary,
                   ),
@@ -327,7 +327,7 @@ class _ReportedQuestionsScreenState
                   child: Text(
                     questionText,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       height: 1.4,
                       color: colors.textPrimary,
                     ),
@@ -338,7 +338,7 @@ class _ReportedQuestionsScreenState
               Text(
                 'Your Feedback:',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: colors.textSecondary,
                 ),
@@ -356,7 +356,7 @@ class _ReportedQuestionsScreenState
                 child: Text(
                   description,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     height: 1.4,
                     color: colors.textPrimary,
                   ),
@@ -368,7 +368,7 @@ class _ReportedQuestionsScreenState
                 const Text(
                   'Moderator Resolution:',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF15803D),
                   ),
@@ -389,7 +389,7 @@ class _ReportedQuestionsScreenState
                       Text(
                         resolutionNote,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           height: 1.4,
                           color: colors.textPrimary,
                         ),
@@ -399,7 +399,7 @@ class _ReportedQuestionsScreenState
                         Text(
                           '— ${resolvedBy ?? 'Academic Staff'}${resolvedAt.isNotEmpty ? ' on $resolvedAt' : ''}',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontStyle: FontStyle.italic,
                             color: colors.textSecondary,
                           ),
@@ -469,7 +469,7 @@ class _ReportedQuestionsScreenState
                       [if (subject != null) subject, if (topic != null) topic]
                           .join(' • '),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: colors.textSecondary,
                       ),
@@ -496,7 +496,7 @@ class _ReportedQuestionsScreenState
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       height: 1.35,
                       color: colors.textPrimary,
                     ),
@@ -511,7 +511,7 @@ class _ReportedQuestionsScreenState
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 13.5,
                   height: 1.4,
                   fontWeight: FontWeight.w500,
                   color: colors.textPrimary,
@@ -543,7 +543,7 @@ class _ReportedQuestionsScreenState
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             height: 1.35,
                             color: Color(0xFF166534),
                             fontWeight: FontWeight.w500,
@@ -566,7 +566,7 @@ class _ReportedQuestionsScreenState
                   Text(
                     createdAt,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: colors.textSecondary,
                     ),
                   ),
@@ -575,7 +575,7 @@ class _ReportedQuestionsScreenState
                       Text(
                         'View details',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: colors.primary,
                         ),
@@ -627,7 +627,7 @@ class _ReportedQuestionsScreenState
               'Notice a typo, incorrect answer, or unclear explanation? While practicing or reviewing exams, tap "Report a problem" on any question to submit feedback directly to our academic team.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 height: 1.5,
                 color: colors.textSecondary,
               ),
@@ -714,7 +714,7 @@ class _ReportedQuestionsScreenState
                     Text(
                       'Please check your connection and try again.',
                       style: TextStyle(
-                          fontSize: 13, color: colors.textSecondary),
+                          fontSize: 13.5, color: colors.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(

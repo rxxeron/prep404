@@ -107,7 +107,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         Text(
                           'Verified university & national admission rankings',
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             color: colors.textSecondary,
                           ),
                         ),
@@ -219,7 +219,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: isSelected ? Colors.white : colors.textPrimary,
                 ),

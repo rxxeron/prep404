@@ -57,7 +57,7 @@ class HorizonPickerSheet extends StatelessWidget {
           Text(
             'Auto-selected based on ${journey.daysRemaining} days left until exam',
             style: GoogleFonts.bricolageGrotesque(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
               color: colorCream.withValues(alpha: 0.6),
             ),
@@ -148,7 +148,7 @@ class HorizonPickerSheet extends StatelessWidget {
                       Text(
                         title,
                         style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.bold,
                           color: colorCream,
                         ),
@@ -167,7 +167,7 @@ class HorizonPickerSheet extends StatelessWidget {
                           child: Text(
                             'RECOMMENDED',
                             style: GoogleFonts.bricolageGrotesque(
-                              fontSize: 8,
+                              fontSize: 11,
                               fontWeight: FontWeight.w900,
                               color: colorSunshine,
                             ),
@@ -180,7 +180,7 @@ class HorizonPickerSheet extends StatelessWidget {
                   Text(
                     desc,
                     style: GoogleFonts.bricolageGrotesque(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: colorCream.withValues(alpha: 0.55),
                     ),

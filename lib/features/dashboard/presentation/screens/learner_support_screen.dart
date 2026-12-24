@@ -285,14 +285,14 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
                                       label: Text(
                                           strings.supportLabel(
                                               '${request['status'] ?? 'open'}'),
-                                          style: const TextStyle(fontSize: 11)),
+                                          style: const TextStyle(fontSize: 12)),
                                       visualDensity: VisualDensity.compact),
                                 ]),
                             Text(
                                 strings.supportLabel(
                                     '${request['category'] ?? 'other'}'),
                                 style: TextStyle(
-                                    color: colors.primary, fontSize: 12)),
+                                    color: colors.primary, fontSize: 13)),
                             const SizedBox(height: 8),
                             Text('${request['body'] ?? ''}',
                                 style: TextStyle(
@@ -304,7 +304,7 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
                                   style: TextStyle(
                                       color: colors.primary,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 12)),
+                                      fontSize: 13)),
                               const SizedBox(height: 4),
                               Text(note,
                                   style: TextStyle(

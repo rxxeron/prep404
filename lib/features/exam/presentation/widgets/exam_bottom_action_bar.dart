@@ -99,7 +99,7 @@ class ExamFilterBar extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected ? Colors.white : colors.textSecondary,
               ),
@@ -149,13 +149,13 @@ class ExamBottomActionBar extends StatelessWidget {
                   style: TextStyle(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 13.5,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Remaining: $remaining',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 11),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 12),
                 ),
               ],
             ),

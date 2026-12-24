@@ -164,7 +164,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
         style: TextStyle(
           color: accent,
           fontWeight: FontWeight.w900,
-          fontSize: 10,
+          fontSize: 12,
         ),
       ),
     );
@@ -210,7 +210,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: badgeColor,
             ),
@@ -265,7 +265,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
           Text(
             strings.targetUniSubtitle,
             style: TextStyle(
-                fontSize: 14, color: colors.textSecondary, height: 1.4),
+                fontSize: 14.5, color: colors.textSecondary, height: 1.4),
           ),
           const SizedBox(height: 18),
           if (_isLoading)
@@ -358,7 +358,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                 style: TextStyle(
                                   color: accent,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                 ),
                               ),
                             ),
@@ -368,7 +368,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                 uni.fullName,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 14.5,
+                                  fontSize: 15,
                                   color: colors.textPrimary,
                                 ),
                                 maxLines: 1,
@@ -396,7 +396,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                           child: Text(
                             uni.location,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: colors.textSecondary,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -441,7 +441,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                               ? '${uni.admissionCycles.first.season} ${uni.admissionCycles.first.academicYear} ${strings.upcomingAdmissionLabel}'
                               : strings.upcomingAdmissionLabel,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: colors.textPrimary,
                           ),
@@ -465,7 +465,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                               child: Text(
                                 isTba ? 'TBA' : 'Upcoming',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: pillColor,
                                 ),
@@ -509,7 +509,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                             ? cycle.slotTitle
                                             : '${strings.slotLabel} ${cycle.slotNumber}',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: accent,
                                         ),
@@ -522,7 +522,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                   Text(
                                     cycle.applicationFee,
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: colors.textSecondary,
                                     ),
@@ -541,7 +541,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                           ? '${strings.examDateLabel}: ${_formatDate(cycle.examDate!)}${cycle.examTime.isNotEmpty ? ' (${cycle.examTime})' : ''}'
                                           : '${strings.examDateLabel}: To Be Announced',
                                       style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           color: cycle.examDate != null
                                               ? colors.textPrimary
                                               : colors.textSecondary,
@@ -560,7 +560,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                     Text(
                                       '${strings.applicationDeadlineLabel}: ${_formatDate(cycle.applicationDeadline!)}',
                                       style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           color: colors.textSecondary),
                                     ),
                                   ],
@@ -577,7 +577,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                       child: Text(
                                         cycle.notes,
                                         style: TextStyle(
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             color: colors.textMuted),
                                       ),
                                     ),
@@ -595,7 +595,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                       child: Text(
                                         cycle.venue,
                                         style: TextStyle(
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             color: colors.textMuted,
                                             overflow: TextOverflow.ellipsis),
                                       ),
@@ -622,7 +622,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                             child: Text(
                               uni.examPatternSummary,
                               style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   color: colors.textSecondary,
                                   height: 1.3),
                             ),
@@ -651,7 +651,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                           child: Text(
                             strings.undergraduateProgramsLabel,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: colors.textSecondary,
                             ),
@@ -667,7 +667,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                           child: Text(
                             '${uni.disciplines.length} Programs',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.w800,
                               color: accent,
                             ),
@@ -707,7 +707,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                         child: Text(
                                           entry.key,
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 12,
                                             fontWeight: FontWeight.w700,
                                             color: colors.textPrimary,
                                           ),
@@ -728,7 +728,7 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                         label: Text(
                                           disc.name,
                                           style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: 13,
                                             fontWeight: isDiscSelected
                                                 ? FontWeight.bold
                                                 : FontWeight.normal,

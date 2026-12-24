@@ -114,7 +114,7 @@ class _FocusedPracticeScreenState extends State<FocusedPracticeScreen> {
                     leading: CircleAvatar(
                         radius: 14,
                         child: Text(String.fromCharCode(64 + o.pos),
-                            style: const TextStyle(fontSize: 12))),
+                            style: const TextStyle(fontSize: 13))),
                     title: _rich(context, o.body),
                     onTap: () => setState(() => _answers[_index] = o.pos),
                   ),
@@ -182,7 +182,7 @@ class _FocusedPracticeScreenState extends State<FocusedPracticeScreen> {
         const SizedBox(height: 8),
         const Center(
             child: Text('Your mistakes were added to the mistake vault.',
-                style: TextStyle(fontSize: 12))),
+                style: TextStyle(fontSize: 13))),
         const SizedBox(height: 16),
         for (final rv in r.review) _reviewCard(context, items, rv),
         const SizedBox(height: 16),

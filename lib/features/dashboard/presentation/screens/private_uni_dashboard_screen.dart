@@ -56,7 +56,7 @@ class PrivateUniDashboardScreen extends StatelessWidget {
                       Text(
                         'Track your target university admissions prep',
                         style: TextStyle(
-                            fontSize: 12, color: colors.textSecondary),
+                            fontSize: 13, color: colors.textSecondary),
                       ),
                     ],
                   ),

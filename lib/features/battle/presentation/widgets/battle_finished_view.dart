@@ -111,7 +111,7 @@ class BattleFinishedView extends StatelessWidget {
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                style: TextStyle(color: colors.textSecondary, fontSize: 14.5),
               ),
               const SizedBox(height: 28),
 

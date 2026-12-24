@@ -44,7 +44,7 @@ class MistakeVaultBanner extends StatelessWidget {
                 const Text(
                   'Mistake & Skipped Vault',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF9F1239),
                   ),
@@ -53,15 +53,16 @@ class MistakeVaultBanner extends StatelessWidget {
                 Text(
                   totalDeficit == 0
                       ? 'No active mistakes or skips. Keep taking exams to track weak points.'
-                      : '$mistakeCount mistakes • $skippedCount skipped • Tap to optimize weak topics',
+                      : '$mistakeCount mistakes and $skippedCount skipped to go through again',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: Color(0xFFBE123C),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 12),
           ElevatedButton(
             onPressed: totalDeficit > 0 ? onPracticeMistakes : null,
             style: ElevatedButton.styleFrom(
@@ -77,7 +78,7 @@ class MistakeVaultBanner extends StatelessWidget {
             ),
             child: Text(
               totalDeficit > 0 ? 'Open Vault' : 'Empty (0)',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
             ),
           ),
         ],
@@ -122,7 +123,7 @@ class AnalyticsMetricCard extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: colors.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -144,7 +145,7 @@ class AnalyticsMetricCard extends StatelessWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10, color: colors.textMuted),
+            style: TextStyle(fontSize: 12, color: colors.textMuted),
           ),
         ],
       ),
@@ -178,12 +179,12 @@ class AnalyticsLegendItem extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           '$label: ',
-          style: TextStyle(fontSize: 11, color: colors.textSecondary),
+          style: TextStyle(fontSize: 12, color: colors.textSecondary),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
             color: colors.textPrimary,
           ),

@@ -41,7 +41,7 @@ class _PastExamsViewState extends State<PastExamsView> {
         child: Text(
           '$heading (${exams.length})',
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 14.5,
             fontWeight: FontWeight.w600,
             color: colors.textSecondary,
           ),
@@ -84,7 +84,7 @@ class _PastExamsViewState extends State<PastExamsView> {
             text,
             textAlign: TextAlign.center,
             style: TextStyle(
-                fontSize: 13, height: 1.4, color: widget.colors.textSecondary),
+                fontSize: 13.5, height: 1.4, color: widget.colors.textSecondary),
           ),
           if (action != null) action,
         ]),
@@ -131,7 +131,7 @@ class _PastExamsViewState extends State<PastExamsView> {
             Text(
               'Practise any of them as often as you like. Your ranking stays the same.',
               style: TextStyle(
-                  fontSize: 13, height: 1.4, color: colors.textSecondary),
+                  fontSize: 13.5, height: 1.4, color: colors.textSecondary),
             ),
             if (snapshot.connectionState == ConnectionState.waiting)
               const Padding(

@@ -133,7 +133,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
         backgroundColor: colors.surface,
         elevation: 0,
         title: Text(
-          'Upgrade Prep404 Pass',
+          'Upgrade',
           style: TextStyle(
             color: colors.textPrimary,
             fontWeight: FontWeight.bold,
@@ -162,7 +162,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
               style: TextStyle(
                 color: Color(0xFFFF7A36),
                 fontWeight: FontWeight.bold,
-                fontSize: 13,
+                fontSize: 13.5,
               ),
             ),
           ),
@@ -224,7 +224,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
                                 child: Text(
                                   'Payment pending verification. Your pass will activate automatically once verified.',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: colors.textPrimary,
                                   ),
@@ -263,7 +263,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
                                       period.toUpperCase(),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 13,
+                                        fontSize: 13.5,
                                         color: isSelected
                                             ? const Color(0xFF542747)
                                             : colors.textSecondary,
@@ -338,7 +338,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
                   child: Text(
                     plan.badgeText!,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFFFF7A36),
                     ),
@@ -349,7 +349,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
           const SizedBox(height: 6),
           Text(
             plan.tagline,
-            style: TextStyle(fontSize: 12, color: colors.textSecondary),
+            style: TextStyle(fontSize: 13, color: colors.textSecondary),
           ),
           const SizedBox(height: 14),
           Row(
@@ -369,7 +369,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
                 Text(
                   '৳${plan.originalPriceBdt}',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 14.5,
                     color: colors.textSecondary,
                     decoration: TextDecoration.lineThrough,
                   ),
@@ -377,7 +377,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
               const SizedBox(width: 6),
               Text(
                 '/ ${plan.billingPeriod}',
-                style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
             ],
           ),
@@ -396,7 +396,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
                   Expanded(
                     child: Text(
                       f,
-                      style: TextStyle(fontSize: 13, color: colors.textPrimary),
+                      style: TextStyle(fontSize: 13.5, color: colors.textPrimary),
                     ),
                   ),
                 ],
@@ -422,7 +422,7 @@ class _UpgradeScreenState extends State<UpgradeScreen> with WidgetsBindingObserv
                   : isPending
                       ? 'Pending Verification · Open Web Portal'
                       : 'Upgrade via Web (${plan.name})',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
             ),
           ),
         ],

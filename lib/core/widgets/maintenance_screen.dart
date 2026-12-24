@@ -73,7 +73,7 @@ class MaintenanceScreen extends StatelessWidget {
                       status.message,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         height: 1.5,
                         color: bodyColor,
                       ),
@@ -90,7 +90,7 @@ class MaintenanceScreen extends StatelessWidget {
                         child: Text(
                           'Estimated back: ${status.eta}',
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFFFF7A36),
                           ),

@@ -155,7 +155,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
             ),
             Text(
               'Questions to fix, topic by topic',
-              style: TextStyle(fontSize: 11, color: colors.textSecondary),
+              style: TextStyle(fontSize: 12, color: colors.textSecondary),
             ),
           ],
         ),
@@ -176,7 +176,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                           _errorMessage!,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 13, color: colors.textSecondary),
+                              fontSize: 13.5, color: colors.textSecondary),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
@@ -198,7 +198,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                         children: [
                           Expanded(
                             child: _buildMetricTile(
-                              title: 'Active Mistakes',
+                              title: 'Mistakes',
                               value: '$_totalMistakes',
                               icon: Icons.cancel_outlined,
                               color: const Color(0xFFDC2626),
@@ -208,7 +208,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                           const SizedBox(width: 12),
                           Expanded(
                             child: _buildMetricTile(
-                              title: 'Skipped Questions',
+                              title: 'Skipped',
                               value: '$_totalSkipped',
                               icon: Icons.skip_next_outlined,
                               color: const Color(0xFFD97706),
@@ -218,7 +218,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                           const SizedBox(width: 12),
                           Expanded(
                             child: _buildMetricTile(
-                              title: 'Weak Topics',
+                              title: 'Topics',
                               value: '${_weakTopics.length}',
                               icon: Icons.trending_down_outlined,
                               color: const Color(0xFF7C3AED),
@@ -246,16 +246,18 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                       color: colors.surface,
                       child: TabBar(
                         controller: _tabController,
+                        labelPadding:
+                            const EdgeInsets.symmetric(horizontal: 6),
                         indicatorColor: colors.tangerine,
                         indicatorWeight: 3,
                         labelColor: colors.tangerine,
                         unselectedLabelColor: colors.textSecondary,
                         labelStyle: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                          fontSize: 13.5,
                         ),
                         tabs: [
-                          Tab(text: 'Weak Topics (${_weakTopics.length})'),
+                          Tab(text: 'Topics (${_weakTopics.length})'),
                           Tab(text: 'Mistakes ($_totalMistakes)'),
                           Tab(text: 'Skipped ($_totalSkipped)'),
                         ],
@@ -305,7 +307,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: color,
                   ),
@@ -350,7 +352,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
               Text(
                 'You have not made significant mistakes or skips yet. Your performance across topics is well-balanced.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
             ],
           ),
@@ -406,7 +408,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                         child: Text(
                           '#$rank to fix',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: rank == 1 ? Colors.white : colors.textSecondary,
                           ),
@@ -416,7 +418,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                       Text(
                         subjectTitle,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: colors.primary,
                         ),
@@ -432,7 +434,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                     child: Text(
                       '${wrongCount + skippedCount} to fix',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFFDC2626),
                       ),
@@ -465,7 +467,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                     child: Text(
                       '$wrongCount Mistakes',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFFB91C1C),
                       ),
@@ -481,7 +483,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                     child: Text(
                       '$skippedCount Skipped',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFFB45309),
                       ),
@@ -508,7 +510,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                       child: Text(
                         'You made $wrongCount mistakes and skipped $skippedCount questions here. You will get new questions on this topic: each one you get right clears one of these.',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12.5,
                           height: 1.4,
                           color: colors.textSecondary,
                         ),
@@ -540,7 +542,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                         : 'Practise New Questions (${(wrongCount + skippedCount).clamp(1, _practiceSize)})',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontSize: 13.5,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -593,7 +595,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                         ? lockedMessage
                         : emptyMessage,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                style: TextStyle(fontSize: 13.5, color: colors.textSecondary),
               ),
             ],
           ),
@@ -608,7 +610,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
         if (idx == questions.length) {
           return Text(lockedMessage,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: colors.textSecondary));
+              style: TextStyle(fontSize: 13.5, color: colors.textSecondary));
         }
         final q = questions[idx];
         return Container(
@@ -624,7 +626,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                     'Question #${idx + 1}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: 13,
                       color: colors.textSecondary,
                     ),
                   ),

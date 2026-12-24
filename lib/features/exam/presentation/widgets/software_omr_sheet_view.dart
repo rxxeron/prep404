@@ -130,7 +130,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                           'PREP404 • OMR ANSWER SHEET',
                           style: TextStyle(
                             color: colors.accentAmber,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 1.1,
                           ),
@@ -140,7 +140,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                           style: TextStyle(
                               color: colors.textPrimary,
                               fontWeight: FontWeight.bold,
-                              fontSize: 14),
+                              fontSize: 14.5),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -160,7 +160,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                       style: TextStyle(
                           color: colors.textPrimary,
                           fontWeight: FontWeight.bold,
-                          fontSize: 11),
+                          fontSize: 12),
                     ),
                   ),
                 ],
@@ -175,7 +175,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                     child: Text(
                       'Candidate: $candidateName',
                       style:
-                          TextStyle(color: colors.textSecondary, fontSize: 12),
+                          TextStyle(color: colors.textSecondary, fontSize: 13),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -202,7 +202,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                             style: TextStyle(
                                 color: colors.accentEmerald,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 11),
+                                fontSize: 12),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -218,7 +218,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                             style: TextStyle(
                                 color: colors.dangerRed,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 11),
+                                fontSize: 12),
                           ),
                         ),
                       ],
@@ -247,7 +247,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Tap a circle once to lock your answer. Tap the question number to preview it.',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 11),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 12),
                 ),
               ),
             ],
@@ -324,7 +324,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                                       ? colors.accentAmber
                                       : colors.textPrimary,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                                  fontSize: 13.5,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -409,7 +409,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.w900,
-                                              fontSize: 12,
+                                              fontSize: 13,
                                             ),
                                           ),
                                         )
@@ -418,7 +418,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                                           style: TextStyle(
                                             color: colors.textSecondary,
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 13,
+                                            fontSize: 13.5,
                                           ),
                                         ),
                                 ),
@@ -463,7 +463,7 @@ class SoftwareOmrSheetView extends StatelessWidget {
                           style: TextStyle(
                               color: colors.textPrimary,
                               fontWeight: FontWeight.bold,
-                              fontSize: 13),
+                              fontSize: 13.5),
                         ),
                         const SizedBox(height: 4),
                         ClipRRect(

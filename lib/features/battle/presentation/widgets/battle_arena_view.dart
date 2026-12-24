@@ -136,7 +136,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                   _trackLabel(state),
                   style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontSize: 13.5,
                       color: Color(0xFFFF7A36)),
                 ),
               ),
@@ -146,7 +146,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                     'Matching you with a real candidate targeting the same program...',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    color: colors.textSecondary, fontSize: 13, height: 1.4),
+                    color: colors.textSecondary, fontSize: 13.5, height: 1.4),
               ),
               const SizedBox(height: 36),
               OutlinedButton(
@@ -211,7 +211,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                         style: const TextStyle(
                           color: Color(0xFFFF7A36),
                           fontWeight: FontWeight.w900,
-                          fontSize: 12,
+                          fontSize: 13,
                           letterSpacing: 0.8,
                         ),
                       ),
@@ -234,7 +234,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                 _trackLabel(state),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.bold,
                   color: colors.textSecondary,
                 ),
@@ -259,7 +259,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                         Text(
                           'ROOM CODE',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.w900,
                             color: colors.textSecondary,
                             letterSpacing: 0.8,
@@ -308,7 +308,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                   Text(
                     'COMPETITORS JOINED',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900,
                       color: colors.textSecondary,
                       letterSpacing: 0.8,
@@ -325,7 +325,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                           ? '${players.length} / $maxPlayers PLAYERS'
                           : '${players.length} PLAYERS',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFFFF7A36),
                       ),
@@ -383,7 +383,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                                     Text(
                                       p.name,
                                       style: TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 14.5,
                                         fontWeight: FontWeight.bold,
                                         color: colors.textPrimary,
                                       ),
@@ -392,7 +392,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                                       Text(
                                         ' (You)',
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                           color: colors.textSecondary,
                                         ),
@@ -417,7 +417,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                                   Text(
                                     'HOST',
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w900,
                                       color: Color(0xFFFF7A36),
                                     ),
@@ -447,7 +447,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                             child: Text(
                               'Slot ${index + 1}: Waiting for contestant to join...',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: colors.textSecondary.withValues(alpha: 0.6),
                                 fontStyle: FontStyle.italic,
                               ),
@@ -472,7 +472,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                     canHostStart
                         ? 'Start Battle (${players.length} Players)'
                         : 'Waiting for Friends to Join (Min 2)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFFF7A36),
@@ -498,7 +498,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                 Text(
                   'You are in. The battle begins when the host starts it.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                  style: TextStyle(fontSize: 13.5, color: colors.textSecondary),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton(
@@ -543,7 +543,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                 style: TextStyle(
                   color: Color(0xFFFF7A36),
                   fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                  fontSize: 13,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -592,7 +592,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                       '${state.totalQuestions} Rounds across ${state.sections.length} Sections',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                          fontSize: 13,
                           color: colors.textPrimary),
                     ),
                     const SizedBox(height: 4),
@@ -600,7 +600,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
                       state.sections.join(' • '),
                       textAlign: TextAlign.center,
                       style:
-                          TextStyle(fontSize: 11, color: colors.textSecondary),
+                          TextStyle(fontSize: 12, color: colors.textSecondary),
                     ),
                   ],
                 ),
@@ -608,7 +608,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
             const SizedBox(height: 24),
             Text(
               'Get Ready! Round 1 begins in moments...',
-              style: TextStyle(color: colors.textSecondary, fontSize: 13),
+              style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
             ),
           ],
         ),
@@ -655,7 +655,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
             Text(
               state.errorMessage ?? 'Connection lost to the duel server.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: colors.textSecondary, fontSize: 13),
+              style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
@@ -689,7 +689,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
           style: TextStyle(
               fontWeight: FontWeight.bold,
               color: colors.textPrimary,
-              fontSize: 13),
+              fontSize: 13.5),
         ),
       ],
     );
@@ -711,7 +711,7 @@ class _BattleArenaViewState extends State<BattleArenaView> {
           children: [
             const Text(
               'Enter the 6-digit room code your friend sent you:',
-              style: TextStyle(fontSize: 13),
+              style: TextStyle(fontSize: 13.5),
             ),
             const SizedBox(height: 16),
             TextField(

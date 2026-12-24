@@ -110,7 +110,7 @@ class UniversityTrackPickerSheet extends StatelessWidget {
                         Text(
                           u.code,
                           style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w800,
                             color: isSel ? colorTangerine : colorCream,
                           ),
@@ -127,7 +127,7 @@ class UniversityTrackPickerSheet extends StatelessWidget {
           Text(
             'Target Program / Faculty Track',
             style: GoogleFonts.bricolageGrotesque(
-              fontSize: 14,
+              fontSize: 14.5,
               fontWeight: FontWeight.w800,
               color: colorCream,
             ),
@@ -165,7 +165,7 @@ class UniversityTrackPickerSheet extends StatelessWidget {
                   child: Text(
                     formatTrackName(track),
                     style: GoogleFonts.bricolageGrotesque(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: isSelected ? Colors.white : colorCream,
                     ),

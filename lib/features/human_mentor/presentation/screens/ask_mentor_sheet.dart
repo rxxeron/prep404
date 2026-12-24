@@ -157,11 +157,11 @@ class _AskMentorSheetState extends State<AskMentorSheet> {
                 const SizedBox(width: 6),
                 Expanded(
                     child: Text(s.mentorNoContact,
-                        style: TextStyle(fontSize: 12, color: colors.textSecondary))),
+                        style: TextStyle(fontSize: 13, color: colors.textSecondary))),
               ]),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: TextStyle(color: colors.dangerRed, fontSize: 13)),
+                Text(_error!, style: TextStyle(color: colors.dangerRed, fontSize: 13.5)),
               ],
               const SizedBox(height: 16),
               FilledButton.icon(

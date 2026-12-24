@@ -267,7 +267,7 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
               const SizedBox(height: 16),
               _SectionTitle(bn ? 'এই সপ্তাহের লিডারবোর্ড' : 'This week’s leaderboard'),
               Text(bn ? 'শনিবার থেকে সঠিক উত্তর গণনা হয়' : 'Correct answers since Saturday',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 13)),
               const SizedBox(height: 8),
               for (final r in d.leaderboard) _LeaderRow(row: r),
               if (d.me != null && !d.leaderboard.any((r) => r.isMe)) ...[
@@ -396,12 +396,12 @@ class _LevelCard extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(bn ? 'তোমার লেভেল' : 'Your level', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(bn ? 'তোমার লেভেল' : 'Your level', style: const TextStyle(color: Colors.white70, fontSize: 13)),
             const SizedBox(height: 4),
             Text(bandLabel(band, bn), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(bn ? 'ব্যাটল রেটিং থেকে হিসাব করা' : 'Based on your battle rating',
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                style: const TextStyle(color: Colors.white70, fontSize: 13)),
           ]),
         ),
         Text('$rating', style: TextStyle(color: colors.accentSunshine, fontSize: 28, fontWeight: FontWeight.w800)),
@@ -482,7 +482,7 @@ class _ChallengeTileState extends State<_ChallengeTile> {
           Text(bn ? '${c.otherName} তোমাকে ১v১ চ্যালেঞ্জ করেছে' : '${c.otherName} challenged you to a 1v1',
               style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2A1225))),
           Text('${c.circleName}${secs != null ? (bn ? ' · $secs সেকেন্ড বাকি' : ' · ${secs}s left to join') : ''}',
-              style: const TextStyle(color: Color(0xFF6B5E66), fontSize: 12)),
+              style: const TextStyle(color: Color(0xFF6B5E66), fontSize: 13)),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(

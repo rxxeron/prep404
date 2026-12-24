@@ -62,7 +62,7 @@ class PrepEmptyStateView extends StatelessWidget {
               subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 color: colors.textSecondary,
                 height: 1.45,
               ),
@@ -134,7 +134,7 @@ class PrepLoadingStateView extends StatelessWidget {
                 message!,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: colors.textSecondary,
                 ),
@@ -211,7 +211,7 @@ class PrepErrorStateView extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 color: colors.textSecondary,
                 height: 1.45,
               ),
@@ -221,7 +221,7 @@ class PrepErrorStateView extends StatelessWidget {
               Text(
                 'Code: $debugInfo',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontFamily: 'monospace',
                   color: colors.textMuted,
                 ),
@@ -304,7 +304,7 @@ class PrepNoInternetView extends StatelessWidget {
               'Please check your Wi-Fi or mobile data connection. Previously synced past papers remain accessible offline.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 color: colors.textSecondary,
                 height: 1.45,
               ),
@@ -405,7 +405,7 @@ class PrepSlowNetworkView extends StatelessWidget {
               'Requests are taking longer than normal to respond. You can wait a moment or proceed with cached study material.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 color: colors.textSecondary,
                 height: 1.45,
               ),
@@ -502,7 +502,7 @@ class PrepNoSearchResultsView extends StatelessWidget {
             const SizedBox(height: 6),
             Text.rich(
               TextSpan(
-                style: TextStyle(fontSize: 13, color: colors.textSecondary, height: 1.45),
+                style: TextStyle(fontSize: 13.5, color: colors.textSecondary, height: 1.45),
                 children: [
                   const TextSpan(text: 'We could not find anything matching "'),
                   TextSpan(
@@ -522,7 +522,7 @@ class PrepNoSearchResultsView extends StatelessWidget {
               suggestionText ?? 'Check for typos or try searching by subject, topic or varsity name.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 color: colors.textMuted,
               ),
             ),
@@ -606,7 +606,7 @@ class PrepPermissionDeniedView extends StatelessWidget {
               reason,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 color: colors.textSecondary,
                 height: 1.45,
               ),
@@ -668,7 +668,7 @@ class PrepSessionExpiredView extends StatelessWidget {
           ),
           content: Text(
             'Your security session has expired. Please sign in again to keep your exam submissions and streak synchronized.',
-            style: TextStyle(fontSize: 13, color: colors.textSecondary, height: 1.4),
+            style: TextStyle(fontSize: 13.5, color: colors.textSecondary, height: 1.4),
           ),
           actions: [
             ElevatedButton(
@@ -725,7 +725,7 @@ class PrepSessionExpiredView extends StatelessWidget {
               'Your login session has ended. Sign in again to ensure your scores and rankings are preserved.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 color: colors.textSecondary,
                 height: 1.45,
               ),
@@ -936,7 +936,7 @@ class PrepSuccessRateCard extends StatelessWidget {
               Text(
                 'Success Rate (Accuracy)',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.bold,
                   color: colors.textPrimary,
                 ),
@@ -944,7 +944,7 @@ class PrepSuccessRateCard extends StatelessWidget {
               PrepSuccessRateBadge(
                 correctCount: correctCount,
                 totalCount: totalCount,
-                fontSize: 11,
+                fontSize: 12,
               ),
             ],
           ),
@@ -968,7 +968,7 @@ class PrepSuccessRateCard extends StatelessWidget {
             children: [
               Text(
                 '$correctCount correct / $totalCount attempted',
-                style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
               if (targetCutoffRate != null)
                 Text(
@@ -976,7 +976,7 @@ class PrepSuccessRateCard extends StatelessWidget {
                       ? '✓ Above Cutoff (${targetCutoffRate!.toStringAsFixed(0)}%)'
                       : '⚠ Below Cutoff (${targetCutoffRate!.toStringAsFixed(0)}%)',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: meetsCutoff ? colors.accentEmerald : colors.dangerRed,
                   ),

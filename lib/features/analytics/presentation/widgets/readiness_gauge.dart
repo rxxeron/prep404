@@ -112,7 +112,7 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
                 'Admission Readiness Index',
                 style: TextStyle(
                   color: colors.textSecondary,
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                 ),
@@ -129,7 +129,7 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
                   _statusLabel,
                   style: TextStyle(
                     color: _statusColor,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -184,7 +184,7 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
                             'Estimated Cut-off: ${widget.targetCutoff.toInt()}%',
                             style: TextStyle(
                               color: colors.textMuted,
-                              fontSize: 12,
+                              fontSize: 13,
                             ),
                           ),
                         ],
@@ -201,7 +201,7 @@ class _ReadinessGaugeState extends State<ReadinessGauge>
             style: TextStyle(
               color: colors.textPrimary,
               fontWeight: FontWeight.w600,
-              fontSize: 14,
+              fontSize: 14.5,
             ),
           ),
         ],

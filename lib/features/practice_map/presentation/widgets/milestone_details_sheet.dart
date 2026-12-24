@@ -49,7 +49,7 @@ class MilestoneDetailsSheet extends StatelessWidget {
             Text(
               value,
               style: GoogleFonts.bricolageGrotesque(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w800,
                 color: colorCream,
               ),
@@ -58,7 +58,7 @@ class MilestoneDetailsSheet extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: colorCream.withValues(alpha: 0.5),
               ),
@@ -112,7 +112,7 @@ class MilestoneDetailsSheet extends StatelessWidget {
                 child: Text(
                   'MILESTONE #$milestoneNumber • $pillarBadgeLabel',
                   style: GoogleFonts.bricolageGrotesque(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.6,
                     color: pillarColor,
@@ -135,7 +135,7 @@ class MilestoneDetailsSheet extends StatelessWidget {
                       Text(
                         'CLEARED',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFFA7F3D0),
                         ),
@@ -159,7 +159,7 @@ class MilestoneDetailsSheet extends StatelessWidget {
           Text(
             item.subtitle,
             style: GoogleFonts.bricolageGrotesque(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
               color: colorCream.withValues(alpha: 0.65),
             ),
@@ -200,7 +200,7 @@ class MilestoneDetailsSheet extends StatelessWidget {
               label: Text(
                 isCompleted ? 'Replay Challenge 🔄' : 'Start Milestone Challenge 🚀',
                 style: GoogleFonts.bricolageGrotesque(
-                  fontSize: 14,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w800,
                 ),
               ),

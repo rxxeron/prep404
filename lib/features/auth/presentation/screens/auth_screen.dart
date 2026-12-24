@@ -474,12 +474,12 @@ class _AuthScreenState extends State<AuthScreen> {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
-      style: TextStyle(color: colors.textPrimary, fontSize: 14),
+      style: TextStyle(color: colors.textPrimary, fontSize: 14.5),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: colors.textSecondary, fontSize: 13),
+        labelStyle: TextStyle(color: colors.textSecondary, fontSize: 13.5),
         hintText: hint,
-        hintStyle: TextStyle(color: colors.textMuted, fontSize: 13),
+        hintStyle: TextStyle(color: colors.textMuted, fontSize: 13.5),
         prefixIcon: Icon(icon, color: colors.primary, size: 20),
         filled: true,
         fillColor: colors.inputFill,
@@ -512,12 +512,12 @@ class _AuthScreenState extends State<AuthScreen> {
     return TextFormField(
       controller: controller,
       obscureText: obscure,
-      style: TextStyle(color: colors.textPrimary, fontSize: 14),
+      style: TextStyle(color: colors.textPrimary, fontSize: 14.5),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: colors.textSecondary, fontSize: 13),
+        labelStyle: TextStyle(color: colors.textSecondary, fontSize: 13.5),
         hintText: hint,
-        hintStyle: TextStyle(color: colors.textMuted, fontSize: 13),
+        hintStyle: TextStyle(color: colors.textMuted, fontSize: 13.5),
         prefixIcon:
             Icon(Icons.lock_outline_rounded, color: colors.primary, size: 20),
         suffixIcon: IconButton(
@@ -580,7 +580,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   style: TextStyle(
                     color: isActive ? Colors.white : colors.textSecondary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 13.5,
                   ),
                 ),
               ),
@@ -652,7 +652,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       'DU · BUET · MEDICAL · PRIVATE UNIVERSITIES',
                       style: TextStyle(
                         color: Color(0xFFFFB284),
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.1,
                       ),
@@ -673,7 +673,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     'Your web workspace syncs seamlessly with your Android app — live model tests, adaptive mistake vault, 1v1 duels, and Bhaiya AI tutor.',
                     style: TextStyle(
                       color: Color(0xFFE5DCE2),
-                      fontSize: 14,
+                      fontSize: 14.5,
                       height: 1.55,
                     ),
                   ),
@@ -959,7 +959,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                                   style: TextStyle(
                                                     color:
                                                         colors.textSecondary,
-                                                    fontSize: 12,
+                                                    fontSize: 13,
                                                   ),
                                                 ),
                                               ),
@@ -1053,7 +1053,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                                         },
                                                   child: Text(
                                                     _language == AppLanguage.bangla ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?',
-                                                    style: TextStyle(color: colors.primary, fontSize: 12, fontWeight: FontWeight.w600),
+                                                    style: TextStyle(color: colors.primary, fontSize: 13, fontWeight: FontWeight.w600),
                                                   ),
                                                 ),
                                               ),
@@ -1201,7 +1201,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                                       : 'Prefer Mobile SMS? Sign in with Phone',
                                                   style: TextStyle(
                                                     color: colors.primary,
-                                                    fontSize: 12,
+                                                    fontSize: 13,
                                                     fontWeight:
                                                         FontWeight.w600,
                                                   ),
@@ -1269,7 +1269,7 @@ class _DesktopFeatureRow extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1278,7 +1278,7 @@ class _DesktopFeatureRow extends StatelessWidget {
                   subtitle,
                   style: const TextStyle(
                     color: Color(0xFFC4B5C0),
-                    fontSize: 12,
+                    fontSize: 13,
                   ),
                 ),
               ],

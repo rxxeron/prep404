@@ -65,7 +65,7 @@ class KaTeXQuestionView extends StatelessWidget {
                       'QUESTION #$questionNumber',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                        fontSize: 13,
                         letterSpacing: 0.8,
                         color: isOmrMode ? colors.accentAmber : colors.primary,
                       ),
@@ -96,7 +96,7 @@ class KaTeXQuestionView extends StatelessWidget {
                                 Text(
                                   'Hint',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: colors.primary,
                                   ),
@@ -122,7 +122,7 @@ class KaTeXQuestionView extends StatelessWidget {
                               const SizedBox(width: 4),
                               Text(
                                 'OMR Bubble Mode',
-                                style: TextStyle(fontSize: 11, color: colors.textSecondary, fontWeight: FontWeight.w600),
+                                style: TextStyle(fontSize: 12, color: colors.textSecondary, fontWeight: FontWeight.w600),
                               ),
                             ],
                           ),
@@ -157,7 +157,7 @@ class KaTeXQuestionView extends StatelessWidget {
                         Text(
                           'READING PASSAGE / COMPREHENSION',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.8,
                             color: colors.primary,
@@ -169,7 +169,7 @@ class KaTeXQuestionView extends StatelessWidget {
                     SelectableText(
                       question.passage!,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         height: 1.55,
                         color: colors.textPrimary,
                       ),
@@ -204,7 +204,7 @@ class KaTeXQuestionView extends StatelessWidget {
                       child: Text(
                         question.contextSnippet!,
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontStyle: FontStyle.italic,
                           height: 1.4,
                           color: colors.textPrimary,
@@ -243,7 +243,7 @@ class KaTeXQuestionView extends StatelessWidget {
                       child: Text(
                         'Descriptive / Written Task • Answered on physical script in actual varsity admission test',
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: colors.textSecondary,
                         ),
@@ -362,7 +362,7 @@ class KaTeXQuestionView extends StatelessWidget {
                                   child: Text(
                                     option.id,
                                     style: const TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w900,
                                       color: Colors.white,
                                     ),
@@ -371,7 +371,7 @@ class KaTeXQuestionView extends StatelessWidget {
                               : Text(
                                   option.id,
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: (isSelected || isCorrect || isWrong)
                                         ? Colors.white
@@ -401,7 +401,7 @@ class KaTeXQuestionView extends StatelessWidget {
                             child: Text(
                               '$peerPct% peers',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: isCorrect ? colors.accentEmerald : colors.textSecondary,
                               ),
@@ -449,7 +449,7 @@ class KaTeXQuestionView extends StatelessWidget {
                                 child: Text(
                                   'AI Explanation & Solution',
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: 14.5,
                                     fontWeight: FontWeight.bold,
                                     color: colors.textPrimary,
                                   ),
@@ -473,7 +473,7 @@ class KaTeXQuestionView extends StatelessWidget {
                                     : 'Verified Solution')
                                 : 'Evaluation Rubric',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF059669),
                             ),
@@ -488,7 +488,7 @@ class KaTeXQuestionView extends StatelessWidget {
                           : (question.hasMath
                               ? 'Step-by-step mathematical solution is being generated for this question.'
                               : 'Detailed solution and model answer are being curated for this question.'),
-                      fontSize: 14,
+                      fontSize: 14.5,
                       color: colors.textSecondary,
                     ),
                   ],

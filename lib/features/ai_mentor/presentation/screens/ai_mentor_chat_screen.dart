@@ -313,7 +313,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 28),
                     child: Text(
                       'No saved conversations yet. Say hi to Bhaiya!',
-                      style: TextStyle(color: colors.textSecondary, fontSize: 13),
+                      style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
                     ),
                   )
                 else
@@ -345,13 +345,13 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: colors.textPrimary,
-                              fontSize: 13,
+                              fontSize: 13.5,
                             ),
                           ),
                           subtitle: Text(
                             '${s.messageCount} messages',
                             style: TextStyle(
-                                fontSize: 11, color: colors.textSecondary),
+                                fontSize: 12, color: colors.textSecondary),
                           ),
                           trailing: IconButton(
                             icon: Icon(Icons.delete_outline_rounded,
@@ -462,7 +462,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             color: colors.textSecondary,
                           ),
                         ),
@@ -555,7 +555,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                 'যেকোনো বিষয়, পড়ার প্ল্যান বা পরীক্ষার চাপ নিয়ে বাংলা, English বা Banglish-এ লেখো। ভাইয়া একটা AI, ভুল হতে পারে, তাই জরুরি উত্তর মিলিয়ে নিও।'),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 13.5,
               color: colors.textSecondary,
               height: 1.4,
             ),
@@ -587,7 +587,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                         child: Text(
                           item['tag']!,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: colors.primary,
                           ),
@@ -598,7 +598,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                         child: Text(
                           item['text']!,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             color: colors.textPrimary,
                           ),
                         ),
@@ -650,7 +650,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                 data: msg.content,
                 isUserBubble: isUser,
                 baseStyle: TextStyle(
-                  fontSize: 14,
+                  fontSize: 14.5,
                   height: 1.45,
                   color: isUser ? Colors.white : colors.textPrimary,
                 ),
@@ -716,7 +716,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
               child: Text(
                 unanswered.why.words(context),
                 style: TextStyle(
-                    fontSize: 14, height: 1.45, color: colors.textPrimary),
+                    fontSize: 14.5, height: 1.45, color: colors.textPrimary),
               ),
             ),
             Wrap(
@@ -776,7 +776,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
                 onSubmitted: _sendMessage,
                 decoration: InputDecoration(
                   hintText: 'Ask Bhaiya in English, বাংলা or Banglish...',
-                  hintStyle: TextStyle(fontSize: 13, color: colors.textMuted),
+                  hintStyle: TextStyle(fontSize: 13.5, color: colors.textMuted),
                   filled: true,
                   fillColor: colors.background,
                   contentPadding:
@@ -865,7 +865,7 @@ class _BhaiyaTypingIndicatorState extends State<_BhaiyaTypingIndicator>
             child: Text(
               widget.text,
               style: TextStyle(
-                  fontSize: 14, height: 1.4, color: widget.textColor),
+                  fontSize: 14.5, height: 1.4, color: widget.textColor),
             ),
           ),
         ),

@@ -17,7 +17,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     // Verify AppBar
-    expect(find.text('Study Streak & Consistency'), findsOneWidget);
+    expect(find.text('Study Streak'), findsOneWidget);
 
     // Verify Scoreboard Metrics
     expect(find.text('Streak Performance Metrics'), findsOneWidget);

@@ -94,7 +94,7 @@ class RoadmapMilestoneNode extends StatelessWidget {
                     child: Text(
                       'START 🎯',
                       style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 9,
+                        fontSize: 11,
                         fontWeight: FontWeight.w900,
                         color: const Color(0xFF542747),
                         letterSpacing: 0.5,
@@ -153,7 +153,7 @@ class RoadmapMilestoneNode extends StatelessWidget {
                         child: Text(
                           pillarBadgeLabel,
                           style: GoogleFonts.bricolageGrotesque(
-                            fontSize: 8,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.4,
                             color: pillarColor,
@@ -164,7 +164,7 @@ class RoadmapMilestoneNode extends StatelessWidget {
                       Text(
                         item.displayDay.isNotEmpty ? item.displayDay : 'Day ${item.dayNumber}',
                         style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: colorCream.withValues(alpha: 0.6),
                         ),
@@ -175,7 +175,7 @@ class RoadmapMilestoneNode extends StatelessWidget {
                   Text(
                     _cleanMilestoneTitle(item.title),
                     style: GoogleFonts.bricolageGrotesque(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: isLocked ? colorCream.withValues(alpha: 0.6) : colorCream,
                     ),
@@ -190,7 +190,7 @@ class RoadmapMilestoneNode extends StatelessWidget {
                       Text(
                         '+${item.totalQuestions * 10} XP',
                         style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: colorSunshine,
                         ),
@@ -199,7 +199,7 @@ class RoadmapMilestoneNode extends StatelessWidget {
                       Text(
                         '• ${item.durationMinutes}m',
                         style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: FontWeight.w500,
                           color: colorCream.withValues(alpha: 0.5),
                         ),
@@ -333,7 +333,7 @@ class RoadmapMilestoneNode extends StatelessWidget {
           Text(
             '$index',
             style: GoogleFonts.bricolageGrotesque(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: colorCream.withValues(alpha: 0.4),
             ),

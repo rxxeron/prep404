@@ -61,7 +61,7 @@ class OtpVerificationCard extends StatelessWidget {
                       isEmail ? 'Verification code sent to' : 'SMS code sent to',
                       style: TextStyle(
                         color: colors.textSecondary,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -70,7 +70,7 @@ class OtpVerificationCard extends StatelessWidget {
                       destination,
                       style: TextStyle(
                         color: colors.textPrimary,
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -83,7 +83,7 @@ class OtpVerificationCard extends StatelessWidget {
                   'Change',
                   style: TextStyle(
                     color: colors.primary,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -170,7 +170,7 @@ class OtpVerificationCard extends StatelessWidget {
                     'Resend code / link',
                     style: TextStyle(
                       color: colors.primary,
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -184,7 +184,7 @@ class OtpVerificationCard extends StatelessWidget {
                       textAlign: TextAlign.end,
                       style: TextStyle(
                         color: colors.textSecondary,
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

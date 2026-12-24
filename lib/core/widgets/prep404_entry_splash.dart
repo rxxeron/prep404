@@ -137,7 +137,7 @@ class _Prep404EntrySplashState extends State<Prep404EntrySplash>
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 14,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: isDark ? const Color(0xCCFFF2DF) : const Color(0xB245204F),
                     letterSpacing: 0.2,

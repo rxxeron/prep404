@@ -160,6 +160,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          // Big enough for a thumb.
+          minimumSize: const Size(64, 44),
           backgroundColor: const Color(0xFFFF7A36),
           foregroundColor: const Color(0xFF542747),
           disabledBackgroundColor: const Color(0xFFE5E7EB),
@@ -171,6 +173,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 44),
           foregroundColor: const Color(0xFF542747),
           side: const BorderSide(color: Color(0xFFFF7A36)),
           shape:
@@ -354,6 +357,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          // Big enough for a thumb.
+          minimumSize: const Size(64, 44),
           backgroundColor: const Color(0xFFFF7A36),
           foregroundColor: const Color(0xFF542747),
           disabledBackgroundColor: const Color(0xFF374151),
@@ -365,6 +370,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          minimumSize: const Size(64, 44),
           foregroundColor: const Color(0xFFFFF3E6),
           side: const BorderSide(color: Color(0xFFFF7A36)),
           shape:

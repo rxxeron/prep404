@@ -519,7 +519,7 @@ class _DesktopNavSidebar extends StatelessWidget {
                 : 'Student Workspace · Prep404',
             style: TextStyle(
               color: Color(0xFFC4B5C0),
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -579,7 +579,7 @@ class _DesktopNavSidebar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -661,7 +661,7 @@ class _SidebarNavTile extends StatelessWidget {
                       label,
                       style: TextStyle(
                         color: color,
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
                       ),

@@ -83,7 +83,7 @@ class ExamModeSelectionView extends StatelessWidget {
                           isPracticeMode ? 'PRACTICE MODE' : 'LIVE EXAM',
                           style: TextStyle(
                             color: isPracticeMode ? colors.primary : colors.accentEmerald,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -91,7 +91,7 @@ class ExamModeSelectionView extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         '$questionCount Questions • ${negativeMark == 0 ? 'No Neg' : '-$negativeMark Neg'}',
-                        style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                        style: TextStyle(color: colors.textSecondary, fontSize: 13),
                       ),
                     ],
                   ),
@@ -109,7 +109,7 @@ class ExamModeSelectionView extends StatelessWidget {
                     (syllabusNote != null && syllabusNote!.trim().isNotEmpty)
                         ? syllabusNote!
                         : 'Timed $durationMinutes-minute test · $questionCount questions${negativeMark > 0 ? ' · -$negativeMark penalty per wrong answer' : ''}.',
-                    style: TextStyle(color: colors.textSecondary, fontSize: 13),
+                    style: TextStyle(color: colors.textSecondary, fontSize: 13.5),
                   ),
                 ],
               ),
@@ -209,7 +209,7 @@ class _ModeCard extends StatelessWidget {
                   highlightBadge!,
                   style: TextStyle(
                     color: colors.accentAmber,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -243,7 +243,7 @@ class _ModeCard extends StatelessWidget {
                         'Official Duration: $timeBadge',
                         style: TextStyle(
                           color: iconColor,
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -256,7 +256,7 @@ class _ModeCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               description,
-              style: TextStyle(color: colors.textSecondary, fontSize: 13, height: 1.4),
+              style: TextStyle(color: colors.textSecondary, fontSize: 13.5, height: 1.4),
             ),
           ],
         ),

@@ -399,7 +399,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
             Text(
               strings.academicInfoSubtitle,
               style: TextStyle(
-                  fontSize: 13, color: colors.textSecondary, height: 1.4),
+                  fontSize: 13.5, color: colors.textSecondary, height: 1.4),
             ),
             const SizedBox(height: 12),
 
@@ -426,7 +426,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                         : 'Selected: English Medium (${widget.controller.curriculum.displayName})',
                     style: TextStyle(
                       color: colors.primary,
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -474,7 +474,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                       strings.genderLabel,
                       style: TextStyle(
                           color: colors.textSecondary,
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 6),
@@ -530,7 +530,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                             strings.divisionLabel,
                             style: TextStyle(
                                 color: colors.textSecondary,
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 6),
@@ -554,10 +554,10 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                         : null),
                                 hint: Text(strings.selectDivisionHint,
                                     style: TextStyle(
-                                        color: colors.textMuted, fontSize: 12)),
+                                        color: colors.textMuted, fontSize: 13)),
                                 style: TextStyle(
                                     color: colors.textPrimary,
-                                    fontSize: 13,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w600),
                                 items: _divisions.map((d) {
                                   return DropdownMenuItem<String?>(
@@ -588,7 +588,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                             strings.districtLabel,
                             style: TextStyle(
                                 color: colors.textSecondary,
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 6),
@@ -612,10 +612,10 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                         : null),
                                 hint: Text(strings.selectDistrictHint,
                                     style: TextStyle(
-                                        color: colors.textMuted, fontSize: 12)),
+                                        color: colors.textMuted, fontSize: 13)),
                                 style: TextStyle(
                                     color: colors.textPrimary,
-                                    fontSize: 13,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w600),
                                 items: _districts.map((d) {
                                   return DropdownMenuItem<String?>(
@@ -672,7 +672,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.sscGroupLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -694,7 +694,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                       : _baseGroupOptions.first,
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _baseGroupOptions.map((g) {
                                     return DropdownMenuItem<String>(
@@ -739,7 +739,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.sscYearLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -763,7 +763,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                           : '2024'),
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _sscYearOptions.map((y) {
                                     return DropdownMenuItem<String>(
@@ -839,7 +839,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.oLevelBoardLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -863,7 +863,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                           : 'Cambridge International'),
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _emBoards.map((b) {
                                     return DropdownMenuItem<String>(
@@ -897,7 +897,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.oLevelYearLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -921,7 +921,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                           : '2024'),
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _oLevelYearOptions.map((y) {
                                     return DropdownMenuItem<String>(
@@ -995,7 +995,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.hscGroupLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -1017,7 +1017,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                       : _eligibleHscGroups.first,
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _eligibleHscGroups.map((g) {
                                     return DropdownMenuItem<String>(
@@ -1053,7 +1053,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.hscBatchLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -1075,7 +1075,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                       : _currentBatchOptions.first,
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _currentBatchOptions.map((batch) {
                                     return DropdownMenuItem<String>(
@@ -1185,7 +1185,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                 color: _isHscAppearing
                                     ? colors.primary
                                     : colors.textSecondary,
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: _isHscAppearing
                                     ? FontWeight.bold
                                     : FontWeight.w500,
@@ -1233,7 +1233,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.aLevelBoardLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -1257,7 +1257,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                           : 'Cambridge International'),
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _emBoards.map((b) {
                                     return DropdownMenuItem<String>(
@@ -1291,7 +1291,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                               strings.aLevelStatusLabel,
                               style: TextStyle(
                                   color: colors.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
@@ -1313,7 +1313,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                       : _aLevelStatuses.first,
                                   style: TextStyle(
                                       color: colors.textPrimary,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w600),
                                   items: _aLevelStatuses.map((s) {
                                     return DropdownMenuItem<String>(
@@ -1418,7 +1418,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
                                 color: _isALevelAppearing
                                     ? colors.primary
                                     : colors.textSecondary,
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: _isALevelAppearing
                                     ? FontWeight.bold
                                     : FontWeight.w500,
@@ -1479,7 +1479,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.bold,
                   color: colors.textPrimary,
                 ),
@@ -1528,7 +1528,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: isSelected ? Colors.white : colors.textPrimary,
                 ),
@@ -1564,7 +1564,7 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
               label,
               style: TextStyle(
                   color: colors.textSecondary,
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600),
             ),
             if (trailingWidget != null) trailingWidget,
@@ -1579,12 +1579,12 @@ class _AcademicInfoStepState extends State<AcademicInfoStep> {
           onChanged: onChanged,
           style: TextStyle(
             color: enabled ? colors.textPrimary : colors.textSecondary,
-            fontSize: 14,
+            fontSize: 14.5,
             fontWeight: enabled ? FontWeight.normal : FontWeight.w600,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: colors.textMuted, fontSize: 13),
+            hintStyle: TextStyle(color: colors.textMuted, fontSize: 13.5),
             prefixIcon: Icon(icon,
                 color: enabled ? colors.primary : colors.textMuted, size: 20),
             filled: true,

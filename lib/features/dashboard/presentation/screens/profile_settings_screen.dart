@@ -580,7 +580,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 child: Text(
                   'Batch: ${_currentProfile.academicBatch.trim()}',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: context.isDark ? colors.primary : colors.deepPlum,
                   ),
@@ -728,7 +728,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                               null => 'Practice reminders',
                             },
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: context.isDark
                                   ? colors.textPrimary
@@ -741,7 +741,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                 ? 'Tap to manage your reminder preference'
                                 : 'Tap to choose which reminders you get',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: colors.primary,
                             ),
                           ),
@@ -791,7 +791,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                       Text(
                         'Linked Accounts',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.bold,
                           color: colors.textPrimary,
                         ),
@@ -820,7 +820,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                 Text(
                                   isGoogleLinked ? 'Google · Linked' : 'Google',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: colors.textPrimary,
                                   ),
@@ -867,7 +867,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                     isFbLinked ? 'Facebook · Linked' : 'Facebook',
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: colors.textPrimary,
                                     ),
@@ -900,7 +900,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                   Text(
                                     'Apple',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: colors.textPrimary,
                                     ),
@@ -1230,7 +1230,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             Text(
               'Prep404 © 2026. All rights reserved.',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 color: colors.textSecondary.withValues(alpha: 0.8),
                 fontWeight: FontWeight.w500,
               ),

@@ -137,7 +137,7 @@ class _UniversityDetailQuestionBankScreenState
                   : nothing,
               textAlign: TextAlign.center,
               style: TextStyle(
-                  fontSize: 14, height: 1.5, color: colors.textSecondary),
+                  fontSize: 14.5, height: 1.5, color: colors.textSecondary),
             ),
             if (_loadFailed)
               TextButton(
@@ -242,7 +242,7 @@ class _UniversityDetailQuestionBankScreenState
                                 Text(
                                   uniLocation,
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: Color(0xFF94A3B8),
                                   ),
                                 ),
@@ -262,7 +262,7 @@ class _UniversityDetailQuestionBankScreenState
                         child: Text(
                           uniPattern,
                           style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFE2E8F0),
                           ),
@@ -280,7 +280,7 @@ class _UniversityDetailQuestionBankScreenState
                 labelColor: Colors.white,
                 unselectedLabelColor: const Color(0xFF94A3B8),
                 labelStyle:
-                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                 tabs: [for (final name in tabs.keys) Tab(text: name)],
               ),
             ),

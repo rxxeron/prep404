@@ -34,7 +34,7 @@ class LogoutConfirmDialog extends StatelessWidget {
       ),
       content: Text(
         'Are you sure you want to log out of Prep404?',
-        style: TextStyle(fontSize: 14, color: colors.textSecondary),
+        style: TextStyle(fontSize: 14.5, color: colors.textSecondary),
       ),
       actions: [
         TextButton(
@@ -89,14 +89,14 @@ class PersonalDetailsSheet extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 13, color: colors.textSecondary),
+            style: TextStyle(fontSize: 13.5, color: colors.textSecondary),
           ),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.bold,
                 color: colors.textPrimary,
               ),

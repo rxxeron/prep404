@@ -346,7 +346,7 @@ class RedesignBottomNav extends StatelessWidget {
                       style: RedesignTypography.bodyCaption(
                         active ? c.textLink : c.textMuted,
                       ).copyWith(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: active ? FontWeight.w700 : null),
                     ),
                   ),

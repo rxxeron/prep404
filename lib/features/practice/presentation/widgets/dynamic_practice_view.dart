@@ -264,7 +264,7 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
                       label: Text(
                         filter['label']!,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.normal,
                           color:
@@ -315,7 +315,7 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
                           : 'No questions found in this category.',
                       textAlign: TextAlign.center,
                       style:
-                          TextStyle(color: colors.textSecondary, fontSize: 14),
+                          TextStyle(color: colors.textSecondary, fontSize: 14.5),
                     ),
                   ],
                 ),
@@ -425,7 +425,7 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
                             'Rate Difficulty (FSRS Memory Spaced Repetition):',
                             style: TextStyle(
                               color: colors.textPrimary,
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -492,13 +492,13 @@ class _DynamicPracticeViewState extends State<DynamicPracticeView> {
               Text(
                 title,
                 style: TextStyle(
-                    color: color, fontWeight: FontWeight.bold, fontSize: 12),
+                    color: color, fontWeight: FontWeight.bold, fontSize: 13),
               ),
               const SizedBox(height: 2),
               Text(
                 interval,
                 style: TextStyle(
-                    color: color.withValues(alpha: 0.7), fontSize: 10),
+                    color: color.withValues(alpha: 0.7), fontSize: 12),
               ),
             ],
           ),
@@ -655,7 +655,7 @@ class _SocraticHintModalState extends State<_SocraticHintModal> {
           const SizedBox(height: 5),
           Text(
               'Question-authored guidance · AI-generated tutoring is not available in this build.',
-              style: TextStyle(fontSize: 11, color: colors.textSecondary)),
+              style: TextStyle(fontSize: 12, color: colors.textSecondary)),
           const SizedBox(height: 16),
           Text(
             _streamedHint.isNotEmpty
@@ -672,7 +672,7 @@ class _SocraticHintModalState extends State<_SocraticHintModal> {
           if (_reportError != null) ...[
             const SizedBox(height: 8),
             Text(_reportError!,
-                style: TextStyle(color: colors.dangerRed, fontSize: 12)),
+                style: TextStyle(color: colors.dangerRed, fontSize: 13)),
           ],
           if (_streamedHint.trim().isNotEmpty) ...[
             const SizedBox(height: 12),

@@ -35,7 +35,7 @@ class AboutUsScreen extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.bold,
                     color: colors.textPrimary,
                   ),
@@ -44,7 +44,7 @@ class AboutUsScreen extends StatelessWidget {
                 Text(
                   description,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     height: 1.4,
                     color: colors.textSecondary,
                   ),
@@ -108,7 +108,7 @@ class AboutUsScreen extends StatelessWidget {
                     child: Text(
                       'Version 1.0.0 • 2026 Edition',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: colors.textMuted,
                       ),
@@ -144,7 +144,7 @@ class AboutUsScreen extends StatelessWidget {
                   Text(
                     'Prep404 is engineered specifically for students targeting premier private universities in Bangladesh — including BRAC, NSU, AIUB, EWU, UIU, IUB, and AUST.\n\nOur mission is to eliminate admission exam uncertainty by providing authentic past question blueprints, adaptive AI tutoring, and rigorous analytics to maximize test-day confidence.',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       height: 1.5,
                       color: colors.textSecondary,
                     ),
@@ -221,7 +221,7 @@ class AboutUsScreen extends StatelessWidget {
                   Text(
                     'support@prep404.app',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: colors.primary,
                     ),
@@ -230,7 +230,7 @@ class AboutUsScreen extends StatelessWidget {
                   Text(
                     'Prep404 © 2026. All rights reserved.',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: colors.textMuted,
                     ),
                   ),

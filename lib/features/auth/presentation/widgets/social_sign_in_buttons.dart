@@ -50,7 +50,7 @@ class SocialSignInButtons extends StatelessWidget {
                 Text(
                   'Google',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     color: colors.textPrimary,
                   ),
@@ -88,7 +88,7 @@ class SocialSignInButtons extends StatelessWidget {
                   Text(
                     'Facebook',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),

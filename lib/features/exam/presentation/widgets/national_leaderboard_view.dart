@@ -35,7 +35,7 @@ class NationalLeaderboardView extends StatelessWidget {
                     Text(
                       'National Overall Leaderboard',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -43,7 +43,7 @@ class NationalLeaderboardView extends StatelessWidget {
                     Text(
                       'Top candidates ranked by tests taken, score & accuracy',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: colors.textSecondary,
                       ),
                     ),
@@ -59,7 +59,7 @@ class NationalLeaderboardView extends StatelessWidget {
                   child: Text(
                     'All Universities',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: colors.accentEmerald,
                     ),
@@ -90,7 +90,7 @@ class NationalLeaderboardView extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   'No national test attempts recorded yet.',
-                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
+                  style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
               )
             else
@@ -125,7 +125,7 @@ class NationalLeaderboardView extends StatelessWidget {
                             child: Text(
                               name,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.bold,
                                 color: colors.textPrimary,
                               ),
@@ -143,7 +143,7 @@ class NationalLeaderboardView extends StatelessWidget {
                               child: Text(
                                 targetUni,
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: Color(0xFFFF7A36),
                                 ),
@@ -154,12 +154,12 @@ class NationalLeaderboardView extends StatelessWidget {
                       subtitle: Text(
                         '$badge • $testsTaken $testsLabel • Rating: $prepRating',
                         style: TextStyle(
-                            fontSize: 11, color: colors.textSecondary),
+                            fontSize: 12, color: colors.textSecondary),
                       ),
                       trailing: Text(
                         scoreText,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w900,
                           color: colors.textPrimary,
                         ),

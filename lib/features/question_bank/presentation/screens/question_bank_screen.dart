@@ -294,7 +294,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                               : 'Search universities (BUET, DU, BRACU...)'),
                                       hintStyle: const TextStyle(
                                         color: Color(0xFF9CA3AF),
-                                        fontSize: 13,
+                                        fontSize: 13.5,
                                       ),
                                       border: InputBorder.none,
                                       isDense: true,
@@ -345,7 +345,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                   Text(
                                     'Scan QR',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.bold,
                                       color: colors.primary,
                                     ),
@@ -390,7 +390,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                             '${filteredCards.length} Available',
                             style: TextStyle(
                               color: colors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -441,14 +441,14 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                                     'Full Model Test Catalog',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       color: Colors.white,
                                     ),
                                   ),
                                   Text(
                                     'Live and practice university model tests',
                                     style: TextStyle(
-                                        fontSize: 10, color: Color(0xFFFFF3E6)),
+                                        fontSize: 12, color: Color(0xFFFFF3E6)),
                                   ),
                                 ],
                               ),
@@ -483,7 +483,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                               child: const Text(
                                 'Browse',
                                 style: TextStyle(
-                                    fontSize: 11, fontWeight: FontWeight.bold),
+                                    fontSize: 12, fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
@@ -509,7 +509,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                           child: Text(
                             'No matching items found',
                             style: TextStyle(
-                                fontSize: 13, color: colors.textSecondary),
+                                fontSize: 13.5, color: colors.textSecondary),
                           ),
                         ),
                       )
@@ -528,7 +528,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                           mainAxisSpacing: 14,
                           // Fits the card's four lines of text at any width or text size.
                           mainAxisExtent:
-                              88 + MediaQuery.textScalerOf(context).scale(70),
+                              88 + MediaQuery.textScalerOf(context).scale(80),
                         ),
                         itemBuilder: (context, index) {
                           final card = filteredCards[index];
@@ -608,7 +608,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
               color: isSelected
                   ? const Color(0xFFFFF3E6)
@@ -817,7 +817,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
-                              fontSize: 10.5,
+                              fontSize: 12,
                             ),
                           ),
                         ),
@@ -854,7 +854,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -877,7 +877,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -909,7 +909,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                             style: const TextStyle(
                               color: Color(0xFF542747),
                               fontWeight: FontWeight.bold,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ),

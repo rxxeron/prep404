@@ -210,7 +210,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
                 Text(
                   'Select a university — view today\'s live slot & dedicated leaderboard',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: colors.textSecondary,
                   ),
                 ),
@@ -265,7 +265,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
                             child: Text(
                               '🏛️ ${activeUni.shortCode} Today',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: _leaderboardTabIndex == 0
                                     ? Colors.white
@@ -291,7 +291,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
                             child: Text(
                               '🌐 National Overall',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: _leaderboardTabIndex == 1
                                     ? Colors.white
