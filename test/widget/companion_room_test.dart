@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
@@ -94,7 +96,7 @@ void main() {
   });
 
   Future<void> open(WidgetTester tester,
-      {int best = 1, Size size = const Size(390, 844)}) async {
+      {int best = 1, Future<int>? bestLater, Size size = const Size(390, 844)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -102,7 +104,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: PandaRoomScreen(
         repository: V2RedesignRepository(client: learnerApi()),
-        bestStreak: () async => best,
+        bestStreak: () => bestLater ?? Future.value(best),
       ),
     ));
     for (var i = 0; i < 4; i++) {
@@ -155,8 +157,27 @@ void main() {
     await tap(tester, find.text('Decorate'));
     expect(find.text('30-day streak'), findsOneWidget);
     await tap(tester, find.text('Graduation cap'));
-    expect(find.textContaining('study 30 days in a row'), findsOneWidget);
+    final how = find.textContaining('study 30 days in a row');
+    expect(how, findsOneWidget);
+    // Above the Save button, never on it.
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.getRect(how).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(RedesignButton)).top));
     expect(find.text('Wearing'), findsNothing);
+  });
+
+  testWidgets('how to earn a thing goes away once it is earned',
+      (tester) async {
+    final best = Completer<int>();
+    await open(tester, bestLater: best.future);
+    await tap(tester, find.text('Decorate'));
+    await tap(tester, find.text('Graduation cap'));
+    expect(find.textContaining('study 30 days in a row'), findsOneWidget);
+    best.complete(30);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('30-day streak'), findsNothing);
+    expect(find.textContaining('study 30 days in a row'), findsNothing);
   });
 
   testWidgets('what was earned once stays earned', (tester) async {
@@ -188,6 +209,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(PandaRoomScreen), findsNothing);
     expect(find.text('go'), findsOneWidget);
+  });
+
+  testWidgets('says why the panda keeps still with reduced motion',
+      (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await open(tester, size: const Size(320, 640));
+    expect(find.textContaining('keeps still'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    // In Decorate too, where going Home to read it would drop the new look.
+    await tap(tester, find.text('Decorate'));
+    expect(find.textContaining('keeps still'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('moves need the live panda', (tester) async {
