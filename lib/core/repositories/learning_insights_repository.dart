@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../network/resilient_api_client.dart';
 import '../services/supabase_service.dart';
+import '../utils/question_clean.dart';
 
 /// Subject/topic standing for the learner (GET /api/v2/me/insights).
 class SubjectStanding {
@@ -318,13 +319,13 @@ class PracticeItem {
         position: (j['position'] as num).toInt(),
         questionId: j['questionId'] as String,
         topicId: (j['topicId'] as num?)?.toInt() ?? 0,
-        stem: j['stem'] as String? ?? '',
+        stem: QuestionClean.stem(j['stem'] as String? ?? ''),
         passage: j['passage'] as String?,
         options: ((j['options'] as List?) ?? const [])
             .whereType<Map>()
             .map((o) => (
                   pos: (o['pos'] as num).toInt(),
-                  body: o['body'] as String? ?? '',
+                  body: QuestionClean.option(o['body'] as String? ?? ''),
                 ))
             .toList(),
       );

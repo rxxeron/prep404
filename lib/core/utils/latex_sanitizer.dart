@@ -1,9 +1,14 @@
+import 'formula_marks.dart';
+
 /// Sanitizes bilingual Bangla + English + LaTeX question/chat strings so
 /// `flutter_math_fork` renders crisp KaTeX without failing on Bangla inside
 /// `$...$`, unbalanced `$`, double-escaped backslashes, unsupported macros,
 /// or legacy Symbol-font PUA glyphs.
 class LatexSanitizer {
   static final RegExp _banglaChar = RegExp(r'[\u0980-\u09FF]');
+  static final RegExp _banglaDigits = RegExp(
+      r"(?<![\u0980-\u09E5\u09F0-\u09FF][.,'’\s\-০-৯]{0,6})(?<![০-৯])[০-৯]+");
+  static final RegExp _onlySigns = RegExp(r'^[/(),.;:\[\]+=×√%\-]+$');
   static final RegExp _banglaTextMacro =
       RegExp(r'\\(?:text|mathrm|mathbf)\s*\{([^{}]*[\u0980-\u09FF][^{}]*)\}');
   static final RegExp _banglaRun =
@@ -18,8 +23,11 @@ class LatexSanitizer {
     r'\$|\\\(|\\\[|\*\*|\\(?:frac|sqrt|times|cdot|vec|hat|lim|int|sum|theta|lambda|omega|alpha|beta|gamma|Delta|pi|sin|cos|tan|text|mathrm|mathbb)\b',
   );
   static final RegExp _currencyDollar =
-      RegExp(r'\$\d[\d,]*(?:\.\d+)?(?:\s|$|[.,;?!])');
+      RegExp(r'\$\d[\d,]*(?:\.\d+)?(?:\s|$|[.,;?!](?!\d))');
   static final RegExp _thousands = RegExp(r',\d');
+
+  /// "$5!$" and "$1,00,000$" are numbers between marks, not amounts.
+  static final RegExp _numberEnd = RegExp(r'^[\d,.!?]*\$(?!\d)');
   static final RegExp _leakedOcrPrefix = RegExp(
     r'^Question\s+Number:\s*\d+\s*Question\s+Stem\s+with\s+LaTeX\s+Math\s+Expressions:\s*',
     caseSensitive: false,
@@ -28,14 +36,18 @@ class LatexSanitizer {
       RegExp(r'\uF06C(?=\s*=\s*[0-3](?:\s*,|\s*$))');
 
   /// Returns true if [raw] contains Markdown bold or any LaTeX math signal.
-  static bool needsRichRender(String raw) => _hasMathSignal.hasMatch(raw);
+  static bool needsRichRender(String raw) =>
+      _hasMathSignal.hasMatch(raw) || FormulaMarks.isNeeded(raw);
 
   /// A power typed as plain text: "x^7", "10^-3", "(a+b)^2", "x^{n}".
   static final RegExp _plainPower = RegExp(
-    r'(\d+|[A-Za-z]+|[)\]])\^'
-    r'(?:\{([+\-−]?[A-Za-z0-9]+)\}|\(([+\-−]?[A-Za-z0-9]+)\)|([+\-−]?\d+))'
+    r'(?<!_\w*)(\d+|[A-Za-z]+|[)\]])\^'
+    r'(?:\{([+\-−]?[A-Za-z0-9]+)\}|\(([+\-−]?[A-Za-z0-9]+)\)|([+\-−]?\d+)|([A-Za-z])(?![A-Za-z0-9(]))'
     r'(?!\d|\.\d|\^|/\d)',
   );
+
+  /// "a^b" may also be a sign of a program or of logic, "2^n" and "e^x" not.
+  static final RegExp _letterPower = RegExp(r'^(?:\d+|[)\]e])\^|\^[nmkxt]$');
   static final RegExp _digits = RegExp(r'^\d');
   static final RegExp _openPower = RegExp(r'\^[+\-−]?[({]?[A-Za-z0-9]*$');
   static final RegExp _openLetterPower = RegExp(r'\^[+\-−]?[({]?[A-Za-z]*$');
@@ -48,6 +60,10 @@ class LatexSanitizer {
     if (!raw.contains('^') || needsRichRender(raw)) {
       return [(text: raw, isTex: false)];
     }
+    return _powers(raw);
+  }
+
+  static List<({String text, bool isTex})> _powers(String raw) {
     final parts = <({String text, bool isTex})>[];
     var from = 0;
     for (final m in _plainPower.allMatches(raw)) {
@@ -62,8 +78,9 @@ class LatexSanitizer {
               ? _openLetterPower
               : _openBracketPower;
       if (open.hasMatch(before)) continue;
-      final power =
-          (m.group(2) ?? m.group(3) ?? m.group(4)!).replaceAll('−', '-');
+      if (m.group(5) != null && !_letterPower.hasMatch(m.group(0)!)) continue;
+      final power = (m.group(2) ?? m.group(3) ?? m.group(4) ?? m.group(5)!)
+          .replaceAll('−', '-');
       // Units stand upright: "cm^3", and the s of "m/s^2".
       final unit = letters &&
           (base.length > 1 ||
@@ -122,6 +139,9 @@ class LatexSanitizer {
     out = out.replaceAllMapped(_currencyDollar, (m) {
       final token = m.group(0)!;
       final restOfLine = out.substring(m.end).split('\n').first;
+      if (token.trimRight() == token && _numberEnd.hasMatch(restOfLine)) {
+        return token;
+      }
       // "$2,000" is an amount; "$2, \frac{1}{6}$" is a list of numbers.
       if (!_thousands.hasMatch(token) &&
           _hasImmediateClosingMathDollar(restOfLine)) {
@@ -133,21 +153,52 @@ class LatexSanitizer {
     // Fix missing opening '$' before raw LaTeX terminated by a single '$'
     // e.g. "\lim_{x\to 0}\frac{...}$ এর মান কত?" -> "$\lim_{x\to 0}\frac{...}$ এর মান কত?"
     final unescapedDollars = RegExp(r'(?<!\\)\$').allMatches(out).length;
-    if (unescapedDollars.isOdd) {
+    if (unescapedDollars.isOdd && unescapedDollars > 1) {
       out = out.replaceAllMapped(_unclosedLeadingTex, (m) {
         return '${m.group(1)}\$${m.group(2)}\$';
       });
     }
+    if (unescapedDollars == 1) out = _withoutLoneDollar(out);
+
+    // Formulas that were stored without their marks.
+    out = FormulaMarks.mark(out);
+
+    // "x^2" beside a formula that has its marks.
+    if (out.contains('^')) {
+      out = FormulaMarks.outside(
+          out,
+          (s) => !s.contains('^')
+              ? s
+              : [for (final p in _powers(s)) p.isTex ? '\$${p.text}\$' : p.text]
+                  .join()
+                  .replaceAll(r'$$', r'$ $'));
+    }
 
     // Split Bangla text out of $...$ math expressions because flutter_math_fork
     // cannot render Bengali Unicode characters inside KaTeX math mode.
-    out = out.replaceAllMapped(RegExp(r'(?<!\\)\$([^$\n]+?)(?<!\\)\$'), (m) {
-      final inner = m.group(1)!;
-      if (!_banglaChar.hasMatch(inner)) return m.group(0)!;
+    out = out.replaceAllMapped(
+        RegExp(r'\$\$[^$]+\$\$|(?<!\\)\$([^$\n]+?)(?<!\\)\$'), (m) {
+      final inner = m.group(1);
+      if (inner == null || !_banglaChar.hasMatch(inner)) return m.group(0)!;
       return _splitBanglaOutOfInlineMath(inner);
     });
 
-    return out;
+    return FormulaMarks.repair(out);
+  }
+
+  /// "= 2$" and "$x + 2y = 10" lost one mark of the pair. "$5" and "5$" are
+  /// amounts of money.
+  static String _withoutLoneDollar(String raw) {
+    final text = raw.trim();
+    final money = RegExp(r'^\$\s*\d|^[\d.,]+\s*\$$').hasMatch(text);
+    if (money && !text.contains('=') ||
+        !text.startsWith(r'$') && !text.endsWith(r'$')) {
+      return raw;
+    }
+    final rest = text.replaceAll(RegExp(r'(?<!\\)\$'), '').trim();
+    return rest.contains('{')
+        ? rest
+        : rest.replaceFirst(RegExp(r'^\}\s*'), '').trim();
   }
 
   static bool _hasImmediateClosingMathDollar(String restOfLine) {
@@ -166,14 +217,24 @@ class LatexSanitizer {
   static String _splitBanglaOutOfInlineMath(String inner) {
     // First unwrap \text{...বাংলা...} into plain Bangla segments.
     var s = inner.replaceAllMapped(_banglaTextMacro, (m) => ' ${m.group(1)} ');
+    // "(১১১১০)_২": digits belong to the formula, unless they are part of a
+    // note such as "[চ. বো. '০৯]".
+    if (s.contains(RegExp(r'[\\_^]'))) {
+      s = s.replaceAllMapped(
+          _banglaDigits,
+          (m) => String.fromCharCodes(
+              m.group(0)!.codeUnits.map((c) => c - 0x09E6 + 0x30)));
+      if (!_banglaChar.hasMatch(s)) return '\$${s.trim()}\$';
+    }
     final buffer = StringBuffer();
+    // A sign between two words needs no marks: "দূরত্ব / সময়".
+    String piece(String chunk) =>
+        _onlySigns.hasMatch(chunk) ? chunk : '\$$chunk\$';
     var cursor = 0;
     for (final m in _banglaRun.allMatches(s)) {
       if (m.start > cursor) {
         final mathChunk = s.substring(cursor, m.start).trim();
-        if (mathChunk.isNotEmpty) {
-          buffer.write('\$$mathChunk\$ ');
-        }
+        if (mathChunk.isNotEmpty) buffer.write('${piece(mathChunk)} ');
       }
       buffer.write('${m.group(0)!.trim()} ');
       cursor = m.end;
@@ -181,28 +242,63 @@ class LatexSanitizer {
     if (cursor < s.length) {
       final tail = s.substring(cursor).trim();
       if (tail.isNotEmpty) {
-        buffer.write('\$$tail\$');
+        buffer.write(piece(tail));
       }
     }
     return buffer.toString().trim();
   }
 
+  static final RegExp _ranInto = RegExp(
+      r'\\(mu|[Oo]mega|cdot|times|equiv|angle|triangle|uparrow|downarrow|rightarrow|pi|theta|alpha|beta|gamma|lambda|sigma|rho|Delta|circ|degree)'
+      r'(?!lti|tch|le|right|down|tail|(?:eq|[spq])(?![A-Za-z]))(?=[A-Za-z])');
+
+  /// "0.5\mum" is "0.5\mu m": the name ran into the letter after it.
+  static String apart(String tex) =>
+      tex.replaceAllMapped(_ranInto, (m) => '${m.group(0)} ');
+
+  static final RegExp _chemistry =
+      RegExp(r'\\ce\s*\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}');
+
+  /// flutter_math_fork has no chemistry commands: `\ce{H2O}` becomes
+  /// `\mathrm{H_{2}O}`.
+  static String _formulaOf(String chemistry) => chemistry
+      .replaceAllMapped(
+          RegExp(r'->\s*\[([^\]]*)\](?:\s*\[([^\]]*)\])?'),
+          (m) =>
+              ' \\xrightarrow${m.group(2) == null ? '' : '[${m.group(2)}]'}{${m.group(1)}} ')
+      .replaceAll('<=>', r' \rightleftharpoons ')
+      .replaceAll('->', r' \rightarrow ')
+      .replaceAllMapped(
+          RegExp(r'(?<=[A-Za-z)\]])\d+'), (m) => '_{${m.group(0)}}')
+      .replaceAllMapped(RegExp(r'\^(\d*[+\-])'), (m) => '^{${m.group(1)}}');
+
+  static final RegExp _hasPower =
+      RegExp(r'\^\s*(?:\{(?:[^{}]|\{[^{}]*\})*\}|[^{}\s\\])\s*$');
+
   /// Sanitizes a single TeX expression right before passing it to `Math.tex(...)`.
   static String sanitizeTexExpression(String tex) {
-    var out = normalizeGlyphs(tex).trim();
+    var out = apart(normalizeGlyphs(tex).trim())
+        .replaceAllMapped(_doubleEscapedCmd, (m) => '\\${m.group(1)}');
     out = out
-        .replaceAllMapped(_doubleEscapedCmd, (m) => '\\${m.group(1)}')
-        .replaceAll(r'\degree', r'^\circ')
-        .replaceAll('°', r'^\circ')
+        // "10^2 °C" has a power already.
+        .replaceAllMapped(
+            RegExp(r'\^?\s*(?:\\degree(?![A-Za-z])|°)'),
+            (m) => _hasPower.hasMatch(m.input.substring(0, m.start))
+                ? r'{}^{\circ}'
+                : r'^{\circ}')
+        .replaceAllMapped(
+            RegExp(r'\s\^\s*\{?\s*\\circ(?![A-Za-z])\s*\}?'),
+            (m) => _hasPower.hasMatch(m.input.substring(0, m.start))
+                ? r'{}^{\circ}'
+                : m.group(0)!)
+        .replaceAll(RegExp(r'\\AA(?![A-Za-z])'), r'\text{Å}')
+        .replaceAllMapped(
+            _chemistry, (m) => '\\mathrm{${_formulaOf(m.group(1)!)}}')
+        .replaceAll('->', r'\to ')
         .replaceAll(r'\implies', r'\Rightarrow')
         .replaceAll(r'\iff', r'\Leftrightarrow')
         .replaceAll(r'\rm ', r'\mathrm ')
         .replaceAll(r'\bf ', r'\mathbf ')
-        // \ce{H2O} -> \mathrm{H2O} (flutter_math_fork has no mhchem extension)
-        .replaceAllMapped(
-          RegExp(r'\\ce\s*\{([^{}]+)\}'),
-          (m) => '\\mathrm{${m.group(1)}}',
-        )
         // _{{x\to 0}} -> _{x\to 0}
         .replaceAllMapped(
           RegExp(r'([_^])\{\{([^{}]+)\}\}'),
@@ -210,66 +306,64 @@ class LatexSanitizer {
         )
         // Compact spaced exponents/subscripts like "y ^ { 2 }" -> "y^{2}"
         .replaceAllMapped(
-          RegExp(r'\s*([_^])\s*\{\s*([^{}]+?)\s*\}'),
+          RegExp(r'(?<!\\)\s*([_^])\s*\{\s*([^{}]+?)\s*\}'),
           (m) => '${m.group(1)}{${m.group(2)}}',
         );
     return out;
   }
 
+  static const _names = {
+    'times': '×', 'cdot': '·', 'div': '÷', 'pm': '±', 'mp': '∓', //
+    'neq': '≠', 'ne': '≠', 'leq': '≤', 'le': '≤', 'leqslant': '≤',
+    'geq': '≥', 'ge': '≥', 'geqslant': '≥', 'approx': '≈', 'equiv': '≡',
+    'sim': '~', 'propto': '∝', 'infty': '∞', 'to': '→', 'rightarrow': '→',
+    'longrightarrow': '→', 'xrightarrow': '→', 'leftarrow': '←',
+    'Rightarrow': '⇒', 'implies': '⇒', 'Leftrightarrow': '⇔', 'iff': '⇔',
+    'rightleftharpoons': '⇌', 'uparrow': '↑', 'downarrow': '↓', 'in': '∈',
+    'notin': '∉', 'int': '∫', 'sum': '∑', 'prod': '∏', 'surd': '√',
+    'sqrt': '√', 'circ': '°', 'degree': '°', 'angle': '∠', 'triangle': '△',
+    'therefore': '∴', 'because': '∵', 'perp': '⊥', 'parallel': '∥',
+    'cap': '∩', 'cup': '∪', 'subset': '⊂', 'subseteq': '⊆', 'supset': '⊃',
+    'setminus': '∖', 'emptyset': '∅', 'partial': '∂', 'nabla': '∇',
+    'ldots': '…', 'dots': '…', 'cdots': '…', 'bullet': '•', 'prime': '′',
+    'theta': 'θ', 'alpha': 'α', 'beta': 'β', 'gamma': 'γ', 'delta': 'δ',
+    'epsilon': 'ε', 'varepsilon': 'ε', 'eta': 'η', 'kappa': 'κ',
+    'lambda': 'λ', 'mu': 'μ', 'nu': 'ν', 'pi': 'π', 'rho': 'ρ', 'sigma': 'σ',
+    'tau': 'τ', 'phi': 'φ', 'varphi': 'φ', 'chi': 'χ', 'psi': 'ψ',
+    'omega': 'ω', 'Delta': 'Δ', 'Gamma': 'Γ', 'Lambda': 'Λ', 'Sigma': 'Σ',
+    'Phi': 'Φ', 'Psi': 'Ψ', 'Omega': 'Ω',
+  };
+
+  /// These only say how something looks.
+  static final RegExp _looks = RegExp(
+      r'^(?:[dt]?frac|left|right|[bB]igg?[lr]?|displaystyle|textstyle|limits|nolimits|hline|quad|qquad|boxed|fbox|underline|overline|rm|bf|it|ce|vec|hat|bar|dot|operatorname|(?:text|math)[a-z]*)$');
+
   /// Human-readable Unicode fallback if `Math.tex` still fails on malformed OCR TeX.
-  static String readableMathFallback(String tex) {
-    var out = normalizeGlyphs(tex).trim();
-    out = out
-        .replaceAllMapped(
-          RegExp(r'\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}'),
-          (m) => '(${m.group(1)})/(${m.group(2)})',
-        )
-        .replaceAllMapped(
-          RegExp(r'\\sqrt\s*\{([^{}]+)\}'),
-          (m) => '√(${m.group(1)})',
-        )
-        .replaceAllMapped(
-          RegExp(r'\\(?:text|mathrm|mathbf|mathbb|ce)\s*\{([^{}]+)\}'),
-          (m) => m.group(1)!,
-        )
-        .replaceAllMapped(
-          RegExp(r'\\(?:vec|hat|bar)\s*\{?([A-Za-z])\}?'),
-          (m) => m.group(1)!,
-        )
-        .replaceAll(r'\times', '×')
-        .replaceAll(r'\cdot', '·')
-        .replaceAll(r'\div', '÷')
-        .replaceAll(r'\pm', '±')
-        .replaceAll(r'\neq', '≠')
-        .replaceAll(r'\leq', '≤')
-        .replaceAll(r'\geq', '≥')
-        .replaceAll(r'\approx', '≈')
-        .replaceAll(r'\infty', '∞')
-        .replaceAll(r'\to', '→')
-        .replaceAll(r'\rightarrow', '→')
-        .replaceAll(r'\Rightarrow', '⇒')
-        .replaceAll(r'\implies', '⇒')
-        .replaceAll(r'\in', '∈')
-        .replaceAll(r'^\circ', '°')
-        .replaceAll(r'\degree', '°')
-        .replaceAll(r'\theta', 'θ')
-        .replaceAll(r'\alpha', 'α')
-        .replaceAll(r'\beta', 'β')
-        .replaceAll(r'\gamma', 'γ')
-        .replaceAll(r'\delta', 'δ')
-        .replaceAll(r'\Delta', 'Δ')
-        .replaceAll(r'\lambda', 'λ')
-        .replaceAll(r'\omega', 'ω')
-        .replaceAll(r'\Omega', 'Ω')
-        .replaceAll(r'\mu', 'μ')
-        .replaceAll(r'\sigma', 'σ')
-        .replaceAll(r'\pi', 'π')
-        .replaceAll(r'\phi', 'φ')
-        .replaceAll(r'\left', '')
-        .replaceAll(r'\right', '')
-        .replaceAll(r'\$', r'$')
-        .replaceAll('{', '')
-        .replaceAll('}', '');
-    return out;
-  }
+  static String readableMathFallback(String tex) => normalizeGlyphs(tex)
+      .trim()
+      .replaceAll(
+          RegExp(r'\\(?:begin|end)\s*\{[^{}]*\}(?:\{[lcr|\s]*\})?'), ' ')
+      .replaceAll(RegExp(r'\\\\'), '\n')
+      .replaceAll(RegExp(r'(?<!\\)&'), ' ')
+      .replaceAllMapped(
+        RegExp(r'\\[dt]?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}'),
+        (m) => '(${m.group(1)})/(${m.group(2)})',
+      )
+      .replaceAllMapped(
+        RegExp(r'\\sqrt\s*\{([^{}]+)\}'),
+        (m) => '√(${m.group(1)})',
+      )
+      .replaceAll(
+          RegExp(r'\^\s*\{?\s*\\(?:circ|degree)(?![A-Za-z])\s*\}?'), '°')
+      // Whole names: "\in" is not the beginning of "\int".
+      .replaceAllMapped(RegExp(r'\\([A-Za-z]+)'), (m) {
+        final name = m.group(1)!;
+        return _names[name] ?? (_looks.hasMatch(name) ? '' : name);
+      })
+      .replaceAll(RegExp(r'\\[,;:! ]'), ' ')
+      .replaceAll('\\', '')
+      .replaceAll('{', '')
+      .replaceAll('}', '')
+      .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+      .trim();
 }

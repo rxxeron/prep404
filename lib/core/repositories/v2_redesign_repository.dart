@@ -4,6 +4,7 @@ import '../models/locked_questions.dart';
 import '../network/resilient_api_client.dart';
 import '../services/cache_service.dart';
 import '../services/supabase_service.dart';
+import '../utils/question_clean.dart';
 
 class TodayGoal {
   final int dailyMinutes;
@@ -166,7 +167,7 @@ class DueReviewCard {
         Map<String, dynamic>.from(json['nextInDays'] as Map? ?? const {});
     return DueReviewCard(
       questionId: json['questionId']?.toString() ?? '',
-      stem: json['stem']?.toString() ?? 'Review question',
+      stem: QuestionClean.stem(json['stem']?.toString() ?? 'Review question'),
       passage: json['passage']?.toString(),
       answerText: json['answerText']?.toString() ?? '',
       explanation: json['explanation']?.toString() ?? '',
@@ -512,7 +513,8 @@ class V2RedesignRepository {
               if (answerText.isEmpty && opts is List && correctIdx != null) {
                 for (final opt in opts) {
                   if (opt is Map && (opt['pos'] as num?)?.toInt() == correctIdx) {
-                    answerText = opt['body']?.toString() ?? '';
+                    answerText =
+                        QuestionClean.option(opt['body']?.toString() ?? '');
                     break;
                   }
                 }
@@ -521,7 +523,9 @@ class V2RedesignRepository {
                     correctIdx < opts.length) {
                   final rawOpt = opts[correctIdx];
                   answerText = rawOpt is Map
-                      ? (rawOpt['body']?.toString() ?? rawOpt['text']?.toString() ?? '')
+                      ? QuestionClean.option(rawOpt['body']?.toString() ??
+                          rawOpt['text']?.toString() ??
+                          '')
                       : rawOpt.toString();
                 }
               }

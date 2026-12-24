@@ -60,7 +60,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     const expectedSubtitle = kIsWeb
-        ? 'Student Web App · app.prep404.app'
+        ? 'Student Web App'
         : 'Student Workspace · Prep404';
     expect(find.text(expectedSubtitle), findsOneWidget);
     expect(find.byType(RedesignBottomNav), findsNothing);

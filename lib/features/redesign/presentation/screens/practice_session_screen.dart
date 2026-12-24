@@ -9,6 +9,7 @@ import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/repositories/translation_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/utils/question_language.dart';
 import '../../../../core/widgets/jump_list.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
@@ -389,8 +390,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   }
 
   static String _letter(PracticeItem item, int pos) {
-    final bangla = RegExp('[\u0980-\u09FF]').hasMatch(item.stem);
-    final letters = bangla ? 'কখগঘঙচ' : 'ABCDEF';
+    final letters =
+        QuestionLanguage.isBangla(item.stem) ? 'কখগঘঙচ' : 'ABCDEF';
     return pos >= 1 && pos <= letters.length ? letters[pos - 1] : '$pos';
   }
 

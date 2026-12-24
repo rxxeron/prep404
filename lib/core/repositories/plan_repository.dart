@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../network/resilient_api_client.dart';
 import '../services/supabase_service.dart';
+import '../utils/question_clean.dart';
 
 /// How far someone is from the target in a subject, as the server says it.
 enum PlanLevel {
@@ -61,10 +62,13 @@ class StartQuestion {
   factory StartQuestion.fromJson(Map<String, dynamic> j) => StartQuestion(
         position: (j['position'] as num).toInt(),
         subjectCode: j['subjectCode'] as String? ?? '',
-        stem: j['stem'] as String? ?? '',
+        stem: QuestionClean.stem(j['stem'] as String? ?? ''),
         options: [
           for (final o in (j['options'] as List? ?? const []).whereType<Map>())
-            (pos: (o['pos'] as num).toInt(), body: o['body'] as String? ?? ''),
+            (
+              pos: (o['pos'] as num).toInt(),
+              body: QuestionClean.option(o['body'] as String? ?? '')
+            ),
         ],
       );
 }
@@ -289,10 +293,13 @@ class CheckQuestion {
 
   factory CheckQuestion.fromJson(Map<String, dynamic> j) => CheckQuestion(
         position: (j['position'] as num).toInt(),
-        stem: j['stem'] as String? ?? '',
+        stem: QuestionClean.stem(j['stem'] as String? ?? ''),
         options: [
           for (final o in (j['options'] as List? ?? const []).whereType<Map>())
-            (pos: (o['pos'] as num).toInt(), body: o['body'] as String? ?? ''),
+            (
+              pos: (o['pos'] as num).toInt(),
+              body: QuestionClean.option(o['body'] as String? ?? '')
+            ),
         ],
       );
 }

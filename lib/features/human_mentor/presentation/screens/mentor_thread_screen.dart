@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/human_mentor_repository.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/latex_sanitizer.dart';
 import '../../../../core/widgets/person_avatar.dart';
+import '../../../exam/presentation/widgets/katex_question_view.dart';
 import 'mentor_requests_screen.dart';
 import '../../../../core/widgets/page_width.dart';
 
@@ -169,7 +171,7 @@ class _MentorThreadScreenState extends State<MentorThreadScreen> {
                                   fontWeight: FontWeight.w600,
                                   color: mine ? colors.textSecondary : colors.deepPlum)),
                           const SizedBox(height: 4),
-                          SelectableText(m.body, style: TextStyle(color: colors.textPrimary, height: 1.4)),
+                          _MessageText(m.body),
                         ]),
                       );
                       return Row(
@@ -268,6 +270,26 @@ class _MentorHeader extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+/// Mentors write formulas between dollar signs, like the learner's questions.
+class _MessageText extends StatelessWidget {
+  final String body;
+  const _MessageText(this.body);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(color: context.colors.textPrimary, height: 1.4);
+    return LatexSanitizer.needsRichRender(body)
+        // Not the markdown view: a person's "- x" is a minus, not a list.
+        ? SelectionArea(
+            child: MathTextSpan(
+                text: body,
+                fontSize: 14,
+                color: context.colors.textPrimary,
+                height: 1.4))
+        : SelectableText(body, style: style);
   }
 }
 

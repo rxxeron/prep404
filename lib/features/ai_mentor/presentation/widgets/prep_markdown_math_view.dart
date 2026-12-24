@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/latex_sanitizer.dart';
+import '../../../../core/widgets/inline_formula.dart';
 
 /// Renders Markdown (headings, bold, italic, bullets, dividers) + LaTeX math
 /// (`$$...$$`, `\[...\]`, `$...$`, `\(...\)`) cleanly for Prep404 Bhaiya chat bubbles.
@@ -146,24 +147,12 @@ class PrepMarkdownMathView extends StatelessWidget {
     return result;
   }
 
-  Widget _inlineMathWidget(String rawTex, TextStyle style) {
-    final sanitized = LatexSanitizer.sanitizeTexExpression(rawTex);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Math.tex(
-          sanitized,
-          mathStyle: MathStyle.text,
-          textStyle: style,
-          onErrorFallback: (_) => Text(
-            LatexSanitizer.readableMathFallback(rawTex),
-            style: style,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _inlineMathWidget(String rawTex, TextStyle style,
+          {bool alone = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 1),
+        child: InlineFormula(rawTex, style: style, alone: alone),
+      );
 
   Widget _buildRichLine(String line, TextStyle style) {
     final spans = <InlineSpan>[];
@@ -190,7 +179,8 @@ class PrepMarkdownMathView extends StatelessWidget {
         spans.add(
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: _inlineMathWidget(inlineTex, style),
+            child: _inlineMathWidget(inlineTex, style,
+                alone: m.group(0) == line.trim()),
           ),
         );
       } else if (boldText != null) {

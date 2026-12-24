@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/repositories/translation_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
+import 'package:prep404/core/utils/question_language.dart';
 import 'package:prep404/core/widgets/translated_question.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_session_screen.dart';
 
@@ -10,19 +13,21 @@ import '../support/fake_v2_api.dart';
 
 const _route = 'POST /api/v2/ai/translations';
 
+(int, Object) translated(dynamic body) => (
+      200,
+      {
+        'to': body['to'],
+        'stem': 'অনুবাদ ${body['stem']}',
+        'options': [for (final o in body['options'] as List) 'বিকল্প $o'],
+      }
+    );
+
 void main() {
   late FakeV2Api api;
   setUp(() {
     api = learnerApi();
     TranslationRepository.instance = TranslationRepository(client: api);
-    api.routes[_route] = (body) => (
-          200,
-          {
-            'to': body['to'],
-            'stem': 'অনুবাদ ${body['stem']}',
-            'options': [for (final o in body['options'] as List) 'বিকল্প $o'],
-          }
-        );
+    api.routes[_route] = translated;
   });
 
   Iterable<FakeCall> calls() => api.of('POST', '/api/v2/ai/translations');
@@ -88,6 +93,107 @@ void main() {
       expect(find.textContaining(says), findsOneWidget, reason: '$status');
       expect(find.text('Question stem 1'), findsOneWidget);
     }
+  });
+
+  testWidgets('one that is still being made appears when it is done',
+      (tester) async {
+    await practice(tester);
+    var ready = false;
+    api.routes[_route] = (body) => ready
+        ? translated(body)
+        : (202, {'status': 'working', 'retryAfterMs': 4000});
+    await tester.tap(find.text('বাংলা').first);
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.textContaining('it will appear here'), findsOneWidget);
+    // The learner goes on: the question can be answered while it is made.
+    await tester.tap(find.text('wrong 1'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(calls().length, 2);
+    ready = true;
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('অনুবাদ Question stem 1'), findsOneWidget);
+    expect(find.textContaining('it will appear here'), findsNothing);
+    final asked = calls().length;
+    await tester.pump(const Duration(seconds: 20));
+    expect(calls(), hasLength(asked));
+  });
+
+  testWidgets('a lost connection does not end what the server goes on with',
+      (tester) async {
+    final repo = TranslationRepository.instance;
+    var turn = 0;
+    api.routes[_route] = (body) => switch (turn++) {
+          0 => (202, {'status': 'working'}),
+          1 => throw Exception('no connection'),
+          _ => translated(body),
+        };
+    unawaited(repo.show('What is force?', ['Mass'], to: 'bn'));
+    await tester.pump(const Duration(seconds: 12));
+    expect(
+        repo.shown('What is force?', ['Mass'])?.stem, 'অনুবাদ What is force?');
+    // At the first request it means that there is no connection at all.
+    turn = 1;
+    unawaited(repo.show('What is work?', ['Force'], to: 'bn'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.problem('What is work?', ['Force']),
+        TranslationProblem.unavailable);
+  });
+
+  test('formulas are sent with their marks', () async {
+    await TranslationRepository.instance
+        .show(r'Find \int \frac{dx}{x} quickly', ['It is zero'], to: 'bn');
+    expect(calls().single.body['stem'], r'Find $\int \frac{dx}{x}$ quickly');
+  });
+
+  test('the words decide which language a question is in', () {
+    String? other(String stem, [List<String> options = const ['৫', '৬']]) =>
+        QuestionLanguage.other(stem, options);
+    expect(other('What is the unit of force?'), 'bn');
+    expect(other('বলের একক কোনটি?'), 'en');
+    // English terms and chemical signs do not make it an English question.
+    expect(
+        other('সরল ছন্দিত স্পন্দন (Simple Harmonic Motion) এর শর্ত কী?'), 'en');
+    expect(other('NaOH + HCl → NaCl বিক্রিয়াটি কী ধরনের?'), 'en');
+    expect(other(r'$\text{NaOH}$ ও $HCl$ এর বিক্রিয়ায় কী হয়?'), 'en');
+    // A title in English, a sentence in Bangla.
+    expect(other("'The Fall of Hyperion' কাব্যটি কার লেখা?"), 'en');
+    expect(other("What's the unit of force in the 'বলের একক' system?"), 'bn');
+    expect(other('cos198° + sin432° + tan168° এর মান কত?'), 'en');
+    // Both languages are there already.
+    expect(
+        other('For a wavefront the phase of all points is '
+            '[তরঙ্গমুখের জন্য সকল বিন্দুর দশা]'),
+        isNull);
+    // A term in brackets is no translation, however long it is.
+    expect(
+        other('সরল ছন্দিত স্পন্দন (Simple Harmonic Motion or SHM) এর শর্ত কী?'),
+        'en');
+    // In both languages, but the options are not.
+    expect(
+        other(
+            'Which statement about force is correct? '
+            '[বল সম্পর্কে নিচের কোন বক্তব্যটি সঠিক?]',
+            [
+              'It changes the momentum of an object.',
+              'It is a scalar quantity.'
+            ]),
+        'bn');
+    // Nothing but a formula and one word.
+    expect(other(r'$\int x\,dx$ = কত?', [r'$x$', r'$x^2$']), isNull);
+    // The words may all be in the options.
+    expect(other(r'$F = ma$', ['ভর গুণ ত্বরণ', 'বলের একক']), 'en');
+  });
+
+  test('letters of the options follow the language of the question', () {
+    expect(QuestionLanguage.isBangla('বলের একক কোনটি?'), isTrue);
+    expect(QuestionLanguage.isBangla('What is the unit of force?'), isFalse);
+    expect(
+        QuestionLanguage.isBangla('For a wavefront the phase of all points is '
+            '[তরঙ্গমুখের জন্য সকল বিন্দুর দশা সমান থাকে]'),
+        isFalse);
   });
 
   testWidgets('Bangla goes to English; language questions have no button',
