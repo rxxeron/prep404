@@ -83,6 +83,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   bool _checking = false;
   bool _checkFailed = false;
   int? _goalMinutesMet;
+  int _streak = 0;
+  PandaAct? _pandaAct;
 
   PracticeItem get _item => _session!.items[_index];
   PracticeVerdict? get _verdict => _verdicts[_item.position];
@@ -188,8 +190,16 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
       if (!mounted) break;
       final today = await _repo.fetchToday();
       if (!mounted) break;
-      if (!today.isOfflineFallback && today.goal.met) {
-        setState(() => _goalMinutesMet = today.goal.dailyMinutes);
+      if (today.isOfflineFallback) continue;
+      setState(() => _streak = today.streak.current);
+      if (today.goal.met) {
+        setState(() {
+          _goalMinutesMet = today.goal.dailyMinutes;
+          // A flip for the session that met the goal, not for later ones.
+          if (Companion.isOn && Companion.firstTime('goal', today.day)) {
+            _pandaAct = PandaAct.react('goal_met');
+          }
+        });
         break;
       }
     }
@@ -313,6 +323,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
           topics: _topics,
           elapsed: Duration(milliseconds: _ms.values.fold(0, (a, b) => a + b)),
           goalMinutesMet: _goalMinutesMet,
+          streak: _streak,
+          pandaAct: _pandaAct,
           onFix: _fixMistakes,
           onBack: () => Navigator.of(context).pop(),
         ),

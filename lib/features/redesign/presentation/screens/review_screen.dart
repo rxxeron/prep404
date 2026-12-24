@@ -7,6 +7,8 @@ import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
+import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/live_panda.dart';
 import '../../learner_refresh.dart';
 import '../widgets/question_text.dart';
 
@@ -15,7 +17,15 @@ class ReviewScreen extends StatefulWidget {
   final List<DueReviewCard>? initialCards;
   final V2RedesignRepository? repository;
 
-  const ReviewScreen({super.key, this.initialCards, this.repository});
+  /// False while another tab or page covers this one.
+  final bool isInFront;
+
+  const ReviewScreen({
+    super.key,
+    this.initialCards,
+    this.repository,
+    this.isInFront = true,
+  });
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
@@ -135,7 +145,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     if (_cards.isEmpty || _index >= _cards.length) {
-      return _AllCaughtUpView(reviewedToday: _reviewedToday, onRefresh: _loadDue);
+      return _AllCaughtUpView(
+        reviewedToday: _reviewedToday,
+        onRefresh: _loadDue,
+        isInFront: widget.isInFront,
+      );
     }
 
     final card = _cards[_index];
@@ -326,29 +340,36 @@ class _RatingTile extends StatelessWidget {
   }
 }
 
-class _AllCaughtUpView extends StatelessWidget {
+class _AllCaughtUpView extends StatefulWidget {
   final int reviewedToday;
   final VoidCallback onRefresh;
+  final bool isInFront;
 
   const _AllCaughtUpView({
     required this.reviewedToday,
     required this.onRefresh,
+    required this.isInFront,
   });
+
+  @override
+  State<_AllCaughtUpView> createState() => _AllCaughtUpViewState();
+}
+
+class _AllCaughtUpViewState extends State<_AllCaughtUpView> {
+  /// This tab is built behind Home too; the panda loads when it is first seen.
+  late bool _opened = widget.isInFront;
+
+  @override
+  void didUpdateWidget(_AllCaughtUpView old) {
+    super.didUpdateWidget(old);
+    _opened = _opened || widget.isInFront;
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = RedesignColors.of(context);
-    return ListView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RedesignSpacing.s20,
-        vertical: RedesignSpacing.s16,
-      ),
-      children: [
-        Text(context.tr('Review', 'রিভিউ'),
-            style: RedesignTypography.displayH2(c.textPrimary)),
-        const SizedBox(height: RedesignSpacing.s32),
-        Center(
-          child: Container(
+    final reviewedToday = widget.reviewedToday;
+    final check = Container(
             width: 88,
             height: 88,
             decoration: BoxDecoration(
@@ -365,6 +386,27 @@ class _AllCaughtUpView extends StatelessWidget {
                 color: c.actionReview,
               ),
             ),
+          );
+    return ListView(
+      padding: const EdgeInsets.symmetric(
+        horizontal: RedesignSpacing.s20,
+        vertical: RedesignSpacing.s16,
+      ),
+      children: [
+        Text(context.tr('Review', 'রিভিউ'),
+            style: RedesignTypography.displayH2(c.textPrimary)),
+        const SizedBox(height: RedesignSpacing.s32),
+        Center(
+          child: ListenableBuilder(
+            listenable: Companion.changes,
+            builder: (context, _) => _opened && Companion.isOn
+                ? LivePanda(
+                    width: 190,
+                    active: widget.isInFront,
+                    day: const PandaDay.celebrating(),
+                    instead: check,
+                  )
+                : check,
           ),
         ).animate().scale(duration: 280.ms, curve: Curves.easeOutBack),
         const SizedBox(height: RedesignSpacing.s20),
@@ -391,7 +433,7 @@ class _AllCaughtUpView extends StatelessWidget {
         RedesignButton(
           label: context.tr('Check for more', 'আরও আছে কি দেখো'),
           variant: RedesignButtonVariant.secondary,
-          onPressed: onRefresh,
+          onPressed: widget.onRefresh,
         ),
       ],
     );
