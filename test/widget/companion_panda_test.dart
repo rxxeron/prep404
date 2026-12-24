@@ -80,6 +80,7 @@ void main() {
       );
 
   setUp(() {
+    AppBootstrapRepository().debugForget();
     remote(null);
     PandaTime.debugNow = () => DateTime(2026, 12, 25, 14);
     Companion.setShown(true);
@@ -239,6 +240,45 @@ void main() {
           'still/sleeping.webp',
           'still/sleeping/cap_night.webp'
         ]);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+
+    testWidgets('has the right sky after the device slept', (tester) async {
+      await withPictures(() async {
+        var now = DateTime(2026, 12, 25, 14);
+        PandaTime.debugNow = () => now;
+        String sky() => (tester
+                .widget<Image>(find
+                    .descendant(
+                        of: find.byType(PandaAtHome),
+                        matching: find.byType(Image))
+                    .first)
+                .image as NetworkImage)
+            .url
+            .split('/')
+            .last;
+        await show(tester);
+        expect(sky(), 'afternoon.webp');
+
+        // The clock moved on, the timers did not.
+        now = DateTime(2026, 12, 25, 21);
+        for (final s in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+        }
+        await tester.pump();
+        expect(sky(), 'night.webp');
+
+        // And without the app noticing that it was away.
+        now = DateTime(2026, 12, 26, 7);
+        await tester.pump(const Duration(minutes: 5));
+        await tester.pump();
+        expect(sky(), 'morning.webp');
         await tester.pumpWidget(const SizedBox());
       });
     });

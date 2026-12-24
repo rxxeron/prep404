@@ -28,7 +28,13 @@ class PandaAtHome extends StatefulWidget {
 }
 
 class _PandaAtHomeState extends State<PandaAtHome> {
+  /// A timer stands still while the device sleeps, so the clock is also read
+  /// on coming back and every few minutes.
+  static const _recheck = Duration(minutes: 5);
+
   Timer? _next;
+  late final AppLifecycleListener _back;
+  PandaTime _time = PandaTime.now;
 
   /// Without a panda there is no sky either, and the words get the space.
   bool _shown = true;
@@ -36,26 +42,28 @@ class _PandaAtHomeState extends State<PandaAtHome> {
   @override
   void initState() {
     super.initState();
-    _waitForNext();
+    _back = AppLifecycleListener(onResume: _readClock);
+    _readClock();
   }
 
-  void _waitForNext() {
-    _next = Timer(PandaTime.untilNext + const Duration(seconds: 1), () {
-      if (!mounted) return;
-      setState(() {});
-      _waitForNext();
-    });
+  void _readClock() {
+    _next?.cancel();
+    final time = PandaTime.now;
+    if (time != _time) setState(() => _time = time);
+    final wait = PandaTime.untilNext + const Duration(seconds: 1);
+    _next = Timer(wait < _recheck ? wait : _recheck, _readClock);
   }
 
   @override
   void dispose() {
     _next?.cancel();
+    _back.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final time = PandaTime.now;
+    final time = _time;
     return SizedBox(
       width: _shown ? widget.width : 0,
       child: Stack(alignment: Alignment.bottomCenter, children: [
