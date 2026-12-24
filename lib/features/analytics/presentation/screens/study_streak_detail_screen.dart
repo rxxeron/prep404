@@ -6,6 +6,9 @@ import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/live_panda.dart';
 import '../widgets/streak_calendar.dart';
 
 /// Representation of a distinct continuous study streak run
@@ -62,8 +65,17 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
   @override
   void initState() {
     super.initState();
+    Companion.changes.addListener(_pandaChanged);
     _loadStreakData();
   }
+
+  @override
+  void dispose() {
+    Companion.changes.removeListener(_pandaChanged);
+    super.dispose();
+  }
+
+  void _pandaChanged() => setState(() {});
 
   Future<void> _loadStreakData() async {
     final effectiveUid = widget.userId ?? SupabaseService().currentUser?.id;
@@ -128,6 +140,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               _weeklyDaysActive = weeklyActive;
             }
             _isLoading = false;
+            _showNewReward();
           });
           return;
         }
@@ -284,6 +297,7 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
         _streakHistory.clear();
         _streakHistory.addAll(periods);
         _isLoading = false;
+        _showNewReward();
       });
     }
   }
@@ -387,8 +401,29 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
     );
   }
 
-  // 1. Hero Flame Banner
+  /// What the panda is showing: the newest reward once when it is reached, and
+  /// any earned one when it is tapped.
+  PandaAct? _pandaAct;
+  bool _pandaIsLive = false;
+
+  int get _bestStreak =>
+      _highestStreak > _currentStreak ? _highestStreak : _currentStreak;
+
+  void _showReward(PandaReward reward) =>
+      setState(() => _pandaAct = reward.act);
+
+  void _showNewReward() {
+    final newest = PandaReward.newest(_bestStreak);
+    if (newest != null &&
+        Companion.isOn &&
+        Companion.firstTime('reward', newest.days)) {
+      _pandaAct = newest.act;
+    }
+  }
+
+  // 1. Hero Banner: the panda, or the flame when the panda is off
   Widget _buildHeroFlameBanner(AppColors colors) {
+    final newest = PandaReward.newest(_bestStreak);
     final statusText = _currentStreak > 0
         ? '$_currentStreak ${_currentStreak == 1 ? "Day" : "Days"} Study Streak!'
         : '0 Days Study Streak';
@@ -425,25 +460,17 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
       ),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
-                  blurRadius: 18,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.local_fire_department_rounded,
-              color: Color(0xFFF97316),
-              size: 44,
-            ),
-          ),
+          if (Companion.isOn)
+            LivePanda(
+              width: 138,
+              day: PandaDay.celebrating(streak: _bestStreak),
+              act: _pandaAct,
+              onTap: newest == null ? null : () => _showReward(newest),
+              onLive: (live) => setState(() => _pandaIsLive = live),
+              instead: _flame(),
+            )
+          else
+            _flame(),
           const SizedBox(height: 12),
           Text(
             statusText,
@@ -465,6 +492,24 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
               height: 1.35,
             ),
           ),
+          if (newest != null && Companion.isOn) ...[
+            const SizedBox(height: 6),
+            Text(
+              _pandaIsLive
+                  ? context.tr(
+                      'Your panda’s newest: ${newest.en}. Tap the panda to see it.',
+                      'পান্ডার নতুন: ${newest.bn}। দেখতে পান্ডাকে ছুঁয়ে দাও।')
+                  : context.tr('Your panda’s newest: ${newest.en}.',
+                      'পান্ডার নতুন: ${newest.bn}।'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF542747),
+                height: 1.35,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -485,6 +530,26 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
       ),
     );
   }
+
+  Widget _flame() => Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
+                  blurRadius: 18,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.local_fire_department_rounded,
+              color: Color(0xFFF97316),
+              size: 44,
+            ),
+          );
 
   // 2. 6-Scoreboard Individual Metrics Grid
   Widget _buildMetricsScoreboard(AppColors colors) {
@@ -1114,6 +1179,9 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
             final targetDays = m['days'] as int;
             final isAchieved = _highestStreak >= targetDays;
             final progress = (_currentStreak / targetDays).clamp(0.0, 1.0);
+            final reward = Companion.isOn
+                ? PandaReward.all.where((r) => r.days == targetDays).firstOrNull
+                : null;
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -1173,6 +1241,15 @@ class _StudyStreakDetailScreenState extends State<StudyStreakDetailScreen> {
                             ),
                           ],
                         ),
+                        if (reward != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            context.tr('Your panda gets: ${reward.en}',
+                                'পান্ডা পাবে: ${reward.bn}'),
+                            style: TextStyle(
+                                fontSize: 11.5, color: colors.textSecondary),
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(3),

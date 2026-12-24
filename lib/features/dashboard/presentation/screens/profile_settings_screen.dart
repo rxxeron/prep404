@@ -6,6 +6,7 @@ import '../../../../core/services/analytics_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/repositories/app_bootstrap_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import 'learner_support_screen.dart';
 import 'account_info_screen.dart';
@@ -25,6 +26,7 @@ import '../../../../core/services/api_client.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../companion/data/companion.dart';
+import '../../../companion/presentation/panda_tour.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/app_language_menu_button.dart';
 import '../../../onboarding/presentation/screens/onboarding_flow_screen.dart';
@@ -978,6 +980,22 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                   () => Companion.setShown(!Companion.shown)),
                             ),
                             _buildDivider(colors),
+                            // The tour is about the new Home.
+                            if (Companion.shown &&
+                                !AppBootstrapRepository().useClassicLayout) ...[
+                              _buildMenuItem(
+                                colors: colors,
+                                iconContainerColor: const Color(0xFFFFF3E6),
+                                iconColor: const Color(0xFF542747),
+                                icon: Icons.tour_rounded,
+                                title: context.tr('Take the tour', 'ঘুরে দেখো'),
+                                onTap: () {
+                                  PandaTour.asked.value = true;
+                                  context.go(AppRoutes.dashboardHome);
+                                },
+                              ),
+                              _buildDivider(colors),
+                            ],
                         ]),
                 ),
                 _buildMenuItem(
