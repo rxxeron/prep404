@@ -14,7 +14,15 @@ class PandaFrame extends StatefulWidget {
   final void Function(PandaSend send) onOpen;
   final void Function(Map<String, dynamic> message) onMessage;
 
-  const PandaFrame({super.key, required this.onOpen, required this.onMessage});
+  /// The panda's own screen: with its room, and it feels touches itself.
+  final bool inRoom;
+
+  const PandaFrame({
+    super.key,
+    required this.onOpen,
+    required this.onMessage,
+    this.inRoom = false,
+  });
 
   @override
   State<PandaFrame> createState() => _PandaFrameState();
@@ -54,7 +62,7 @@ class _PandaFrameState extends State<PandaFrame> {
         tagName: 'iframe',
         onElementCreated: (element) {
           _frame = (element as web.HTMLIFrameElement)
-            ..src = '${Companion.baseUrl}/companion.html'
+            ..src = Companion.pageUrl(inRoom: widget.inRoom)
             ..title = 'Panda'
             ..tabIndex = -1
             ..setAttribute('sandbox', 'allow-scripts allow-same-origin')
@@ -65,7 +73,7 @@ class _PandaFrameState extends State<PandaFrame> {
             ..height = '100%'
             ..background = 'transparent'
             ..colorScheme = 'normal'
-            ..pointerEvents = 'none';
+            ..pointerEvents = widget.inRoom ? 'auto' : 'none';
         },
       );
 }

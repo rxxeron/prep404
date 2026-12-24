@@ -15,6 +15,7 @@ import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
+import '../../../companion/presentation/panda_room_screen.dart';
 import '../../../dashboard/presentation/learner_shell_sync.dart';
 import '../../learner_refresh.dart';
 import 'adaptive_plan_screen.dart';
@@ -255,6 +256,8 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                 onEditTargets: () =>
                     context.push(AppRoutes.onboarding, extra: profile),
                 onOpenStreak: () => context.push(AppRoutes.streakModal),
+                onOpenPanda: () => PandaRoomScreen.open(context,
+                    repository: widget.repository),
                 isInFront: inFront && _branch == 0 && _tab == 0,
                 actions: desktop
                     ? const []
