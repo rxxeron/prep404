@@ -529,9 +529,11 @@ final appRouterProvider =
                   // The plan is made a moment after the last answer.
                   LearnerRefresh.bump();
                   context.go(AppRoutes.dashboardPlan);
-                } else if (context.canPop()) {
+                } else if (state.uri.queryParameters['first'] != '1' &&
+                    context.canPop()) {
                   context.pop();
                 } else {
+                  // After onboarding only the entry splash is underneath.
                   context.go(AppRoutes.dashboard);
                 }
               },

@@ -174,4 +174,33 @@ void main() {
     expect(find.text('There is no starting test for your universities yet.'),
         findsOneWidget);
   });
+
+  testWidgets('Back leads on to Home when the test follows onboarding',
+      (tester) async {
+    final done = await _pump(tester, _api(), first: true);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(done, [false]);
+  });
+
+  testWidgets('missing topic names are not called "no weak topic"',
+      (tester) async {
+    final api = _api(open: _state(1));
+    final tree = api.routes.remove('GET /api/v2/curriculum/tree')!;
+    await _pump(tester, api);
+    if (find.text('Go on: 1 of 2 done').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Go on: 1 of 2 done'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('I don’t know'));
+    await tester.pumpAndSettle();
+    expect(find.text('This is where you start'), findsOneWidget);
+    expect(find.text('No weak topic showed up'), findsNothing);
+    expect(find.text('Couldn’t load the topic names'), findsOneWidget);
+
+    api.routes['GET /api/v2/curriculum/tree'] = tree;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vectors'), findsOneWidget);
+  });
 }

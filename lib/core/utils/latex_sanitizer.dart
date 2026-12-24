@@ -102,7 +102,8 @@ class LatexSanitizer {
     final idx = restOfLine.indexOf(r'$');
     if (idx <= 0) return false;
     final prev = restOfLine[idx - 1];
-    if (prev == r'\' || prev.trim().isEmpty) return false;
+    // After a bracket a formula starts: "$2, or ($x$)" is a price first.
+    if (r'\([{'.contains(prev) || prev.trim().isEmpty) return false;
     if (idx + 1 < restOfLine.length &&
         RegExp(r'\d').hasMatch(restOfLine[idx + 1])) {
       return false;

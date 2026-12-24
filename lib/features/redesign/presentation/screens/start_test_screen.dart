@@ -87,12 +87,21 @@ class _StartTestScreenState extends State<StartTestScreen> {
       _exams = exams;
       _open = open;
       _picked = exams?.length == 1 ? exams!.first.code : null;
-      _topics = {for (final t in topics ?? const <CurriculumTopic>[]) t.id: t};
-      _subjects = {
-        for (final t in topics ?? const <CurriculumTopic>[])
-          t.subjectCode: t.subjectName
-      };
+      _names(topics);
     });
+  }
+
+  void _names(List<CurriculumTopic>? topics) {
+    if (topics == null) return;
+    _topics = {for (final t in topics) t.id: t};
+    _subjects = {for (final t in topics) t.subjectCode: t.subjectName};
+  }
+
+  /// The names of the topics did not come: the result is there, so only they
+  /// are asked for again.
+  Future<void> _loadNames() async {
+    final topics = await _insights.fetchCurriculum();
+    if (mounted) setState(() => _names(topics));
   }
 
   void _show(StartTest? test) {
@@ -140,41 +149,49 @@ class _StartTestScreenState extends State<StartTestScreen> {
     final c = RedesignColors.of(context);
     final test = _test;
     final asking = test?.question != null;
-    return Scaffold(
-      backgroundColor: c.bgPage,
-      appBar: AppBar(
+    return PopScope(
+      // After onboarding there is nothing to go back to: Back leads to Home.
+      canPop: !widget.afterOnboarding,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) widget.onDone(false);
+      },
+      child: Scaffold(
         backgroundColor: c.bgPage,
-        surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: false,
-        title: Text(
-            asking
-                ? _subject(test!.question!.subjectCode)
-                : context.tr('Find your starting point', 'শুরুটা কোথায়, দেখো'),
-            style: RedesignTypography.displayH3(c.textPrimary)),
-        actions: [
-          if (test?.result == null)
-            TextButton(
-              onPressed: () => widget.onDone(false),
-              child: Text(
-                  asking
-                      ? context.tr('Pause', 'থামাও')
-                      : context.tr('Skip for now', 'এখন না'),
-                  style: RedesignTypography.labelButton(c.textBrand)),
+        appBar: AppBar(
+          backgroundColor: c.bgPage,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          title: Text(
+              asking
+                  ? _subject(test!.question!.subjectCode)
+                  : context.tr(
+                      'Find your starting point', 'শুরুটা কোথায়, দেখো'),
+              style: RedesignTypography.displayH3(c.textPrimary)),
+          actions: [
+            if (test?.result == null)
+              TextButton(
+                onPressed: () => widget.onDone(false),
+                child: Text(
+                    asking
+                        ? context.tr('Pause', 'থামাও')
+                        : context.tr('Skip for now', 'এখন না'),
+                    style: RedesignTypography.labelButton(c.textBrand)),
+              ),
+            const SizedBox(width: RedesignSpacing.s8),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: _loading
+                  ? const PrepPageSkeleton()
+                  : test?.result != null
+                      ? _result(c, test!)
+                      : asking
+                          ? _question(c, test!)
+                          : _intro(c),
             ),
-          const SizedBox(width: RedesignSpacing.s8),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: _loading
-                ? const PrepPageSkeleton()
-                : test?.result != null
-                    ? _result(c, test!)
-                    : asking
-                        ? _question(c, test!)
-                        : _intro(c),
           ),
         ),
       ),
@@ -448,8 +465,7 @@ class _StartTestScreenState extends State<StartTestScreen> {
             padding: const EdgeInsets.all(RedesignSpacing.s20),
             children: [
               Text(
-                  context.tr('This is where you start',
-                      'এখান থেকে তোমার শুরু'),
+                  context.tr('This is where you start', 'এখান থেকে তোমার শুরু'),
                   style: RedesignTypography.displayH2(c.textPrimary)),
               const SizedBox(height: RedesignSpacing.s4),
               Text(
@@ -463,12 +479,22 @@ class _StartTestScreenState extends State<StartTestScreen> {
               ]),
               const SizedBox(height: RedesignSpacing.s24),
               Text(
-                  weak.isEmpty
+                  r.weakTopics.isEmpty
                       ? context.tr('No weak topic showed up',
                           'কোনো দুর্বল টপিক পাওয়া যায়নি')
-                      : context.tr('Topics to work on', 'যে টপিকে কাজ করতে হবে'),
+                      : context.tr(
+                          'Topics to work on', 'যে টপিকে কাজ করতে হবে'),
                   style: RedesignTypography.displayH3(c.textPrimary)),
               const SizedBox(height: RedesignSpacing.s12),
+              if (weak.isEmpty && r.weakTopics.isNotEmpty)
+                RedesignRetry(
+                  title: context.tr('Couldn’t load the topic names',
+                      'টপিকের নামগুলো লোড করা গেল না'),
+                  message: context.tr(
+                      'Your result is saved.', 'তোমার ফলাফল সেভ হয়েছে।'),
+                  action: context.tr('Try again', 'আবার চেষ্টা করো'),
+                  onRetry: _loadNames,
+                ),
               if (weak.isNotEmpty)
                 card([
                   for (final (i, (topic, t)) in weak.indexed) ...[
@@ -489,8 +515,7 @@ class _StartTestScreenState extends State<StartTestScreen> {
                           ),
                         ),
                         Text('${t.right}/${t.asked}',
-                            style:
-                                RedesignTypography.labelButton(c.errorText)),
+                            style: RedesignTypography.labelButton(c.errorText)),
                       ],
                     ),
                   ],

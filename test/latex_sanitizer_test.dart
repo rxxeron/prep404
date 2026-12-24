@@ -82,4 +82,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  test('a price before a formula in brackets stays a price', () {
+    expect(LatexSanitizer.preprocessDocument(r'Price is $2, or ($x$).'),
+        r'Price is \$2, or ($x$).');
+    expect(LatexSanitizer.preprocessDocument(r'Pick $2, 10$ now'),
+        r'Pick $2, 10$ now');
+  });
 }

@@ -122,6 +122,16 @@ void main() {
       expect(find.byType(AboutUsScreen), findsOneWidget);
     });
 
+    testWidgets('without a starting test, onboarding ends on Home',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(createTestApp(
+          initialLocation: '${AppRoutes.startTest}?first=1'));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.byType(MainDashboardScreen), findsOneWidget);
+    });
+
     testWidgets('navigates to /exams/catalog directly via GoRouter',
         (WidgetTester tester) async {
       await tester.pumpWidget(
