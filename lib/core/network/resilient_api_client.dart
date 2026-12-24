@@ -13,6 +13,12 @@ class ResilientApiClient {
 
   final http.Client _client = http.Client();
 
+  /// How long a request may take unless its caller says otherwise. A phone on
+  /// a weak connection, or a busy server, needs more than the 4 seconds this
+  /// once was: the page then said it could not load while the answer was on
+  /// its way. No connection at all still fails at once.
+  static const patience = Duration(seconds: 15);
+
   /// Global notifiers for app-wide reactive state management
   /// True after a sign-in ended without the learner logging out; the sign-in page says so.
   static final ValueNotifier<bool> sessionExpiredNotifier = ValueNotifier<bool>(false);
@@ -66,7 +72,7 @@ class ResilientApiClient {
   Future<http.Response?> getWithFallback(
     String endpointPath, {
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 4),
+    Duration timeout = patience,
   }) async {
     final cleanPath = endpointPath.startsWith('/') ? endpointPath : '/$endpointPath';
     final candidateHosts = AppConfig.candidateApiHosts;
@@ -102,7 +108,7 @@ class ResilientApiClient {
     String endpointPath, {
     Object? body,
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 5),
+    Duration timeout = patience,
     bool keepServerError = false,
   }) async {
     final cleanPath = endpointPath.startsWith('/') ? endpointPath : '/$endpointPath';
@@ -140,7 +146,7 @@ class ResilientApiClient {
     String endpointPath, {
     Object? body,
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 5),
+    Duration timeout = patience,
   }) async {
     final cleanPath =
         endpointPath.startsWith('/') ? endpointPath : '/$endpointPath';
@@ -175,7 +181,7 @@ class ResilientApiClient {
   Future<http.Response?> deleteWithFallback(
     String endpointPath, {
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 5),
+    Duration timeout = patience,
   }) async {
     final cleanPath =
         endpointPath.startsWith('/') ? endpointPath : '/$endpointPath';

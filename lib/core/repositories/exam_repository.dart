@@ -175,7 +175,6 @@ class ExamRepository {
       final res = await ResilientApiClient().getWithFallback(
         '/api/v2/exams/${Uri.encodeComponent(examId)}/leaderboard',
         headers: _appAuthHeaders,
-        timeout: const Duration(seconds: 4),
       );
       final data = res?.statusCode == 200 ? _tryDecodeResponse(res!.body) : null;
       if (data == null) return activeExam;
