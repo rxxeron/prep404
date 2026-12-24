@@ -32,9 +32,14 @@ class PracticeRequest {
   PracticeRequest.mixed(List<int> topicIds, String title, {int size = 10})
       : this._(title, {'mode': 'mixed', 'topicIds': topicIds, 'size': size});
 
-  /// Exact questions, for fixing mistakes.
+  /// Fixing mistakes: the server gives a new question on the same topic for
+  /// each of these.
   PracticeRequest.questions(List<String> questionIds, String title)
-      : this._(title, {'mode': 'vault', 'questionIds': questionIds});
+      : this._(title, {
+          'mode': 'vault',
+          'questionIds': questionIds,
+          'newQuestions': true
+        });
 
   /// The whole paper of an exam that is over.
   PracticeRequest.paper(String examId, String title)

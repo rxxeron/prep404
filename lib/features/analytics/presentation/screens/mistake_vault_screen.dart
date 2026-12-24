@@ -85,8 +85,8 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
     });
   }
 
-  /// Practises the missed questions themselves: a right answer takes the
-  /// question out of the vault.
+  /// Practises the topic with new questions, one for each missed one, so that
+  /// remembering an answer is not enough. A right answer clears a mistake.
   Future<void> _practiseTopic(Map<String, dynamic> topic) async {
     final topicId = topic['topicId'];
     if (topicId == null) return;
@@ -116,6 +116,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
           request: {
             'mode': 'vault',
             'questionIds': ids.take(_practiceSize).toList(),
+            'newQuestions': true,
           },
         ),
       ),
@@ -500,7 +501,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'You made $wrongCount mistakes and skipped $skippedCount questions here. Practise them again: each one you get right leaves your vault.',
+                        'You made $wrongCount mistakes and skipped $skippedCount questions here. You will get new questions on this topic: each one you get right clears one of these.',
                         style: TextStyle(
                           fontSize: 11.5,
                           height: 1.4,
@@ -531,7 +532,7 @@ class _MistakeVaultScreenState extends State<MistakeVaultScreen>
                   label: Text(
                     isOptimizing
                         ? 'Opening…'
-                        : 'Practise These (${(wrongCount + skippedCount).clamp(1, _practiceSize)})',
+                        : 'Practise New Questions (${(wrongCount + skippedCount).clamp(1, _practiceSize)})',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
