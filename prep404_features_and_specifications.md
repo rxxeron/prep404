@@ -1254,3 +1254,4 @@ The default signed-in layout (`RedesignAppShell`) combines the original home pag
   - **Mentor Sessions**: `GET /api/v2/management/mentor/requests?mine=true` without a status returns every session the mentor still holds, answered ones included. Items carry `own`: a mentor cannot take their own question. `stats.my_active` counts claimed and answered sessions.
   - **Portal Look**: The staff and mentor portals have one light look on every device, and their phone bar shows icons.
   - **Loading States**: A page that is loading shows its outline (`PrepPageSkeleton`, `PrepInlineSkeleton`), not a spinner on an empty screen, and announces "Loading" to screen readers. A button shows its own progress and cannot be pressed twice. Longer steps say what is happening.
+- **Reading and cloze questions** (`widgets/passage_box.dart`): when the server sends the text a question is about (`passage`), practice and review show it above the question; it can be folded away.

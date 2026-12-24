@@ -153,6 +153,41 @@ void main() {
       expect(find.text('8 cards to review'), findsOneWidget);
     });
 
+    testWidgets('the next card shows its text, also after one was folded away',
+        (tester) async {
+      DueReviewCard card(int n) => DueReviewCard(
+            questionId: '00000000-0000-0000-0000-00000000000$n',
+            stem: 'Question $n',
+            answerText: 'Answer $n',
+            explanation: 'Because',
+            sourceLabel: 'FROM YOUR MISTAKES',
+            nextInDays: const {'forgot': 0, 'hard': 2, 'good': 5, 'easy': 12},
+            passage: 'Text number $n',
+          );
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: ReviewScreen(
+            initialCards: [card(1), card(2)],
+            repository: _FakeReviewRepo(),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Text number 1'), findsOneWidget);
+
+      await tester.tap(find.text('Read this first'));
+      await tester.pump();
+      await tester.tap(find.text('Show answer'));
+      await tester.pump();
+      expect(find.text('Text number 1'), findsNothing,
+          reason: 'it stays folded while the answer is read');
+
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Text number 2'), findsOneWidget);
+    });
+
     testWidgets('ReviewScreen reveals answer and transitions to caught-up state',
         (tester) async {
       const cards = [
