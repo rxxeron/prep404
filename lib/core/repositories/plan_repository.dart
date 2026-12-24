@@ -216,6 +216,149 @@ class PlanMilestone {
   }
 }
 
+enum StageState { building, ready, done, needsReview }
+
+/// Which check a milestone is at. [testOut] is the longer one to skip ahead.
+enum CheckMode {
+  check,
+  testOut,
+  recheck,
+  recovery;
+
+  static CheckMode? parse(Object? v) => switch (v) {
+        'check' => check,
+        'test_out' => testOut,
+        'recheck' => recheck,
+        'recovery' => recovery,
+        _ => null,
+      };
+}
+
+/// A milestone staff approved for this exam: some topics to prove, then a check.
+class PlanStage {
+  final String id;
+  final String title;
+  final String titleBn;
+  final StageState state;
+  final CheckMode? check;
+  final int topics;
+
+  /// Topics that still have to be proven, or that slipped.
+  final List<int> openTopics;
+
+  const PlanStage({
+    required this.id,
+    required this.title,
+    required this.titleBn,
+    required this.state,
+    required this.check,
+    required this.topics,
+    required this.openTopics,
+  });
+
+  factory PlanStage.fromJson(Map<String, dynamic> j) {
+    final title = j['title'] is Map ? j['title'] as Map : const {};
+    final topics = (j['topics'] as List? ?? const []).whereType<Map>();
+    return PlanStage(
+      id: j['id'] as String,
+      title: title['en'] as String? ?? '',
+      titleBn: title['bn'] as String? ?? '',
+      state: switch (j['state']) {
+        'ready' => StageState.ready,
+        'done' => StageState.done,
+        'needs_review' => StageState.needsReview,
+        _ => StageState.building,
+      },
+      check: CheckMode.parse(j['check']),
+      topics: topics.length,
+      openTopics: [
+        for (final t in topics)
+          if (t['open'] == true) (t['topicId'] as num).toInt(),
+      ],
+    );
+  }
+}
+
+class CheckQuestion {
+  final int position;
+  final String stem;
+  final List<({int pos, String body})> options;
+
+  const CheckQuestion(
+      {required this.position, required this.stem, required this.options});
+
+  factory CheckQuestion.fromJson(Map<String, dynamic> j) => CheckQuestion(
+        position: (j['position'] as num).toInt(),
+        stem: j['stem'] as String? ?? '',
+        options: [
+          for (final o in (j['options'] as List? ?? const []).whereType<Map>())
+            (pos: (o['pos'] as num).toInt(), body: o['body'] as String? ?? ''),
+        ],
+      );
+}
+
+/// A milestone check: questions with a deadline, or the result.
+class MilestoneCheck {
+  final String id;
+  final String stageId;
+  final CheckMode mode;
+  final Duration time;
+  final DateTime deadline;
+  final List<CheckQuestion> questions;
+  final bool isOver;
+
+  /// Answered too fast to count: it can be taken again.
+  final bool isVoid;
+  final bool passed;
+  final List<({int topicId, int asked, int right})> topics;
+  final List<int> weakTopics;
+
+  const MilestoneCheck({
+    required this.id,
+    required this.stageId,
+    required this.mode,
+    required this.time,
+    required this.deadline,
+    required this.questions,
+    required this.isOver,
+    required this.isVoid,
+    required this.passed,
+    required this.topics,
+    required this.weakTopics,
+  });
+
+  factory MilestoneCheck.fromJson(Map<String, dynamic> j) {
+    final result = j['result'] is Map ? j['result'] as Map : const {};
+    final deadline = DateTime.parse(j['deadlineAt'] as String);
+    int whole(Object? v) => (v as num?)?.toInt() ?? 0;
+    return MilestoneCheck(
+      id: j['checkId'] as String,
+      stageId: j['milestoneId'] as String? ?? '',
+      mode: CheckMode.parse(j['mode']) ?? CheckMode.check,
+      time: deadline.difference(DateTime.parse(j['startedAt'] as String)),
+      deadline: deadline,
+      questions: [
+        for (final i in (j['items'] as List? ?? const []).whereType<Map>())
+          CheckQuestion.fromJson(Map<String, dynamic>.from(i)),
+      ],
+      isOver: j['status'] != 'open',
+      isVoid: j['status'] == 'void',
+      passed: result['passed'] == true,
+      topics: [
+        for (final t in (result['topics'] as List? ?? const []).whereType<Map>())
+          (
+            topicId: whole(t['topicId']),
+            asked: whole(t['asked']),
+            right: whole(t['right'])
+          ),
+      ],
+      weakTopics: [
+        for (final t in (result['weakTopics'] as List? ?? const [])) whole(t),
+      ],
+    );
+  }
+}
+
 /// What to work on for one exam, most to win first (GET /api/v2/me/plan).
 class LearnerPlan {
   final String examCode;
@@ -224,6 +367,9 @@ class LearnerPlan {
   final double target;
   final List<SubjectResult> subjects;
   final List<PlanMilestone> milestones;
+
+  /// The exam's milestones; empty until staff approved them.
+  final List<PlanStage> stages;
 
   /// Topics that come after the ones listed.
   final int later;
@@ -235,6 +381,7 @@ class LearnerPlan {
     required this.target,
     required this.subjects,
     required this.milestones,
+    this.stages = const [],
     required this.later,
   });
 
@@ -251,6 +398,10 @@ class LearnerPlan {
           for (final m
               in (j['milestones'] as List? ?? const []).whereType<Map>())
             PlanMilestone.fromJson(Map<String, dynamic>.from(m)),
+        ],
+        stages: [
+          for (final s in (j['stages'] as List? ?? const []).whereType<Map>())
+            PlanStage.fromJson(Map<String, dynamic>.from(s)),
         ],
         later: (j['later'] as num?)?.toInt() ?? 0,
       );
@@ -335,6 +486,40 @@ class PlanRepository {
           body: jsonEncode({'chosen': chosen, 'ms': ms}),
           timeout: _patience));
       return j == null ? null : StartTest.fromJson(j);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Starts the check this milestone is at, or gives back the open one. When
+  /// the server refuses, [refused] is its reason; both null: no connection.
+  Future<({MilestoneCheck? check, String? refused})> startCheck(
+      String examCode, String stageId) async {
+    try {
+      final res = await _client.postWithFallback('/api/v2/milestone-checks',
+          headers: _headers(),
+          body: jsonEncode({'blueprintCode': examCode, 'milestoneId': stageId}),
+          timeout: _patience);
+      final j = _json(res);
+      if (j != null) return (check: MilestoneCheck.fromJson(j), refused: null);
+      if (res != null && res.statusCode >= 400 && res.statusCode < 500) {
+        final e = jsonDecode(res.body);
+        return (check: null, refused: e is Map ? '${e['error']}' : 'refused');
+      }
+    } catch (_) {}
+    return (check: null, refused: null);
+  }
+
+  /// One answer per question in order, 0 for none. Sending again is safe.
+  Future<MilestoneCheck?> submitCheck(
+      String id, List<int> answers, List<int> ms) async {
+    try {
+      final j = _json(await _client.postWithFallback(
+          '/api/v2/milestone-checks/$id/submit',
+          headers: _headers(),
+          body: jsonEncode({'answers': answers, 'answerMs': ms}),
+          timeout: _patience));
+      return j == null ? null : MilestoneCheck.fromJson(j);
     } catch (_) {
       return null;
     }
