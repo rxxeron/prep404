@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/localization/app_strings.dart';
 import '../data/companion.dart';
 import '../data/panda_look.dart';
+import 'panda_still.dart';
 import 'panda_frame.dart';
 import 'panda_frame_api.dart';
 
@@ -101,7 +102,10 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
     if (!identical(old.act, widget.act)) _sendAct();
   }
 
-  void _dress() => _send?.call(PandaLook.saved.value.toMessage());
+  void _dress() {
+    _send?.call(PandaLook.saved.value.toMessage());
+    if (!_ready || _failed) setState(() {});
+  }
 
   PandaAct? _done;
 
@@ -157,7 +161,10 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final mood = widget.day.mood;
-    final picture = Companion.stillUrl(mood);
+    // The one that decides whether there is a panda to show: with something in
+    // its hand it is another picture.
+    final look = PandaLook.saved.value;
+    final picture = Companion.stillUrl(mood, look.items['hand']);
     final live = !_failed && !_calm && pandaFrameSupported;
     if (_missing.contains(picture) && !(live && _ready)) {
       // Keep the frame loading, without holding an empty space open.
@@ -168,8 +175,10 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
             ])
           : widget.instead;
     }
-    return Semantics(
+    final panda = Semantics(
       image: true,
+      button: widget.onTap != null,
+      onTap: widget.onTap,
       label: switch (mood) {
         PandaMood.sleepy =>
           context.tr('Your panda, a bit sleepy', 'তোমার পান্ডা, একটু ঘুম ঘুম'),
@@ -189,18 +198,13 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
             fit: StackFit.expand,
             children: [
               if (!(live && _ready))
-                Image.network(
-                  picture,
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                  excludeFromSemantics: true,
-                  errorBuilder: (_, __, ___) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && !_missing.contains(picture)) {
-                        setState(() => _missing.add(picture));
-                      }
-                    });
-                    return const SizedBox.shrink();
+                PandaStill(
+                  mood: mood,
+                  look: look,
+                  onMissing: () {
+                    if (mounted && !_missing.contains(picture)) {
+                      setState(() => _missing.add(picture));
+                    }
                   },
                 ),
               if (live) IgnorePointer(child: _frame()),
@@ -209,6 +213,20 @@ class _LivePandaState extends State<LivePanda> with WidgetsBindingObserver {
         ),
       ),
     );
+    final onTap = widget.onTap;
+    if (onTap == null) return panda;
+    // Tab reaches it, and Enter or Space opens it.
+    return MergeSemantics(
+        child: FocusableActionDetector(
+      mouseCursor: SystemMouseCursors.click,
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+          onTap();
+          return null;
+        }),
+      },
+      child: panda,
+    ));
   }
 
   final GlobalKey _frameKey = GlobalKey();
