@@ -47,13 +47,16 @@ const _pack = {
       'name': {'en': 'Dance'}
     },
     'cheer': {'secs': 1},
+    'odd': {
+      'get': 'free',
+      'name': {'en': 'Odd'}
+    },
   },
 };
 
 void main() {
   setUp(() {
-    CacheService().write('companion_best_streak', 0);
-    PandaLook.save(const PandaLook());
+    PandaLook.debugForget();
     PandaCatalog.debugSet(PandaCatalog.read(_pack));
     Companion.setShown(true);
   });
@@ -75,6 +78,19 @@ void main() {
     final kept = look.inRoom('gone').only({'glasses', 'room_study'});
     expect(kept.items, {'face': 'glasses'});
     expect(kept.room, PandaLook.defaultRoom);
+  });
+
+  test('signing out keeps the look and the best streak, a lower one does not',
+      () {
+    PandaLook.save(const PandaLook(items: {'face': 'glasses'}));
+    expect(PandaLook.keepBestStreak(30), 30);
+    expect(PandaLook.keepBestStreak(1), 30);
+    CacheService().write('something_private', 'x');
+    CacheService().clearAccountData();
+    PandaLook.debugForget(stored: false);
+    expect(PandaLook.saved.value.items, {'face': 'glasses'});
+    expect(PandaLook.bestStreak, 30);
+    expect(CacheService().read<String>('something_private'), isNull);
   });
 
   Future<void> open(WidgetTester tester,
@@ -151,6 +167,27 @@ void main() {
     expect(find.text('30-day streak'), findsNothing);
     await tap(tester, find.text('Graduation cap'));
     expect(find.text('Wearing'), findsOneWidget);
+  });
+
+  testWidgets('closes from Decorate when the panda is turned off',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => PandaRoomScreen.open(context,
+              repository: V2RedesignRepository(client: learnerApi())),
+          child: const Text('go'),
+        ),
+      ),
+    ));
+    await tap(tester, find.text('go'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tap(tester, find.text('Decorate'));
+    Companion.setShown(false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PandaRoomScreen), findsNothing);
+    expect(find.text('go'), findsOneWidget);
   });
 
   testWidgets('moves need the live panda', (tester) async {

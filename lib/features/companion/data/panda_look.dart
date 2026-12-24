@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/services/cache_service.dart';
+import '../../../core/services/supabase_service.dart';
 
 /// What the panda has on, one thing in each place, and its room.
 @immutable
@@ -47,29 +48,49 @@ class PandaLook {
   int get hashCode => Object.hash(
       room, Object.hashAllUnordered([for (final e in items.entries) '$e']));
 
-  // ---- kept on this device
+  // ---- kept on this device, for each learner apart. Signing out keeps it.
 
-  static const String _key = 'companion_look';
+  static String get _owner => SupabaseService().currentUser?.id ?? 'guest';
+  static String _key(String what, [String? owner]) =>
+      '${CacheService.pandaPrefix}${owner ?? _owner}_$what';
 
-  static final ValueNotifier<PandaLook> saved = ValueNotifier(_read());
+  static String? _readFor;
+  static final ValueNotifier<PandaLook> _saved =
+      ValueNotifier(const PandaLook());
+
+  /// The look of whoever is signed in now.
+  static ValueNotifier<PandaLook> get saved {
+    final owner = _owner;
+    if (_readFor != owner) {
+      _readFor = owner;
+      _saved.value = _read(owner);
+    }
+    return _saved;
+  }
 
   static void save(PandaLook look) {
-    CacheService()
-        .write(_key, jsonEncode({'items': look.items, 'room': look.room}));
-    saved.value = look;
+    final notifier = saved;
+    CacheService().write(
+        _key('look'), jsonEncode({'items': look.items, 'room': look.room}));
+    notifier.value = look;
   }
 
   /// The best streak seen on this device, so nothing earned is ever locked
   /// again, also without a connection.
-  static int get bestStreak => CacheService().read<int>(_bestKey) ?? 0;
+  static int get bestStreak => CacheService().read<int>(_key('best')) ?? 0;
 
-  static void keepBestStreak(int days) => CacheService().write(_bestKey, days);
+  /// Keeps [days] when it is a new best, and gives the best there is.
+  static int keepBestStreak(int days) {
+    final best = bestStreak;
+    if (days <= best) return best;
+    CacheService().write(_key('best'), days);
+    return days;
+  }
 
-  static const String _bestKey = 'companion_best_streak';
-
-  static PandaLook _read() {
+  static PandaLook _read(String owner) {
     try {
-      final raw = jsonDecode(CacheService().read<String>(_key) ?? '');
+      final raw =
+          jsonDecode(CacheService().read<String>(_key('look', owner)) ?? '');
       return PandaLook(
         items: Map<String, String>.from(raw['items'] as Map),
         room: raw['room'] as String,
@@ -77,5 +98,14 @@ class PandaLook {
     } catch (_) {
       return const PandaLook();
     }
+  }
+
+  @visibleForTesting
+  static void debugForget({bool stored = true}) {
+    if (stored) {
+      CacheService().remove(_key('look'));
+      CacheService().remove(_key('best'));
+    }
+    _readFor = null;
   }
 }

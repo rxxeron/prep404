@@ -55,7 +55,9 @@ class PandaCatalog {
         final v = e.value;
         final name = v is Map ? v['name'] : null;
         if (v is! Map || name is! Map || name['en'] is! String) continue;
+        // Without `get` it is for everyone, as in the panda's own page.
         final get = v['get'];
+        if (get != null && get is! Map) continue;
         final by = get is Map ? get['by'] : 'free';
         final days = get is Map ? get['days'] : null;
         if (by != 'free' && !(by == 'streak' && days is num)) continue;

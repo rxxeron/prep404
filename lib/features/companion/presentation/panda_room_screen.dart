@@ -61,7 +61,11 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
   }
 
   void _pandaChanged() {
-    if (!Companion.isOn && mounted) Navigator.of(context).maybePop();
+    if (Companion.isOn || !mounted) return;
+    // Straight away, also from Decorate; an unsaved look is simply dropped.
+    final route = ModalRoute.of(context);
+    if (route != null && route.isActive)
+      Navigator.of(context).removeRoute(route);
   }
 
   Future<void> _loadDay() async {
@@ -94,9 +98,9 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
 
   /// What was earned once stays earned.
   void _keepBest(int days) {
-    if (days <= _best) return;
-    PandaLook.keepBestStreak(days);
-    if (mounted) setState(() => _best = days);
+    if (!mounted) return;
+    final best = PandaLook.keepBestStreak(days);
+    if (best != _best) setState(() => _best = best);
   }
 
   Future<void> _loadCatalog() async {
@@ -460,7 +464,22 @@ class _PandaStageState extends State<_PandaStage> {
   final GlobalKey _frameKey = GlobalKey();
   bool _ready = false;
   bool _failed = Companion.preferStill;
+  bool _calm = false;
   Timer? _giveUp;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_calm) {
+      // The live frame goes away; a later one has to get ready by itself.
+      _giveUp?.cancel();
+      _ready = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onLost();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -498,8 +517,7 @@ class _PandaStageState extends State<_PandaStage> {
 
   @override
   Widget build(BuildContext context) {
-    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final live = !_failed && !calm && pandaFrameSupported;
+    final live = !_failed && !_calm && pandaFrameSupported;
     return ColoredBox(
       color: const Color(0xFFFBD9BD),
       child: Stack(fit: StackFit.expand, children: [
