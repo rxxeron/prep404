@@ -4,6 +4,7 @@ import 'package:prep404/core/models/university_target.dart';
 import 'package:prep404/core/models/user_profile.dart';
 import 'package:prep404/core/repositories/app_bootstrap_repository.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
+import 'package:prep404/core/repositories/plan_repository.dart';
 import 'package:prep404/core/repositories/v2_redesign_repository.dart';
 import 'package:prep404/core/widgets/redesign_components.dart';
 import 'package:prep404/core/utils/dhaka_time.dart';
@@ -117,6 +118,8 @@ void main() {
             profile: profile,
             repository: V2RedesignRepository(client: api),
             insights: LearningInsightsRepository(client: api),
+            plans: PlanRepository(client: api),
+            onOpenStartTest: () => opened.add('start test'),
             onStartNextStep: (s) async => opened.add('next ${s.topicId}'),
             onStartTopic: (t) => opened.add('topic ${t.name}'),
             onOpenReview: () => opened.add('review'),
@@ -128,6 +131,41 @@ void main() {
     await tester.pumpAndSettle();
     return opened;
   }
+
+  testWidgets('milestones stand in the server\'s order, each with its reason',
+      (tester) async {
+    final api = learnerApi();
+    api.routes['GET /api/v2/me/plan'] = (_) => (
+          200,
+          {
+            'plan': {
+              'blueprintCode': 'bracu-cse-eng',
+              'name': 'BRACU Engineering',
+              'institutionCode': 'BRACU',
+              'target': 0.7,
+              'subjects': [
+                {'subjectCode': 'physics', 'asked': 4, 'right': 1, 'share': 0.3, 'level': 'far'}
+              ],
+              'milestones': [
+                {'place': 1, 'topicId': 21, 'subjectCode': 'chemistry', 'share': 0.3, 'state': 'building', 'movedFrom': 2, 'reason': {'en': 'Moved up from 2 to 1.', 'bn': 'উঠেছে'}},
+                {'place': 2, 'topicId': 11, 'subjectCode': 'physics', 'share': 0.4, 'state': 'to_do', 'movedFrom': null, 'reason': {'en': 'It carries about 9% of the marks.', 'bn': 'নম্বর'}},
+              ],
+              'later': 5,
+            }
+          }
+        );
+    final opened = await pump(tester, api);
+    expect(find.text('MILESTONES FOR BRACU ENGINEERING'), findsOneWidget);
+    expect(find.text('Moved up from 2 to 1.'), findsOneWidget);
+    expect(
+        tester.getTopLeft(find.text('Moved up from 2 to 1.')).dy,
+        lessThan(tester
+            .getTopLeft(find.text('It carries about 9% of the marks.'))
+            .dy));
+    expect(find.text('5 more topics come after these.'), findsOneWidget);
+    await tester.tap(find.text('Moved up from 2 to 1.'));
+    expect(opened, ['topic Chemical bonds']);
+  });
 
   testWidgets('each step opens what it names', (tester) async {
     final opened = await pump(tester, learnerApi());

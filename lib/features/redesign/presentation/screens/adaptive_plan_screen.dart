@@ -4,6 +4,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/models/user_profile.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/repositories/plan_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/services/university_roadmap_service.dart';
 import '../../../../core/theme/redesign_tokens.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/redesign_components.dart';
 import '../../../../core/widgets/university_logo.dart';
 import '../../adaptive_plan.dart';
 import '../../learner_refresh.dart';
+import '../widgets/plan_levels.dart';
 import '../widgets/topic_blocks.dart';
 
 /// The adaptive plan: countdown to the nearest announced exam, today's steps
@@ -21,6 +23,8 @@ class AdaptivePlanScreen extends StatefulWidget {
   final UserProfile? profile;
   final V2RedesignRepository? repository;
   final LearningInsightsRepository? insights;
+  final PlanRepository? plans;
+  final VoidCallback? onOpenStartTest;
   final Future<void> Function(TodayNextStep step)? onStartNextStep;
   final ValueChanged<CurriculumTopic>? onStartTopic;
   final VoidCallback? onOpenReview;
@@ -32,6 +36,8 @@ class AdaptivePlanScreen extends StatefulWidget {
     this.profile,
     this.repository,
     this.insights,
+    this.plans,
+    this.onOpenStartTest,
     this.onStartNextStep,
     this.onStartTopic,
     this.onOpenReview,
@@ -46,7 +52,11 @@ class AdaptivePlanScreen extends StatefulWidget {
 class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
   late final _repo = widget.repository ?? V2RedesignRepository();
   late final _insights = widget.insights ?? LearningInsightsRepository();
+  late final _plans = widget.plans ?? PlanRepository();
   TodaySnapshot? _today;
+
+  /// null while unknown, so that a lost connection never reads as "no plan".
+  ({LearnerPlan? plan})? _plan;
   List<CurriculumTopic>? _topics;
   Map<int, TopicPractice>? _practice;
   bool _loading = false;
@@ -69,10 +79,11 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
   Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
     setState(() => _loading = true);
-    final (today, topics, practice) = await (
+    final (today, topics, practice, plan) = await (
       _repo.fetchToday(),
       _insights.fetchCurriculum(refresh: refresh),
       _insights.fetchPracticeMap(),
+      _plans.fetchPlan(),
     ).wait;
     if (!mounted || generation != _generation) return;
     setState(() {
@@ -80,6 +91,7 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
       // The built-in fallback has no day: it is not this learner's data.
       if (today.day.isNotEmpty) _today = today;
       _topics = topics ?? _topics;
+      _plan = plan ?? _plan;
       if (practice != null) {
         _practice = {for (final p in practice) p.topicId: p};
       }
@@ -244,6 +256,8 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
                 'ফল দেখে পরের টপিক ঠিক হবে'),
             'last_mistakes' =>
               context.tr('From your last mistakes', 'তোমার শেষ ভুলগুলো থেকে'),
+            'plan' => context.tr('First in your milestones',
+                'তোমার মাইলস্টোনের প্রথমটি'),
             'weak_topic' => context.tr(
                 'Your weakest topic so far', 'এখন পর্যন্ত তোমার দুর্বল টপিক'),
             _ => context.tr('Picked for you today', 'আজ তোমার জন্য বাছাই করা'),
@@ -279,6 +293,124 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
       ink: first ? c.textOnPrimary : ink,
       textColor: first ? c.textOnPrimary : null,
       onTap: () => _start(step),
+    );
+  }
+
+  /// The way to a plan, for someone who has none yet.
+  Widget _startCard(RedesignColors c) => Container(
+        padding: const EdgeInsets.all(RedesignSpacing.s20),
+        decoration: BoxDecoration(
+          color: c.surfacePlumSoft,
+          borderRadius: BorderRadius.circular(RedesignRadii.lg),
+          border: Border.all(color: c.textBrand.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.tr('Find your starting point', 'শুরুটা কোথায়, দেখো'),
+                style: RedesignTypography.displayH3(c.textPrimary)),
+            const SizedBox(height: RedesignSpacing.s8),
+            Text(
+                context.tr(
+                    'A short test puts the topics where you can win most marks first. No negative marking, no rank.',
+                    'ছোট একটা টেস্ট দাও, যে টপিকে সবচেয়ে বেশি নম্বর বাড়বে সেগুলো আগে আসবে। নেগেটিভ মার্কিং নেই, র‍্যাঙ্কও নেই।'),
+                style: RedesignTypography.bodyRegular(c.textPrimary)),
+            const SizedBox(height: RedesignSpacing.s16),
+            RedesignButton(
+              label: context.tr('Take the starting test', 'স্টার্টিং টেস্ট দাও'),
+              expand: false,
+              onPressed: widget.onOpenStartTest,
+            ),
+          ],
+        ),
+      );
+
+  Widget _milestone(
+      RedesignColors c, PlanMilestone m, CurriculumTopic topic) {
+    final bangla = AppStrings.of(context).isBangla;
+    final first = m.place == 1;
+    final (label, colors) = switch (m.state) {
+      MilestoneState.toDo => (
+          context.tr('Not tested', 'যাচাই হয়নি'),
+          (c.neutralTrack, c.textSecondary)
+        ),
+      MilestoneState.building => (
+          context.tr('Building up', 'গড়ে উঠছে'),
+          (c.warningContainer, c.warningText)
+        ),
+      MilestoneState.toProve => (
+          context.tr('Almost there', 'প্রায় হয়ে গেছে'),
+          (c.infoContainer, c.infoText)
+        ),
+      MilestoneState.onTarget => (
+          context.tr('On target', 'লক্ষ্যে'),
+          (c.successContainer, c.successText)
+        ),
+    };
+    final up = m.movedFrom != null && m.movedFrom! > m.place;
+    return Material(
+      color: c.surfaceCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(RedesignRadii.lg),
+        side: BorderSide(
+            color: first ? c.actionPrimary : c.borderDefault,
+            width: first ? 2 : 1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => widget.onStartTopic?.call(topic),
+        child: Padding(
+          padding: const EdgeInsets.all(RedesignSpacing.s16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: first ? c.actionPrimary : c.surfacePlumSoft,
+                child: Text('${m.place}',
+                    style: RedesignTypography.labelButton(
+                        first ? c.textOnPrimary : c.textBrand)),
+              ),
+              const SizedBox(width: RedesignSpacing.s16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(topic.label(bangla: bangla),
+                        style: RedesignTypography.displayH3(c.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(topic.subjectName,
+                        style: RedesignTypography.bodyCaption(c.textSecondary)),
+                    const SizedBox(height: RedesignSpacing.s8),
+                    Text(bangla ? m.reasonBn : m.reason,
+                        style: RedesignTypography.bodyRegular(c.textPrimary)),
+                    const SizedBox(height: RedesignSpacing.s12),
+                    Wrap(
+                      spacing: RedesignSpacing.s8,
+                      runSpacing: RedesignSpacing.s8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        PlanChip(label: label, colors: colors),
+                        if (m.movedFrom != null && m.movedFrom != m.place)
+                          Icon(
+                              up
+                                  ? Icons.arrow_upward_rounded
+                                  : Icons.arrow_downward_rounded,
+                              size: 18,
+                              color: c.textSecondary,
+                              semanticLabel: up
+                                  ? context.tr('Moved up', 'উপরে উঠেছে')
+                                  : context.tr('Moved down', 'নিচে নেমেছে')),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.play_circle_outline_rounded, color: c.textLink),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -353,6 +485,51 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
             ],
             const SizedBox(height: RedesignSpacing.s16),
             _hero(c, exams.firstOrNull, today.goal),
+            if (_plan case (plan: final plan?)) ...[
+              heading(context.tr('MILESTONES FOR ${plan.name.toUpperCase()}',
+                  '${plan.name} এর মাইলস্টোন')),
+              Text(
+                  context.tr(
+                      'The topics where you can win most marks come first. The order changes after every test.',
+                      'যে টপিকে সবচেয়ে বেশি নম্বর বাড়াতে পারো সেটা আগে। প্রতিটি টেস্টের পর এই ক্রম বদলায়।'),
+                  style: RedesignTypography.bodyRegular(c.textSecondary)),
+              const SizedBox(height: RedesignSpacing.s16),
+              for (final m in plan.milestones)
+                if (topics.where((t) => t.id == m.topicId).firstOrNull
+                    case final topic?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: RedesignSpacing.s12),
+                    child: _milestone(c, m, topic),
+                  ),
+              if (plan.later > 0)
+                Text(
+                    context.tr('${plan.later} more topics come after these.',
+                        'এরপর আরও ${plan.later}টি টপিক আছে।'),
+                    style: RedesignTypography.bodyCaption(c.textSecondary)),
+              heading(context.tr('WHERE YOU STAND', 'তুমি এখন কোথায়')),
+              SubjectLevels(
+                subjects: plan.subjects,
+                target: plan.target,
+                nameOf: (code) =>
+                    topics
+                        .where((t) => t.subjectCode == code)
+                        .firstOrNull
+                        ?.subjectName ??
+                    code,
+              ),
+              const SizedBox(height: RedesignSpacing.s16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: widget.onOpenStartTest,
+                  child: Text(context.tr('Take the starting test again',
+                      'স্টার্টিং টেস্ট আবার দাও')),
+                ),
+              ),
+            ] else if (_plan != null && targets.isNotEmpty) ...[
+              const SizedBox(height: RedesignSpacing.s20),
+              _startCard(c),
+            ],
             heading(context.tr('TODAY’S STEPS', 'আজকের ধাপ')),
             RedesignBlockGrid(children: [
               for (final (i, s) in steps.indexed) _step(c, i + 1, s),
