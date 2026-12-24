@@ -333,6 +333,38 @@ void main() {
     expect(find.text('Wearing'), findsOneWidget);
   });
 
+  testWidgets('rooms have their own page, and leaving it unsaved moves nobody',
+      (tester) async {
+    await open(tester, size: const Size(1280, 760));
+    await tap(tester, find.text('Decorate'));
+    expect(find.text('Night room'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tap(tester, find.text('Rooms'));
+    expect(find.text('Living here'), findsOneWidget);
+    await tap(tester, find.text('Night room'));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(PandaLook.saved.value.room, PandaLook.defaultRoom);
+    await tap(tester, find.text('Rooms'));
+    await tap(tester, find.text('Night room'));
+    await tap(tester, find.text('Move in here'));
+    expect(PandaLook.saved.value.room, 'room_night');
+    expect(find.text('Your panda'), findsOneWidget);
+  });
+
+  test('a room brings its wall colour, and a bad one is ignored', () {
+    PandaCatalog rooms(Object? wall) => PandaCatalog.read({
+          'rooms': {
+            'r': {'name': {'en': 'R'}, 'wall': wall}
+          }
+        });
+    expect(rooms('#d9f0cf').find('r')!.wall, 0xFFD9F0CF);
+    for (final bad in [null, 5, '#fff', 'red']) {
+      expect(rooms(bad).find('r')!.wall, isNull);
+    }
+  });
+
   group('the line on Home', () {
     PandaEvent event(String id, int daysLeft, {bool done = false}) =>
         PandaEvent(id: id, en: id, bn: id, prize: 'p', daysLeft: daysLeft,
