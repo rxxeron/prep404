@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/page_width.dart';
 
 enum ExamRunnerMode {
   inApp,
@@ -50,7 +51,7 @@ class ExamModeSelectionView extends StatelessWidget {
           SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
+      body: PageWidth(child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +155,7 @@ class ExamModeSelectionView extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

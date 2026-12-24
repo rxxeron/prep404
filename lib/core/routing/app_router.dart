@@ -7,6 +7,7 @@ import '../models/user_profile.dart';
 import '../repositories/app_bootstrap_repository.dart';
 import '../repositories/exam_repository.dart';
 import '../../features/analytics/data/models/exam_history_item.dart';
+import '../widgets/page_width.dart';
 import '../../features/analytics/presentation/screens/exam_history_screen.dart';
 import '../../features/analytics/presentation/screens/exam_script_review_screen.dart';
 import '../../features/analytics/presentation/screens/mistake_vault_screen.dart';
@@ -604,10 +605,13 @@ final appRouterProvider =
                                       profile?.studyStreakDays ??
                                       0)
                                   : (profile?.studyStreakDays ?? 0);
-                          return StudyStreakModalContent(
-                            streakDays: effectiveStreak,
-                            userId: profile?.id,
-                            onKeepPracticing: () => context.pop(),
+                          return ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: StudyStreakModalContent(
+                              streakDays: effectiveStreak,
+                              userId: profile?.id,
+                              onKeepPracticing: () => context.pop(),
+                            ),
                           );
                         }),
                       ),
@@ -853,10 +857,18 @@ final appRouterProvider =
             name: 'examHistory',
             builder: (context, state) {
               final profile = notifier.userProfile;
-              return ExamHistoryScreen(
-                userId: profile?.id,
-                openAttemptId: state.uri.queryParameters['attempt'],
-                onPracticeMistakes: () => context.go(AppRoutes.hikingRoadmap),
+              // Behind the menu the shell sets the width; here the page is alone.
+              return ColoredBox(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: PageWidth(
+                  maxWidth: PageWidth.grid,
+                  child: ExamHistoryScreen(
+                    userId: profile?.id,
+                    openAttemptId: state.uri.queryParameters['attempt'],
+                    onPracticeMistakes: () =>
+                        context.go(AppRoutes.hikingRoadmap),
+                  ),
+                ),
               );
             },
           ),
@@ -962,7 +974,7 @@ final appRouterProvider =
                   onPressed: () => context.pop(),
                 ),
               ),
-              body: const BattleArenaPage(),
+              body: const PageWidth(child: BattleArenaPage()),
             ),
           ),
           GoRoute(
@@ -984,9 +996,11 @@ final appRouterProvider =
                     onPressed: () => context.pop(),
                   ),
                 ),
-                body: DynamicPracticeView(
-                  studyHintService: SocraticStudyHintService(),
-                  initialSubjectId: subjectId,
+                body: PageWidth(
+                  child: DynamicPracticeView(
+                    studyHintService: SocraticStudyHintService(),
+                    initialSubjectId: subjectId,
+                  ),
                 ),
               );
             },

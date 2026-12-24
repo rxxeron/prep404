@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/redesign_components.dart';
+import '../../../../core/widgets/page_width.dart';
 
 class RedesignPlanOption {
   final String code;
@@ -97,7 +98,7 @@ class _RedesignPaywallScreenState extends State<RedesignPaywallScreen> {
     return Scaffold(
       backgroundColor: c.bgPage,
       appBar: const RedesignAppBar(title: 'Pro plans'),
-      body: Column(
+      body: PageWidth(child: Column(
         children: [
           Expanded(
             child: ListView(
@@ -221,7 +222,7 @@ class _RedesignPaywallScreenState extends State<RedesignPaywallScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -421,7 +422,7 @@ class _RedesignCheckoutScreenState extends State<RedesignCheckoutScreen> {
     return Scaffold(
       backgroundColor: c.bgPage,
       appBar: const RedesignAppBar(title: 'Checkout'),
-      body: ListView(
+      body: PageWidth(child: ListView(
         padding: const EdgeInsets.all(RedesignSpacing.s20),
         children: [
           // Summary card
@@ -542,7 +543,7 @@ class _RedesignCheckoutScreenState extends State<RedesignCheckoutScreen> {
             onPressed: (_method == 'manual' && !trxValid) ? null : _submitPayment,
           ),
         ],
-      ),
+      )),
     );
   }
 }

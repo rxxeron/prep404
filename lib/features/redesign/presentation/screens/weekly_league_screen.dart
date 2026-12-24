@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep404_logo.dart';
+import '../../../../core/widgets/page_width.dart';
 
 class LeagueEntry {
   final int rank;
@@ -94,7 +95,7 @@ class _RedesignWeeklyLeagueScreenState
           ),
         ],
       ),
-      body: SafeArea(
+      body: PageWidth(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(RedesignSpacing.s20),
           children: [
@@ -195,7 +196,7 @@ class _RedesignWeeklyLeagueScreenState
             ),
           ],
         ).animate().fadeIn(duration: 240.ms),
-      ),
+      )),
     );
   }
 }

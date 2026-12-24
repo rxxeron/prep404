@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../ai_mentor/presentation/widgets/prep_markdown_math_view.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Runs one v2 practice session (topic, subject or mixed) and shows the result
 /// with the right answers and explanations.
@@ -78,13 +79,13 @@ class _FocusedPracticeScreenState extends State<FocusedPracticeScreen> {
         leading: IconButton(
             icon: const Icon(Icons.close), onPressed: () => context.pop()),
       ),
-      body: _loading
+      body: PageWidth(child: _loading
           ? const PrepPageSkeleton(cardCount: 1)
           : _result != null
               ? _resultView(context)
               : _session == null || _session!.items.isEmpty
                   ? Center(child: Text(_error ?? 'Nothing to practise.'))
-                  : _questionView(context),
+                  : _questionView(context)),
     );
   }
 

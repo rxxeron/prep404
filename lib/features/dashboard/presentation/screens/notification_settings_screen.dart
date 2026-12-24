@@ -4,6 +4,7 @@ import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/services/cache_service.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Dedicated full screen for managing user notification preferences
 class NotificationSettingsScreen extends StatefulWidget {
@@ -262,7 +263,7 @@ class _NotificationSettingsScreenState
           SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
+      body: PageWidth(child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -355,7 +356,7 @@ class _NotificationSettingsScreenState
             const SizedBox(height: 24),
           ],
         ),
-      ),
+      )),
     );
   }
 }

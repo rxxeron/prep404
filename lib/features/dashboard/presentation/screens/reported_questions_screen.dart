@@ -5,6 +5,7 @@ import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../main.dart';
 import '../../../../core/services/question_report_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Dedicated screen for learners to view, track, and inspect all reported questions
 class ReportedQuestionsScreen extends ConsumerStatefulWidget {
@@ -684,7 +685,7 @@ class _ReportedQuestionsScreenState
           ),
         ],
       ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
+      body: PageWidth(child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _reportsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -748,7 +749,6 @@ class _ReportedQuestionsScreenState
                   width: double.infinity,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  color: colors.surface,
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -777,8 +777,6 @@ class _ReportedQuestionsScreenState
                     ),
                   ),
                 ),
-                Divider(height: 1, color: colors.border),
-
                 // Reports List or Empty State
                 Expanded(
                   child: filtered.isEmpty
@@ -797,7 +795,7 @@ class _ReportedQuestionsScreenState
             ),
           );
         },
-      ),
+      )),
     );
   }
 }

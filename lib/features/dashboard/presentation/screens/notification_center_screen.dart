@@ -7,6 +7,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// In-App Notification Center & Inbox Screen
 /// Supports rich attachments (images), multi-event action handlers,
@@ -233,11 +234,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             ),
         ],
       ),
-      body: Column(
+      body: PageWidth(child: Column(
         children: [
           // Filter Tabs
-          Container(
-            color: colors.surface,
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -254,8 +254,6 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               ),
             ),
           ),
-          const Divider(height: 1, thickness: 0.5),
-
           // Content List
           Expanded(
             child: RefreshIndicator(
@@ -277,7 +275,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

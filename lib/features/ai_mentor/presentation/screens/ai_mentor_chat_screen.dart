@@ -11,6 +11,7 @@ import '../../../human_mentor/presentation/screens/ask_mentor_sheet.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/services/remote_config_service.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Chat with Bhaiya, the AI study helper, in English, Bangla or Banglish. While
 /// there is no answer it says why: waiting in line, waking up or thinking.
@@ -491,7 +492,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: PageWidth(maxWidth: PageWidth.cards, child: Column(
         children: [
           Expanded(
             child: _isLoadingHistory
@@ -517,7 +518,7 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
           ),
           _buildInputBar(colors),
         ],
-      ),
+      )),
     );
   }
 

@@ -14,6 +14,7 @@ import '../../data/models/exam_history_item.dart';
 import '../widgets/exam_history_components.dart';
 import 'exam_script_review_screen.dart';
 import 'mistake_vault_screen.dart';
+import '../../../../core/widgets/page_width.dart';
 
 class ExamHistoryScreen extends StatefulWidget {
   final String? userId;
@@ -440,7 +441,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
             ),
           ];
         },
-        body: _isLoading
+        body: PageWidth(maxWidth: PageWidth.cards, child: _isLoading
             ? const PrepPageSkeleton(cardCount: 3)
             : TabBarView(
                 controller: _tabController,
@@ -448,7 +449,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                   _buildAnalyticalReportTab(colors),
                   _buildScriptsTab(colors),
                 ],
-              ),
+              )),
       ),
     );
   }

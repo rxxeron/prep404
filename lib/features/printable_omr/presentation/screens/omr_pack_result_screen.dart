@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/repositories/printable_omr_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../services/printable_omr_pdf_service.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Opened immediately after scanning a printed Prep404 OMR QR code (or entering its Set Code).
 /// Displays the official Answer Key, lets the student check & save their offline paper score,
@@ -176,13 +177,13 @@ class _OmrPackResultScreenState extends State<OmrPackResultScreen>
           ],
         ),
       ),
-      body: TabBarView(
+      body: PageWidth(child: TabBarView(
         controller: _tabController,
         children: [
           _buildAnswerKeyAndRecordTab(colors, stats),
           _buildSolutionsTab(colors),
         ],
-      ),
+      )),
     );
   }
 

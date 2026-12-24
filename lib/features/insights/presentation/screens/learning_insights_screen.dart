@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// "Where you stand": subject-wise and topic-wise standing, what is weak, and a
 /// step-by-step plan where every step starts a practice session in one tap.
@@ -85,9 +86,9 @@ class _LearningInsightsScreenState extends State<LearningInsightsScreen> {
         leading: IconButton(
             icon: const Icon(Icons.arrow_back), onPressed: () => context.pop()),
       ),
-      body: _loading
+      body: PageWidth(maxWidth: PageWidth.cards, child: _loading
           ? const PrepPageSkeleton()
-          : RefreshIndicator(onRefresh: _load, child: _body(context)),
+          : RefreshIndicator(onRefresh: _load, child: _body(context))),
     );
   }
 

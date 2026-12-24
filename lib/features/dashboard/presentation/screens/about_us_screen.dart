@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep404_logo.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Screen presenting the Prep404 platform mission, features, and release information
 class AboutUsScreen extends StatelessWidget {
@@ -82,7 +83,7 @@ class AboutUsScreen extends StatelessWidget {
           SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
+      body: PageWidth(child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,7 +241,7 @@ class AboutUsScreen extends StatelessWidget {
             const SizedBox(height: 24),
           ],
         ),
-      ),
+      )),
     );
   }
 }

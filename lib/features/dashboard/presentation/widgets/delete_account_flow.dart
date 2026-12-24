@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Reasons accepted by auth-service `DELETE /api/v1/user/account`.
 const deleteAccountReasons = <(String, String, String)>[
@@ -104,7 +105,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               ),
             ),
           ),
-          body: SafeArea(
+          body: PageWidth(child: SafeArea(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               child: switch (_step) {
@@ -114,7 +115,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 _Step.failed => _failed(c),
               },
             ),
-          ),
+          )),
         ),
       ),
     );
@@ -156,7 +157,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
       const SizedBox(height: 24),
       FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: _danger, minimumSize: const Size.fromHeight(52)),
+        style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
         onPressed: () => setState(() => _step = _Step.confirm),
         child: Text(_t('Continue', 'পরের ধাপ'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -204,7 +205,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       const SizedBox(height: 24),
       FilledButton(
         key: const Key('delete-confirm-button'),
-        style: FilledButton.styleFrom(backgroundColor: _danger, minimumSize: const Size.fromHeight(52)),
+        style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
         onPressed: ok ? _delete : null,
         child: Text(_t('Delete my account permanently', 'স্থায়ীভাবে অ্যাকাউন্ট মুছে ফেলো'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -242,7 +243,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary, fontSize: 13, height: 1.4)),
         const SizedBox(height: 24),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: _danger, minimumSize: const Size.fromHeight(52)),
+          style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
           onPressed: _delete,
           child: Text(_t('Try again', 'আবার চেষ্টা করো'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),

@@ -10,6 +10,7 @@ import '../../../battle/presentation/controllers/battle_controller.dart';
 import '../../../battle/presentation/widgets/battle_arena_view.dart';
 import '../../../../core/services/remote_config_service.dart';
 import '../../../../core/widgets/feature_gate.dart';
+import '../../../../core/widgets/page_width.dart';
 
 String bandLabel(String band, bool bn) => switch (band) {
       'foundation' => bn ? 'ভিত্তি' : 'Foundation',
@@ -118,7 +119,7 @@ class _StudyCirclesScreenState extends State<StudyCirclesScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(bn ? 'স্টাডি সার্কেল' : 'Study circles')),
-      body: RefreshIndicator(
+      body: PageWidth(child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -175,7 +176,7 @@ class _StudyCirclesScreenState extends State<StudyCirclesScreen> {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 }
@@ -229,7 +230,7 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
     final d = _detail;
     return Scaffold(
       appBar: AppBar(title: Text(d?.circle.displayName(bn) ?? (bn ? 'সার্কেল' : 'Circle'))),
-      body: RefreshIndicator(
+      body: PageWidth(child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -293,7 +294,7 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 }

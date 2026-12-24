@@ -6,6 +6,7 @@ import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../exam/presentation/widgets/answers_locked_notice.dart';
 import '../../../exam/presentation/widgets/katex_question_view.dart';
 import '../../data/models/exam_history_item.dart';
+import '../../../../core/widgets/page_width.dart';
 
 enum ScriptFilter { all, mistakes, correct, skipped }
 
@@ -126,7 +127,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
           ],
         ),
       ),
-      body: Column(
+      body: PageWidth(child: Column(
         children: [
           // Filter Chips Header
           Container(
@@ -263,7 +264,7 @@ class _ExamScriptReviewScreenState extends State<ExamScriptReviewScreen> {
                   ),
           ),
         ],
-      ),
+      )),
     );
   }
 

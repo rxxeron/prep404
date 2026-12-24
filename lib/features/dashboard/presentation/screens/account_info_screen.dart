@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/services/supabase_service.dart';
 import '../../../onboarding/presentation/screens/onboarding_flow_screen.dart';
 import '../widgets/profile_dialogs.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Dedicated Account & Personal Information Screen with Integrated Account Deletion
 class AccountInfoScreen extends StatefulWidget {
@@ -218,7 +219,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
           SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
+      body: PageWidth(child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,7 +551,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
             const SizedBox(height: 24),
           ],
         ),
-      ),
+      )),
     );
   }
 }

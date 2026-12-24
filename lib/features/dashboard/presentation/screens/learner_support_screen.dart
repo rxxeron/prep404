@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/services/api_client.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
+import '../../../../core/widgets/page_width.dart';
 
 class LearnerSupportScreen extends StatefulWidget {
   const LearnerSupportScreen({super.key});
@@ -119,7 +120,7 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
     final strings = AppStrings.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(strings.learnerSupport)),
-      body: LayoutBuilder(
+      body: PageWidth(child: LayoutBuilder(
         builder: (context, box) => RefreshIndicator(
         onRefresh: _loadRequests,
         child: ListView(
@@ -315,7 +316,7 @@ class _LearnerSupportScreenState extends State<LearnerSupportScreen> {
                   )),
           ],
         ),
-      )),
+      ))),
     );
   }
 }

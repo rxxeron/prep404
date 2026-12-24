@@ -15,6 +15,7 @@ import '../widgets/horizon_picker_sheet.dart';
 import '../widgets/roadmap_hud_bar.dart';
 import '../widgets/roadmap_summit_gate.dart';
 import '../widgets/roadmap_milestone_node.dart';
+import '../../../../core/widgets/page_width.dart';
 
 /// Prep404 Signature Identity Palette:
 /// Tangerine (#FF7A36) + Cream (#FFF3E6) + Deep Plum (#542747 / #240E20) + Sunshine (#FFD166)
@@ -232,7 +233,7 @@ class _AdmissionHikingRoadmapScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: colorDarkPlumBase,
-      body: SafeArea(
+      body: PageWidth(maxWidth: PageWidth.cards, child: SafeArea(
         child: FutureBuilder<AdmissionJourneyData>(
           future: _journeyFuture,
           builder: (context, snapshot) {
@@ -347,7 +348,7 @@ class _AdmissionHikingRoadmapScreenState
             );
           },
         ),
-      ),
+      )),
     );
   }
 
