@@ -48,10 +48,15 @@ class _PandaFrameState extends State<PandaFrame> {
 
   void _receive(web.MessageEvent event) {
     if (event.origin != _origin) return;
+    // Home stays under the panda's room: only this frame's own panda counts.
+    final own = _frame?.contentWindow;
+    if (own == null || !event.source.strictEquals(own).toDart) return;
     final data = event.data;
     if (data == null || !data.typeofEquals('string')) return;
     final message = readPandaMessage((data as JSString).toDart);
-    if (message != null && mounted) widget.onMessage(message);
+    if (message == null || !mounted) return;
+    if (message['type'] == 'ready') _frame?.style.opacity = '1';
+    widget.onMessage(message);
   }
 
   void _send(Map<String, Object?> message) => _frame?.contentWindow
@@ -72,6 +77,8 @@ class _PandaFrameState extends State<PandaFrame> {
             ..width = '100%'
             ..height = '100%'
             ..background = 'transparent'
+            // Browsers paint a frame grey until its first picture is there.
+            ..opacity = '0'
             ..colorScheme = 'normal'
             ..pointerEvents = widget.inRoom ? 'auto' : 'none';
         },

@@ -14,6 +14,7 @@ import '../data/panda_look.dart';
 import '../data/panda_sync.dart';
 import 'panda_frame.dart';
 import 'panda_frame_api.dart';
+import 'panda_still.dart';
 
 enum _Panel { home, decorate, moves }
 
@@ -263,6 +264,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
             final stage = _PandaStage(
               key: ValueKey(_attempt),
               mood: _day?.mood ?? PandaMood.happy,
+              look: _look,
               onOpen: _onOpen,
               onReady: _onReady,
               onLost: () => setState(() {
@@ -672,6 +674,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
 /// The live panda in its room, or its picture on a plain wall.
 class _PandaStage extends StatefulWidget {
   final PandaMood mood;
+  final PandaLook look;
   final void Function(PandaSend send) onOpen;
   final VoidCallback onReady;
   final VoidCallback onLost;
@@ -679,6 +682,7 @@ class _PandaStage extends StatefulWidget {
   const _PandaStage({
     super.key,
     required this.mood,
+    required this.look,
     required this.onOpen,
     required this.onReady,
     required this.onLost,
@@ -753,11 +757,10 @@ class _PandaStageState extends State<_PandaStage> {
         if (!(live && _ready))
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Image.network(
-              Companion.stillUrl(widget.mood),
-              fit: BoxFit.contain,
-              semanticLabel: context.tr('Your panda', 'তোমার পান্ডা'),
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            child: PandaStill(
+              mood: widget.mood,
+              look: widget.look,
+              label: context.tr('Your panda', 'তোমার পান্ডা'),
             ),
           ),
         if (live)
