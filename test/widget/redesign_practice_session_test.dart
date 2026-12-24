@@ -56,6 +56,24 @@ void main() {
   dynamic submitted(FakeV2Api api) =>
       api.of('POST', '/api/v2/practice/sessions/s1/submit').last.body['answers'];
 
+  testWidgets('a question about a text shows the text, and it can be folded',
+      (tester) async {
+    final api = learnerApi();
+    final session = practiceSession('s1');
+    (session['items'] as List).first['passage'] = 'The river floods.';
+    api.routes[_start] = (_) => (201, session);
+    await open(tester, api);
+    expect(find.text('Read this first'), findsOneWidget);
+    expect(find.text('The river floods.'), findsOneWidget);
+    await tester.tap(find.text('Read this first'));
+    await tester.pumpAndSettle();
+    expect(find.text('The river floods.'), findsNothing);
+    await check(tester, 'right 1');
+    await tester.tap(find.text('Next question'));
+    await tester.pumpAndSettle();
+    expect(find.text('Read this first'), findsNothing);
+  });
+
   testWidgets('leaving while it saves still updates the other pages',
       (tester) async {
     final api = learnerApi();
