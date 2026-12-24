@@ -46,7 +46,11 @@ class LatexSanitizer {
       final base = m.group(1)!;
       final power =
           (m.group(2) ?? m.group(3) ?? m.group(4)!).replaceAll('−', '-');
-      final unit = base.length > 1 && !RegExp(r'\d').hasMatch(base);
+      // Units stand upright: "cm^3", and the s of "m/s^2".
+      final unit = base.length > 1 && !RegExp(r'\d').hasMatch(base) ||
+          (base == 's' || base == 'm') &&
+              m.start > 0 &&
+              raw[m.start - 1] == '/';
       return '\$${unit ? '\\mathrm{$base}' : base}^{$power}\$';
     });
   }

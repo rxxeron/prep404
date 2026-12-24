@@ -98,6 +98,7 @@ void main() {
     expect(typeset('(a+b)^2'), r'(a+b$)^{2}$');
     expect(typeset('6.02 x 10^−23 cm^3'),
         r'6.02 x $10^{-23}$ $\mathrm{cm}^{3}$');
+    expect(typeset('9.8 m/s^2'), r'9.8 m/$\mathrm{s}^{2}$');
     expect(typeset('e^{x} and 2^(n)'), r'$e^{x}$ and $2^{n}$');
   });
 
