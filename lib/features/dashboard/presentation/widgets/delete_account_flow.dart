@@ -53,7 +53,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
 
   Future<void> _delete() async {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final doneText = _t('Your account is scheduled for deletion and you are signed out.',
+    final doneText = _t('Your account is deleted and you are signed out.',
         'তোমার অ্যাকাউন্ট মুছে ফেলার জন্য নির্ধারিত হয়েছে এবং তুমি সাইন আউট হয়েছ।');
     setState(() {
       _step = _Step.deleting;
@@ -138,12 +138,14 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       const SizedBox(height: 20),
       _card(c, _t('Deleted right away', 'সঙ্গে সঙ্গে মুছে যাবে'), [
         row(Icons.close_rounded, _danger, _t('Your profile, sign-in and target universities', 'তোমার প্রোফাইল, লগইন ও লক্ষ্য বিশ্ববিদ্যালয়')),
-        row(Icons.close_rounded, _danger, _t('Practice history, mock results and Mistake Vault', 'প্র্যাকটিস, মক রেজাল্ট ও মিস্টেক ভল্ট')),
+        row(Icons.close_rounded, _danger, _t('Practice history, opened hints and Mistake Vault', 'প্র্যাকটিস, দেখা হিন্ট ও মিস্টেক ভল্ট')),
         row(Icons.close_rounded, _danger, _t('AI tutor chats, mentor questions, study circles and battle rating', 'এআই টিউটর চ্যাট, মেন্টর প্রশ্ন, স্টাডি সার্কেল ও ব্যাটল রেটিং')),
-        row(Icons.close_rounded, _danger, _t('Your plan, any time left on it, and your payment history', 'তোমার প্ল্যান, বাকি সময় ও পেমেন্ট হিস্ট্রি')),
+        row(Icons.close_rounded, _danger, _t('Your plan and any time left on it', 'তোমার প্ল্যান ও বাকি সময়')),
       ]),
       const SizedBox(height: 12),
       _card(c, _t('What we keep', 'যা রাখা হবে'), [
+        row(Icons.leaderboard_outlined, c.textSecondary, _t('Your exam results, without your name, so the ranks of others stay right', 'তোমার পরীক্ষার ফল, নাম ছাড়া, যাতে অন্যদের র‍্যাঙ্ক ঠিক থাকে')),
+        row(Icons.receipt_long_outlined, c.textSecondary, _t('Records of your payments, for the accounts', 'পেমেন্টের রেকর্ড, হিসাবের জন্য')),
         row(Icons.verified_user_outlined, c.textSecondary, _t('A one-line record that an account was deleted, with no personal details', 'একটি অ্যাকাউন্ট মুছে ফেলা হয়েছে, এই রেকর্ড (কোনো ব্যক্তিগত তথ্য ছাড়া)')),
       ]),
       const SizedBox(height: 12),

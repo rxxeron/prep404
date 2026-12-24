@@ -161,7 +161,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RedesignDeleteAccountScreen), findsNothing);
     expect(
-        find.text('Your account is scheduled for deletion.'), findsOneWidget);
+        find.text('Your account is deleted.'), findsOneWidget);
     expect(signedOut, 1);
   });
 
@@ -209,7 +209,7 @@ void main() {
 
     expect(
       find.text(
-        'Your account will be scheduled for deletion immediately once you confirm.',
+        'Your account is deleted as soon as you confirm. It can’t be restored.',
       ),
       findsOneWidget,
     );
