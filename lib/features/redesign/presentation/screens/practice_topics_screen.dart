@@ -10,6 +10,7 @@ import '../../learner_refresh.dart';
 import '../widgets/subject_chapters.dart';
 import '../widgets/topic_blocks.dart';
 import 'practice_session_screen.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 typedef MoreDestination = ({String label, IconData icon, String route});
 
@@ -128,7 +129,10 @@ class _RedesignPracticeTopicsScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'questionBank', builder: _page);
+
+  Widget _page(BuildContext context) {
     final c = RedesignColors.of(context);
     final topics = _topics;
     final subject = _subject.value;

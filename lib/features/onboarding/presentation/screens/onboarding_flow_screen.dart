@@ -9,6 +9,7 @@ import '../controllers/onboarding_controller.dart';
 import '../widgets/medium_selector_step.dart';
 import '../widgets/academic_info_step.dart';
 import '../widgets/university_selection_step.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// Master Onboarding Screen with Stepper
 class OnboardingFlowScreen extends StatefulWidget {
@@ -67,7 +68,15 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _isEditing
+      ? _page(context)
+      : FeatureGate(
+          feature: 'registration',
+          onLeave: widget.onSignOut,
+          builder: _page,
+        );
+
+  Widget _page(BuildContext context) {
     final strings = AppStrings(widget.language);
     final colors = context.colors;
 

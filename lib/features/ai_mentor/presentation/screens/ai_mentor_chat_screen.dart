@@ -9,6 +9,7 @@ import '../ai_words.dart';
 import '../widgets/prep_markdown_math_view.dart';
 import '../../../human_mentor/presentation/screens/ask_mentor_sheet.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// Chat with Bhaiya, the AI study helper, in English, Bangla or Banglish. While
 /// there is no answer it says why: waiting in line, waking up or thinking.
@@ -398,7 +399,10 @@ class _AiMentorChatScreenState extends State<AiMentorChatScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'aiBhaiya', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
 
     return Scaffold(

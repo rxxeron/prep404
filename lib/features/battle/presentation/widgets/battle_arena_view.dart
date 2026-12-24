@@ -5,6 +5,7 @@ import '../controllers/battle_controller.dart';
 import 'battle_idle_lobby_view.dart';
 import 'battle_active_duel_view.dart';
 import 'battle_finished_view.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// Real-Time 1v1 PvP Quiz Battle Arena View
 /// 100% Database-Driven: Same university preference, program track choice,
@@ -55,7 +56,10 @@ class _BattleArenaViewState extends State<BattleArenaView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'battles', builder: _page);
+
+  Widget _page(BuildContext context) {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {

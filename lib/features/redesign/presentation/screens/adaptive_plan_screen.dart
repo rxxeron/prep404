@@ -17,6 +17,7 @@ import 'milestone_check_screen.dart';
 import '../widgets/plan_levels.dart';
 import '../widgets/plan_stages.dart';
 import '../widgets/topic_blocks.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// The adaptive plan: countdown to the nearest announced exam, today's steps
 /// and the topic map. Everything comes from the learner's own results and the
@@ -426,7 +427,10 @@ class _AdaptivePlanScreenState extends State<AdaptivePlanScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'studyPlan', builder: _page);
+
+  Widget _page(BuildContext context) {
     final c = RedesignColors.of(context);
     final today = _today;
     final topics = _topics;

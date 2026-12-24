@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../battle/presentation/controllers/battle_controller.dart';
 import '../../../battle/presentation/widgets/battle_arena_view.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 String bandLabel(String band, bool bn) => switch (band) {
       'foundation' => bn ? 'ভিত্তি' : 'Foundation',
@@ -104,7 +105,10 @@ class _StudyCirclesScreenState extends State<StudyCirclesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'community', builder: _page);
+
+  Widget _page(BuildContext context) {
     final s = AppStrings.of(context);
     final bn = s.isBangla;
     final colors = context.colors;

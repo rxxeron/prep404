@@ -5,6 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../widgets/daily_exam_university_filter.dart';
 import '../widgets/national_leaderboard_view.dart';
 import '../widgets/university_leaderboard_view.dart';
+import '../../../../core/widgets/feature_gate.dart';
 
 /// Dedicated Leaderboard Tab — Live University & National Overall Standings
 class LeaderboardScreen extends StatefulWidget {
@@ -67,7 +68,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FeatureGate(feature: 'leaderboard', builder: _page);
+
+  Widget _page(BuildContext context) {
     final colors = context.colors;
     final roadmaps = _roadmapService.allRoadmaps;
     final activeUni = _roadmapService.getRoadmap(_activeUniKey);
