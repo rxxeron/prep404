@@ -17,7 +17,9 @@ import '../../../../core/widgets/translated_question.dart';
 import '../../../ai_mentor/presentation/screens/ai_mentor_chat_screen.dart';
 import '../../../ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 import '../../../companion/data/companion.dart';
+import '../../../companion/data/panda_game.dart';
 import '../../../companion/data/panda_moment.dart';
+import '../../../companion/presentation/panda_game_screen.dart';
 import '../../../companion/presentation/panda_peek.dart';
 import '../../../exam/presentation/widgets/question_navigator.dart';
 import '../../learner_refresh.dart';
@@ -119,6 +121,9 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
   int _streak = 0;
   PandaAct? _pandaAct;
   PandaMoment? _pandaMoment;
+
+  /// One game for one session.
+  bool _played = false;
 
   @override
   void initState() {
@@ -347,6 +352,11 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
     LearnerRefresh.bump();
   }
 
+  Future<void> _play() async {
+    final played = await PandaGameScreen.open(context);
+    if (mounted && played) setState(() => _played = true);
+  }
+
   Future<void> _leave() async {
     if (_checking != null) return;
     if (_stage != _Stage.answering || _verdicts.isEmpty) {
@@ -484,6 +494,11 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
           streak: _streak,
           pandaAct: _pandaAct,
           pandaMoment: _pandaMoment,
+          onPlay: _played ||
+                  (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
+                  !PandaGame.offered(answered: _verdicts.length)
+              ? null
+              : _play,
           onFix: _fixMistakes,
           onBack: () => Navigator.of(context).pop(),
         ),

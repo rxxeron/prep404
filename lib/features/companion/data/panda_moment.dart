@@ -49,6 +49,9 @@ enum PandaMoment {
     return text.trim();
   }
 
+  /// When it says to go to sleep.
+  static bool get isLate => _isLate(PandaTime.clock);
+
   static bool _isLate(DateTime t) => t.hour >= 23 || t.hour < 4;
 
   static String _day(DateTime t) => t.toIso8601String().substring(0, 10);
