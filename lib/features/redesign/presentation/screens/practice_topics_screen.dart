@@ -5,6 +5,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/repositories/admission_exam_repository.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/repositories/real_exam_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
@@ -14,48 +15,49 @@ import '../widgets/exam_choice.dart';
 import '../widgets/subject_chapters.dart';
 import '../widgets/topic_blocks.dart';
 import 'practice_session_screen.dart';
+import 'real_exam_screen.dart';
 import '../../../../core/widgets/feature_gate.dart';
 
 typedef MoreDestination = ({String label, IconData icon, String route});
 
 /// The rest of the learner app, listed in the Practice tab and the sidebar.
 List<MoreDestination> moreDestinations(BuildContext context) => [
-  (
-    label: context.tr('Adaptive plan', 'অ্যাডাপ্টিভ প্ল্যান'),
-    icon: Icons.trending_up_rounded,
-    route: AppRoutes.dashboardPlan,
-  ),
-  (
-    label: context.tr('Universities', 'বিশ্ববিদ্যালয়'),
-    icon: Icons.account_balance_outlined,
-    route: AppRoutes.dashboardBank,
-  ),
-  (
-    label: context.tr('Live exams', 'লাইভ পরীক্ষা'),
-    icon: Icons.bolt_rounded,
-    route: AppRoutes.dashboardLive,
-  ),
-  (
-    label: context.tr('Exam history', 'পরীক্ষার ইতিহাস'),
-    icon: Icons.history_rounded,
-    route: AppRoutes.dashboardHistory,
-  ),
-  (
-    label: context.tr('Rankings', 'র‍্যাঙ্কিং'),
-    icon: Icons.emoji_events_outlined,
-    route: AppRoutes.dashboardRanks,
-  ),
-  (
-    label: context.tr('1v1 battle', '১ বনাম ১ ব্যাটল'),
-    icon: Icons.sports_kabaddi_rounded,
-    route: AppRoutes.battle,
-  ),
-  (
-    label: context.tr('My classes', 'আমার ক্লাস'),
-    icon: Icons.groups_rounded,
-    route: AppRoutes.myClasses,
-  ),
-];
+      (
+        label: context.tr('Adaptive plan', 'অ্যাডাপ্টিভ প্ল্যান'),
+        icon: Icons.trending_up_rounded,
+        route: AppRoutes.dashboardPlan,
+      ),
+      (
+        label: context.tr('Universities', 'বিশ্ববিদ্যালয়'),
+        icon: Icons.account_balance_outlined,
+        route: AppRoutes.dashboardBank,
+      ),
+      (
+        label: context.tr('Live exams', 'লাইভ পরীক্ষা'),
+        icon: Icons.bolt_rounded,
+        route: AppRoutes.dashboardLive,
+      ),
+      (
+        label: context.tr('Exam history', 'পরীক্ষার ইতিহাস'),
+        icon: Icons.history_rounded,
+        route: AppRoutes.dashboardHistory,
+      ),
+      (
+        label: context.tr('Rankings', 'র‍্যাঙ্কিং'),
+        icon: Icons.emoji_events_outlined,
+        route: AppRoutes.dashboardRanks,
+      ),
+      (
+        label: context.tr('1v1 battle', '১ বনাম ১ ব্যাটল'),
+        icon: Icons.sports_kabaddi_rounded,
+        route: AppRoutes.battle,
+      ),
+      (
+        label: context.tr('My classes', 'আমার ক্লাস'),
+        icon: Icons.groups_rounded,
+        route: AppRoutes.myClasses,
+      ),
+    ];
 
 /// L01 Practice · subjects, then the topics that have questions.
 class RedesignPracticeTopicsScreen extends StatefulWidget {
@@ -76,6 +78,7 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
   /// admission tests can be chosen here.
   final List<String> programs;
   final AdmissionExamRepository? exams;
+  final RealExamRepository? realExams;
 
   const RedesignPracticeTopicsScreen({
     super.key,
@@ -85,6 +88,7 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
     this.onOpen,
     this.programs = const [],
     this.exams,
+    this.realExams,
   });
 
   @override
@@ -106,6 +110,9 @@ class _RedesignPracticeTopicsScreenState
   /// null while unknown: Practice then shows every subject.
   LearnerExams? _mine;
   AdmissionExam? _exam;
+
+  late final _real = widget.realExams ?? RealExamRepository();
+  List<PastRealExam> _past = const [];
 
   int _generation = 0;
   late final _subject = widget.subject ?? ValueNotifier<String?>(null);
@@ -143,6 +150,22 @@ class _RedesignPracticeTopicsScreenState
       _mine = mine;
       _exam = _exams.chosenOf(mine?.exams ?? const []);
     });
+    if (mine?.exams.isNotEmpty ?? false) await _loadPast();
+  }
+
+  Future<void> _loadPast() async {
+    final past = await _real.fetchPast();
+    if (mounted) setState(() => _past = past);
+  }
+
+  Future<void> _openRealExam({String? finishedId}) async {
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => RealExamScreen(
+            exam: _exam!, finishedId: finishedId, repository: _real),
+      ),
+    );
+    if (mounted) await _loadPast();
   }
 
   void _chooseExam(AdmissionExam? exam) {
@@ -160,11 +183,12 @@ class _RedesignPracticeTopicsScreenState
 
   /// Target programs whose test nobody has written down yet, by name.
   List<String> get _withoutExam => [
-    for (final id in _mine?.unknown ?? const <String>[])
-      for (final u in UniversityCatalog.universities)
-        for (final d in u.disciplines)
-          if (d.id.toLowerCase() == id.toLowerCase()) '${u.code}: ${d.name}',
-  ];
+        for (final id in _mine?.unknown ?? const <String>[])
+          for (final u in UniversityCatalog.universities)
+            for (final d in u.disciplines)
+              if (d.id.toLowerCase() == id.toLowerCase())
+                '${u.code}: ${d.name}',
+      ];
 
   Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
@@ -227,92 +251,104 @@ class _RedesignPracticeTopicsScreenState
     BuildContext context,
     RedesignColors c,
     List<CurriculumTopic>? topics,
-  ) => [
-    Text(
-      context.tr('Practice', 'অনুশীলন'),
-      style: RedesignTypography.displayH2(c.textPrimary),
-    ),
-    const SizedBox(height: RedesignSpacing.s4),
-    Text(
-      context.tr(
-        'Choose a subject to see its chapters.',
-        'একটি বিষয় বেছে নাও, অধ্যায়গুলো দেখতে পাবে।',
-      ),
-      style: RedesignTypography.bodyRegular(c.textSecondary),
-    ),
-    const SizedBox(height: RedesignSpacing.s20),
-    if (_mine?.exams.isNotEmpty ?? false) ...[
-      ExamChoice(exams: _mine!.exams, selected: _exam, onSelect: _chooseExam),
-      const SizedBox(height: RedesignSpacing.s12),
-      if (_exam != null) ExamRulesCard(exam: _exam!),
-      const SizedBox(height: RedesignSpacing.s20),
-    ],
-    if (_withoutExam.isNotEmpty) ...[
-      Text(
-        context.tr(
-          'Exam pattern not confirmed yet: ${_withoutExam.join(', ')}.',
-          'পরীক্ষার ধরন এখনো নিশ্চিত নয়: ${_withoutExam.join(', ')}।',
+  ) =>
+      [
+        Text(
+          context.tr('Practice', 'অনুশীলন'),
+          style: RedesignTypography.displayH2(c.textPrimary),
         ),
-        style: RedesignTypography.bodyCaption(c.textSecondary),
-      ),
-      const SizedBox(height: RedesignSpacing.s20),
-    ],
-    // Only the subjects: the other ways below stay open.
-    FeatureGate(
-      feature: 'questionBank',
-      builder: (context) => topics == null
-          ? _loading
-                ? const PrepInlineSkeleton(count: 5)
-                : RedesignRetry(
-                    title: context.tr(
-                      'Couldn’t load the topics',
-                      'টপিকগুলো লোড করা গেল না',
-                    ),
-                    message: context.tr(
-                      'Check your connection and try again.',
-                      'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।',
-                    ),
-                    action: context.tr('Try again', 'আবার চেষ্টা করো'),
-                    onRetry: _load,
-                  )
-          : SubjectBlocks(
-              topics: _examTopics!,
-              practice: _practice,
-              onOpen: (code) => _subject.value = code,
+        const SizedBox(height: RedesignSpacing.s4),
+        Text(
+          context.tr(
+            'Choose a subject to see its chapters.',
+            'একটি বিষয় বেছে নাও, অধ্যায়গুলো দেখতে পাবে।',
+          ),
+          style: RedesignTypography.bodyRegular(c.textSecondary),
+        ),
+        const SizedBox(height: RedesignSpacing.s20),
+        if (_mine?.exams.isNotEmpty ?? false) ...[
+          ExamChoice(
+              exams: _mine!.exams, selected: _exam, onSelect: _chooseExam),
+          const SizedBox(height: RedesignSpacing.s12),
+          if (_exam != null) ...[
+            ExamRulesCard(exam: _exam!),
+            const SizedBox(height: RedesignSpacing.s12),
+            RealExamCard(
+              exam: _exam!,
+              past: _past.where((p) => p.examCode == _exam!.code).toList(),
+              onStart: _openRealExam,
+              onOpen: (id) => _openRealExam(finishedId: id),
             ),
-    ),
-    const SizedBox(height: RedesignSpacing.s32),
-    Text(
-      context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
-      style: RedesignTypography.labelOverline(c.textBrand),
-    ),
-    const SizedBox(height: RedesignSpacing.s12),
-    RedesignBlockGrid(
-      children: [
-        if (topics != null && widget.onStartCustomPractice != null)
-          RedesignBlock(
-            icon: Icons.tune_rounded,
-            title: context.tr('Mix your own set', 'নিজের মতো সেট বানাও'),
-            caption: _exam == null
-                ? context.tr(
-                    'Topics from any subject',
-                    'যেকোনো বিষয়ের টপিক একসাথে',
-                  )
-                : context.tr(
-                    'Topics from this exam’s subjects',
-                    'এই পরীক্ষার বিষয়গুলোর টপিক একসাথে',
-                  ),
-            onTap: () => _subject.value = RedesignPracticeTopicsScreen.picking,
+          ],
+          const SizedBox(height: RedesignSpacing.s20),
+        ],
+        if (_withoutExam.isNotEmpty) ...[
+          Text(
+            context.tr(
+              'No admission test here yet for ${_withoutExam.join(', ')}.',
+              'এখানে এখনো ভর্তি পরীক্ষা নেই: ${_withoutExam.join(', ')}।',
+            ),
+            style: RedesignTypography.bodyCaption(c.textSecondary),
           ),
-        for (final m in moreDestinations(context))
-          RedesignBlock(
-            icon: m.icon,
-            title: m.label,
-            onTap: () => widget.onOpen?.call(m.route),
-          ),
-      ],
-    ),
-  ];
+          const SizedBox(height: RedesignSpacing.s20),
+        ],
+        // Only the subjects: the other ways below stay open.
+        FeatureGate(
+          feature: 'questionBank',
+          builder: (context) => topics == null
+              ? _loading
+                  ? const PrepInlineSkeleton(count: 5)
+                  : RedesignRetry(
+                      title: context.tr(
+                        'Couldn’t load the topics',
+                        'টপিকগুলো লোড করা গেল না',
+                      ),
+                      message: context.tr(
+                        'Check your connection and try again.',
+                        'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।',
+                      ),
+                      action: context.tr('Try again', 'আবার চেষ্টা করো'),
+                      onRetry: _load,
+                    )
+              : SubjectBlocks(
+                  topics: _examTopics!,
+                  practice: _practice,
+                  onOpen: (code) => _subject.value = code,
+                ),
+        ),
+        const SizedBox(height: RedesignSpacing.s32),
+        Text(
+          context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
+          style: RedesignTypography.labelOverline(c.textBrand),
+        ),
+        const SizedBox(height: RedesignSpacing.s12),
+        RedesignBlockGrid(
+          children: [
+            if (topics != null && widget.onStartCustomPractice != null)
+              RedesignBlock(
+                icon: Icons.tune_rounded,
+                title: context.tr('Mix your own set', 'নিজের মতো সেট বানাও'),
+                caption: _exam == null
+                    ? context.tr(
+                        'Topics from any subject',
+                        'যেকোনো বিষয়ের টপিক একসাথে',
+                      )
+                    : context.tr(
+                        'Topics from this exam’s subjects',
+                        'এই পরীক্ষার বিষয়গুলোর টপিক একসাথে',
+                      ),
+                onTap: () =>
+                    _subject.value = RedesignPracticeTopicsScreen.picking,
+              ),
+            for (final m in moreDestinations(context))
+              RedesignBlock(
+                icon: m.icon,
+                title: m.label,
+                onTap: () => widget.onOpen?.call(m.route),
+              ),
+          ],
+        ),
+      ];
 
   /// One subject's chapters, or the picker over all of them.
   List<Widget> _inside(
