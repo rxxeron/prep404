@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
@@ -339,6 +340,14 @@ class SupabaseSyncNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
     });
   }
 
+  bool get _needsUpload =>
+      _cache.read<bool>('profile_needs_cloud_sync') ?? false;
+
+  String? _cachedJson(String userId) {
+    final profile = _cache.loadProfileForUser(userId);
+    return profile == null ? null : jsonEncode(profile.toJson());
+  }
+
   Future<void> syncUser(User? user) async {
     _listenForAuthChanges();
     final requestSeq = ++_syncSeq;
@@ -358,8 +367,19 @@ class SupabaseSyncNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
     }
 
     try {
+      // Saved here but not yet on the server: send it first, or the older
+      // copy from the server would undo the learner's change.
+      if (cached != null && _needsUpload) {
+        final accepted = await ApiClient().submitOnboarding(cached);
+        if (requestSeq != _syncSeq) return;
+        if (accepted && _needsUpload) return;
+        if (!accepted) _cache.write('profile_needs_cloud_sync', false);
+      }
+      final before = _cachedJson(userId);
       final remote = await _supabase.fetchUserProfile(userId);
       if (requestSeq != _syncSeq) return;
+      // The learner saved a change while this answer was on its way.
+      if (_cachedJson(userId) != before) return;
       if (remote != null && remote.id == userId) {
         _cache.saveProfileForUser(userId, remote);
         _cache.saveProfile(remote);

@@ -20,6 +20,9 @@ class OnboardingFlowScreen extends StatefulWidget {
   final UserProfile? initialProfile;
   final int initialStep;
   final bool isEditing;
+
+  /// When editing: show [initialStep] alone, with Save, not the whole setup.
+  final bool onlyThisStep;
   final AppLanguage language;
   final ValueChanged<AppLanguage>? onLanguageChanged;
 
@@ -32,6 +35,7 @@ class OnboardingFlowScreen extends StatefulWidget {
     this.initialProfile,
     this.initialStep = 0,
     this.isEditing = false,
+    this.onlyThisStep = false,
     this.language = AppLanguage.english,
     this.onLanguageChanged,
   });
@@ -48,11 +52,15 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   /// Decided when the page opens. On the web the page is built again while the
   /// profile saves, and by then the address no longer says it was an edit.
   late final bool _isEditing;
+  late final bool _onlyThisStep;
+  late final bool _onlyTargets;
 
   @override
   void initState() {
     super.initState();
     _isEditing = widget.isEditing;
+    _onlyThisStep = widget.isEditing && widget.onlyThisStep;
+    _onlyTargets = _onlyThisStep && widget.initialStep == 2;
     _controller = OnboardingController(
       initialName: widget.initialName,
       initialPhone: widget.initialPhone,
@@ -76,6 +84,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           builder: _page,
         );
 
+  String _title(AppStrings strings) => _onlyThisStep
+      ? (_onlyTargets ? strings.editTargets : strings.editEducation)
+      : _isEditing
+          ? strings.editAdmissionProfile
+          : strings.onboardingTitle;
+
   Widget _page(BuildContext context) {
     final strings = AppStrings(widget.language);
     final colors = context.colors;
@@ -85,20 +99,24 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) => IndexedStack(
-          index: _controller.currentStep,
+          index: _onlyThisStep ? 0 : _controller.currentStep,
           children: [
-            MediumSelectorStep(
-              controller: _controller,
-              language: widget.language,
-            ),
-            AcademicInfoStep(
-              controller: _controller,
-              language: widget.language,
-            ),
-            UniversitySelectionStep(
-              controller: _controller,
-              language: widget.language,
-            ),
+            if (!_onlyThisStep)
+              MediumSelectorStep(
+                controller: _controller,
+                language: widget.language,
+              ),
+            if (!_onlyTargets)
+              AcademicInfoStep(
+                controller: _controller,
+                language: widget.language,
+              ),
+            if (!_onlyThisStep || _onlyTargets)
+              UniversitySelectionStep(
+                controller: _controller,
+                choicesOnly: _onlyThisStep,
+                language: widget.language,
+              ),
           ],
         ),
       ),
@@ -106,7 +124,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= _desktopBreakpoint;
+        final isDesktop =
+            !_onlyThisStep && constraints.maxWidth >= _desktopBreakpoint;
         if (isDesktop) {
           return Scaffold(
             backgroundColor: colors.background,
@@ -168,13 +187,13 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 : null,
             title: Row(
               children: [
-                const Prep404Logo(height: 24),
-                const SizedBox(width: 10),
+                if (!_onlyThisStep) ...[
+                  const Prep404Logo(height: 24),
+                  const SizedBox(width: 10),
+                ],
                 Flexible(
                   child: Text(
-                    _isEditing
-                        ? strings.editAdmissionProfile
-                        : strings.onboardingTitle,
+                    _title(strings),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 16,
@@ -201,20 +220,23 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 ),
               const SizedBox(width: 8),
             ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(4),
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  return LinearProgressIndicator(
-                    value: (_controller.currentStep + 1) / 3.0,
-                    backgroundColor: colors.surfaceElevated,
-                    valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
-                    minHeight: 3,
-                  );
-                },
-              ),
-            ),
+            bottom: _onlyThisStep
+                ? null
+                : PreferredSize(
+                    preferredSize: const Size.fromHeight(4),
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) {
+                        return LinearProgressIndicator(
+                          value: (_controller.currentStep + 1) / 3.0,
+                          backgroundColor: colors.surfaceElevated,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(colors.primary),
+                          minHeight: 3,
+                        );
+                      },
+                    ),
+                  ),
           ),
           body: AnimatedBubbleBackground(
             child: SafeArea(
@@ -227,35 +249,36 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       return Column(
                         children: [
                           // Step Indicator Badges
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 14),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Flexible(
-                                  child: _buildStepPill(
-                                      stepIndex: 0,
-                                      title: strings.step1Title,
-                                      colors: colors),
-                                ),
-                                _buildStepDivider(colors),
-                                Flexible(
-                                  child: _buildStepPill(
-                                      stepIndex: 1,
-                                      title: strings.step2Short,
-                                      colors: colors),
-                                ),
-                                _buildStepDivider(colors),
-                                Flexible(
-                                  child: _buildStepPill(
-                                      stepIndex: 2,
-                                      title: strings.step3Title,
-                                      colors: colors),
-                                ),
-                              ],
+                          if (!_onlyThisStep)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20, vertical: 14),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: _buildStepPill(
+                                        stepIndex: 0,
+                                        title: strings.step1Title,
+                                        colors: colors),
+                                  ),
+                                  _buildStepDivider(colors),
+                                  Flexible(
+                                    child: _buildStepPill(
+                                        stepIndex: 1,
+                                        title: strings.step2Short,
+                                        colors: colors),
+                                  ),
+                                  _buildStepDivider(colors),
+                                  Flexible(
+                                    child: _buildStepPill(
+                                        stepIndex: 2,
+                                        title: strings.step3Title,
+                                        colors: colors),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
 
                           // Main Step Body
                           Expanded(
@@ -294,7 +317,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         ),
         child: Row(
           children: [
-            if (_controller.currentStep > 0)
+            if (_controller.currentStep > 0 && !_onlyThisStep)
               OutlinedButton(
                 onPressed: _controller.prevStep,
                 style: OutlinedButton.styleFrom(
@@ -307,10 +330,11 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 ),
                 child: Text(strings.prevBtn),
               ),
-            if (_controller.currentStep > 0) const SizedBox(width: 12),
+            if (_controller.currentStep > 0 && !_onlyThisStep)
+              const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton(
-                onPressed: _onNextOrComplete,
+                onPressed: _controller.isSubmitting ? null : _onNextOrComplete,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: colors.primary,
                   foregroundColor: Colors.white,
@@ -328,9 +352,9 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                             color: Colors.white, strokeWidth: 2),
                       )
                     : Text(
-                        _controller.currentStep == 2
+                        _controller.currentStep == 2 || _onlyThisStep
                             ? (_isEditing
-                                ? 'Save Changes'
+                                ? strings.saveChanges
                                 : strings.startPrepBtn)
                             : strings.nextBtn,
                         style: const TextStyle(
@@ -358,8 +382,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight:
-                  (sidebarConstraints.maxHeight - 56).clamp(0.0, double.infinity),
+              minHeight: (sidebarConstraints.maxHeight - 56)
+                  .clamp(0.0, double.infinity),
             ),
             child: AnimatedBuilder(
               animation: _controller,
@@ -373,9 +397,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       const Prep404Logo(height: 36, onDark: true),
                       const SizedBox(height: 20),
                       Text(
-                        _isEditing
-                            ? strings.editAdmissionProfile
-                            : strings.onboardingTitle,
+                        _title(strings),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,
@@ -530,7 +552,11 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         );
         return;
       }
-      _controller.nextStep();
+      if (_onlyThisStep) {
+        await _save(strings);
+      } else {
+        _controller.nextStep();
+      }
     } else {
       if (!_controller.canComplete) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -541,31 +567,43 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         );
         return;
       }
-      final profile = await _controller.completeOnboarding();
-      if (profile != null && mounted) {
-        widget.onCompleted(profile);
-        if (_isEditing && Navigator.canPop(context)) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content:
-                  Text('Admission profile & targets updated successfully!'),
-              backgroundColor: Color(0xFF059669),
-              duration: Duration(seconds: 2),
-            ),
-          );
-          Navigator.pop(context, profile);
-        }
-      } else if (mounted) {
+      await _save(strings);
+    }
+  }
+
+  Future<void> _save(AppStrings strings) async {
+    final profile = _onlyTargets
+        ? await _controller.saveTargets()
+        : await _controller.completeOnboarding();
+    if (profile != null && mounted) {
+      widget.onCompleted(profile);
+      if (_isEditing) {
+        // The changed profile refreshes the router. Closing before that has
+        // settled would put this page back, as a first-time setup.
+        await WidgetsBinding.instance.endOfFrame;
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted) return;
+      }
+      if (_isEditing && Navigator.canPop(context)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              _controller.lastErrorMessage ??
-                  'Your profile could not be saved. Check your connection and try again.',
-            ),
-            backgroundColor: const Color(0xFFEF4444),
+            content: Text(strings.profileSavedMsg),
+            backgroundColor: const Color(0xFF059669),
+            duration: const Duration(seconds: 2),
           ),
         );
+        Navigator.pop(context, profile);
       }
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _controller.lastErrorMessage ??
+                'Your profile could not be saved. Check your connection and try again.',
+          ),
+          backgroundColor: const Color(0xFFEF4444),
+        ),
+      );
     }
   }
 
@@ -607,16 +645,16 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                title,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                  color: isActive
-                      ? colors.primary
-                      : (isDone ? colors.accentEmerald : colors.textMuted),
-                ),
-              )),
+                    title,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                      color: isActive
+                          ? colors.primary
+                          : (isDone ? colors.accentEmerald : colors.textMuted),
+                    ),
+                  )),
             ),
           ],
         ),
@@ -691,9 +729,8 @@ class _DesktopOnboardingStepItem extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: isActive
-                              ? const Color(0xFFFF7A36)
-                              : Colors.white,
+                          color:
+                              isActive ? const Color(0xFFFF7A36) : Colors.white,
                         ),
                       ),
               ),

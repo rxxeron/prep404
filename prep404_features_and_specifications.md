@@ -430,6 +430,7 @@ Gamification in Prep404 is strictly tied to solved admission problems (no passiv
 ### **2.12 Profile Hub, Monetization & Subscription Management (`features/dashboard/presentation/screens/`)**
 - **Profile Hub (`profile_settings_screen.dart`)**:
   - **Academic Profile Governance**: Complete editable control over Curriculum (Bangla/English Medium), HSC Batch, Target Universities & Programs, and Personal Student Info with zero administrative lockouts.
+  - **Editing one part**: "Edit Targets" (Home, Profile, Account info) opens only the list of universities and programs, chosen ones first, with one Save button (`/onboarding?step=2`); saving sends the rest of the profile unchanged. Institution & Batch and Student & Contact Info open only that page (`?step=1`). "Edit All" and Curriculum still open the three-step setup, because changing the medium also changes the education details.
   - **Smart Push Notification Integration**: Inline banner prompting permission requests and routing to reminder preferences.
   - **Social Account Linking**: Authentication linking for Google, Facebook, and Apple accounts.
   - **Learning Analytics Privacy (On by Default)**: First-party activity analytics (app opens, onboarding, practice attempts, and exam submissions) are enabled by default for all candidates with transparent opt-out toggle (`_analyticsConsentEnabled = true`). Turning off deletes user event history on server; state is cached locally and synced to `/api/v1/user/analytics-consent`.

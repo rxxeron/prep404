@@ -264,6 +264,24 @@ class AppStrings {
       'অন্তত একটি বিশ্ববিদ্যালয় ও বিষয় বেছে নিন।');
   String get editAdmissionProfile =>
       _text('Edit Admission Profile', 'ভর্তি-সংক্রান্ত তথ্য সম্পাদনা');
+  String get editTargets =>
+      _text('Edit Target Universities', 'লক্ষ্য বিশ্ববিদ্যালয় সম্পাদনা');
+  String get editEducation =>
+      _text('Edit Your Details', 'আপনার তথ্য সম্পাদনা');
+  String get editTargetsSubtitle => _text(
+        'Tick a university, then choose its programs. Untick to remove it.',
+        'বিশ্ববিদ্যালয়ে টিক দিন, তারপর প্রোগ্রাম বেছে নিন। বাদ দিতে টিক তুলে দিন।',
+      );
+  String get keepOneProgramMsg => _text(
+        'Keep at least one program, or untick the university.',
+        'অন্তত একটি প্রোগ্রাম রাখুন, অথবা বিশ্ববিদ্যালয়ের টিক তুলে দিন।',
+      );
+  String get universitiesNotLoadedMsg => _text(
+        'The universities could not be loaded. Check your connection and tap refresh.',
+        'বিশ্ববিদ্যালয়ের তালিকা আনা যায়নি। সংযোগ দেখে রিফ্রেশ চাপুন।',
+      );
+  String get profileSavedMsg =>
+      _text('Your changes are saved.', 'আপনার পরিবর্তন সংরক্ষিত হয়েছে।');
   String get saveChanges => _text('Save Changes', 'পরিবর্তন সংরক্ষণ করুন');
   String get back => _text('Back', 'ফিরে যান');
   String get signOut => _text('Sign Out', 'সাইন আউট');
