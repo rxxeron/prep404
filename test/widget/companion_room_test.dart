@@ -10,6 +10,7 @@ import 'package:prep404/features/companion/data/companion.dart';
 import 'package:prep404/features/companion/data/panda_catalog.dart';
 import 'package:prep404/features/companion/data/panda_events.dart';
 import 'package:prep404/features/companion/data/panda_look.dart';
+import 'package:prep404/features/companion/data/panda_time.dart';
 import 'package:prep404/features/companion/presentation/panda_room_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/today_screen.dart';
 
@@ -37,6 +38,11 @@ const _pack = {
       'get': {'by': 'gift'},
       'name': {'en': 'Party hat'}
     },
+    'lamp': {
+      'slot': 'left',
+      'get': {'by': 'free'},
+      'name': {'en': 'Floor lamp'}
+    },
     'broken': {'slot': 'head'},
   },
   'rooms': {
@@ -45,6 +51,16 @@ const _pack = {
     },
     'room_night': {
       'name': {'en': 'Night room'}
+    },
+    'room_fest': {
+      'name': {'en': 'Festival'},
+      'get': {
+        'by': 'dates',
+        'dates': [
+          ['2027-02-15', '2027-02-22'],
+          ['2028-02-15', '2028-02-22'],
+        ]
+      }
     },
   },
   'moves': {
@@ -80,7 +96,10 @@ Map<String, dynamic> _given({int done = 40, bool won = false}) => {
     };
 
 void main() {
+  tearDown(() => PandaTime.debugNow = null);
+
   setUp(() {
+    PandaTime.debugNow = () => DateTime(2026, 12, 25, 12);
     PandaLook.debugForget();
     PandaCatalog.debugSet(PandaCatalog.read(_pack));
     Companion.setShown(true);
@@ -89,12 +108,25 @@ void main() {
   test('reads what can be earned, and leaves the rest out', () {
     final catalog = PandaCatalog.read(_pack);
     expect(catalog.ids, {
+      'lamp',
       'glasses', 'cap', 'crown', 'hat', 'room_study', 'room_night', 'dance' //
     });
     final hat = catalog.find('hat')!;
-    expect([hat.isEarned(99), hat.isEarned(0, {'hat'})], [false, true]);
+    expect([
+      hat.isEarned(99),
+      hat.isEarned(0, {'hat'})
+    ], [
+      false,
+      true
+    ]);
     expect(catalog.things.last.days, 30);
-    for (final junk in [null, 'x', [], {}, {'items': 5}]) {
+    for (final junk in [
+      null,
+      'x',
+      [],
+      {},
+      {'items': 5}
+    ]) {
       expect(PandaCatalog.read(junk).things, isEmpty);
     }
   });
@@ -116,13 +148,19 @@ void main() {
       {'prize': null},
     ]) {
       final bad = {...(json['events'] as List).single as Map, ...change};
-      expect(PandaGiven.read({...json, 'events': [bad]}).events, isEmpty);
+      expect(
+          PandaGiven.read({
+            ...json,
+            'events': [bad]
+          }).events,
+          isEmpty);
     }
     expect(PandaGiven.read(const {}).owned, isEmpty);
   });
 
   test('one thing in each place, and unknown things are dropped', () {
-    var look = const PandaLook().toggle('head', 'cap').toggle('face', 'glasses');
+    var look =
+        const PandaLook().toggle('head', 'cap').toggle('face', 'glasses');
     look = look.toggle('head', 'hat');
     expect(look.items, {'head': 'hat', 'face': 'glasses'});
     expect(look.toggle('face', 'glasses').items, {'head': 'hat'});
@@ -158,8 +196,7 @@ void main() {
         repository: V2RedesignRepository(
             client: learnerApi()
               ..routes.addAll({
-                if (given != null)
-                  'GET /api/v2/me/panda': (_) => (200, given),
+                if (given != null) 'GET /api/v2/me/panda': (_) => (200, given),
               })),
         bestStreak: () => bestLater ?? Future.value(best),
       ),
@@ -186,6 +223,82 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('festival rooms and furniture', () {
+    // Midnight in Dhaka is 18:00 UTC the day before.
+    void dhaka(int month, int day, [int hour = 12]) {
+      final t = DateTime.utc(2027, month, day, hour)
+          .subtract(const Duration(hours: 6))
+          .toLocal();
+      PandaTime.debugNow = () => t;
+    }
+
+    test('is hidden, then soon, then open, then gone', () {
+      (bool, bool, bool) at() {
+        final all = PandaCatalog.read(_pack);
+        final room = all.find('room_fest');
+        return (
+          room != null,
+          room?.isEarned(0) ?? false,
+          all.ids.contains('room_fest')
+        );
+      }
+
+      dhaka(1, 31);
+      expect(at(), (false, false, false));
+      dhaka(2, 1);
+      expect(at(), (true, false, false));
+      dhaka(2, 15, 0);
+      expect(at(), (true, true, true));
+      expect(PandaCatalog.read(_pack).of(PandaThingKind.room).first.id,
+          'room_fest');
+      dhaka(2, 22, 23);
+      expect(at(), (true, true, true));
+      dhaka(2, 23, 0);
+      expect(at(), (false, false, false));
+    });
+
+    testWidgets('tells when it opens, and until when it is open',
+        (tester) async {
+      dhaka(2, 10);
+      await open(tester);
+      await tap(tester, find.text('Rooms'));
+      await tap(tester, find.text('Festival'));
+      expect(find.text('Festival: opens on 15 Feb.'), findsOneWidget);
+      expect(find.text('From 15 Feb'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      dhaka(2, 16);
+      await open(tester);
+      await tap(tester, find.text('Rooms'));
+      expect(find.text('Until 22 Feb'), findsOneWidget);
+      await tap(tester, find.text('Festival'));
+      await tap(tester, find.text('Save this room'));
+      expect(PandaLook.saved.value.room, 'room_fest');
+      // After the festival it is back home.
+      await tester.pumpWidget(const SizedBox());
+      dhaka(3, 1);
+      await open(tester);
+      await tap(tester, find.text('Rooms'));
+      expect(find.text('Living here'), findsOneWidget);
+      expect(find.text('Festival'), findsNothing);
+    });
+
+    testWidgets('furniture is with the rooms, and saved with the look',
+        (tester) async {
+      dhaka(3, 1);
+      await open(tester);
+      await tap(tester, find.text('Decorate'));
+      expect(find.text('Floor lamp'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tap(tester, find.text('Rooms'));
+      expect(find.text('Left side'), findsOneWidget);
+      await tap(tester, find.text('Floor lamp'));
+      expect(find.text('In the room'), findsOneWidget);
+      await tap(tester, find.text('Save this room'));
+      expect(PandaLook.saved.value.items, {'left': 'lamp'});
+    });
+  });
 
   testWidgets('saves a look', (tester) async {
     await open(tester);
@@ -272,8 +385,7 @@ void main() {
       (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await open(tester, size: const Size(320, 640));
     expect(find.textContaining('keeps still'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
@@ -348,7 +460,7 @@ void main() {
     expect(PandaLook.saved.value.room, PandaLook.defaultRoom);
     await tap(tester, find.text('Rooms'));
     await tap(tester, find.text('Night room'));
-    await tap(tester, find.text('Move in here'));
+    await tap(tester, find.text('Save this room'));
     expect(PandaLook.saved.value.room, 'room_night');
     expect(find.text('Your panda'), findsOneWidget);
   });
@@ -356,7 +468,10 @@ void main() {
   test('a room brings its wall colour, and a bad one is ignored', () {
     PandaCatalog rooms(Object? wall) => PandaCatalog.read({
           'rooms': {
-            'r': {'name': {'en': 'R'}, 'wall': wall}
+            'r': {
+              'name': {'en': 'R'},
+              'wall': wall
+            }
           }
         });
     expect(rooms('#d9f0cf').find('r')!.wall, 0xFFD9F0CF);
@@ -367,11 +482,21 @@ void main() {
 
   group('the line on Home', () {
     PandaEvent event(String id, int daysLeft, {bool done = false}) =>
-        PandaEvent(id: id, en: id, bn: id, prize: 'p', daysLeft: daysLeft,
-            done: done, tasks: [PandaTask('questions', goal: 5, done: done ? 5 : 1)]);
+        PandaEvent(
+            id: id,
+            en: id,
+            bn: id,
+            prize: 'p',
+            daysLeft: daysLeft,
+            done: done,
+            tasks: [PandaTask('questions', goal: 5, done: done ? 5 : 1)]);
 
     test('a new prize comes first, then the event that ends first', () {
-      final events = [event('late', 9), event('soon', 2), event('won', 5, done: true)];
+      final events = [
+        event('late', 9),
+        event('soon', 2),
+        event('won', 5, done: true)
+      ];
       expect(PandaEvent.forHome(events, {})?.id, 'won');
       expect(PandaEvent.forHome(events, {'won'})?.id, 'soon');
       expect(PandaEvent.forHome([events.last], {'won'}), isNull);
@@ -434,7 +559,8 @@ void main() {
       expect(PandaLook.seenEvents, {'x'});
     });
 
-    testWidgets('is not there on a first day, without an event, or without the panda',
+    testWidgets(
+        'is not there on a first day, without an event, or without the panda',
         (tester) async {
       await home(tester, _given(), reason: 'getting_started', doneMinutes: 0);
       expect(find.text('Victory Day'), findsNothing);

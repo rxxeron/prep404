@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/utils/dhaka_time.dart';
 import 'companion.dart';
+import 'panda_time.dart';
 
 enum PandaThingKind { outfit, room, move }
 
@@ -24,6 +26,10 @@ class PandaThing {
   /// Only from an event or as a gift: the server says who has it.
   final bool given;
 
+  /// A festival's: the first and last day it is open, as `2027-02-15`.
+  final String? opens;
+  final String? closes;
+
   /// The wall of a room, as 0xFFRRGGBB.
   final int? wall;
 
@@ -35,11 +41,21 @@ class PandaThing {
     this.place = '',
     this.days = 0,
     this.given = false,
+    this.opens,
+    this.closes,
     this.wall,
   });
 
+  /// Stands in the room instead of being worn.
+  bool get isFurniture => furniture.contains(place);
+  static const furniture = {'left', 'right', 'wall'};
+
+  /// A festival thing whose days have not come yet.
+  bool get isSoon =>
+      opens != null && opens!.compareTo(DhakaTime.dateKey(PandaTime.clock)) > 0;
+
   bool isEarned(int bestStreak, [Set<String> owned = const {}]) =>
-      owned.contains(id) || (!given && bestStreak >= days);
+      owned.contains(id) || (!given && !isSoon && bestStreak >= days);
 }
 
 /// What the panda's content on the server offers. New things appear here
@@ -52,7 +68,11 @@ class PandaCatalog {
   Iterable<PandaThing> of(PandaThingKind kind) =>
       things.where((t) => t.kind == kind);
 
-  Set<String> get ids => {for (final t in things) t.id};
+  /// What can be on now; a festival room that is still to come cannot.
+  Set<String> get ids => {
+        for (final t in things)
+          if (!t.isSoon) t.id
+      };
 
   PandaThing? find(String id) {
     for (final t in things) {
@@ -76,7 +96,11 @@ class PandaCatalog {
         final by = get is Map ? get['by'] : 'free';
         final days = get is Map ? get['days'] : null;
         final given = by == 'event' || by == 'gift';
-        if (by != 'free' && !given && !(by == 'streak' && days is num)) {
+        final open = by == 'dates' ? _open((get as Map)['dates']) : null;
+        if (by != 'free' &&
+            !given &&
+            open == null &&
+            !(by == 'streak' && days is num)) {
           continue;
         }
         final place = v['slot'];
@@ -91,6 +115,8 @@ class PandaCatalog {
           bn: bn is String && bn.isNotEmpty ? bn : en,
           days: by == 'streak' ? (days as num).toInt() : 0,
           given: given,
+          opens: open?.$1,
+          closes: open?.$2,
           wall: _colour(v['wall']),
         ));
       }
@@ -101,8 +127,30 @@ class PandaCatalog {
       add(pack['rooms'], PandaThingKind.room);
       add(pack['moves'], PandaThingKind.move);
     }
-    things.sort((a, b) => a.days.compareTo(b.days));
+    // A festival first: it is only here for a week.
+    int order(PandaThing t) => t.closes != null ? -1 : t.days;
+    things.sort((a, b) => order(a).compareTo(order(b)));
     return PandaCatalog(things);
+  }
+
+  static const _soonDays = 14;
+
+  /// The days it is open now or opens within two weeks; null when neither.
+  static (String, String)? _open(Object? dates) {
+    if (dates is! List) return null;
+    final today = DhakaTime.dateKey(PandaTime.clock);
+    final soon =
+        DhakaTime.dateKey(PandaTime.clock.add(const Duration(days: _soonDays)));
+    final day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+    for (final d in dates) {
+      if (d is! List || d.length != 2) continue;
+      final (from, to) = ('${d[0]}', '${d[1]}');
+      if (!day.hasMatch(from) || !day.hasMatch(to)) continue;
+      if (to.compareTo(today) >= 0 && from.compareTo(soon) <= 0) {
+        return (from, to);
+      }
+    }
+    return null;
   }
 
   static int? _colour(Object? hex) =>
