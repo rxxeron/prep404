@@ -5,6 +5,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/university_target.dart';
 import '../../../../core/repositories/admission_exam_repository.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/repositories/real_exam_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
@@ -15,6 +16,7 @@ import '../widgets/exam_choice.dart';
 import '../widgets/subject_chapters.dart';
 import '../widgets/topic_blocks.dart';
 import 'practice_session_screen.dart';
+import 'real_exam_screen.dart';
 import '../../../../core/widgets/feature_gate.dart';
 
 typedef MoreDestination = ({String label, IconData icon, String route});
@@ -77,6 +79,7 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
   /// admission tests can be chosen here.
   final List<String> programs;
   final AdmissionExamRepository? exams;
+  final RealExamRepository? realExams;
 
   /// The private universities' syllabus is open.
   static const privatePath = '@private-university';
@@ -89,6 +92,7 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
     this.onOpen,
     this.programs = const [],
     this.exams,
+    this.realExams,
   });
 
   @override
@@ -113,6 +117,9 @@ class _RedesignPracticeTopicsScreenState
   /// null while unknown: Practice then shows every subject.
   LearnerExams? _mine;
   AdmissionExam? _exam;
+
+  late final _real = widget.realExams ?? RealExamRepository();
+  List<PastRealExam> _past = const [];
 
   int _generation = 0;
   late final _subject = widget.subject ?? ValueNotifier<String?>(null);
@@ -150,6 +157,22 @@ class _RedesignPracticeTopicsScreenState
       _mine = mine;
       _exam = _exams.chosenOf(mine?.exams ?? const []);
     });
+    if (mine?.exams.isNotEmpty ?? false) await _loadPast();
+  }
+
+  Future<void> _loadPast() async {
+    final past = await _real.fetchPast();
+    if (mounted) setState(() => _past = past);
+  }
+
+  Future<void> _openRealExam({String? finishedId}) async {
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => RealExamScreen(
+            exam: _exam!, finishedId: finishedId, repository: _real),
+      ),
+    );
+    if (mounted) await _loadPast();
   }
 
   void _chooseExam(AdmissionExam? exam) {
@@ -267,7 +290,16 @@ class _RedesignPracticeTopicsScreenState
           ExamChoice(
               exams: _mine!.exams, selected: _exam, onSelect: _chooseExam),
           const SizedBox(height: RedesignSpacing.s12),
-          if (_exam != null) ExamRulesCard(exam: _exam!),
+          if (_exam != null) ...[
+            ExamRulesCard(exam: _exam!),
+            const SizedBox(height: RedesignSpacing.s12),
+            RealExamCard(
+              exam: _exam!,
+              past: _past.where((p) => p.examCode == _exam!.code).toList(),
+              onStart: _openRealExam,
+              onOpen: (id) => _openRealExam(finishedId: id),
+            ),
+          ],
           const SizedBox(height: RedesignSpacing.s20),
         ],
         if (_withoutExam.isNotEmpty) ...[

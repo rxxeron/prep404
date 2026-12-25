@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/admission_exam_repository.dart';
+import '../../../../core/repositories/real_exam_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
+import '../../../../core/widgets/redesign_components.dart';
 
 /// 105 → '1 h 45 min'.
 String examTime(BuildContext context, int minutes) {
@@ -193,8 +195,8 @@ class ExamRulesCard extends StatelessWidget {
             ))
               line(
                 context.tr(
-                  'Writing and drawing cannot be practised here yet.',
-                  'লেখা ও আঁকার অংশ এখানে এখনো অনুশীলন করা যায় না।',
+                  'Writing and drawing are part of the real exam, not of practice.',
+                  'লেখা ও আঁকা আসল পরীক্ষায় আছে, অনুশীলনে নেই।',
                 ),
               ),
             line(
@@ -205,6 +207,60 @@ class ExamRulesCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Starts a full mock of the chosen test, and shows how the last ones went.
+class RealExamCard extends StatelessWidget {
+  final AdmissionExam exam;
+  final List<PastRealExam> past;
+  final VoidCallback onStart;
+  final ValueChanged<String> onOpen;
+
+  const RealExamCard({
+    super.key,
+    required this.exam,
+    required this.past,
+    required this.onStart,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RedesignColors.of(context);
+    return Container(
+      padding: const EdgeInsets.all(RedesignSpacing.s16),
+      decoration: BoxDecoration(
+        color: c.surfacePrimarySoft,
+        borderRadius: BorderRadius.circular(RedesignRadii.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.tr('Real exam', 'আসল পরীক্ষা'),
+              style: RedesignTypography.displayH3(c.textPrimary)),
+          const SizedBox(height: RedesignSpacing.s4),
+          Text(
+              context.tr(
+                  'A new paper with the real sections and time. No help until you hand it in.',
+                  'আসল অংশ আর সময় দিয়ে নতুন প্রশ্নপত্র। জমা দেওয়ার আগে কোনো সাহায্য নেই।'),
+              style: RedesignTypography.bodyRegular(c.textSecondary)),
+          const SizedBox(height: RedesignSpacing.s12),
+          RedesignButton(
+              label: context.tr('Take a real exam', 'আসল পরীক্ষা দাও'),
+              onPressed: onStart),
+          for (final p in past.take(3))
+            TextButton(
+              onPressed: () => onOpen(p.id),
+              style: TextButton.styleFrom(
+                  foregroundColor: c.textBrand,
+                  minimumSize: const Size.fromHeight(48)),
+              child: Text(
+                  '${p.startedAt.day}/${p.startedAt.month}/${p.startedAt.year} · ${_figure(p.marks)} / ${_figure(p.outOf)}'),
+            ),
+        ],
       ),
     );
   }
