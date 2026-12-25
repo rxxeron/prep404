@@ -31,7 +31,7 @@ class SessionResultView extends StatelessWidget {
   final ValueChanged<List<String>> onFix;
   final VoidCallback onBack;
 
-  /// What the AI finds in the mistakes, once it has read them.
+  /// What the AI finds in the mistakes, or what this practice has fixed.
   final Widget? causes;
 
   const SessionResultView({
@@ -160,7 +160,8 @@ class SessionResultView extends StatelessWidget {
                   ),
                 ),
               ],
-              if (n > 0 && causes != null) ...[
+              // Also after a practice without a mistake: it may have fixed one.
+              if (causes != null) ...[
                 const SizedBox(height: RedesignSpacing.s16),
                 causes!,
               ],

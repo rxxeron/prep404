@@ -1,8 +1,12 @@
 // "Why you get it wrong": the AI reads, says one cause, new questions fix it.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
 import 'package:prep404/core/repositories/mistake_check_repository.dart';
+import 'package:prep404/features/redesign/learner_refresh.dart';
 import 'package:prep404/features/redesign/presentation/widgets/mistake_causes.dart';
 
 import '../support/fake_v2_api.dart';
@@ -55,8 +59,16 @@ void main() {
     });
   });
 
-  Future<void> open(WidgetTester tester, {Set<int>? topics}) async {
+  Future<void> open(WidgetTester tester,
+      {Set<int>? topics, bool bangla = false}) async {
     await tester.pumpWidget(MaterialApp(
+      locale: Locale(bangla ? 'bn' : 'en'),
+      supportedLocales: const [Locale('en'), Locale('bn')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: Scaffold(
         body: SingleChildScrollView(
           child: MistakeCauses(
@@ -153,6 +165,31 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('an answer that was on its way neither brings back nor hides',
+      (tester) async {
+    items = [_check('found')];
+    await open(tester);
+    final slow = Completer<void>();
+    api.holds['GET /api/v2/ai/mistake-checks'] = [slow];
+    LearnerRefresh.markChanged();
+    LearnerRefresh.flush();
+    await tester.pump();
+    await tester.tap(find.text('This is not my problem'));
+    await tester.pump();
+    await tester.pump();
+    // asked again while the first answer is still on its way
+    items = [_check('found', topicId: 8)];
+    LearnerRefresh.markChanged();
+    LearnerRefresh.flush();
+    slow.complete();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+    }
+    expect(find.text('Newton’s laws'), findsNothing);
+    expect(find.text('This topic'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('it fits a small phone with large text, in Bangla too',
       (tester) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -162,6 +199,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     items = [_check('found', closed: ['q1'])];
     await open(tester);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+    await open(tester, bangla: true);
+    expect(find.text('তুমি ঘর্ষণ বাদ দিচ্ছ।'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await close(tester);
   });

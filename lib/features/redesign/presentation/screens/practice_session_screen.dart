@@ -436,8 +436,12 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
     return pos >= 1 && pos <= letters.length ? letters[pos - 1] : '$pos';
   }
 
-  /// The topics of the questions answered wrong, not of the skipped ones.
-  Set<int> get _missedTopics {
+  /// The topics of the questions answered wrong, not of the skipped ones; when
+  /// mistakes were being fixed also those answered right.
+  Set<int> get _topicsToWatch {
+    if (widget.request.body['mode'] == 'vault') {
+      return {for (final i in _graded!.items) i.topicId};
+    }
     final wrong = {
       for (final r in _graded!.review)
         if (r.chosen > 0 && r.chosen != r.correctOption) r.position
@@ -529,10 +533,11 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
           onFix: _fixMistakes,
           onBack: () => Navigator.of(context).pop(),
           // a stand-in for the other data without one for this: a test
-          causes: widget.insights != null && widget.checks == null
+          causes: (widget.insights != null && widget.checks == null) ||
+                  _topicsToWatch.isEmpty
               ? null
               : MistakeCauses(
-                  topicIds: _missedTopics,
+                  topicIds: _topicsToWatch,
                   onFix: _fixMistakes,
                   repository: widget.checks,
                   insights: widget.insights,

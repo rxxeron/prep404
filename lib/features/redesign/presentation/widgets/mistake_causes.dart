@@ -77,6 +77,12 @@ class _MistakeCausesState extends State<MistakeCauses> {
   int _looked = 0;
   bool _loading = false;
 
+  /// Asked for while an older answer was on its way.
+  bool _once = false;
+
+  /// An answer that was on its way must not bring these back.
+  final _denied = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -103,7 +109,10 @@ class _MistakeCausesState extends State<MistakeCauses> {
   }
 
   Future<void> _load() async {
-    if (_loading) return;
+    if (_loading) {
+      _once = true;
+      return;
+    }
     _loading = true;
     _again?.cancel();
     final checks = await _repo.fetch();
@@ -113,7 +122,16 @@ class _MistakeCausesState extends State<MistakeCauses> {
     }
     _loading = false;
     if (!mounted) return;
-    if (checks != null) setState(() => _checks = checks);
+    if (checks != null) {
+      setState(() => _checks = [
+            for (final c in checks)
+              if (!_denied.contains(c.id)) c
+          ]);
+    }
+    if (_once) {
+      _once = false;
+      return _load();
+    }
     // Results reach the AI a moment after they are graded, so a page about one
     // practice looks a few times even when nothing is there yet.
     final expects = _checks.any((c) => _mine(c) && c.isWaiting) ||
@@ -129,6 +147,7 @@ class _MistakeCausesState extends State<MistakeCauses> {
     final ok = await _repo.deny(check.id);
     if (!mounted) return;
     if (ok) {
+      _denied.add(check.id);
       setState(() => _checks = [
             for (final c in _checks)
               if (c.id != check.id) c
