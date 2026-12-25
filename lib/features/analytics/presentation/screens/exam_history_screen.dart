@@ -539,7 +539,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
     double totalMarksSum = 0.0;
     int passCount = 0;
 
-    final subjectDistribution = <String, SubjectAggregate>{};
+    final subjectDistribution = subjectsOf(activeList, _cleanSubjectName);
 
     for (final item in activeList) {
       totalQuestions += item.totalQuestions;
@@ -550,23 +550,6 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
       totalScoreSum += item.score;
       totalMarksSum += item.totalMarks;
       if (item.isPassed) passCount++;
-
-      for (final q in item.questions) {
-        final sub = _cleanSubjectName(q.subjectId);
-        final agg = subjectDistribution.putIfAbsent(
-            sub, () => SubjectAggregate(name: sub));
-        agg.total++;
-        final ans = item.userAnswers[q.id];
-        if (ans != null && ans.isNotEmpty) {
-          if (ans == q.correctOptionId) {
-            agg.correct++;
-          } else {
-            agg.wrong++;
-          }
-        } else {
-          agg.skipped++;
-        }
-      }
     }
 
     final accuracyPercent = (totalCorrect + totalWrong) > 0
@@ -762,7 +745,9 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
                 child: _buildMetricCard(
                   colors: colors,
                   title: 'Negative Penalty',
-                  value: '-${totalNegative.toStringAsFixed(1)}',
+                  value: totalNegative == 0
+                      ? '0'
+                      : '-${totalNegative.abs().toStringAsFixed(1)}',
                   subtitle: '$totalWrong wrong responses',
                   icon: Icons.shield_outlined,
                   accentColor: const Color(0xFFEF4444),
@@ -1344,7 +1329,7 @@ class _ExamHistoryScreenState extends State<ExamHistoryScreen>
 
           if (subjectDistribution.isEmpty)
             _buildEmptySectionPlaceholder(
-                'No subject data yet. Take tests to generate the competency matrix.',
+                'Your subjects show here after an exam with its answers.',
                 colors)
           else
             ...subjectDistribution.values.map((sub) {
