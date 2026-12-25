@@ -63,6 +63,7 @@ class OnboardingController extends ChangeNotifier {
   bool _isSubmitting = false;
   String? _lastErrorMessage;
 
+  UserProfile? _existingProfile;
   String? _existingUserId;
   int _existingStudyStreak = 0;
 
@@ -77,6 +78,7 @@ class OnboardingController extends ChangeNotifier {
         _studentName = initialProfile?.name ?? initialName,
         _phone = initialProfile?.phone ?? initialPhone {
     if (initialProfile != null) {
+      _existingProfile = initialProfile;
       _existingUserId = initialProfile.id;
       _existingStudyStreak = initialProfile.studyStreakDays;
       _gender = initialProfile.gender ?? 'male';
@@ -266,6 +268,8 @@ class OnboardingController extends ChangeNotifier {
   }
 
   void _autoSaveDraft() {
+    // A draft is for a first setup; edits left without saving are dropped.
+    if (_existingProfile != null) return;
     final draft = {
       'current_step': _currentStep,
       'medium': _medium.name,
@@ -519,6 +523,21 @@ class OnboardingController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts targets saved under a university's code under its id, and drops
+  /// those the list no longer has: neither could be unticked.
+  void matchTargetsTo(List<PrivateUniversity> universities) {
+    if (universities.isEmpty) return;
+    final saved = Map.of(_targetSelections);
+    _targetSelections.clear();
+    saved.forEach((key, programs) {
+      final k = key.toLowerCase();
+      for (final u in universities) {
+        if (u.id.toLowerCase() != k && u.code.toLowerCase() != k) continue;
+        (_targetSelections[u.id] ??= {}).addAll(programs);
+      }
+    });
+  }
+
   /// Toggle university selection. If toggled on, automatically selects first discipline as default.
   void toggleUniversity(PrivateUniversity uni) {
     if (_targetSelections.containsKey(uni.id)) {
@@ -617,12 +636,21 @@ class OnboardingController extends ChangeNotifier {
     return true;
   }
 
+  /// Saves only the targets: the rest of the profile is sent back as it was,
+  /// not filled in with this form's defaults.
+  Future<UserProfile?> saveTargets() async {
+    final existing = _existingProfile;
+    if (existing == null) return completeOnboarding();
+    return _submit(existing.copyWith(
+      name: existing.name.trim().isEmpty ? 'Candidate' : null,
+      id: SupabaseService().currentUser?.id,
+      targetSelections:
+          _targetSelections.map((k, v) => MapEntry(k, v.toList())),
+    ));
+  }
+
   /// Finalizes Onboarding and submits to server/cache
   Future<UserProfile?> completeOnboarding() async {
-    _isSubmitting = true;
-    _lastErrorMessage = null;
-    notifyListeners();
-
     final profile = UserProfile(
       id: SupabaseService().currentUser?.id ??
           _existingUserId ??
@@ -684,6 +712,14 @@ class OnboardingController extends ChangeNotifier {
       targetSelections:
           _targetSelections.map((k, v) => MapEntry(k, v.toList())),
     );
+
+    return _submit(profile);
+  }
+
+  Future<UserProfile?> _submit(UserProfile profile) async {
+    _isSubmitting = true;
+    _lastErrorMessage = null;
+    notifyListeners();
 
     final saved = await _apiClient.submitOnboarding(profile);
     if (saved) {

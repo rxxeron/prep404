@@ -31,6 +31,13 @@ class AccountInfoScreen extends StatefulWidget {
 class _AccountInfoScreenState extends State<AccountInfoScreen> {
   late UserProfile _currentProfile;
 
+  /// The profile was changed on another page.
+  @override
+  void didUpdateWidget(covariant AccountInfoScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.profile != oldWidget.profile) _currentProfile = widget.profile;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -41,8 +48,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
     UserProfile? updated;
     if (GoRouter.maybeOf(context) != null) {
       updated = await context.push<UserProfile>(
-        AppRoutes.onboarding,
-        extra: _currentProfile,
+        AppRoutes.editProfile(step),
       );
     } else {
       updated = await Navigator.push<UserProfile>(
@@ -51,6 +57,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
           builder: (_) => OnboardingFlowScreen(
             isEditing: true,
             initialStep: step,
+            onlyThisStep: step > 0,
             initialProfile: _currentProfile,
             onCompleted: (p) {},
           ),

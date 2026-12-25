@@ -13,10 +13,15 @@ class UniversitySelectionStep extends StatefulWidget {
   final OnboardingController controller;
   final AppLanguage language;
 
+  /// Changing targets later: universities and programs only, the chosen ones
+  /// first, without the exam schedules.
+  final bool choicesOnly;
+
   const UniversitySelectionStep({
     super.key,
     required this.controller,
     this.language = AppLanguage.english,
+    this.choicesOnly = false,
   });
 
   @override
@@ -29,10 +34,12 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
   List<PrivateUniversity> _universities = [];
   bool _isLoading = true;
   bool _isRefreshing = false;
+  late int _lastStep;
 
   @override
   void initState() {
     super.initState();
+    _lastStep = widget.controller.currentStep;
     _loadUniversities(forceRefresh: true);
     widget.controller.addListener(_onControllerChanged);
   }
@@ -44,7 +51,10 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
   }
 
   void _onControllerChanged() {
-    if (widget.controller.currentStep == 2 && !_isLoading && !_isRefreshing) {
+    // Load again when the learner arrives here, not at every tick.
+    final arrived = widget.controller.currentStep == 2 && _lastStep != 2;
+    _lastStep = widget.controller.currentStep;
+    if (arrived && !_isLoading && !_isRefreshing) {
       _loadUniversities(forceRefresh: true);
     }
   }
@@ -62,6 +72,14 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
       unis,
       (u) => u.fullName,
     );
+    if (widget.choicesOnly) {
+      widget.controller.matchTargetsTo(sorted);
+      final chosen = widget.controller.targetSelections.keys.toSet();
+      final first = sorted.where((u) => chosen.contains(u.id)).toList();
+      sorted
+        ..removeWhere((u) => chosen.contains(u.id))
+        ..insertAll(0, first);
+    }
     if (mounted) {
       setState(() {
         _universities = sorted;
@@ -263,7 +281,9 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
           ),
           const SizedBox(height: 8),
           Text(
-            strings.targetUniSubtitle,
+            widget.choicesOnly
+                ? strings.editTargetsSubtitle
+                : strings.targetUniSubtitle,
             style: TextStyle(
                 fontSize: 14.5, color: colors.textSecondary, height: 1.4),
           ),
@@ -272,6 +292,14 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: PrepInlineSkeleton(count: 4),
+            )
+          else if (_universities.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                strings.universitiesNotLoadedMsg,
+                style: TextStyle(fontSize: 14.5, color: colors.textSecondary),
+              ),
             )
           else
             ..._universities.asMap().entries.map(
@@ -404,8 +432,10 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    _buildExamTypeBadge(colors, strings, uni.examFormatType),
+                    if (!widget.choicesOnly) ...[
+                      const SizedBox(height: 6),
+                      _buildExamTypeBadge(colors, strings, uni.examFormatType),
+                    ],
                   ],
                 ),
               ),
@@ -417,7 +447,8 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
             ),
 
             // Admission Schedule & Slots Container
-            Padding(
+            if (!widget.choicesOnly)
+              Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -750,6 +781,19 @@ class _UniversitySelectionStepState extends State<UniversitySelectionStep> {
                                           ),
                                         ),
                                         onSelected: (_) {
+                                          if (isDiscSelected &&
+                                              widget
+                                                      .controller
+                                                      .targetSelections[uni.id]!
+                                                      .length ==
+                                                  1) {
+                                            ScaffoldMessenger.of(context)
+                                              ..hideCurrentSnackBar()
+                                              ..showSnackBar(SnackBar(
+                                                  content: Text(strings
+                                                      .keepOneProgramMsg)));
+                                            return;
+                                          }
                                           setState(() {
                                             widget.controller.toggleDiscipline(
                                                 uni.id, disc.id);

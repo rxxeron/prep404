@@ -254,7 +254,7 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                 onOpenProgress: () => _selectTab(3),
                 onOpenUniversities: () => _open(AppRoutes.dashboardBank),
                 onEditTargets: () =>
-                    context.push(AppRoutes.onboarding, extra: profile),
+                    context.push(AppRoutes.editProfile(2)),
                 onOpenStreak: () => context.push(AppRoutes.streakModal),
                 onOpenPanda: () => PandaRoomScreen.open(context,
                     repository: widget.repository),

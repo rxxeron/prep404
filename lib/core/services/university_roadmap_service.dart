@@ -213,13 +213,21 @@ class UniversityRoadmapService {
     );
   }
 
+  /// The same university under its slug or its code ('brac' and 'bracu').
+  /// Never by a part of the name: 'aiub' contains 'iub'.
+  static bool sameUniversity(String a, String b) {
+    final x = a.toLowerCase().trim();
+    final y = b.toLowerCase().trim();
+    return x == y || '${x}u' == y || '${y}u' == x;
+  }
+
   void setActiveUniversity(String key) {
     final lower = key.toLowerCase().trim();
     if (_catalog.containsKey(lower)) {
       activeUniversityKey.value = lower;
     } else if (_catalog.isNotEmpty) {
       final match = _catalog.keys.firstWhere(
-        (k) => k.contains(lower) || lower.contains(k),
+        (k) => sameUniversity(k, lower),
         orElse: () => _catalog.keys.first,
       );
       activeUniversityKey.value = match;
@@ -307,27 +315,21 @@ class UniversityRoadmapService {
 
   List<UniversityRoadmapData> getRoadmapsForTargets(List<String> targetKeys) {
     if (targetKeys.isEmpty) return allRoadmaps;
-    final lowerKeys = targetKeys.map((k) => k.toLowerCase().trim()).toSet();
-    final filtered = _catalog.values.where((r) {
-      return lowerKeys.contains(r.key.toLowerCase()) ||
-          lowerKeys.contains(r.shortCode.toLowerCase()) ||
-          lowerKeys.any((tk) => r.key.contains(tk) || tk.contains(r.key));
-    }).toList();
+    final filtered = _catalog.values
+        .where((r) => targetKeys.any((tk) =>
+            sameUniversity(tk, r.key) || sameUniversity(tk, r.shortCode)))
+        .toList();
     return filtered.isNotEmpty ? filtered : allRoadmaps;
   }
 
   void ensureActiveTarget(List<String> targetKeys) {
     if (targetKeys.isEmpty || _catalog.isEmpty) return;
-    final lowerKeys = targetKeys.map((k) => k.toLowerCase().trim()).toList();
-    final current = activeUniversityKey.value.toLowerCase();
-
-    final isAlreadyTarget = lowerKeys.contains(current) ||
-        lowerKeys.any((tk) => current.contains(tk) || tk.contains(current));
+    bool isTarget(String key) =>
+        targetKeys.any((tk) => sameUniversity(tk, key));
+    final isAlreadyTarget = isTarget(activeUniversityKey.value);
     if (!isAlreadyTarget) {
       final match = _catalog.keys.firstWhere(
-        (k) =>
-            lowerKeys.contains(k) ||
-            lowerKeys.any((tk) => k.contains(tk) || tk.contains(k)),
+        isTarget,
         orElse: () => _catalog.keys.first,
       );
       activeUniversityKey.value = match;
