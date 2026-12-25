@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/utils/dhaka_time.dart';
 import '../../../core/repositories/exam_repository.dart';
 import '../../../core/repositories/v2_redesign_repository.dart';
 import '../../../core/theme/redesign_tokens.dart';
@@ -198,7 +199,16 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
               'সেভ হয়েছে। তোমার পান্ডাকে দারুণ লাগছে!'))));
   }
 
+  String _date(String key) =>
+      DhakaTime.day(key, bangla: AppStrings.of(context).isBangla);
+
   void _tellHow(PandaThing thing) {
+    if (thing.isSoon) {
+      setState(() => _hint = context.tr(
+          '${thing.en}: opens on ${_date(thing.opens!)}.',
+          '${thing.bn}: ${_date(thing.opens!)} খুলবে।'));
+      return;
+    }
     final event = _eventFor(thing.id);
     setState(() => _hint = event != null
         ? context.tr('${thing.en}: finish ${event.en} to win it.',
@@ -222,7 +232,9 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
       const [];
 
   void _tryOn(PandaThing prize) {
-    _show(prize.kind == PandaThingKind.room ? _Panel.rooms : _Panel.decorate);
+    _show(prize.kind == PandaThingKind.room || prize.isFurniture
+        ? _Panel.rooms
+        : _Panel.decorate);
     _send?.call({'type': 'react', 'event': 'prize_won'});
     if (prize.kind == PandaThingKind.room) {
       _wear(_look.inRoom(prize.id), happy: false);
@@ -301,13 +313,16 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
         _Panel.home => _homePanel(c),
         _Panel.decorate => _things(
             c,
-            [..._offered(PandaThingKind.outfit)],
+            [..._offered(PandaThingKind.outfit).where((t) => !t.isFurniture)],
             footer: _saveButton(context.tr('Save this look', 'এই সাজ সেভ করো')),
           ),
         _Panel.rooms => _things(
             c,
-            [..._offered(PandaThingKind.room)],
-            footer: _saveButton(context.tr('Move in here', 'এই ঘরে থাকবে')),
+            [
+              ..._offered(PandaThingKind.room),
+              ..._offered(PandaThingKind.outfit).where((t) => t.isFurniture),
+            ],
+            footer: _saveButton(context.tr('Save this room', 'এই ঘর সেভ করো')),
           ),
         _Panel.moves => _things(c, [..._offered(PandaThingKind.move)]),
       };
@@ -575,6 +590,9 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
         'hand' => context.tr('Hand', 'হাত'),
         'back' => context.tr('Back', 'পিঠ'),
         'room' => context.tr('Room', 'ঘর'),
+        'left' => context.tr('Left side', 'বাঁ পাশ'),
+        'right' => context.tr('Right side', 'ডান পাশ'),
+        'wall' => context.tr('On the wall', 'দেয়ালে'),
         _ => context.tr('More', 'আরও'),
       };
 
@@ -665,13 +683,19 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
     final earned = t.isEarned(_best, _owned);
     final on = t.kind != PandaThingKind.move && _look.has(t.id);
     final note = !earned
-        ? t.given
-            ? context.tr('Event prize', 'ইভেন্টের পুরস্কার')
-            : context.tr('${t.days}-day streak', '${t.days} দিনের স্ট্রিক')
+        ? t.isSoon
+            ? context.tr('From ${_date(t.opens!)}', '${_date(t.opens!)} থেকে')
+            : t.given
+                ? context.tr('Event prize', 'ইভেন্টের পুরস্কার')
+                : context.tr('${t.days}-day streak', '${t.days} দিনের স্ট্রিক')
         : switch (t.kind) {
             PandaThingKind.move => context.tr('Tap to see', 'দেখতে ছুঁয়ে দাও'),
             PandaThingKind.room when on =>
               context.tr('Living here', 'এখানেই থাকে'),
+            PandaThingKind.room when t.closes != null => context.tr(
+                'Until ${_date(t.closes!)}', '${_date(t.closes!)} পর্যন্ত'),
+            PandaThingKind.outfit when on && t.isFurniture =>
+              context.tr('In the room', 'ঘরে আছে'),
             PandaThingKind.outfit when on => context.tr('Wearing', 'পরে আছে'),
             _ => context.tr('Yours', 'তোমার'),
           };
@@ -695,7 +719,7 @@ class _PandaRoomScreenState extends State<PandaRoomScreen> {
               case PandaThingKind.room:
                 _wear(_look.inRoom(t.id), happy: false);
               case PandaThingKind.outfit:
-                _wear(_look.toggle(t.place, t.id));
+                _wear(_look.toggle(t.place, t.id), happy: !t.isFurniture);
             }
           },
           child: Padding(

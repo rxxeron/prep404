@@ -22,6 +22,16 @@ class DhakaTime {
     return '${t.day} ${months[t.month - 1]}, $hour:$minute ${t.hour < 12 ? 'AM' : 'PM'}';
   }
 
+  /// '15 Feb' for a day written as `2027-02-15`, in English or Bangla.
+  static String day(String key, {bool bangla = false}) {
+    final d = DateTime.parse(key);
+    final months = (bangla
+            ? 'জানু,ফেব্রু,মার্চ,এপ্রিল,মে,জুন,জুলাই,আগস্ট,সেপ্টে,অক্টো,নভে,ডিসে'
+            : 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec')
+        .split(',');
+    return '${d.day} ${months[d.month - 1]}';
+  }
+
   static String dateKey([DateTime? instant]) =>
       now(instant).toIso8601String().substring(0, 10);
 
