@@ -4,6 +4,9 @@ import 'package:confetti/confetti.dart';
 import '../../../../core/animations/prep_lottie.dart';
 import '../../../../core/models/question.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../companion/data/companion.dart';
+import '../../../companion/data/panda_moment.dart';
+import '../../../companion/presentation/live_panda.dart';
 import 'answers_locked_notice.dart';
 import 'katex_question_view.dart';
 import '../../../../core/widgets/page_width.dart';
@@ -199,7 +202,8 @@ class _ExamScoreCardState extends State<ExamScoreCard> {
                   ),
                   child: Column(
                     children: [
-                      PrepLottie.success(size: 64, loop: false),
+                      _PandaBow(
+                          instead: PrepLottie.success(size: 64, loop: false)),
                       const SizedBox(height: 6),
                       Text(
                         widget.isPractice
@@ -614,4 +618,30 @@ class _SubjectStats {
   int wrong = 0;
 
   _SubjectStats({required this.name});
+}
+
+/// The panda bows to a learner who handed in an exam, whatever the score.
+class _PandaBow extends StatefulWidget {
+  final Widget instead;
+  const _PandaBow({required this.instead});
+
+  @override
+  State<_PandaBow> createState() => _PandaBowState();
+}
+
+class _PandaBowState extends State<_PandaBow> {
+  final PandaAct _act = PandaMoment.examDone.act;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Companion.changes,
+        builder: (context, _) => PandaMoment.examDone.isOn
+            ? LivePanda(
+                width: 132,
+                day: const PandaDay.celebrating(),
+                act: _act,
+                instead: widget.instead,
+              )
+            : widget.instead,
+      );
 }

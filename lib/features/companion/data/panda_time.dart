@@ -21,8 +21,8 @@ enum PandaTime {
   @visibleForTesting
   static DateTime Function()? debugNow;
 
-  static DateTime get _clock => (debugNow ?? DateTime.now)();
-  static PandaTime get now => at(_clock);
+  static DateTime get clock => (debugNow ?? DateTime.now)();
+  static PandaTime get now => at(clock);
 
   static PandaTime at(DateTime t) => t.hour < _morningAt || t.hour >= _nightAt
       ? night
@@ -32,7 +32,7 @@ enum PandaTime {
 
   /// How long until the next one starts.
   static Duration get untilNext {
-    final t = _clock;
+    final t = clock;
     final hour = [_morningAt, _afternoonAt, _nightAt, _morningAt + 24]
         .firstWhere((h) => h > t.hour);
     return DateTime(t.year, t.month, t.day, hour).difference(t);

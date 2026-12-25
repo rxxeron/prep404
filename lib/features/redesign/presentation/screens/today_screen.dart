@@ -7,9 +7,11 @@ import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../companion/data/companion.dart';
 import '../../../companion/data/panda_events.dart';
 import '../../../companion/data/panda_look.dart';
+import '../../../companion/data/panda_moment.dart';
 import '../../../companion/data/panda_sync.dart';
 import '../../../companion/data/panda_tour_plan.dart';
 import '../../../companion/presentation/panda_at_home.dart';
+import '../../../companion/presentation/panda_says.dart';
 import '../../../companion/presentation/panda_tour.dart';
 import '../../../dashboard/presentation/widgets/dashboard_home_sections.dart';
 import '../../../../core/localization/app_strings.dart';
@@ -79,6 +81,8 @@ class _TodayScreenState extends State<TodayScreen> {
   late TodaySnapshot? _loaded = widget.initialSnapshot;
   Map<int, CurriculumTopic> _topics = const {};
   List<PandaEvent> _events = const [];
+  PandaMoment? _moment;
+  PandaAct? _momentAct;
   bool _isLoading = false;
   bool _isStarting = false;
   int _refreshGeneration = 0;
@@ -118,10 +122,31 @@ class _TodayScreenState extends State<TodayScreen> {
     if (!fresh.isOfflineFallback && fresh.goal.met) {
       Companion.firstTime('goal', fresh.day);
     }
+    if (!fresh.isOfflineFallback) _noticeMoment(fresh);
     _offerTour();
     final topics = await names;
     if (mounted && topics != null) {
       setState(() => _topics = {for (final t in topics) t.id: t});
+    }
+  }
+
+  /// Whether the panda has something to say: after days away, before today's
+  /// test, or late at night.
+  void _noticeMoment(TodaySnapshot fresh) {
+    final active = fresh.streak.activeToday;
+    if (active) PandaMoment.studied(fresh.day);
+    final next = PandaMoment.forHome(
+      streak: fresh.streak.current,
+      activeToday: active,
+      hasDailyTest: widget.profile?.targetSelections.isNotEmpty ?? false,
+    );
+    if (next != null && !_isFirstDay) {
+      setState(() {
+        _moment = next;
+        _momentAct = next.act;
+      });
+    } else if (_moment?.stillFits(activeToday: active) == false) {
+      setState(() => _moment = _momentAct = null);
     }
   }
 
@@ -362,6 +387,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     child: PandaAtHome(
                       width: box.maxWidth < 290 ? 122 : 158,
                       active: widget.isInFront,
+                      act: _momentAct,
                       onTap: widget.onOpenPanda,
                       day: PandaDay(
                         streak: _snapshot.streak.current,
@@ -481,6 +507,7 @@ class _TodayScreenState extends State<TodayScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          PandaSays(_moment),
           _nextStepWords(c, isFirstDay),
           PandaTourTarget(
             name: 'start',

@@ -230,6 +230,14 @@ class AppBootstrapRepository {
     return config is Map ? config['panda.tour'] : null;
   }
 
+  /// What the panda says at study moments, from the public app-config key
+  /// `panda.moments`, if set.
+  Object? get pandaMoments {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final config = snap['config'];
+    return config is Map ? config['panda.moments'] : null;
+  }
+
   DashboardLayoutConfig get dashboardLayout {
     final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
     final raw = snap['dashboardLayout'];
