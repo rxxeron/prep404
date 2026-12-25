@@ -15,6 +15,25 @@ String examFacts(Map<String, dynamic> exam) {
   ].join(' · ');
 }
 
+/// The sections printed on a past paper: number, title, how many questions were
+/// printed and how many of them can be practised. Empty for other exams.
+List<Map> _printed(Map<String, dynamic> exam) => [
+      for (final s in exam['sections'] as List? ?? const [])
+        if (s is Map && (s['count'] as num? ?? 0) > 0) s,
+    ];
+
+/// '42 of 55 questions' for a past paper. Its time and negative marks are left
+/// out: practice has neither, and many universities do not publish them.
+String _paperFacts(Map<String, dynamic> exam, List<Map> sections) {
+  num sum(String key) =>
+      sections.fold<num>(0, (n, s) => n + (s[key] as num? ?? 0));
+  final have = sum('count'), printed = sum('printed');
+  return [
+    printed > have ? '$have of $printed questions' : '$have questions',
+    if (exam['note'] != null) '${exam['note']}',
+  ].join('\n');
+}
+
 /// Name, facts and one note, with the buttons beside them on a wide screen and
 /// below them on a phone.
 class _ExamCard extends StatelessWidget {
@@ -118,39 +137,59 @@ class ClosedExamTile extends StatelessWidget {
 
   static String _n(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
 
-  void _practise(BuildContext context, String title, {String? subject}) =>
+  void _practise(BuildContext context, String title,
+          {String? part, String? subject, int? section}) =>
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
         builder: (_) => PracticeSessionScreen(
           request: PracticeRequest.paper(
             '${exam['id']}',
-            subject == null ? title : '$title: ${subjectLabel(subject)}',
+            part == null ? title : '$title: $part',
             subjectCode: subject,
+            section: section,
           ),
         ),
       ));
 
-  /// The subjects of the paper, each to practise by itself. A paper of one
-  /// subject has nothing to choose.
-  Widget? _subjects(BuildContext context, String title) {
-    final list = exam['subjects'];
-    if (list is! List || list.length < 2) return null;
+  /// The printed sections of the paper, or its subjects when those are not
+  /// known, each to practise by itself. One alone leaves nothing to choose.
+  Widget? _parts(BuildContext context, String title, List<Map> sections) {
+    final list = sections.isNotEmpty
+        ? [
+            for (final s in sections)
+              (
+                name: '${s['title']}',
+                count: s['count'],
+                subject: null as String?,
+                section: s['section'] as int?,
+              )
+          ]
+        : [
+            for (final s in (exam['subjects'] as List? ?? const [])
+                .whereType<Map>())
+              (
+                name: subjectLabel('${s['subjectCode']}'),
+                count: s['count'],
+                subject: '${s['subjectCode']}' as String?,
+                section: null as int?,
+              )
+          ];
+    if (list.length < 2) return null;
     final colors = context.colors;
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('One subject:',
+        Text(sections.isNotEmpty ? 'One section:' : 'One subject:',
             style: TextStyle(fontSize: 13.5, color: colors.textSecondary)),
-        for (final s in list.whereType<Map>())
+        for (final p in list)
           ActionChip(
-            label: Text(
-                '${subjectLabel('${s['subjectCode']}')} (${s['count']})'),
+            label: Text('${p.name} (${p.count})'),
             labelStyle: TextStyle(fontSize: 13.5, color: colors.textPrimary),
             backgroundColor: colors.surface,
             side: BorderSide(color: colors.border),
-            onPressed: () =>
-                _practise(context, title, subject: '${s['subjectCode']}'),
+            onPressed: () => _practise(context, title,
+                part: p.name, subject: p.subject, section: p.section),
           ),
       ],
     );
@@ -163,17 +202,19 @@ class ClosedExamTile extends StatelessWidget {
     final mine = exam['mine'];
     final score = mine is Map ? mine['score'] as num? : null;
     final total = exam['totalMarks'] as num?;
+    final sections = _printed(exam);
 
     return _ExamCard(
       title: title,
-      facts: examFacts(exam),
+      facts:
+          sections.isEmpty ? examFacts(exam) : _paperFacts(exam, sections),
       note: score == null
           ? null
           : total == null
               ? 'Your score: ${_n(score)}'
               : 'Your score: ${_n(score)} of ${_n(total)}',
       noteColor: colors.accentEmerald,
-      below: _subjects(context, title),
+      below: _parts(context, title, sections),
       actions: [
         OutlinedButton(
           onPressed: () => _practise(context, title),

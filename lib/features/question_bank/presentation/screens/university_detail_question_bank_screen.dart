@@ -198,6 +198,23 @@ class _UniversityDetailQuestionBankScreenState
                 icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                 onPressed: () => Navigator.of(context).pop(),
               ),
+              // The big header scrolls away, so the bar says where you are.
+              title: AnimatedOpacity(
+                opacity: innerBoxIsScrolled ? 1 : 0,
+                duration: const Duration(milliseconds: 150),
+                child: ExcludeSemantics(
+                  excluding: !innerBoxIsScrolled,
+                  child: Text(
+                    uniName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
               flexibleSpace: FlexibleSpaceBar(
                 background: Container(
                   decoration: const BoxDecoration(
