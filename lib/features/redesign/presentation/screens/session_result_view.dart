@@ -25,6 +25,9 @@ class SessionResultView extends StatelessWidget {
 
   /// Something the panda has to say about the day.
   final PandaMoment? pandaMoment;
+
+  /// Opens this session's one game with the panda; null when there is none.
+  final VoidCallback? onPlay;
   final ValueChanged<List<String>> onFix;
   final VoidCallback onBack;
 
@@ -38,6 +41,7 @@ class SessionResultView extends StatelessWidget {
     this.streak = 0,
     this.pandaAct,
     this.pandaMoment,
+    this.onPlay,
     required this.onFix,
     required this.onBack,
   });
@@ -150,6 +154,16 @@ class SessionResultView extends StatelessWidget {
                         ),
                     ],
                   ),
+                ),
+              ],
+              // Below the mistakes: fixing those comes first.
+              if (onPlay != null) ...[
+                const SizedBox(height: RedesignSpacing.s16),
+                RedesignButton(
+                  label: context.tr('Play a short game with your panda',
+                      'পান্ডার সাথে ছোট্ট একটা খেলা'),
+                  variant: RedesignButtonVariant.secondary,
+                  onPressed: onPlay,
                 ),
               ],
             ],

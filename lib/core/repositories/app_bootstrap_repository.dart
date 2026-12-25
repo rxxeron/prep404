@@ -223,6 +223,13 @@ class AppBootstrapRepository {
     return !(config is Map && config['feature.panda'] == false);
   }
 
+  /// The short games with the panda, off with `feature.panda_games` = false.
+  bool get arePandaGamesAllowed {
+    final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
+    final config = snap['config'];
+    return !(config is Map && config['feature.panda_games'] == false);
+  }
+
   /// The panda's tour from the public app-config key `panda.tour`, if set.
   Object? get pandaTour {
     final snap = _memorySnapshot ?? _readCachedSnapshot() ?? const {};
