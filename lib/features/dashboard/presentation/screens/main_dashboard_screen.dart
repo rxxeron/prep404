@@ -169,8 +169,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
     UserProfile? updated;
     if (GoRouter.maybeOf(context) != null) {
       updated = await context.push<UserProfile>(
-        AppRoutes.onboarding,
-        extra: _currentProfile,
+        AppRoutes.editProfile(step),
       );
     } else {
       updated = await Navigator.of(context).push<UserProfile>(
@@ -178,6 +177,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
           builder: (_) => OnboardingFlowScreen(
             initialProfile: _currentProfile,
             initialStep: step,
+            onlyThisStep: step > 0,
             isEditing: true,
             onCompleted: _handleProfileUpdated,
           ),

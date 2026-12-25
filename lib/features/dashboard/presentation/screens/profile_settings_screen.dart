@@ -74,6 +74,13 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
   StateSetter? _analyticsSheetSetter;
 
+  /// The profile was changed on another page.
+  @override
+  void didUpdateWidget(covariant ProfileSettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.profile != oldWidget.profile) _currentProfile = widget.profile;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -303,8 +310,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     UserProfile? updated;
     if (GoRouter.maybeOf(context) != null) {
       updated = await context.push<UserProfile>(
-        AppRoutes.onboarding,
-        extra: _currentProfile,
+        AppRoutes.editProfile(step),
       );
     } else {
       updated = await Navigator.of(context).push<UserProfile>(
@@ -312,6 +318,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           builder: (_) => OnboardingFlowScreen(
             initialProfile: _currentProfile,
             initialStep: step,
+            onlyThisStep: step > 0,
             isEditing: true,
             onCompleted: (newProf) {
               CacheService().saveProfile(newProf);

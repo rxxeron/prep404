@@ -189,13 +189,16 @@ class DashboardUniversityCarousel extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Admission Readiness',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isSelected
-                                      ? const Color(0xFFFFF3E6)
-                                      : colors.textSecondary,
+                              Flexible(
+                                child: Text(
+                                  'Admission Readiness',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isSelected
+                                        ? const Color(0xFFFFF3E6)
+                                        : colors.textSecondary,
+                                  ),
                                 ),
                               ),
                               Text(

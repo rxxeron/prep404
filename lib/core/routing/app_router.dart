@@ -51,6 +51,11 @@ class AppRoutes {
   static const String root = '/';
   static const String auth = '/auth';
   static const String onboarding = '/onboarding';
+
+  /// Editing the saved profile: step 1 (education) and 2 (targets) open
+  /// alone, 0 opens the whole setup. The address itself says it is an edit:
+  /// an `extra` is lost whenever the router refreshes, as it does on saving.
+  static String editProfile(int step) => '$onboarding?step=$step';
   static const String dashboard = '/dashboard';
   static const String dashboardHome = '/dashboard/home';
   static const String dashboardPlan = '/dashboard/plan';
@@ -325,13 +330,16 @@ final appRouterProvider =
       if (profile == null) {
         if (!isEntry && !isOnboarding) notifier.rememberLocation(state.uri);
         if (notifier.needsOnboarding) {
-          return isOnboarding ? null : AppRoutes.onboarding;
+          // A link to edit one part means nothing before the first setup.
+          return isOnboarding && !state.uri.queryParameters.containsKey('step')
+              ? null
+              : AppRoutes.onboarding;
         }
         // Still loading, or the load failed: the root page shows which.
         return location == AppRoutes.root ? null : AppRoutes.root;
       }
       // Onboarding stays open for someone with a profile only when editing it.
-      if (isEntry || (isOnboarding && state.extra is! UserProfile)) {
+      if (isEntry || (isOnboarding && !state.uri.queryParameters.containsKey('step'))) {
         return notifier.takeRequestedLocation() ?? AppRoutes.dashboard;
       }
       return null;
@@ -381,9 +389,8 @@ final appRouterProvider =
                     AppRoutes.dashboardHistory,
                     AppRoutes.dashboardRanks,
                   ][index]),
-                  onEditProfile: (_) => context.push(
-                    AppRoutes.onboarding,
-                    extra: profile,
+                  onEditProfile: (step) => context.push(
+                    AppRoutes.editProfile(step),
                   ),
                   isEnglish: !AppStrings.of(context).isBangla,
                 );
@@ -493,10 +500,14 @@ final appRouterProvider =
             name: 'onboarding',
             builder: (context, state) {
               final auth = notifier.authState;
-              final editProfile = state.extra is UserProfile
-                  ? state.extra as UserProfile
-                  : null;
+              final step =
+                  int.tryParse(state.uri.queryParameters['step'] ?? '');
+              final editProfile = step == null ? null : notifier.userProfile;
+              final onlyThisStep =
+                  editProfile != null && (step == 1 || step == 2);
               return OnboardingFlowScreen(
+                initialStep: onlyThisStep ? step! : 0,
+                onlyThisStep: onlyThisStep,
                 language: notifier.appLanguage,
                 onLanguageChanged: notifier.languageNotifier.setLanguage,
                 initialName: auth.candidateName,
