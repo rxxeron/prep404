@@ -306,6 +306,9 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                   back: false),
               page(ReviewScreen(
                 repository: widget.repository,
+                insights: widget.insights,
+                onFix: (ids, title) =>
+                    _startSession(PracticeRequest.questions(ids, title)),
                 isInFront: inFront && _branch == 0 && _tab == 2,
               )),
               page(ProgressScreen(
