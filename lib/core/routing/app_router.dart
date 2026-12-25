@@ -330,7 +330,10 @@ final appRouterProvider =
       if (profile == null) {
         if (!isEntry && !isOnboarding) notifier.rememberLocation(state.uri);
         if (notifier.needsOnboarding) {
-          return isOnboarding ? null : AppRoutes.onboarding;
+          // A link to edit one part means nothing before the first setup.
+          return isOnboarding && !state.uri.queryParameters.containsKey('step')
+              ? null
+              : AppRoutes.onboarding;
         }
         // Still loading, or the load failed: the root page shows which.
         return location == AppRoutes.root ? null : AppRoutes.root;
