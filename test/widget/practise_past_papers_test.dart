@@ -21,8 +21,12 @@ Map<String, dynamic> _listed(String id, String title, String category,
         String? university = 'BRACU',
         num negative = 0,
         Object? mine,
-        List<Map<String, dynamic>>? subjects}) =>
+        List<Map<String, dynamic>>? subjects,
+        List<Map<String, dynamic>>? sections,
+        String? note}) =>
     {
+      if (sections != null) 'sections': sections,
+      if (note != null) 'note': note,
       if (subjects != null) 'subjects': subjects,
       'id': id,
       'slug': 'slug-$id',
@@ -57,6 +61,25 @@ final _past = [
     {'subjectCode': 'english', 'count': 45},
   ]),
 ];
+final _printed = [
+  _listed('e1', 'EWU admission test, Spring 2025, FBS', 'uni_exam',
+      university: 'EWU',
+      subjects: [
+        {'subjectCode': 'english', 'count': 40},
+        {'subjectCode': 'general_mathematics', 'count': 42},
+        {'subjectCode': 'higher_mathematics', 'count': 6},
+      ],
+      sections: [
+        {'section': 1, 'title': 'English', 'count': 40, 'printed': 40},
+        {'section': 2, 'title': 'Mathematics', 'count': 48, 'printed': 50},
+      ]),
+  _listed('e2', 'EWU admission test, Fall 2024, FBS', 'uni_exam',
+      university: 'EWU',
+      note: 'Our copy has only the maths part.',
+      sections: [
+        {'section': 1, 'title': 'Mathematics', 'count': 50, 'printed': 50},
+      ]),
+];
 final _daily = [
   _listed('d1', 'Daily 23 Dec', 'daily_live', university: null),
 ];
@@ -80,6 +103,7 @@ http.Response _reply(http.Request req) {
         'exams': switch ((q['category'], q['institutionCode'])) {
           ('daily_live', _) => _daily,
           (_, 'BRACU') => _past,
+          (_, 'EWU') => _printed,
           (_, null) => [..._past, ..._daily],
           _ => [],
         }
@@ -169,6 +193,31 @@ void main() {
     await _settle(tester);
     expect(_started, [
       {'mode': 'paper', 'examId': 'p1', 'subjectCode': 'higher_mathematics'}
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await _settle(tester);
+  });
+
+  testWidgets('a past paper shows its printed sections and what is missing',
+      (tester) async {
+    await _open(
+        tester,
+        const UniversityDetailQuestionBankScreen(
+            universityKey: 'ewu',
+            universityName: 'East West University',
+            shortCode: 'EWU'));
+    expect(find.text('88 of 90 questions'), findsOneWidget);
+    expect(find.text('50 questions\nOur copy has only the maths part.'),
+        findsOneWidget);
+    expect(find.textContaining('min'), findsNothing);
+    expect(find.textContaining('negative'), findsNothing);
+    expect(find.textContaining('igher mathematics'), findsNothing);
+    // Only the paper with two sections offers one of them.
+    expect(find.text('One section:'), findsOneWidget);
+    await tester.tap(find.text('Mathematics (48)'));
+    await _settle(tester);
+    expect(_started, [
+      {'mode': 'paper', 'examId': 'e1', 'section': 2}
     ]);
     await tester.pumpWidget(const SizedBox());
     await _settle(tester);

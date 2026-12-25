@@ -58,11 +58,13 @@ class PracticeRequest {
         });
 
   /// The paper of an exam that is over, or one subject of it.
-  PracticeRequest.paper(String examId, String title, {String? subjectCode})
+  PracticeRequest.paper(String examId, String title,
+      {String? subjectCode, int? section})
       : this._(title, {
           'mode': 'paper',
           'examId': examId,
           if (subjectCode != null) 'subjectCode': subjectCode,
+          if (section != null) 'section': section,
         });
 
   bool get isPaper => body['mode'] == 'paper';
