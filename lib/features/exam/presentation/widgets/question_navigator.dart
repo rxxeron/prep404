@@ -20,6 +20,8 @@ List<QuestionMark> blankMarks(List<QuestionMark?> answered) {
 
 /// "higher_math" reads as "Higher math".
 String subjectLabel(String code) {
+  if (code == 'gk') return 'General knowledge';
+  if (code == 'ict') return 'ICT';
   final words = code.replaceAll('_', ' ').trim();
   return words.isEmpty ? '' : words[0].toUpperCase() + words.substring(1);
 }
