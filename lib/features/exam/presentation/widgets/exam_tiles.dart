@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dhaka_time.dart';
 import '../../../redesign/presentation/screens/practice_session_screen.dart';
+import 'question_navigator.dart' show subjectLabel;
 
 /// '45 questions · 56 min · no negative marks', from an exam in the feed.
 String examFacts(Map<String, dynamic> exam) {
@@ -25,12 +26,16 @@ class _ExamCard extends StatelessWidget {
   /// The first one fills the row on a phone.
   final List<Widget> actions;
 
+  /// Under everything else, over the full width.
+  final Widget? below;
+
   const _ExamCard({
     required this.title,
     required this.facts,
     required this.note,
     required this.noteColor,
     required this.actions,
+    this.below,
   });
 
   @override
@@ -72,23 +77,30 @@ class _ExamCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.border),
       ),
-      child: LayoutBuilder(
-        builder: (context, box) => box.maxWidth >= 520
-            ? Row(spacing: 12, children: [
-                Expanded(child: about),
-                ...actions.reversed,
-              ])
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 14,
-                children: [
-                  about,
-                  Row(spacing: 12, children: [
-                    Expanded(child: actions.first),
-                    ...actions.skip(1),
-                  ]),
-                ],
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 14,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 520
+                ? Row(spacing: 12, children: [
+                    Expanded(child: about),
+                    ...actions.reversed,
+                  ])
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 14,
+                    children: [
+                      about,
+                      Row(spacing: 12, children: [
+                        Expanded(child: actions.first),
+                        ...actions.skip(1),
+                      ]),
+                    ],
+                  ),
+          ),
+          if (below != null) below!,
+        ],
       ),
     );
   }
@@ -106,12 +118,43 @@ class ClosedExamTile extends StatelessWidget {
 
   static String _n(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
 
-  void _practise(BuildContext context, String title) =>
+  void _practise(BuildContext context, String title, {String? subject}) =>
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
         builder: (_) => PracticeSessionScreen(
-          request: PracticeRequest.paper('${exam['id']}', title),
+          request: PracticeRequest.paper(
+            '${exam['id']}',
+            subject == null ? title : '$title: ${subjectLabel(subject)}',
+            subjectCode: subject,
+          ),
         ),
       ));
+
+  /// The subjects of the paper, each to practise by itself. A paper of one
+  /// subject has nothing to choose.
+  Widget? _subjects(BuildContext context, String title) {
+    final list = exam['subjects'];
+    if (list is! List || list.length < 2) return null;
+    final colors = context.colors;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('One subject:',
+            style: TextStyle(fontSize: 13.5, color: colors.textSecondary)),
+        for (final s in list.whereType<Map>())
+          ActionChip(
+            label: Text(
+                '${subjectLabel('${s['subjectCode']}')} (${s['count']})'),
+            labelStyle: TextStyle(fontSize: 13.5, color: colors.textPrimary),
+            backgroundColor: colors.surface,
+            side: BorderSide(color: colors.border),
+            onPressed: () =>
+                _practise(context, title, subject: '${s['subjectCode']}'),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,6 +173,7 @@ class ClosedExamTile extends StatelessWidget {
               ? 'Your score: ${_n(score)}'
               : 'Your score: ${_n(score)} of ${_n(total)}',
       noteColor: colors.accentEmerald,
+      below: _subjects(context, title),
       actions: [
         OutlinedButton(
           onPressed: () => _practise(context, title),

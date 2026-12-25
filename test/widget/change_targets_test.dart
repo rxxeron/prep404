@@ -67,12 +67,17 @@ Map<String, dynamic> _uni(String code, String slug) => {
       ],
     };
 
+/// What the server says to every request; set by a test that needs more.
+Future<http.Response> Function() answer = _silent;
+Future<http.Response> _silent() async => http.Response('', 503);
+
 void main() {
   // No server answers: the app's one client is made here, with this in place.
-  setUpAll(() => http.runWithClient(ResilientApiClient.new,
-      () => MockClient((_) async => http.Response('', 503))));
+  setUpAll(() => http.runWithClient(
+      ResilientApiClient.new, () => MockClient((_) => answer())));
 
   setUp(() {
+    answer = _silent;
     SharedPreferences.setMockInitialValues({});
     CacheService().clearAccountData();
     AppBootstrapRepository().cacheFallbackUniversities([
@@ -195,5 +200,75 @@ void main() {
     await container.read(supabaseSyncProvider.notifier).syncUser(_user);
     expect(asked, 0);
     expect(container.read(userProfileProvider)!.targetSelections.keys, ['iub']);
+  });
+
+  Future<ProviderContainer> syncing(UserProfile saved) async {
+    final container = ProviderContainer(overrides: [
+      supabaseServiceProvider
+          .overrideWithValue(_Supabase(() async => _learner)),
+    ]);
+    CacheService().saveProfile(saved);
+    CacheService().write('profile_needs_cloud_sync', true);
+    return container;
+  }
+
+  final iub = _learner.copyWith(targetSelections: {
+    'iub': ['IUB_cse']
+  });
+  final nsu = _learner.copyWith(targetSelections: {
+    'nsu': ['NSU_cse']
+  });
+
+  test('sending an older change does not undo one saved meanwhile', () async {
+    final reply = Completer<http.Response>();
+    answer = () => reply.future;
+    final container = await syncing(iub);
+    addTearDown(container.dispose);
+    final sync = container.read(supabaseSyncProvider.notifier).syncUser(_user);
+    await Future<void>.delayed(Duration.zero);
+    container.read(userProfileProvider.notifier).setProfile(nsu);
+    reply.complete(http.Response('{}', 200));
+    await sync;
+    expect(CacheService().loadProfile()!.targetSelections.keys, ['nsu']);
+    expect(container.read(userProfileProvider)!.targetSelections.keys, ['nsu']);
+    expect(CacheService().read<bool>('profile_needs_cloud_sync'), isTrue,
+        reason: 'the newer one is sent after it');
+  });
+
+  for (final (status, kept) in [(429, true), (401, true), (422, false)]) {
+    test('a change the server answers with $status is ${kept ? 'kept' : 'given up'}',
+        () async {
+      answer = () async => http.Response('{}', status);
+      final container = await syncing(iub);
+      addTearDown(container.dispose);
+      await container.read(supabaseSyncProvider.notifier).syncUser(_user);
+      expect(container.read(userProfileProvider)!.targetSelections.keys,
+          kept ? ['iub'] : ['AIUB', 'gone']);
+      expect(CacheService().read<bool>('profile_needs_cloud_sync'), kept);
+    });
+  }
+
+  testWidgets('a link to edit targets opens the whole setup for a new learner',
+      (tester) async {
+    final container = ProviderContainer(overrides: [
+      supabaseServiceProvider.overrideWithValue(_Supabase(() async => null)),
+    ]);
+    addTearDown(container.dispose);
+    container
+        .read(authStateProvider.notifier)
+        .setSession(token: 't', name: 'Learner', phone: '');
+    await container.read(supabaseSyncProvider.notifier).syncUser(_user);
+    final router =
+        container.read(appRouterProvider(() => Completer<void>().future));
+    router.go(AppRoutes.editProfile(2));
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    expect(router.routerDelegate.currentConfiguration.uri.toString(),
+        AppRoutes.onboarding);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
   });
 }

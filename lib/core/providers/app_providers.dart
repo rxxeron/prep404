@@ -370,10 +370,17 @@ class SupabaseSyncNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
       // Saved here but not yet on the server: send it first, or the older
       // copy from the server would undo the learner's change.
       if (cached != null && _needsUpload) {
-        final accepted = await ApiClient().submitOnboarding(cached);
+        final api = ApiClient();
+        final accepted = await api.submitOnboarding(cached, background: true);
         if (requestSeq != _syncSeq) return;
-        if (accepted && _needsUpload) return;
-        if (!accepted) _cache.write('profile_needs_cloud_sync', false);
+        if (!accepted) {
+          // Only a profile the server can never take is given up; anything
+          // else (busy, signed out) is tried again the next time.
+          if (!const [400, 422].contains(api.lastOnboardingStatus)) return;
+          _cache.write('profile_needs_cloud_sync', false);
+        } else if (_needsUpload) {
+          return;
+        }
       }
       final before = _cachedJson(userId);
       final remote = await _supabase.fetchUserProfile(userId);
