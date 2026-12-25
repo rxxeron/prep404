@@ -456,6 +456,22 @@ class LearningInsightsRepository {
     }
   }
 
+  /// The chapters of a practice path, such as the private universities'
+  /// syllabus; empty when the server has no such path, null when the request
+  /// failed.
+  Future<List<PathChapter>?> fetchPath(String path) async {
+    try {
+      final res = await _client.getWithFallback('/api/v2/practice/paths/$path',
+          headers: _headers());
+      if (res?.statusCode == 404) return const [];
+      final list = _json(res)?['chapters'];
+      if (list is! List) return null;
+      return [for (final c in list.whereType<Map>()) PathChapter.fromJson(c)];
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// [request] is a POST /api/v2/practice/sessions body, e.g. a recommendation's `practice`.
   Future<PracticeSession?> startPractice(Map<String, dynamic> request) async {
     try {
@@ -626,4 +642,40 @@ class LearningInsightsRepository {
       return null;
     }
   }
+}
+
+/// One chapter of a practice path (GET /api/v2/practice/paths/:path).
+class PathChapter {
+  final String code;
+  final String subjectCode;
+  final int number;
+  final String name;
+  final String nameBn;
+  final String about;
+  final int questions;
+
+  /// Questions this learner has answered.
+  final int done;
+
+  const PathChapter({
+    required this.code,
+    required this.subjectCode,
+    required this.number,
+    required this.name,
+    this.nameBn = '',
+    this.about = '',
+    this.questions = 0,
+    this.done = 0,
+  });
+
+  factory PathChapter.fromJson(Map<dynamic, dynamic> j) => PathChapter(
+        code: '${j['code']}',
+        subjectCode: '${j['subjectCode']}',
+        number: (j['number'] as num?)?.toInt() ?? 0,
+        name: '${j['name'] ?? ''}',
+        nameBn: '${j['nameBn'] ?? ''}',
+        about: '${j['about'] ?? ''}',
+        questions: (j['questions'] as num?)?.toInt() ?? 0,
+        done: (j['done'] as num?)?.toInt() ?? 0,
+      );
 }

@@ -40,6 +40,12 @@ class PracticeRequest {
   PracticeRequest.mixed(List<int> topicIds, String title, {int size = 10})
       : this._(title, {'mode': 'mixed', 'topicIds': topicIds, 'size': size});
 
+  /// One chapter of a practice path, such as the private universities'.
+  PracticeRequest.path(String path, String chapter, String title,
+      {int size = 10})
+      : this._(title,
+            {'mode': 'path', 'path': path, 'chapter': chapter, 'size': size});
+
   /// Fixing mistakes: the server gives a new question on the same topic for
   /// each of these.
   PracticeRequest.questions(List<String> questionIds, String title)
