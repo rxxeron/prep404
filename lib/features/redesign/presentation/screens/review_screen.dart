@@ -4,6 +4,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/animations/prep_rive.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/models/locked_questions.dart';
+import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/repositories/mistake_check_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
@@ -11,6 +13,7 @@ import '../../../../core/widgets/redesign_components.dart';
 import '../../../companion/data/companion.dart';
 import '../../../companion/presentation/live_panda.dart';
 import '../../learner_refresh.dart';
+import '../widgets/mistake_causes.dart';
 import '../widgets/passage_box.dart';
 import '../widgets/question_text.dart';
 import '../../../../core/widgets/feature_gate.dart';
@@ -23,8 +26,17 @@ class ReviewScreen extends StatefulWidget {
   /// False while another tab or page covers this one.
   final bool isInFront;
 
+  /// Practises missed questions with new ones; what the AI found in the
+  /// mistakes is shown only when it is given.
+  final void Function(List<String> questionIds, String title)? onFix;
+  final LearningInsightsRepository? insights;
+  final MistakeCheckRepository? checks;
+
   const ReviewScreen({
     super.key,
+    this.onFix,
+    this.insights,
+    this.checks,
     this.initialCards,
     this.repository,
     this.isInFront = true,
@@ -131,6 +143,19 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return context.tr('Again in $days days', '$days দিন পরে আবার');
   }
 
+  /// Keeps what it loaded when the cards run out and the page changes.
+  final _causesKey = GlobalKey();
+
+  Widget _causes() => widget.onFix == null
+      ? const SizedBox.shrink()
+      : MistakeCauses(
+          key: _causesKey,
+          onFix: widget.onFix!,
+          isInFront: widget.isInFront,
+          repository: widget.checks,
+          insights: widget.insights,
+        );
+
   @override
   Widget build(BuildContext context) =>
       FeatureGate(feature: 'mistakeVault', builder: _page);
@@ -158,6 +183,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         locked: _locked,
         onRefresh: _loadDue,
         isInFront: widget.isInFront,
+        causes: _causes(),
       );
     }
 
@@ -173,6 +199,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             vertical: RedesignSpacing.s16,
           ),
           children: [
+        if (_index == 0) _causes(),
         Text(
           context.tr('Review · ${_index + 1} of ${_cards.length}',
               'রিভিউ · ${_index + 1} / ${_cards.length}'),
@@ -357,12 +384,14 @@ class _AllCaughtUpView extends StatefulWidget {
   final LockedQuestions locked;
   final VoidCallback onRefresh;
   final bool isInFront;
+  final Widget causes;
 
   const _AllCaughtUpView({
     required this.reviewedToday,
     required this.locked,
     required this.onRefresh,
     required this.isInFront,
+    required this.causes,
   });
 
   @override
@@ -409,7 +438,9 @@ class _AllCaughtUpViewState extends State<_AllCaughtUpView> {
       children: [
         Text(context.tr('Review', 'রিভিউ'),
             style: RedesignTypography.displayH2(c.textPrimary)),
-        const SizedBox(height: RedesignSpacing.s32),
+        const SizedBox(height: RedesignSpacing.s16),
+        widget.causes,
+        const SizedBox(height: RedesignSpacing.s16),
         Center(
           child: ListenableBuilder(
             listenable: Companion.changes,
