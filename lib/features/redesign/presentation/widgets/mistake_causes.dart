@@ -260,8 +260,9 @@ class _MistakeCausesState extends State<MistakeCauses> {
                   onPressed: () => _deny(check),
                 ),
                 Text(
-                  context.tr('The AI can be wrong. It checked this twice.',
-                      'AI ভুল করতে পারে। এটা সে দুবার যাচাই করেছে।'),
+                  context.tr(
+                      'Tested: this reason alone led the AI to the wrong options you chose. It can still be wrong.',
+                      'যাচাই করা: শুধু এই কারণ থেকেই AI তোমার বেছে নেওয়া ভুল উত্তরগুলো ধরতে পেরেছে। তবু ভুল হতে পারে।'),
                   style: RedesignTypography.bodyCaption(c.textMuted),
                 ),
               ],
