@@ -57,3 +57,32 @@ class SubjectAggregate {
 
   SubjectAggregate({required this.name});
 }
+
+/// Right, wrong and skipped by subject. Only for exams whose answers are
+/// saved here: without the key every answer looked wrong, "0/40 correct" under
+/// a result of 29. A question without a subject belongs to none.
+Map<String, SubjectAggregate> subjectsOf(
+    Iterable<ExamHistoryItem> exams, String Function(String) nameOf) {
+  final subjects = <String, SubjectAggregate>{};
+  for (final exam in exams) {
+    bool right(Question q) =>
+        q.effectiveCorrectOptionId.isNotEmpty &&
+        exam.userAnswers[q.id] == q.effectiveCorrectOptionId;
+    if (exam.questions.where(right).length != exam.correctCount) continue;
+    for (final q in exam.questions) {
+      if (q.subjectId.isEmpty || q.subjectId == 'General') continue;
+      final name = nameOf(q.subjectId);
+      final subject =
+          subjects.putIfAbsent(name, () => SubjectAggregate(name: name));
+      subject.total++;
+      if ((exam.userAnswers[q.id] ?? '').isEmpty) {
+        subject.skipped++;
+      } else if (right(q)) {
+        subject.correct++;
+      } else {
+        subject.wrong++;
+      }
+    }
+  }
+  return subjects;
+}
