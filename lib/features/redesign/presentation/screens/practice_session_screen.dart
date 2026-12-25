@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
+import '../../../../core/repositories/mistake_check_repository.dart';
 import '../../../../core/repositories/translation_repository.dart';
 import '../../../../core/repositories/v2_redesign_repository.dart';
 import '../../../../core/theme/redesign_tokens.dart';
@@ -23,6 +24,7 @@ import '../../../companion/presentation/panda_game_screen.dart';
 import '../../../companion/presentation/panda_peek.dart';
 import '../../../exam/presentation/widgets/question_navigator.dart';
 import '../../learner_refresh.dart';
+import '../widgets/mistake_causes.dart';
 import '../widgets/passage_box.dart';
 import '../widgets/question_text.dart';
 import 'session_result_view.dart';
@@ -82,12 +84,14 @@ class PracticeSessionScreen extends StatefulWidget {
   final PracticeRequest request;
   final LearningInsightsRepository? insights;
   final V2RedesignRepository? repository;
+  final MistakeCheckRepository? checks;
 
   const PracticeSessionScreen({
     super.key,
     required this.request,
     this.insights,
     this.repository,
+    this.checks,
   });
 
   @override
@@ -432,14 +436,27 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
     return pos >= 1 && pos <= letters.length ? letters[pos - 1] : '$pos';
   }
 
-  void _fixMistakes(List<String> ids) {
+  /// The topics of the questions answered wrong, not of the skipped ones.
+  Set<int> get _missedTopics {
+    final wrong = {
+      for (final r in _graded!.review)
+        if (r.chosen > 0 && r.chosen != r.correctOption) r.position
+    };
+    return {
+      for (final i in _graded!.items)
+        if (wrong.contains(i.position)) i.topicId
+    };
+  }
+
+  void _fixMistakes(List<String> ids, [String? topic]) {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => PracticeSessionScreen(
           request: PracticeRequest.questions(
-              ids, context.tr('Fix your mistakes', 'ভুলগুলো ঠিক করো')),
+              ids, topic ?? context.tr('Fix your mistakes', 'ভুলগুলো ঠিক করো')),
           insights: widget.insights,
           repository: widget.repository,
+          checks: widget.checks,
         ),
       ),
     );
@@ -511,6 +528,15 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen> {
               : _play,
           onFix: _fixMistakes,
           onBack: () => Navigator.of(context).pop(),
+          // a stand-in for the other data without one for this: a test
+          causes: widget.insights != null && widget.checks == null
+              ? null
+              : MistakeCauses(
+                  topicIds: _missedTopics,
+                  onFix: _fixMistakes,
+                  repository: widget.checks,
+                  insights: widget.insights,
+                ),
         ),
     };
 

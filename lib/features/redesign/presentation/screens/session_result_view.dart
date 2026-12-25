@@ -31,6 +31,9 @@ class SessionResultView extends StatelessWidget {
   final ValueChanged<List<String>> onFix;
   final VoidCallback onBack;
 
+  /// What the AI finds in the mistakes, once it has read them.
+  final Widget? causes;
+
   const SessionResultView({
     super.key,
     required this.title,
@@ -44,6 +47,7 @@ class SessionResultView extends StatelessWidget {
     this.onPlay,
     required this.onFix,
     required this.onBack,
+    this.causes,
   });
 
   @override
@@ -155,6 +159,10 @@ class SessionResultView extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+              if (n > 0 && causes != null) ...[
+                const SizedBox(height: RedesignSpacing.s16),
+                causes!,
               ],
               // Below the mistakes: fixing those comes first.
               if (onPlay != null) ...[
