@@ -457,13 +457,14 @@ class LearningInsightsRepository {
   }
 
   /// The chapters of a practice path, such as the private universities'
-  /// syllabus; null when there is none or the request failed.
+  /// syllabus; empty when the server has no such path, null when the request
+  /// failed.
   Future<List<PathChapter>?> fetchPath(String path) async {
     try {
-      final j = _json(await _client.getWithFallback(
-          '/api/v2/practice/paths/$path',
-          headers: _headers()));
-      final list = j?['chapters'];
+      final res = await _client.getWithFallback('/api/v2/practice/paths/$path',
+          headers: _headers());
+      if (res?.statusCode == 404) return const [];
+      final list = _json(res)?['chapters'];
       if (list is! List) return null;
       return [for (final c in list.whereType<Map>()) PathChapter.fromJson(c)];
     } catch (_) {

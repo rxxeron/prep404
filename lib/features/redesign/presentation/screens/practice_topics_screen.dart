@@ -121,20 +121,30 @@ class _RedesignPracticeTopicsScreenState
   Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
     setState(() => _loading = true);
-    final (topics, practice, path) = await (
+    _loadPath(generation);
+    final (topics, practice) = await (
       _insights.fetchCurriculum(refresh: refresh),
-      _insights.fetchPracticeMap(),
-      _insights.fetchPath(privateUniversityPath)
+      _insights.fetchPracticeMap()
     ).wait;
     if (!mounted || generation != _generation) return;
     setState(() {
       _loading = false;
       _topics = topics ?? _topics;
-      _path = path ?? _path;
       if (practice != null) {
         _practice = {for (final p in practice) p.topicId: p};
       }
     });
+  }
+
+  /// On its own: the subjects never wait for it.
+  Future<void> _loadPath(int generation) async {
+    final path = await _insights.fetchPath(privateUniversityPath);
+    if (!mounted || generation != _generation || path == null) return;
+    setState(() => _path = path);
+    if (path.isEmpty &&
+        _subject.value == RedesignPracticeTopicsScreen.privatePath) {
+      _subject.value = null;
+    }
   }
 
   @override

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/core/repositories/learning_insights_repository.dart';
+import 'package:prep404/features/redesign/learner_refresh.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_session_screen.dart';
 import 'package:prep404/features/redesign/presentation/screens/practice_topics_screen.dart';
 
@@ -81,6 +84,43 @@ void main() {
   testWidgets('without such a path the practice page looks as before',
       (tester) async {
     await _open(tester, learnerApi());
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('Private universities'), findsNothing);
+  });
+
+  testWidgets('the subjects do not wait for the path, and a removed path goes',
+      (tester) async {
+    final api = learnerApi();
+    const route = 'GET /api/v2/practice/paths/private-university';
+    var there = true;
+    api.routes[route] = (_) => there
+        ? (
+            200,
+            {
+              'chapters': [_chapter('en-04', 'english', 4, 'Tense', 9)]
+            }
+          )
+        : (404, {'error': 'not_found'});
+    final slow = Completer<void>();
+    api.holds[route] = [slow];
+    await _open(tester, api);
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('Private universities'), findsNothing);
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Private universities'), findsOneWidget);
+
+    // A lost connection keeps it; the server saying "none" takes it away.
+    api.routes.remove(route);
+    LearnerRefresh.revision.value++;
+    await tester.pumpAndSettle();
+    expect(find.text('Private universities'), findsOneWidget);
+    there = false;
+    api.routes[route] = (_) => (404, {'error': 'not_found'});
+    await tester.tap(find.text('Private universities'));
+    await tester.pumpAndSettle();
+    LearnerRefresh.revision.value++;
+    await tester.pumpAndSettle();
     expect(find.text('Physics'), findsOneWidget);
     expect(find.text('Private universities'), findsNothing);
   });
