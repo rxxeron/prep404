@@ -107,8 +107,10 @@ class _TranslatedQuestionState extends State<TranslatedQuestion> {
     final shown = _repo.shown(widget.stem, widget.options);
     final toEnglish = _to == 'en';
     final working = _working;
+    // Shown in English, written in Bangla: then the Bangla is the original.
+    final written = _repo.isWritten(widget.stem, widget.options);
     final label = shown != null
-        ? context.tr('Original', 'মূল প্রশ্ন')
+        ? (written ? 'English' : context.tr('Original', 'মূল প্রশ্ন'))
         : toEnglish
             ? 'English'
             : 'বাংলা';
@@ -123,7 +125,9 @@ class _TranslatedQuestionState extends State<TranslatedQuestion> {
           : const Icon(Icons.translate_rounded, size: 18),
       label: Semantics(
         label: shown != null
-            ? context.tr('Show the original', 'মূল প্রশ্ন দেখাও')
+            ? (written
+                ? context.tr('Read in English', 'ইংরেজিতে পড়ো')
+                : context.tr('Show the original', 'মূল প্রশ্ন দেখাও'))
             : context.tr(toEnglish ? 'Read in English' : 'Read in Bangla',
                 toEnglish ? 'ইংরেজিতে পড়ো' : 'বাংলায় পড়ো'),
         excludeSemantics: true,
@@ -136,25 +140,28 @@ class _TranslatedQuestionState extends State<TranslatedQuestion> {
                 'Nobody asked for this one before, so it can take a minute or two. Go on meanwhile; it will appear here.',
                 'এই প্রশ্নের অনুবাদ আগে কেউ চায়নি, তাই এক-দুই মিনিট লাগতে পারে। তুমি এগিয়ে যাও, হলে এখানেই দেখাবে।')
             : null)
-        : shown != null
-            ? context.tr(
-                'Translated by AI. If something is unclear, the original counts.',
-                'এআই দিয়ে অনুবাদ করা। কিছু অস্পষ্ট হলে মূল প্রশ্নটিই ঠিক।')
-            : switch (_repo.problem(widget.stem, widget.options)) {
-                null => null,
-                TranslationProblem.examRunning => context.tr(
-                    'You can translate again after your ranked exam.',
-                    'র‍্যাঙ্কড পরীক্ষা শেষ হলে আবার অনুবাদ করতে পারবে।'),
-                TranslationProblem.limitReached => context.tr(
-                    'That was today’s last translation. More tomorrow.',
-                    'আজকের অনুবাদ শেষ। কাল আবার পাবে।'),
-                TranslationProblem.notGoodEnough => context.tr(
-                    'This question can’t be translated well enough, so here is the original.',
-                    'এই প্রশ্নের ভালো অনুবাদ হয়নি, তাই মূল প্রশ্নটিই থাকছে।'),
-                TranslationProblem.unavailable => context.tr(
-                    'Couldn’t translate right now. Try again in a minute.',
-                    'এখন অনুবাদ করা গেল না। একটু পরে আবার চেষ্টা করো।'),
-              };
+        : shown != null && written
+            ? context.tr('This is the question as it was written.',
+                'প্রশ্নটি মূলে এভাবেই লেখা ছিল।')
+            : shown != null
+                ? context.tr(
+                    'Translated by AI. If something is unclear, the original counts.',
+                    'এআই দিয়ে অনুবাদ করা। কিছু অস্পষ্ট হলে মূল প্রশ্নটিই ঠিক।')
+                : switch (_repo.problem(widget.stem, widget.options)) {
+                    null => null,
+                    TranslationProblem.examRunning => context.tr(
+                        'You can translate again after your ranked exam.',
+                        'র‍্যাঙ্কড পরীক্ষা শেষ হলে আবার অনুবাদ করতে পারবে।'),
+                    TranslationProblem.limitReached => context.tr(
+                        'That was today’s last translation. More tomorrow.',
+                        'আজকের অনুবাদ শেষ। কাল আবার পাবে।'),
+                    TranslationProblem.notGoodEnough => context.tr(
+                        'This question can’t be translated well enough, so here is the original.',
+                        'এই প্রশ্নের ভালো অনুবাদ হয়নি, তাই মূল প্রশ্নটিই থাকছে।'),
+                    TranslationProblem.unavailable => context.tr(
+                        'Couldn’t translate right now. Try again in a minute.',
+                        'এখন অনুবাদ করা গেল না। একটু পরে আবার চেষ্টা করো।'),
+                  };
     final note = says == null
         ? null
         : Semantics(
