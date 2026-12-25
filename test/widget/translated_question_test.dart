@@ -46,6 +46,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('the Bangla a question was written in is not called a translation',
+      (tester) async {
+    api.routes[_route] =
+        (body) => (200, {...translated(body).$2 as Map, 'original': true});
+    await practice(tester);
+    await tester.tap(find.text('বাংলা').first);
+    await tester.pumpAndSettle();
+    expect(find.text('অনুবাদ Question stem 1'), findsOneWidget);
+    expect(find.text('This is the question as it was written.'),
+        findsOneWidget);
+    expect(find.textContaining('Translated by AI'), findsNothing);
+    await tester.tap(find.text('English').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Question stem 1'), findsOneWidget);
+  });
+
   testWidgets('a practice question is read in Bangla, answered, and put back',
       (tester) async {
     await practice(tester);

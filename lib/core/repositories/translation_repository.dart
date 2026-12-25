@@ -34,6 +34,9 @@ class TranslationRepository extends ChangeNotifier {
   final ResilientApiClient _client;
   final Map<String, TranslatedText> _kept = {};
 
+  /// Kept texts that are the question as it was written, not a translation.
+  final Set<String> _written = {};
+
   /// Questions the learner is reading in the other language right now.
   final Set<String> _shown = {};
   final Set<String> _working = {};
@@ -57,6 +60,11 @@ class TranslationRepository extends ChangeNotifier {
     final key = _key(stem, options);
     return _shown.contains(key) ? _kept[key] : null;
   }
+
+  /// Whether the text in the other language is the question as it was
+  /// written: most questions were in Bangla and are shown in English.
+  bool isWritten(String stem, List<String> options) =>
+      _written.contains(_key(stem, options));
 
   bool isWorking(String stem, List<String> options) =>
       _working.contains(_key(stem, options));
@@ -150,6 +158,7 @@ class TranslationRepository extends ChangeNotifier {
       final translated = (j['options'] as List).cast<String>();
       if (translated.length != options) return TranslationProblem.notGoodEnough;
       _kept[key] = (stem: j['stem'] as String, options: translated);
+      if (j['original'] == true) _written.add(key);
       return null;
     } catch (_) {
       return TranslationProblem.unavailable;
