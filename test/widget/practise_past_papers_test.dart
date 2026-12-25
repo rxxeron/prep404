@@ -20,8 +20,10 @@ Map<String, dynamic> _listed(String id, String title, String category,
         {String state = 'closed',
         String? university = 'BRACU',
         num negative = 0,
-        Object? mine}) =>
+        Object? mine,
+        List<Map<String, dynamic>>? subjects}) =>
     {
+      if (subjects != null) 'subjects': subjects,
       'id': id,
       'slug': 'slug-$id',
       'title': title,
@@ -45,8 +47,15 @@ Map<String, dynamic> _listed(String id, String title, String category,
 
 final _past = [
   _listed('p1', 'BRACU Test Fall 2024', 'uni_exam',
-      negative: 0.25, mine: {'attemptId': 'a', 'score': 28.5}),
-  _listed('m1', 'BRACU Model Test 20', 'model_test'),
+      negative: 0.25,
+      mine: {'attemptId': 'a', 'score': 28.5},
+      subjects: [
+        {'subjectCode': 'english', 'count': 25},
+        {'subjectCode': 'higher_mathematics', 'count': 20},
+      ]),
+  _listed('m1', 'BRACU Model Test 20', 'model_test', subjects: [
+    {'subjectCode': 'english', 'count': 45},
+  ]),
 ];
 final _daily = [
   _listed('d1', 'Daily 23 Dec', 'daily_live', university: null),
@@ -150,6 +159,28 @@ void main() {
     expect(find.text('First question of the paper'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await _settle(tester);
+  });
+
+  testWidgets('one subject of a paper can be practised by itself',
+      (tester) async {
+    await _open(tester, _bracu);
+    expect(find.text('One subject:'), findsOneWidget);
+    await tester.tap(find.text('Higher mathematics (20)'));
+    await _settle(tester);
+    expect(_started, [
+      {'mode': 'paper', 'examId': 'p1', 'subjectCode': 'higher_mathematics'}
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await _settle(tester);
+  });
+
+  testWidgets('a paper of one subject offers no choice of subject',
+      (tester) async {
+    await _open(tester, _bracu);
+    await tester.tap(find.text('Model tests'));
+    await _settle(tester);
+    expect(find.text('BRACU Model Test 20'), findsOneWidget);
+    expect(find.text('One subject:'), findsNothing);
   });
 
   testWidgets('model tests: one to start, one that opens later, one to practise',
