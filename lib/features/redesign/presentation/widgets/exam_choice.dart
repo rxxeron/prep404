@@ -179,13 +179,7 @@ class ExamRulesCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: RedesignSpacing.s12),
-                    Flexible(
-                      child: Text(
-                        sectionFigures(s),
-                        textAlign: TextAlign.end,
-                        style: small,
-                      ),
-                    ),
+                    Text(sectionFigures(s), style: small),
                   ],
                 ),
               ),
