@@ -1,12 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/models/university_target.dart';
+import '../../../../core/repositories/admission_exam_repository.dart';
 import '../../../../core/repositories/learning_insights_repository.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
+import '../widgets/exam_choice.dart';
 import '../widgets/subject_chapters.dart';
 import '../widgets/topic_blocks.dart';
 import 'practice_session_screen.dart';
@@ -16,42 +20,42 @@ typedef MoreDestination = ({String label, IconData icon, String route});
 
 /// The rest of the learner app, listed in the Practice tab and the sidebar.
 List<MoreDestination> moreDestinations(BuildContext context) => [
-      (
-        label: context.tr('Adaptive plan', 'অ্যাডাপ্টিভ প্ল্যান'),
-        icon: Icons.trending_up_rounded,
-        route: AppRoutes.dashboardPlan,
-      ),
-      (
-        label: context.tr('Universities', 'বিশ্ববিদ্যালয়'),
-        icon: Icons.account_balance_outlined,
-        route: AppRoutes.dashboardBank,
-      ),
-      (
-        label: context.tr('Live exams', 'লাইভ পরীক্ষা'),
-        icon: Icons.bolt_rounded,
-        route: AppRoutes.dashboardLive,
-      ),
-      (
-        label: context.tr('Exam history', 'পরীক্ষার ইতিহাস'),
-        icon: Icons.history_rounded,
-        route: AppRoutes.dashboardHistory,
-      ),
-      (
-        label: context.tr('Rankings', 'র‍্যাঙ্কিং'),
-        icon: Icons.emoji_events_outlined,
-        route: AppRoutes.dashboardRanks,
-      ),
-      (
-        label: context.tr('1v1 battle', '১ বনাম ১ ব্যাটল'),
-        icon: Icons.sports_kabaddi_rounded,
-        route: AppRoutes.battle,
-      ),
-      (
-        label: context.tr('My classes', 'আমার ক্লাস'),
-        icon: Icons.groups_rounded,
-        route: AppRoutes.myClasses,
-      ),
-    ];
+  (
+    label: context.tr('Adaptive plan', 'অ্যাডাপ্টিভ প্ল্যান'),
+    icon: Icons.trending_up_rounded,
+    route: AppRoutes.dashboardPlan,
+  ),
+  (
+    label: context.tr('Universities', 'বিশ্ববিদ্যালয়'),
+    icon: Icons.account_balance_outlined,
+    route: AppRoutes.dashboardBank,
+  ),
+  (
+    label: context.tr('Live exams', 'লাইভ পরীক্ষা'),
+    icon: Icons.bolt_rounded,
+    route: AppRoutes.dashboardLive,
+  ),
+  (
+    label: context.tr('Exam history', 'পরীক্ষার ইতিহাস'),
+    icon: Icons.history_rounded,
+    route: AppRoutes.dashboardHistory,
+  ),
+  (
+    label: context.tr('Rankings', 'র‍্যাঙ্কিং'),
+    icon: Icons.emoji_events_outlined,
+    route: AppRoutes.dashboardRanks,
+  ),
+  (
+    label: context.tr('1v1 battle', '১ বনাম ১ ব্যাটল'),
+    icon: Icons.sports_kabaddi_rounded,
+    route: AppRoutes.battle,
+  ),
+  (
+    label: context.tr('My classes', 'আমার ক্লাস'),
+    icon: Icons.groups_rounded,
+    route: AppRoutes.myClasses,
+  ),
+];
 
 /// L01 Practice · subjects, then the topics that have questions.
 class RedesignPracticeTopicsScreen extends StatefulWidget {
@@ -68,12 +72,19 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
 
   static const picking = '*';
 
+  /// The learner's target programs, such as 'AUST_cse': they decide which
+  /// admission tests can be chosen here.
+  final List<String> programs;
+  final AdmissionExamRepository? exams;
+
   const RedesignPracticeTopicsScreen({
     super.key,
     this.subject,
     this.insights,
     this.onStartCustomPractice,
     this.onOpen,
+    this.programs = const [],
+    this.exams,
   });
 
   @override
@@ -90,6 +101,12 @@ class _RedesignPracticeTopicsScreenState
   Map<int, TopicPractice>? _practice;
   bool _loading = false;
 
+  late final _exams = widget.exams ?? AdmissionExamRepository();
+
+  /// null while unknown: Practice then shows every subject.
+  LearnerExams? _mine;
+  AdmissionExam? _exam;
+
   int _generation = 0;
   late final _subject = widget.subject ?? ValueNotifier<String?>(null);
 
@@ -99,6 +116,13 @@ class _RedesignPracticeTopicsScreenState
     LearnerRefresh.revision.addListener(_load);
     _subject.addListener(_showSubject);
     _load();
+    _loadExams();
+  }
+
+  @override
+  void didUpdateWidget(covariant RedesignPracticeTopicsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!listEquals(oldWidget.programs, widget.programs)) _loadExams();
   }
 
   @override
@@ -111,12 +135,43 @@ class _RedesignPracticeTopicsScreenState
 
   void _showSubject() => setState(() {});
 
+  Future<void> _loadExams() async {
+    final asked = widget.programs;
+    final mine = await _exams.fetchFor(asked);
+    if (!mounted || !listEquals(asked, widget.programs)) return;
+    setState(() {
+      _mine = mine;
+      _exam = _exams.chosenOf(mine?.exams ?? const []);
+    });
+  }
+
+  void _chooseExam(AdmissionExam? exam) {
+    _exams.choose(exam);
+    setState(() => _exam = exam);
+  }
+
+  /// The topics of the chosen exam's subjects.
+  List<CurriculumTopic>? get _examTopics {
+    final subjects = _exam?.subjects;
+    return subjects == null
+        ? _topics
+        : _topics?.where((t) => subjects.contains(t.subjectCode)).toList();
+  }
+
+  /// Target programs whose test nobody has written down yet, by name.
+  List<String> get _withoutExam => [
+    for (final id in _mine?.unknown ?? const <String>[])
+      for (final u in UniversityCatalog.universities)
+        for (final d in u.disciplines)
+          if (d.id.toLowerCase() == id.toLowerCase()) '${u.code}: ${d.name}',
+  ];
+
   Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
     setState(() => _loading = true);
     final (topics, practice) = await (
       _insights.fetchCurriculum(refresh: refresh),
-      _insights.fetchPracticeMap()
+      _insights.fetchPracticeMap(),
     ).wait;
     if (!mounted || generation != _generation) return;
     setState(() {
@@ -133,96 +188,143 @@ class _RedesignPracticeTopicsScreenState
     final c = RedesignColors.of(context);
     final topics = _topics;
     final subject = _subject.value;
-    return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 680;
-      return RefreshIndicator(
-        onRefresh: () => _load(refresh: true),
-        color: c.actionPrimary,
-        child: ListView(
-          // Each list keeps its own place while the learner goes in and out.
-          key: PageStorageKey('practice-$subject'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-              wide ? 32 : 20, wide ? 24 : 16, wide ? 32 : 20, 96),
-          children: topics != null && subject != null
-              ? [
-                  FeatureGate(
-                    feature: 'questionBank',
-                    onLeave: () => _subject.value = null,
-                    builder: (context) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _inside(context, c, topics, subject, wide),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 680;
+        return RefreshIndicator(
+          onRefresh: () => Future.wait([_load(refresh: true), _loadExams()]),
+          color: c.actionPrimary,
+          child: ListView(
+            // Each list keeps its own place while the learner goes in and out.
+            key: PageStorageKey('practice-$subject'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              wide ? 32 : 20,
+              wide ? 24 : 16,
+              wide ? 32 : 20,
+              96,
+            ),
+            children: topics != null && subject != null
+                ? [
+                    FeatureGate(
+                      feature: 'questionBank',
+                      onLeave: () => _subject.value = null,
+                      builder: (context) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _inside(context, c, topics, subject, wide),
+                      ),
                     ),
-                  ),
-                ]
-              : _subjects(context, c, topics),
-        ),
-      );
-    });
+                  ]
+                : _subjects(context, c, topics),
+          ),
+        );
+      },
+    );
   }
 
   /// Every subject, then the other ways to practise.
   List<Widget> _subjects(
-          BuildContext context, RedesignColors c, List<CurriculumTopic>? topics) =>
-      [
-        Text(context.tr('Practice', 'অনুশীলন'),
-            style: RedesignTypography.displayH2(c.textPrimary)),
-        const SizedBox(height: RedesignSpacing.s4),
-        Text(
-            context.tr('Choose a subject to see its chapters.',
-                'একটি বিষয় বেছে নাও, অধ্যায়গুলো দেখতে পাবে।'),
-            style: RedesignTypography.bodyRegular(c.textSecondary)),
-        const SizedBox(height: RedesignSpacing.s20),
-        // Only the subjects: the other ways below stay open.
-        FeatureGate(
-          feature: 'questionBank',
-          builder: (context) => topics == null
-              ? _loading
-                  ? const PrepInlineSkeleton(count: 5)
-                  : RedesignRetry(
-                      title: context.tr('Couldn’t load the topics',
-                          'টপিকগুলো লোড করা গেল না'),
-                      message: context.tr(
-                          'Check your connection and try again.',
-                          'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।'),
-                      action: context.tr('Try again', 'আবার চেষ্টা করো'),
-                      onRetry: _load,
-                    )
-              : SubjectBlocks(
-                  topics: topics,
-                  practice: _practice,
-                  onOpen: (code) => _subject.value = code,
-                ),
+    BuildContext context,
+    RedesignColors c,
+    List<CurriculumTopic>? topics,
+  ) => [
+    Text(
+      context.tr('Practice', 'অনুশীলন'),
+      style: RedesignTypography.displayH2(c.textPrimary),
+    ),
+    const SizedBox(height: RedesignSpacing.s4),
+    Text(
+      context.tr(
+        'Choose a subject to see its chapters.',
+        'একটি বিষয় বেছে নাও, অধ্যায়গুলো দেখতে পাবে।',
+      ),
+      style: RedesignTypography.bodyRegular(c.textSecondary),
+    ),
+    const SizedBox(height: RedesignSpacing.s20),
+    if (_mine?.exams.isNotEmpty ?? false) ...[
+      ExamChoice(exams: _mine!.exams, selected: _exam, onSelect: _chooseExam),
+      const SizedBox(height: RedesignSpacing.s12),
+      if (_exam != null) ExamRulesCard(exam: _exam!),
+      const SizedBox(height: RedesignSpacing.s20),
+    ],
+    if (_withoutExam.isNotEmpty) ...[
+      Text(
+        context.tr(
+          'Exam pattern not confirmed yet: ${_withoutExam.join(', ')}.',
+          'পরীক্ষার ধরন এখনো নিশ্চিত নয়: ${_withoutExam.join(', ')}।',
         ),
-        const SizedBox(height: RedesignSpacing.s32),
-        Text(context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
-            style: RedesignTypography.labelOverline(c.textBrand)),
-        const SizedBox(height: RedesignSpacing.s12),
-        RedesignBlockGrid(children: [
-          if (topics != null && widget.onStartCustomPractice != null)
-            RedesignBlock(
-              icon: Icons.tune_rounded,
-              title: context.tr('Mix your own set', 'নিজের মতো সেট বানাও'),
-              caption: context.tr('Topics from any subject',
-                  'যেকোনো বিষয়ের টপিক একসাথে'),
-              onTap: () =>
-                  _subject.value = RedesignPracticeTopicsScreen.picking,
+        style: RedesignTypography.bodyCaption(c.textSecondary),
+      ),
+      const SizedBox(height: RedesignSpacing.s20),
+    ],
+    // Only the subjects: the other ways below stay open.
+    FeatureGate(
+      feature: 'questionBank',
+      builder: (context) => topics == null
+          ? _loading
+                ? const PrepInlineSkeleton(count: 5)
+                : RedesignRetry(
+                    title: context.tr(
+                      'Couldn’t load the topics',
+                      'টপিকগুলো লোড করা গেল না',
+                    ),
+                    message: context.tr(
+                      'Check your connection and try again.',
+                      'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।',
+                    ),
+                    action: context.tr('Try again', 'আবার চেষ্টা করো'),
+                    onRetry: _load,
+                  )
+          : SubjectBlocks(
+              topics: _examTopics!,
+              practice: _practice,
+              onOpen: (code) => _subject.value = code,
             ),
-          for (final m in moreDestinations(context))
-            RedesignBlock(
-              icon: m.icon,
-              title: m.label,
-              onTap: () => widget.onOpen?.call(m.route),
-            ),
-        ]),
-      ];
+    ),
+    const SizedBox(height: RedesignSpacing.s32),
+    Text(
+      context.tr('MORE WAYS TO PRACTISE', 'আরও অনুশীলন'),
+      style: RedesignTypography.labelOverline(c.textBrand),
+    ),
+    const SizedBox(height: RedesignSpacing.s12),
+    RedesignBlockGrid(
+      children: [
+        if (topics != null && widget.onStartCustomPractice != null)
+          RedesignBlock(
+            icon: Icons.tune_rounded,
+            title: context.tr('Mix your own set', 'নিজের মতো সেট বানাও'),
+            caption: _exam == null
+                ? context.tr(
+                    'Topics from any subject',
+                    'যেকোনো বিষয়ের টপিক একসাথে',
+                  )
+                : context.tr(
+                    'Topics from this exam’s subjects',
+                    'এই পরীক্ষার বিষয়গুলোর টপিক একসাথে',
+                  ),
+            onTap: () => _subject.value = RedesignPracticeTopicsScreen.picking,
+          ),
+        for (final m in moreDestinations(context))
+          RedesignBlock(
+            icon: m.icon,
+            title: m.label,
+            onTap: () => widget.onOpen?.call(m.route),
+          ),
+      ],
+    ),
+  ];
 
   /// One subject's chapters, or the picker over all of them.
-  List<Widget> _inside(BuildContext context, RedesignColors c,
-      List<CurriculumTopic> all, String subject, bool wide) {
+  List<Widget> _inside(
+    BuildContext context,
+    RedesignColors c,
+    List<CurriculumTopic> all,
+    String subject,
+    bool wide,
+  ) {
     final picking = subject == RedesignPracticeTopicsScreen.picking;
     final topics = picking
-        ? all
+        ? _examTopics ?? all
         : topicsBySubject(all)[subject] ?? const <CurriculumTopic>[];
     void start(PracticeRequest request) =>
         widget.onStartCustomPractice?.call(request);
@@ -242,14 +344,17 @@ class _RedesignPracticeTopicsScreenState
       ),
       const SizedBox(height: RedesignSpacing.s4),
       Text(
-          picking
-              ? context.tr('Mix your own set', 'নিজের মতো সেট বানাও')
-              : topics.firstOrNull?.subjectName ?? '',
-          style: RedesignTypography.displayH2(c.textPrimary)),
+        picking
+            ? context.tr('Mix your own set', 'নিজের মতো সেট বানাও')
+            : topics.firstOrNull?.subjectName ?? '',
+        style: RedesignTypography.displayH2(c.textPrimary),
+      ),
       if (!picking) ...[
         const SizedBox(height: RedesignSpacing.s4),
-        Text(chaptersAndTopics(context, topics),
-            style: RedesignTypography.bodyRegular(c.textSecondary)),
+        Text(
+          chaptersAndTopics(context, topics),
+          style: RedesignTypography.bodyRegular(c.textSecondary),
+        ),
       ],
       const SizedBox(height: RedesignSpacing.s20),
       if (picking)
@@ -274,7 +379,10 @@ class _RedesignPracticeTopicsScreenState
 
 /// A session over the topics a learner picked, or over a whole chapter.
 PracticeRequest customPractice(
-    BuildContext context, List<CurriculumTopic> selected, int questionCount) {
+  BuildContext context,
+  List<CurriculumTopic> selected,
+  int questionCount,
+) {
   final bangla = AppStrings.of(context).isBangla;
   if (selected.length == 1) {
     final t = selected.first;
