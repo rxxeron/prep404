@@ -191,7 +191,7 @@ void main() {
     // A program without a test is named; an old id nobody can read is not.
     expect(
       find.text(
-        'Exam pattern not confirmed yet: '
+        'No admission test here yet for '
         'AIUB: Computer Information Systems.',
       ),
       findsOneWidget,
