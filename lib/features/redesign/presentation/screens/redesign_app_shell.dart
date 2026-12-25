@@ -295,6 +295,11 @@ class _RedesignAppShellState extends ConsumerState<RedesignAppShell>
                   RedesignPracticeTopicsScreen(
                     insights: widget.insights,
                     subject: _practiceSubject,
+                    programs: [
+                      for (final p in profile?.targetSelections.values ??
+                          const <List<String>>[])
+                        ...p
+                    ],
                     onStartCustomPractice: _startSession,
                     onOpen: _open,
                   ),
