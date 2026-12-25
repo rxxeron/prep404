@@ -21,6 +21,9 @@ class ApiClient {
   final CacheService _cache;
   String? lastOnboardingError;
 
+  /// The status the server refused the last profile with.
+  int? lastOnboardingStatus;
+
   ApiClient({
     String? baseUrl,
     http.Client? httpClient,
@@ -40,8 +43,22 @@ class ApiClient {
   }
 
   /// Submit Onboarding profile through Resilient Core API (with direct Supabase fallback + pending-sync tracking)
-  Future<bool> submitOnboarding(UserProfile profile) async {
+  /// With [background], a profile the learner saved while this one was on its
+  /// way is left alone, and marked to be sent after it.
+  Future<bool> submitOnboarding(UserProfile profile,
+      {bool background = false}) async {
     lastOnboardingError = null;
+    lastOnboardingStatus = null;
+    final before = _cachedJson();
+    void keep({required bool pending}) {
+      if (background && _cachedJson() != before) {
+        _cache.write('profile_needs_cloud_sync', true);
+        return;
+      }
+      _cache.write('profile_needs_cloud_sync', pending);
+      _cache.saveProfile(profile);
+    }
+
     final token = _cache.read<String>('auth_token') ??
         SupabaseService().currentAccessToken;
     if ((token != null && token.startsWith('guest-')) ||
@@ -60,12 +77,12 @@ class ApiClient {
 
       if (response != null) {
         if (response.statusCode >= 200 && response.statusCode < 300) {
-          _cache.write('profile_needs_cloud_sync', false);
-          _cache.saveProfile(profile);
+          keep(pending: false);
           return true;
         }
         if (response.statusCode >= 400 && response.statusCode < 500) {
           debugPrint('Core API onboarding rejected (${response.statusCode}): ${response.body}');
+          lastOnboardingStatus = response.statusCode;
           lastOnboardingError = _extractOnboardingError(response.statusCode, response.body);
           return false;
         }
@@ -78,16 +95,19 @@ class ApiClient {
     try {
       final saved = await SupabaseService().saveUserProfile(profile);
       if (saved) {
-        _cache.write('profile_needs_cloud_sync', false);
-        _cache.saveProfile(profile);
+        keep(pending: false);
         return true;
       }
     } catch (_) {}
 
     // Offline resilience: save locally and flag for automatic cloud sync on next launch
-    _cache.write('profile_needs_cloud_sync', true);
-    _cache.saveProfile(profile);
+    keep(pending: true);
     return true;
+  }
+
+  String? _cachedJson() {
+    final cached = _cache.loadProfile();
+    return cached == null ? null : jsonEncode(cached.toJson());
   }
 
   String _extractOnboardingError(int statusCode, String body) {
@@ -136,7 +156,7 @@ class ApiClient {
         : localProfile.copyWith(id: currentUser.id);
 
     if (needsSync) {
-      await submitOnboarding(alignedProfile);
+      await submitOnboarding(alignedProfile, background: true);
       return;
     }
 
@@ -146,7 +166,7 @@ class ApiClient {
       if (remote == null ||
           (remote.targetSelections.isEmpty &&
               alignedProfile.targetSelections.isNotEmpty)) {
-        await submitOnboarding(alignedProfile);
+        await submitOnboarding(alignedProfile, background: true);
       }
     } catch (_) {}
   }
