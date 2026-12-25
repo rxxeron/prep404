@@ -193,6 +193,7 @@ Prep404 replaces boring question lists with an interactive, gamified journey ins
 ### **2.5 Comprehensive Question Bank (`features/question_bank/`)**
 - **Past papers and model tests to practise**: every admission test, model test and daily exam that has closed can be practised (`POST /api/v2/practice/sessions`, mode `paper`). The student gets all its questions in their order, with the answer and explanation after each one. It never changes a ranking.
   - **Where**: the university page (tabs Past papers and Model tests), the model test catalogue under "To practise", and the exam page, which lists the chosen university's papers and the daily exams of the last 30 days. Each shows the student's own score when they took it. The counts on the university cards include them.
+  - **One subject of a paper**: a paper with more than one subject has a button per subject with its number of questions (`subjects` in `GET /api/v2/exams/feed?view=past`, `subjectCode` in the practice request). It is a session of its own and is picked up again by itself. The private universities’ past papers are listed by semester and slot.
   - **Long papers**: any question can be skipped. A paper that is left half way opens again after the last answered question.
   - **Daily exams** have a different paper for everyone. A student practises their own, or gets a new one if they missed the day.
   - **On 24 December 2026** the server had 20 past admission tests and 49 model tests, all from private universities. There are none yet for BUET, DU, GST or Medical.
