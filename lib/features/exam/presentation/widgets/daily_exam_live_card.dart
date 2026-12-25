@@ -43,6 +43,9 @@ class DailyExamLiveCard extends StatelessWidget {
         final isLoading = snapshot.connectionState == ConnectionState.waiting;
         final isLoaded = snapshot.hasData && snapshot.data != null;
         final testData = snapshot.data;
+        final failed = !isLoading && snapshot.hasError;
+        final noExam = !isLoading && !isLoaded && !failed;
+        if (noExam) return _dayWithoutExam();
 
         final examTitle = isLoaded
             ? (testData!['title']?.toString() ?? activeUni.dailyExamTitle)
@@ -73,7 +76,7 @@ class DailyExamLiveCard extends StatelessWidget {
             : 'Penalty: -${negativeMark.toStringAsFixed(2)}';
 
         final enrolledText = !isLoaded
-            ? '⚠️ Backend Server Offline — No exam synced'
+            ? (failed ? 'Check your connection' : 'One moment')
             : (slotState == DailySlotState.upcoming
                 ? '⏳ Opens Today at 10:00 AM for ${activeUni.shortCode}'
                 : (slotState == DailySlotState.closed
@@ -137,7 +140,9 @@ class DailyExamLiveCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        !isLoaded ? 'SERVER OFFLINE' : slotBadgeText,
+                        !isLoaded
+                            ? (failed ? 'NOT LOADED' : 'LOADING')
+                            : slotBadgeText,
                         style: TextStyle(
                           color: !isLoaded
                               ? const Color(0xFFE5E7EB)
@@ -167,7 +172,9 @@ class DailyExamLiveCard extends StatelessWidget {
               Text(
                 isLoaded
                     ? '$totalQuestions Questions • $durationMins Mins • ${totalMarks.toStringAsFixed(0)} Marks • $negText'
-                    : 'Today\'s test could not be loaded. Check your connection and try again.',
+                    : failed
+                        ? 'Today’s exam could not be loaded. Try again.'
+                        : 'Looking for today’s exam',
                 style: const TextStyle(
                   fontSize: 13,
                   color: Color(0xFFFFF3E6),
@@ -274,7 +281,7 @@ class DailyExamLiveCard extends StatelessWidget {
                         ? ElevatedButton.icon(
                             onPressed: onRetry,
                             icon: const Icon(Icons.refresh_rounded, size: 18),
-                            label: const Text('Server Offline — Tap to Retry',
+                            label: const Text('Try again',
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold, fontSize: 13.5)),
                             style: ElevatedButton.styleFrom(
@@ -395,4 +402,32 @@ class DailyExamLiveCard extends StatelessWidget {
       },
     );
   }
+
+  Widget _dayWithoutExam() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: activeUni.gradient,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'No live exam for ${activeUni.shortCode} today',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'You can take a real exam at any time from Practice, or practise the past exams below.',
+              style: TextStyle(
+                  fontSize: 14, color: Color(0xFFFFF3E6), height: 1.4),
+            ),
+          ],
+        ),
+      );
 }

@@ -106,12 +106,12 @@ void main() {
     expect(find.text('2 questions are ahead of yours'), findsOneWidget);
     line.add(_event({'type': 'status', 'state': 'waking'}));
     await _wait(tester, 200);
-    expect(find.textContaining('Bhaiya is waking up'), findsOneWidget);
+    expect(find.textContaining('Bhaiya is typing'), findsOneWidget);
     line.add(_event({'type': 'token', 'token': 'Speed with a direction.'}));
     line.add(_event({'type': 'done', 'assistantMessageId': '7'}));
     await _wait(tester);
     expect(find.textContaining('Speed with a direction', findRichText: true), findsOneWidget);
-    expect(find.textContaining('waking'), findsNothing);
+    expect(find.textContaining('is typing'), findsNothing);
     unawaited(line.close());
   });
 
@@ -192,7 +192,7 @@ void main() {
     await tester.pumpWidget(sheet());
     line.add(_event({'type': 'status', 'state': 'waking'}));
     await _wait(tester);
-    expect(find.textContaining('Bhaiya is waking up'), findsOneWidget);
+    expect(find.textContaining('Bhaiya is typing'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await _wait(tester, 30000);
     line.add(_event({'type': 'token', 'token': 'HINT 1: Think of mass.\nHINT 2: Think of acceleration.\nHINT 3: Multiply.'}));

@@ -11,12 +11,10 @@ extension AiProgressWords on AiProgress {
                 ? '1 question is ahead of yours'
                 : '$ahead questions are ahead of yours',
             'তোমার আগে $ahead টি প্রশ্ন আছে'),
-        'waking' => context.tr(
-            'Bhaiya is waking up. The first answer can take about a minute',
-            'ভাইয়া জেগে উঠছে। প্রথম উত্তরে মিনিটখানেক লাগতে পারে'),
         'reconnecting' =>
           context.tr('Connecting again', 'আবার সংযোগ করা হচ্ছে'),
-        _ => context.tr('Bhaiya is thinking', 'ভাইয়া ভাবছে'),
+        // waking the model takes up to a minute; for the learner it is the same
+        _ => context.tr('Bhaiya is typing', 'ভাইয়া লিখছে'),
       };
 }
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../exam/presentation/widgets/question_navigator.dart'
+    show subjectLabel;
 import '../../../../core/theme/app_theme.dart';
 import '../controllers/battle_controller.dart';
 import '../../../community/presentation/screens/study_circles_screen.dart';
@@ -417,7 +419,7 @@ class BattleIdleLobbyView extends StatelessWidget {
                         border: Border.all(color: colors.border),
                       ),
                       child: Text(
-                        '• $sec (2-3 Qs)',
+                        '• ${subjectLabel(sec)} (2-3 Qs)',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
