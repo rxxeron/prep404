@@ -123,7 +123,9 @@ class UniversityLeaderboardView extends StatelessWidget {
                         Text(
                           !isLoaded
                               ? 'Rankings not loaded yet'
-                              : 'No Submissions Yet Today',
+                              : testData!.isEmpty
+                                  ? 'No ranking today'
+                                  : 'No Submissions Yet Today',
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.bold,
@@ -134,7 +136,9 @@ class UniversityLeaderboardView extends StatelessWidget {
                         Text(
                           !isLoaded
                               ? 'Rankings are loading or could not be reached. Check your connection and open this page again.'
-                              : 'Be the first ${activeUni.shortCode} candidate to take today\'s exam and claim the #1 spot!',
+                              : testData!.isEmpty
+                                  ? 'The ranking fills up while a live exam is running.'
+                                  : 'Be the first ${activeUni.shortCode} candidate to take today\'s exam and claim the #1 spot!',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               fontSize: 13, color: colors.textSecondary),

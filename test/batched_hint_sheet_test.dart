@@ -3,6 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prep404/features/ai_mentor/presentation/widgets/batched_hint_sheet.dart';
 
 void main() {
+  test('the stars around a hint\'s number are not part of the hint', () {
+    expect(
+        BatchedHintSheet.parseBatchedHints(
+            '**HINT 1:** Look at the verb.\n**HINT 2**: Is **one** of them singular?\nHINT 3: Write it down.'),
+        ['Look at the verb.', 'Is **one** of them singular?', 'Write it down.']);
+  });
+
   test('BatchedHintSheet.parseBatchedHints extracts 3 progressive hints from one AI response', () {
     const raw = '''
 HINT 1: Identify the conserved quantity before and after collision.

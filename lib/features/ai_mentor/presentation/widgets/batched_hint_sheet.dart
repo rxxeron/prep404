@@ -44,7 +44,7 @@ class BatchedHintSheet extends StatefulWidget {
     if (cleaned.isEmpty) return const [];
 
     final hintRegex = RegExp(
-      r'(?:^|\n)\s*(?:\*{0,2})?(?:HINT\s*[1-3]|হিন্ট\s*[১-৩1-3]|[1-3][\.\)])\s*(?:\*{0,2})?[:\-]?\s*',
+      r'(?:^|\n)\s*(?:\*{0,2})?(?:HINT\s*[1-3]|হিন্ট\s*[১-৩1-3]|[1-3][\.\)])\s*(?:\*{0,2})?[:\-]?(?:\*{1,2}(?=\s))?\s*',
       caseSensitive: false,
     );
     final matches = hintRegex.allMatches(cleaned).toList();
