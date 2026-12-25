@@ -126,7 +126,7 @@ class _DailyExamArenaScreenState extends State<DailyExamArenaScreen> {
 
   Future<Map<String, dynamic>?> _fetchDailyTestFromBackend(
       String uniCode) async {
-    return _repository.fetchActiveExamForUniversity(uniCode);
+    return _repository.fetchActiveExamForUniversity(uniCode, strict: true);
   }
 
   void _launchLiveTest({

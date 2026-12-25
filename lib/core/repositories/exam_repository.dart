@@ -438,8 +438,11 @@ class ExamRepository {
 
   /// Fetch the best active or upcoming `daily_live` exam for a university from `/api/v2/exams/feed`.
   /// Falls back to global `daily_live` when the university has no dedicated daily exam.
-  Future<Map<String, dynamic>?> fetchActiveExamForUniversity(
-      String uniCode) async {
+  /// Null when there is none; with [strict] it throws when no server answered,
+  /// so that a lost connection does not look like a day without an exam.
+  Future<Map<String, dynamic>?> fetchActiveExamForUniversity(String uniCode,
+      {bool strict = false}) async {
+    var answered = false;
     final cleanCode = uniCode.trim().toUpperCase();
     final queries = <String>[
       if (cleanCode.isNotEmpty && cleanCode != 'ALL')
@@ -453,6 +456,7 @@ class ExamRepository {
         if (res == null || res.statusCode != 200) continue;
         final data = jsonDecode(res.body);
         if (data is! Map<String, dynamic>) continue;
+        answered = true;
         final rawExams = (data['exams'] as List? ?? const [])
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
@@ -533,6 +537,7 @@ class ExamRepository {
         };
       } catch (_) {}
     }
+    if (strict && !answered) throw StateError('no answer');
     return null;
   }
 
