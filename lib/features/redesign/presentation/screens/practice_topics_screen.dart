@@ -7,6 +7,7 @@ import '../../../../core/theme/redesign_tokens.dart';
 import '../../../../core/widgets/prep_skeleton.dart';
 import '../../../../core/widgets/redesign_components.dart';
 import '../../learner_refresh.dart';
+import '../widgets/path_chapters.dart';
 import '../widgets/subject_chapters.dart';
 import '../widgets/topic_blocks.dart';
 import 'practice_session_screen.dart';
@@ -68,6 +69,9 @@ class RedesignPracticeTopicsScreen extends StatefulWidget {
 
   static const picking = '*';
 
+  /// The private universities' syllabus is open.
+  static const privatePath = '@private-university';
+
   const RedesignPracticeTopicsScreen({
     super.key,
     this.subject,
@@ -88,6 +92,9 @@ class _RedesignPracticeTopicsScreenState
 
   /// null while unknown: a topic is never called "new" on a failed request.
   Map<int, TopicPractice>? _practice;
+
+  /// The private universities' chapters; null while there are none to show.
+  List<PathChapter>? _path;
   bool _loading = false;
 
   int _generation = 0;
@@ -114,14 +121,16 @@ class _RedesignPracticeTopicsScreenState
   Future<void> _load({bool refresh = false}) async {
     final generation = ++_generation;
     setState(() => _loading = true);
-    final (topics, practice) = await (
+    final (topics, practice, path) = await (
       _insights.fetchCurriculum(refresh: refresh),
-      _insights.fetchPracticeMap()
+      _insights.fetchPracticeMap(),
+      _insights.fetchPath(privateUniversityPath)
     ).wait;
     if (!mounted || generation != _generation) return;
     setState(() {
       _loading = false;
       _topics = topics ?? _topics;
+      _path = path ?? _path;
       if (practice != null) {
         _practice = {for (final p in practice) p.topicId: p};
       }
@@ -144,7 +153,23 @@ class _RedesignPracticeTopicsScreenState
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
               wide ? 32 : 20, wide ? 24 : 16, wide ? 32 : 20, 96),
-          children: topics != null && subject != null
+          children: subject == RedesignPracticeTopicsScreen.privatePath &&
+                  _path != null
+              ? [
+                  FeatureGate(
+                    feature: 'questionBank',
+                    onLeave: () => _subject.value = null,
+                    builder: (context) => PathChapters(
+                      chapters: _path!,
+                      onBack: () => _subject.value = null,
+                      onStart: (request) =>
+                          widget.onStartCustomPractice?.call(request),
+                    ),
+                  ),
+                ]
+              : topics != null &&
+                      subject != null &&
+                      subject != RedesignPracticeTopicsScreen.privatePath
               ? [
                   FeatureGate(
                     feature: 'questionBank',
@@ -173,6 +198,14 @@ class _RedesignPracticeTopicsScreenState
                 'একটি বিষয় বেছে নাও, অধ্যায়গুলো দেখতে পাবে।'),
             style: RedesignTypography.bodyRegular(c.textSecondary)),
         const SizedBox(height: RedesignSpacing.s20),
+        if (_path case final path? when path.isNotEmpty) ...[
+          PathCard(
+            chapters: path,
+            onOpen: () =>
+                _subject.value = RedesignPracticeTopicsScreen.privatePath,
+          ),
+          const SizedBox(height: RedesignSpacing.s16),
+        ],
         // Only the subjects: the other ways below stay open.
         FeatureGate(
           feature: 'questionBank',
