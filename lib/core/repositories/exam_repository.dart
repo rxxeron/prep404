@@ -567,10 +567,10 @@ class ExamRepository {
             .map((e) => Map<String, dynamic>.from(e))
             .take(limit)
             .toList();
-        if (examList.isNotEmpty) {
-          _cache.write(cacheKey, jsonEncode(examList));
-          return examList;
-        }
+        // No open exam is an answer too: the saved list is only for when
+        // there is none, or exams that are gone keep being counted.
+        _cache.write(cacheKey, jsonEncode(examList));
+        return examList;
       }
     } catch (_) {}
 
